@@ -9,11 +9,13 @@ figures
   figure: Impressions
   figure: Click-through rate
   figure: Position
-chart-card: Position each week on Bing
-table: Page | Clicks | Impressions | CTR | Position
-  table-bar: Pages Bing showed for it
+chart-card
+  section-bar: Position each week on Bing
+section-bar: Pages Bing showed for it
+  table-download
     download: Download CSV
-  table-controls
-    search: Find a page…
+table-controls
+  search: Find a page…
+table: Page | Clicks | ImpsImpressions | CTR | Position
   table-footer
     select: Rows per page

@@ -35,6 +35,7 @@ export function WhereYouAre({ beyond }: { beyond: Beyond }) {
       <CompactList
         rows={beyond}
         rowKey={(row) => row.domain}
+        searchText={(row) => row.domain}
         density="tight"
         empty={t("empty")}
         columns={[

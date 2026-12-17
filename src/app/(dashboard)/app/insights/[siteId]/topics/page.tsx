@@ -44,7 +44,7 @@ export default function TopicsPage() {
 function NoTopicsYet({ siteId }: { siteId: string }) {
   const t = useTranslations("insights.topics.map");
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-9 pb-8">
       <PageHeader icon={<Network className="h-5 w-5 text-brand" />} title={t("title")} action={<TopicsWebsitePicker siteId={siteId} />} divider />
       <NoTopics />
     </div>
@@ -64,7 +64,7 @@ function TopicsFigures({ model, siteId, map }: { model: TopicsModel; siteId: str
   const rivals = model.tracked.length > 0;
   return (
     <FigureRow columns={4}>
-      <Figure emphasis arrow={false} label={t("keyRankIn")} value={fmt(ranks(model.host))} href={shownGroups(["LEAD", "BEHIND"], asked)} detail={rivals ? <RivalLine model={model} count={ranks} words="rankInRival" /> : undefined} />
+      <Figure arrow={false} label={t("keyRankIn")} value={fmt(ranks(model.host))} href={shownGroups(["LEAD", "BEHIND"], asked)} detail={rivals ? <RivalLine model={model} count={ranks} words="rankInRival" /> : undefined} />
       <Figure arrow={false} label={t("keyCoverBest")} value={fmt(best(model.host))} href={shownGroups(["LEAD"], asked)} detail={rivals ? <RivalLine model={model} count={best} words="coverBestRival" /> : undefined} />
       <Figure label={t("missing")} value={fmt(missing)} href={`${everyTopicHref(siteId)}#topics`} detail={t("missingSearched", { volume: fmt(missingVolume) })} />
       <Figure label={t("yourPages")} value={fmt(pages(model.host))} href={`${yourPagesHref(siteId)}?show=ranks#pages`} detail={rivals ? <RivalLine model={model} count={pages} words="pagesRival" /> : undefined} />
@@ -96,7 +96,7 @@ function TopicsScreen({ model, siteId }: { model: TopicsModel; siteId: Id<"compa
     description: [t("groupsDescription"), offTopics].filter(Boolean).join(" "),
   });
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-9 pb-8">
       {/* What to do for the whole website is written by the eye when it's pressed (advice-in-ask-hakken-2026-12-12.md). */}
       <TopicsSees screen="insights.topics" siteId={siteId} data={eyeData} links={eyeLinks} linked={linked} />
       <PageHeader

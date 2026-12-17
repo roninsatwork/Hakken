@@ -82,7 +82,7 @@ export function SeesPanel({ open, onClose, says, steps, researching, stages = []
       }}
       aria-label={t("refresh")}
       title={t("refresh")}
-      className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] p-0 text-secondary hover:bg-hover hover:text-foreground"
+      className="inline-flex h-8 w-8 shrink-0 items-center justify-center p-0 text-secondary hover:bg-hover hover:text-foreground"
     >
       <RefreshCw className={cn("h-4 w-4", researching && "animate-spin motion-reduce:animate-none")} aria-hidden="true" />
     </Button>
@@ -304,7 +304,7 @@ function FindingLine({ finding, name, onAsk }: { finding: Finding; name?: (event
       variant="ghost"
       data-part="sees-finding"
       onClick={(event) => onAsk((event.currentTarget as HTMLElement).innerText)}
-      className="flex h-auto w-full items-start justify-start gap-3 whitespace-normal rounded-[10px] px-2 py-2.5 text-left font-normal hover:bg-hover/50"
+      className="flex h-auto w-full items-start justify-start gap-3 whitespace-normal px-2 py-2.5 text-left font-normal hover:bg-hover/50"
     >
       {content}
     </Button>

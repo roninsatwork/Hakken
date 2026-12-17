@@ -99,7 +99,7 @@ export function NoMapYet() {
   const { home } = useMaps();
   const making = home?.making;
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-9 pb-8">
       <PageHeader icon={mapIcon()} title={t("title")} action={<MapsWebsitePicker />} divider />
       {making
         ? <Notice>{t("none.making", { done: making.done, topics: making.topics })}</Notice>

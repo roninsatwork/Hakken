@@ -44,7 +44,7 @@ export function useScheduleSummary() {
 
     if (draft.cadence === "hourly") {
       return t("scheduleSummary.hourly", {
-        hours: String(draft.everyHours),
+        hours: draft.everyHours,
         time: draft.startTimeLocal,
         utcTime,
       });
@@ -98,7 +98,7 @@ export function useShortScheduleSummary() {
     const day = t(`editor.fields.interval.days.${DAY_KEYS[draft.dayOfWeek] ?? "monday"}`);
     switch (draft.cadence) {
       case "hourly":
-        return t("scheduleShort.hourly", { hours: String(draft.everyHours) });
+        return t("scheduleShort.hourly", { hours: draft.everyHours });
       case "weekly":
         return t("scheduleShort.weekly", { day, time });
       case "fortnightly":

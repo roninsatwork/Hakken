@@ -2,7 +2,8 @@
 
 import type { FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, CircleCheck, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { Notice } from "@/src/ui/components/screens/Notice";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/src/ui/components/screens/Button";
 import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
@@ -125,23 +126,16 @@ export function ToolServerDialogs({
         title={checked?.ok ? t("checked.passedTitle") : t("checked.failedTitle")}
       >
         <div className="flex flex-col gap-4">
-          <div
-            className={`flex items-start gap-2.5 rounded-lg px-3 py-2.5 ${
-              checked?.ok ? "bg-info/10 text-info" : "bg-warning/10 text-warning"
-            }`}
-          >
-            {checked?.ok
-              ? <CircleCheck className="w-4 h-4 mt-0.5 shrink-0" />
-              : <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />}
+          <Notice tone={checked?.ok ? "done" : "warning"}>
             <div className="flex flex-col gap-1">
               <span className="text-[14px] font-medium">
                 {checked?.ok
                   ? t("checked.passed", { name: checked?.name ?? "" })
                   : t("checked.failed", { name: checked?.name ?? "" })}
               </span>
-              <span className="text-[13px] opacity-90">{checked?.message}</span>
+              <span className="text-[13px] text-secondary">{checked?.message}</span>
             </div>
-          </div>
+          </Notice>
 
           {checked?.ok ? (
             <div className="flex flex-col gap-2">
@@ -153,8 +147,8 @@ export function ToolServerDialogs({
               ) : (
                 <ul className="flex flex-col gap-2 max-h-[280px] overflow-y-auto">
                   {checkedTools.map((tool) => (
-                    <li key={tool.name} className="flex flex-col gap-0.5 border-l-2 border-border-dim pl-3">
-                      <span className="text-[13px] text-foreground font-mono">{tool.title || tool.name}</span>
+                    <li key={tool.name} className="flex flex-col gap-0.5 border-l-2 border-line pl-3">
+                      <span className="text-[13px] text-foreground">{tool.title || tool.name}</span>
                       <span className="text-[12px] text-muted">{tool.description}</span>
                     </li>
                   ))}

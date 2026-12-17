@@ -22,7 +22,6 @@ import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { sharedSiteQuery, useSiteSearch } from "./_components/useSiteParam";
 import { useSitePager } from "./_components/useSitePagedTable";
 import { useSiteSortedList, type SiteSortColumns } from "./_components/useSiteSort";
-import { ListDownload } from "./_components/SiteDownloads";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 
 type SiteRow = FunctionReturnType<typeof api.sites.listMySites>[number];
@@ -130,7 +129,7 @@ export default function SitesPage() {
   return (
     <>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <PageHeader icon={<Globe className="h-6 w-6 text-brand" />} title={t("title")} description={t("description")} divider />
 
         <DataTable
@@ -142,38 +141,9 @@ export default function SitesPage() {
           rowClickable={(line) => line.kind === "site" || line.kind === "competitor"}
           rowClassName={(line) => (line.kind === "competitor" ? "bg-foreground/[0.015]" : "")}
           search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
-          cardHeader={
-            <TableBar
-              footer={paged.footer}
-              noun="websites"
-              actions={
-                <ListDownload
-                  fileName={"sites"}
-                  rows={sorted}
-                  columns={[
-                    { header: t("columns.website"), value: (row) => row.host },
-                    { header: t("columns.type"), value: (row) => (row.relationship === "OWNED" ? t("owned") : t("competitor")) },
-                    { header: t("columns.of"), value: (row) => row.ofHost },
-                    {
-                      header: t("columns.aiMentions"),
-                      value: (row) => (row.aiNamed === null || row.aiAsked === null ? null : t("ofEngines", { named: row.aiNamed, asked: row.aiAsked })),
-                    },
-                    { header: t("columns.keywords"), value: (row) => row.keywords },
-                    { header: t("columns.top3"), value: (row) => row.top3 },
-                    { header: t("columns.traffic"), value: (row) => row.estimatedTraffic },
-                    {
-                      // The download's text, not a cell: the kit's `Change` draws the cell on screen.
-                      header: t("columns.moved"),
-                      value: (row) => (row.rankedUp === null && row.rankedDown === null ? null : `▲ ${row.rankedUp ?? 0} · ▼ ${row.rankedDown ?? 0}`),
-                    },
-                    { header: t("columns.toDo"), value: (row) => (row.toDoCapped ? `${row.toDo}+` : row.toDo) },
-                    { header: t("columns.checked"), value: (row) => row.lastCheckedDay },
-                    { header: t("columns.added"), value: (row) => new Date(row.addedAt).toISOString().slice(0, 10) },
-                  ]}
-                />
-              }
-            />
-          }
+          // No download and no bar over the list (Anthony, 17 December 2026: "remove the CSV from this table and lose the
+          // row", then "All four"). The count is still said to a screen reader as the list narrows.
+          cardHeader={<TableBar footer={paged.footer} noun="websites" />}
           empty={{ icon: <Globe className="h-8 w-8 text-muted/30" />, label: settled ? t("noMatch") : t("empty") }}
           footer={paged.footer}
           sort={tableSort}
@@ -258,7 +228,7 @@ export default function SitesPage() {
                       event.stopPropagation();
                       toggle(line.row.siteId);
                     }}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-[8px]"
+                    className="inline-flex h-8 w-8 items-center justify-center"
                   >
                     <ChevronDown className={cn("h-4 w-4 transition-transform", line.unfolded && "rotate-180")} aria-hidden="true" />
                   </Button>

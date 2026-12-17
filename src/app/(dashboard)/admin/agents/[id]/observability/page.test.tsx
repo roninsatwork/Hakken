@@ -141,7 +141,7 @@ describe("AgentObservabilityPage", () => {
     renderPage();
 
     expect(screen.getByText("Waiting on a person")).toBeInTheDocument();
-    expect(screen.getByText("these cannot finish until someone decides")).toBeInTheDocument();
+    expect(screen.getByText("these can't finish until someone decides")).toBeInTheDocument();
     expect(screen.queryByText(/PENDING_APPROVAL/)).not.toBeInTheDocument();
   });
 
@@ -185,7 +185,7 @@ describe("AgentObservabilityPage", () => {
     renderPage();
 
     expect(
-      screen.getByText(/cover its most recent activity rather than the whole period/)
+      screen.getByText(/cover its latest work, not the whole period/)
     ).toBeInTheDocument();
   });
 

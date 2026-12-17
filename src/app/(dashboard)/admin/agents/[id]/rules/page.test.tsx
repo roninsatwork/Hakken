@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { Id } from "@/convex/_generated/dataModel";
 import { renderWithProviders } from "@/src/test/renderWithProviders";
 import AgentRulesPage from "./page";
+import { RuleDeleteAction } from "@/src/app/(dashboard)/admin/_features/rules/RuleDeleteAction";
 
 vi.mock("convex/react", () => ({
   useMutation: vi.fn(),
@@ -29,7 +30,6 @@ vi.mock("next-intl", () => ({
 }));
 
 const RULE_ID = "rule_1234567890" as Id<"aiRules">;
-let mutationCallCount = 0;
 const rulesData = {
   data: [{
     _id: RULE_ID,
@@ -44,16 +44,12 @@ const rulesData = {
 };
 
 describe("AgentRulesPage", () => {
-  const toggleRuleMock = vi.fn();
   const deleteRuleMock = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mutationCallCount = 0;
     vi.mocked(useQuery).mockReturnValue(rulesData as unknown as ReturnType<typeof useQuery>);
-    vi.mocked(useMutation).mockImplementation(() => (
-      mutationCallCount++ % 2 === 0 ? toggleRuleMock : deleteRuleMock
-    ) as unknown as ReturnType<typeof useMutation>);
+    vi.mocked(useMutation).mockReturnValue(deleteRuleMock as unknown as ReturnType<typeof useMutation>);
     deleteRuleMock.mockResolvedValue(null);
   });
 
@@ -64,26 +60,30 @@ describe("AgentRulesPage", () => {
     expect(screen.queryByText("admin.agents.details.rules.deleteModal.title")).not.toBeInTheDocument();
   });
 
-  it("opens and cancels the deferred delete dialog", async () => {
+  it("opens a rule from its row, with no buttons beside it: switching and deleting are on the rule's page", () => {
     renderWithProviders(<AgentRulesPage />);
 
-    fireEvent.click(screen.getByRole("button", { name: "admin.agents.details.rules.table.tooltips.delete" }));
-    expect(await screen.findByText("admin.agents.details.rules.deleteModal.title")).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: "admin.agents.details.rules.deleteModal.abort" }));
-    await waitFor(() => {
-      expect(screen.queryByText("admin.agents.details.rules.deleteModal.title")).not.toBeInTheDocument();
-    });
+    // A row opens its page or carries buttons, never both (docs/design-system/components/RowActions).
+    expect(screen.queryByRole("button", { name: "admin.agents.details.rules.table.tooltips.delete" })).not.toBeInTheDocument();
+    expect(screen.getByText("admin.agents.details.rules.table.on")).toBeInTheDocument();
   });
 
-  it("deletes the selected rule from the deferred dialog", async () => {
-    renderWithProviders(<AgentRulesPage />);
+  it("deletes a rule from its own page, after a yes, and goes back to the list", async () => {
+    renderWithProviders(
+      <RuleDeleteAction
+        ruleId={RULE_ID}
+        backHref="/admin/agents/agent_1/rules"
+        labels={{ button: "Delete the rule", title: "Delete this rule?", description: "It goes.", warning: "No undo.", abort: "Cancel", confirm: "Yes, delete", failed: "Failed" }}
+      />,
+    );
 
-    fireEvent.click(screen.getByRole("button", { name: "admin.agents.details.rules.table.tooltips.delete" }));
-    fireEvent.click(await screen.findByRole("button", { name: "admin.agents.details.rules.deleteModal.confirm" }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete the rule" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByText("Delete this rule?")).not.toBeInTheDocument());
 
-    await waitFor(() => {
-      expect(deleteRuleMock).toHaveBeenCalledWith({ id: RULE_ID });
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Delete the rule" }));
+    fireEvent.click(screen.getByRole("button", { name: "Yes, delete" }));
+    await waitFor(() => expect(deleteRuleMock).toHaveBeenCalledWith({ id: RULE_ID }));
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/admin/agents/agent_1/rules"));
   });
 });

@@ -88,7 +88,7 @@ export default function GenerativeAskPage() {
   const eyeData = useMemo(() => (asked ? askSeen(asked.map((row) => ({ prompt: row.prompt, answered: row.answered, namedYou: row.namedYou, tracked: row.tracked })), { notNamed: te("notNamed"), notTracked: te("notTracked") }) : undefined), [asked, te]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Send className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       <SiteSees section="generativeSearch" screen="aiAsk" eye="ask" seen={null} data={eyeData} />
       {setup && !setup.switchedOn ? <Notice tone="warning">{t("box.off")}</Notice> : null}

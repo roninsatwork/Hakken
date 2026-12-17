@@ -29,7 +29,7 @@ import {
   searchTypeValidator,
 } from "./searchConsoleSchema";
 import { historyLimitDay } from "./searchConsoleDays";
-import { kindsHeld } from "./searchConsoleRollups";
+import { dayLineOf, kindsHeld, linesHeldFrom } from "./searchConsoleRollups";
 import { ROLE_RUN_LIVE_MS, lastMoved } from "./roleRuns";
 
 /**
@@ -526,6 +526,25 @@ export const searchConsoleStatus = moduleQuery({
         }
         : null,
     };
+  },
+});
+
+/**
+ * Where the website's lines begin, for its main country (`dayLineOf`): the first day each search and page is held day by
+ * day. The Connection page says it. It had said `oldestDay`, which never moves: Ronins' read "8 Jul 2026" while
+ * its lines began on 17 Sep (data audit, 16 December 2026). Null while no line is held. Its own read, so the other
+ * screens' status read doesn't wait on the lines.
+ */
+export const searchConsoleLinesFrom = moduleQuery({
+  module: MENU_FEATURES.searchConsole,
+  args: { siteId: v.id("companyWebsites") },
+  returns: v.union(v.string(), v.null()),
+  handler: async (ctx, args) => {
+    const site = await findMySite(ctx, args.siteId);
+    if (!site) return null;
+    const connection = await connectionOfHold(ctx, site.hold._id);
+    if (!connection?.newestDay || (await linesHeldFrom(ctx.db, site.hold._id, undefined)) === null) return null;
+    return await dayLineOf(ctx.db, site.hold._id, undefined, connection.newestDay);
   },
 });
 

@@ -39,13 +39,15 @@ describe("Select as a chip", () => {
     );
 
     expect(screen.getByText(chipWords("Position: 1–3"))).toBeInTheDocument();
-    expect(screen.getByText("Position:")).toHaveClass("text-secondary");
-    expect(container.firstChild).toHaveClass("border-secondary/40", "bg-hover", "text-foreground");
+    // The new look's face (ControlFace): the label in small grey capitals, a line, then the choice; square, in a thin line.
+    expect(screen.getByText("Position")).toHaveClass("uppercase", "text-secondary");
+    expect(container.firstChild).toHaveClass("border-line-control", "bg-foreground/[0.06]", "text-foreground");
+    expect((container.firstChild as HTMLElement).className).not.toMatch(/rounded/);
     // Orange means the page's action; a filter only narrows what is on screen.
     // Only the keyboard-focus outline may still use the brand colour.
     const chipClasses = (container.firstChild as HTMLElement).className.replace("focus-within:border-brand/50", "");
     expect(chipClasses).not.toMatch(/brand/);
-    expect(container.querySelector("svg")).toHaveClass("text-foreground");
+    expect(container.querySelector("svg")).toHaveClass("text-secondary");
   });
 
   it("chooses through the native select, laid over the whole chip", () => {
@@ -65,11 +67,18 @@ describe("Select as a chip", () => {
     expect(screen.getByText(chipWords("Position: 1–3"))).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("leaves the ordinary dropdown as it was", () => {
-    render(<Select aria-label="Position" value="" onChange={vi.fn()}>{options}</Select>);
+  it("wears its label, as Dates does, with the chosen option after it", () => {
+    const { container } = render(<Select aria-label="Device" value="all" onChange={vi.fn()}><option value="all">Every device</option><option value="mobile">Mobile</option></Select>);
+
+    expect(container.querySelector("[data-part=select] > span[aria-hidden]")).toHaveTextContent("Device: Every device");
+    expect(screen.getByRole("combobox", { name: "Device" })).toHaveClass("opacity-0");
+  });
+
+  it("leaves a drop-down bare in a table row or a named row", () => {
+    render(<Select bare aria-label="Position" value="" onChange={vi.fn()}>{options}</Select>);
 
     const select = screen.getByRole("combobox", { name: "Position" });
-    expect(select).toHaveClass("h-[38px]");
+    expect(select).toHaveClass("h-[34px]", "border-line-control");
     expect(select).not.toHaveClass("opacity-0");
   });
 });

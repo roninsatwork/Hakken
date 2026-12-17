@@ -8,10 +8,11 @@ figures
   figure: Position
   figure: Estimated searches a month
   figure: Estimated visits a month
-chart-card: Position over time
+chart-card
+  section-bar: Position over time
   filter: Tracked websites
-table: Website | Position | Page
-  table-bar: Tracked websites on this search
+section-bar: Tracked websites on this search
+table: Website | Position | Traffic | Page
   table-footer
     select: Rows per page
 settings-card: About this search

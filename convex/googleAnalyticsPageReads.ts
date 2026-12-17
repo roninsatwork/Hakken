@@ -218,7 +218,7 @@ const pageMainValidator = v.object({
   viewsBefore: v.union(v.number(), v.null()),
   live: v.boolean(),
   /** A day; or, past 90 days, a week or a month to its `lastDay` (ga-stored-figures-plan.md SF2b). */
-  points: v.array(v.object({ day: v.string(), lastDay: v.optional(v.string()), visits: v.number(), engaged: v.number(), views: v.number(), conversions: v.number(), value: v.number() })),
+  points: v.array(v.object({ day: v.string(), lastDay: v.optional(v.string()), visits: v.number(), engaged: v.number(), views: v.number(), conversions: v.number(), value: v.number(), seconds: v.number() })),
   before: v.array(beforeRowValidator),
 });
 
@@ -345,7 +345,7 @@ export async function readPageMain(ctx: SiteReader, args: ObjectType<typeof anal
     live: !stored || !came,
     points: (stored ?? []).map((point) => {
       const { conversions, value } = conversionsOf(point.row, counted);
-      return { day: point.start, ...(point.end !== point.start ? { lastDay: point.end } : {}), visits: point.row.visits, engaged: point.row.engaged, views: point.row.views, conversions, value };
+      return { day: point.start, ...(point.end !== point.start ? { lastDay: point.end } : {}), visits: point.row.visits, engaged: point.row.engaged, views: point.row.views, conversions, value, seconds: point.row.seconds };
     }),
     before: rows,
   };

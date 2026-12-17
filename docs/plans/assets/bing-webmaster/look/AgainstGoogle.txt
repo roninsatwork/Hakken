@@ -7,12 +7,14 @@ figures
   figure: Keywords Bing ranks higher
   figure: Keywords Google ranks higher
   figure: Keywords only on Bing
-chart-card: Bing's share of your search clicks, week by week
+chart-card
+  section-bar: Bing's share of your search clicks, week by week
+table-download
+  download: Download CSV
+table-controls
+  search: Find a keyword…
+  filter: Who ranks you higher
 table: Keyword | Bing position | Google position | Bing clicks | Google clicks | Who ranks you higher
   table-bar
-    download: Download CSV
-  table-controls
-    search: Find a keyword…
-    filter: Who ranks you higher
   table-footer
     select: Rows per page

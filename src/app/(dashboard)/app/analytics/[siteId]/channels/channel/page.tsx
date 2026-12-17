@@ -69,7 +69,7 @@ export default function AnalyticsChannelPage() {
   const eyeNames = useEyeNames();
   const seesData = useMemo(() => channelEyeData({ top, days }, { names: eyeNames, title: channelTitle(channel, assistantsTitle) }), [top, days, eyeNames, channel, assistantsTitle]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={{ label: t("back"), href: hrefFor("channels") }}
         icon={<Waypoints className="h-5 w-5 text-brand" />}

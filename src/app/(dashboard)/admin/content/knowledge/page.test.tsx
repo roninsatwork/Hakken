@@ -86,8 +86,10 @@ describe("Admin Knowledge articles", () => {
     expect(within(ticked).getByText("3,412")).toBeInTheDocument();
     expect(screen.getByText("admin.knowledgeArticles.counts")).toBeInTheDocument();
 
-    // Ours opens the writer; the web's opens its reader.
-    fireEvent.click(within(ours).getByRole("button", { name: "admin.knowledgeArticles.edit" }));
+    // Ours opens the writer; the web's opens its reader. The whole row opens it, with no buttons beside
+    // (docs/design-system/components/RowActions).
+    expect(within(ours).queryByRole("button")).not.toBeInTheDocument();
+    fireEvent.click(within(ours).getByText("How is traffic worked out?"));
     expect(push).toHaveBeenCalledWith("/admin/content/knowledge/article_1");
     fireEvent.click(screen.getByText("What the October core update changed"));
     expect(push).toHaveBeenCalledWith("/admin/content/knowledge/web/library_1");
@@ -107,15 +109,15 @@ describe("Admin Knowledge articles", () => {
     expect(lastListArgs()).toMatchObject({ from: "glenn", status: "DRAFT", sort: "words", direction: "desc", page: 1 });
   });
 
-  it("deletes ours as ours and the web's as the web's, after a yes", async () => {
-    renderWithProviders(<KnowledgeAdminPage />);
+  it("deletes ours from its own page, after a yes, and goes back to the list", async () => {
+    renderWithProviders(<ArticleEditor articleId={"article_1" as never} />);
 
-    const ticked = screen.getByText("What the October core update changed").closest("tr") as HTMLElement;
-    fireEvent.click(within(ticked).getByRole("button", { name: "admin.knowledgeArticles.delete" }));
-    expect(screen.getByText("admin.knowledgeArticles.deleteWarningNews")).toBeInTheDocument();
-    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "common.actions.delete" }));
-    await waitFor(() => expect(deleteWeb).toHaveBeenCalledWith({ articleId: "library_1" }));
+    fireEvent.click(screen.getByRole("button", { name: "admin.knowledgeArticles.delete" }));
     expect(deleteOurs).not.toHaveBeenCalled();
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "common.actions.delete" }));
+    await waitFor(() => expect(deleteOurs).toHaveBeenCalledWith({ articleId: "article_1" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/admin/content/knowledge"));
+    expect(deleteWeb).not.toHaveBeenCalled();
   });
 
   it("writes a new article in English alone, as a draft, and goes back to the list", async () => {
@@ -184,21 +186,19 @@ describe("Admin Knowledge articles", () => {
   });
 
   // One lead story, pinned from News or Knowledge (IH11, boards 11 and 12).
-  it("says what leads the News front page and where it was pinned, and pins a published article from its row or its page", async () => {
+  it("says what leads the News front page and where it was pinned, and pins a published article from its page", async () => {
     const { unmount } = renderWithProviders(<KnowledgeAdminPage />);
 
     expect(screen.getByText("admin.leadStory.pinned")).toBeInTheDocument();
-    fireEvent.click(within(screen.getByText("How is traffic worked out?").closest("tr") as HTMLElement).getByRole("button", { name: "admin.leadStory.pinRow" }));
-    await waitFor(() => expect(pin).toHaveBeenCalledWith({ storyId: "article_1" }));
     unmount();
 
     renderWithProviders(<ArticleEditor articleId={"article_1" as never} />);
     expect(screen.getByText("admin.leadStory.pinned")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /admin\.leadStory\.pin$/ }));
-    await waitFor(() => expect(pin).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(pin).toHaveBeenCalledWith({ storyId: "article_1" }));
   });
 
-  it("shows where an article leads, offers to stop it, and never offers the pin on a draft", async () => {
+  it("shows on its row where an article leads, the pin left to its page", () => {
     vi.mocked(useQuery).mockImplementation(answerQueries({
       "knowledgeList:listKnowledgeForAdmin": answer([{ ...OURS, leadUntil: Date.UTC(2026, 9, 13) }, row("article_2", "Not yet", { status: "DRAFT", canLead: false })]),
       "news:getLeadForAdmin": { ...LEAD, storyId: "article_1", place: "KNOWLEDGE" },
@@ -210,9 +210,6 @@ describe("Admin Knowledge articles", () => {
     expect(screen.queryByText("admin.leadStory.pinned")).not.toBeInTheDocument();
     const leading = screen.getByText("How is traffic worked out?").closest("tr") as HTMLElement;
     expect(within(leading).getByText("admin.leadStory.leadUntil")).toBeInTheDocument();
-    fireEvent.click(within(leading).getByRole("button", { name: "admin.leadStory.unpin" }));
-    await waitFor(() => expect(unpin).toHaveBeenCalledWith({ storyId: "article_1" }));
-    const draft = screen.getByText("Not yet").closest("tr") as HTMLElement;
-    expect(within(draft).queryByRole("button", { name: "admin.leadStory.pinRow" })).not.toBeInTheDocument();
+    expect(within(leading).queryByRole("button", { name: "admin.leadStory.unpin" })).not.toBeInTheDocument();
   });
 });

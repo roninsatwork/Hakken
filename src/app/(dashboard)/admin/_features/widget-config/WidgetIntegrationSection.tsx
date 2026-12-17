@@ -1,6 +1,7 @@
 import { AppWindow, MonitorSpeaker } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { Switch } from "@/src/ui/components/screens/SettingsCard";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { formatDateTime } from "@/src/lib/dates";
 import { WidgetPanel } from "./WidgetPanel";
@@ -50,18 +51,19 @@ export function WidgetIntegrationSection({
       </div>
 
       <div className="mt-4">
-        <span className="mb-3 block mt-1 text-[12px] font-medium text-secondary">
+        <span className="mb-3 block mt-1 text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">
           {t("snippetLabel")}
         </span>
-        <div className="bg-background border border-border-dim rounded-[12px] overflow-hidden flex flex-col relative group">
-          <pre className="p-5 text-[13px] text-muted overflow-x-auto font-mono leading-relaxed select-all">
+        {/* CodeBlock's look, with the page's own Copy, which says when the browser blocked it. */}
+        <div className="border border-line overflow-hidden flex flex-col relative group">
+          <pre className="p-3.5 text-[12px] text-foreground overflow-x-auto font-mono leading-relaxed select-all">
             {codeSnippet}
           </pre>
-          <div className="border-t border-border-dim bg-foreground/5 py-4 px-5">
+          <div className="border-t border-line py-3 px-3.5">
             <Button
-              variant="brand"
+              variant="outline"
               onClick={onCopy}
-              className="px-6 py-2 rounded-[8px] flex items-center justify-center min-w-[160px]"
+              className="min-w-[160px]"
             >
               {copied ? t("copied") : t("copy")}
             </Button>
@@ -71,31 +73,15 @@ export function WidgetIntegrationSection({
 
       {/* The receptionist screen: the same widget, full screen, walk up and
           talk. Off by default — a widget must opt in to kiosk duty. */}
-      <div className="mt-4 pt-6 border-t border-border-dim border-dashed">
+      <div className="mt-4 pt-6 border-t border-line">
         <div className="flex items-start justify-between gap-4">
           <div className="flex min-w-0 flex-col gap-1">
-            <span className="text-[13px] font-semibold text-secondary">{t("kiosk.title")}</span>
+            <span className="text-[13px] font-semibold text-foreground">{t("kiosk.title")}</span>
             <p className="text-[13px] text-secondary leading-relaxed">
               {t("kiosk.description")} {kioskEnabled ? t("kiosk.onHint") : t("kiosk.offHint")}
             </p>
           </div>
-          {/* Raw: a toggle switch, not a button recipe. */}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={kioskEnabled}
-            aria-label={t("kiosk.title")}
-            onClick={() => setKioskEnabled(!kioskEnabled)}
-            className="mt-0.5 shrink-0"
-          >
-            <span
-              className={`relative block h-5 w-9 rounded-full transition-colors ${kioskEnabled ? "bg-brand" : "bg-foreground/15"}`}
-            >
-              <span
-                className={`absolute top-0.5 h-4 w-4 rounded-full transition-all ${kioskEnabled ? "left-[18px] bg-on-brand" : "left-0.5 bg-white"}`}
-              />
-            </span>
-          </button>
+          <Switch label={t("kiosk.title")} checked={kioskEnabled} onChange={setKioskEnabled} className="mt-0.5" />
         </div>
         {kioskEnabled && (
           <div className="mt-4 flex flex-col gap-2">
@@ -103,7 +89,7 @@ export function WidgetIntegrationSection({
               href={`/kiosk/${widgetId}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 w-full max-w-sm py-3 rounded-full border border-border-dim text-foreground font-bold text-[13px] hover:bg-foreground/5 transition-colors"
+              className={buttonClasses("outline", "w-full max-w-sm")}
             >
               <MonitorSpeaker className="w-4 h-4" />
               {t("kiosk.open")}
@@ -117,7 +103,7 @@ export function WidgetIntegrationSection({
         )}
       </div>
 
-      <div className="mt-4 pt-6 border-t border-border-dim border-dashed">
+      <div className="mt-4 pt-6 border-t border-line">
         <p className="text-[13px] text-secondary mb-4 leading-relaxed">
           {t("sandboxHint", { platformName })}
         </p>
@@ -125,7 +111,7 @@ export function WidgetIntegrationSection({
           href={`/sandbox/${widgetId}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center justify-center gap-2 w-full max-w-sm py-3 rounded-full bg-foreground text-background font-bold text-[13px] shadow-lg hover:scale-[1.02] transition-transform"
+          className={buttonClasses("outline", "w-full max-w-sm")}
         >
           <AppWindow className="w-4 h-4" />
           {t("sandboxButton")}

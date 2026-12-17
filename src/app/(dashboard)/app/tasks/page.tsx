@@ -105,19 +105,19 @@ export default function TasksPage() {
   return (
     <>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <PageHeader
           icon={<ListChecks className="w-6 h-6 text-brand" />}
           title={t("title")}
           description={t("subtitle")}
           action={
             <div className={`relative ${LAYER.PAGE_CHROME} flex items-center gap-2`}>
-              <div className="flex rounded-[10px] border border-border-dim p-0.5">
+              <div className="flex border border-border-dim p-0.5">
                 <button
                   type="button"
                   onClick={() => setMineOnly(false)}
                   aria-pressed={!mineOnly}
-                  className={`px-3 py-1.5 rounded-[8px] text-[12px] transition-colors ${!mineOnly ? "bg-foreground/10 text-foreground" : "text-secondary hover:text-foreground"}`}
+                  className={`px-3 py-1.5 text-[12px] transition-colors ${!mineOnly ? "bg-foreground/10 text-foreground" : "text-secondary hover:text-foreground"}`}
                 >
                   {t("all")}
                 </button>
@@ -125,7 +125,7 @@ export default function TasksPage() {
                   type="button"
                   onClick={() => setMineOnly(true)}
                   aria-pressed={mineOnly}
-                  className={`px-3 py-1.5 rounded-[8px] text-[12px] transition-colors ${mineOnly ? "bg-foreground/10 text-foreground" : "text-secondary hover:text-foreground"}`}
+                  className={`px-3 py-1.5 text-[12px] transition-colors ${mineOnly ? "bg-foreground/10 text-foreground" : "text-secondary hover:text-foreground"}`}
                 >
                   {t("mine")}
                 </button>
@@ -146,7 +146,7 @@ export default function TasksPage() {
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
             onSubmit={handleCreate}
-            className="flex flex-col gap-3 rounded-[12px] border border-border-dim bg-foreground/[0.02] p-4"
+            className="flex flex-col gap-3 border border-line p-4"
           >
             {/* The title carries no visible label on purpose — this is a
                 quick-add row under a heading that already says Tasks. Hidden
@@ -158,7 +158,7 @@ export default function TasksPage() {
               value={newTitle}
               onChange={(event) => setNewTitle(event.target.value)}
               placeholder={t("titlePlaceholder")}
-              className="h-auto rounded-none border-0 border-b border-border-dim bg-transparent px-0 pb-2 text-[15px] placeholder:text-muted/70 focus:border-brand/50"
+              className="h-auto border-0 border-b border-border-dim bg-transparent px-0 pb-2 text-[15px] placeholder:text-muted/70 focus:border-brand/50"
             />
             <div className="flex flex-wrap items-center gap-3">
               <label htmlFor="task-assignee" className="flex items-center gap-2 text-[12px] text-muted">
@@ -167,7 +167,7 @@ export default function TasksPage() {
                   id="task-assignee"
                   value={newAssignee}
                   onChange={setNewAssignee}
-                  selectClassName="bg-transparent border border-border-dim rounded-[8px] px-2 py-1 text-[12px] text-foreground focus:outline-none focus:border-brand/50"
+                  selectClassName="bg-transparent border border-border-dim px-2 py-1 text-[12px] text-foreground focus:outline-none focus:border-brand/50"
                 >
                   <option value="">{t("unassigned")}</option>
                   {team?.map((member) => (
@@ -186,7 +186,7 @@ export default function TasksPage() {
                   type="date"
                   value={newDue}
                   onChange={(event) => setNewDue(event.target.value)}
-                  className="bg-transparent border border-border-dim rounded-[8px] px-2 py-1 text-[12px] text-foreground focus:outline-none focus:border-brand/50"
+                  className="bg-transparent border border-border-dim px-2 py-1 text-[12px] text-foreground focus:outline-none focus:border-brand/50"
                 />
               </label>
 
@@ -201,7 +201,7 @@ export default function TasksPage() {
                 <button
                   type="submit"
                   disabled={!newTitle.trim() || action.isBusy()}
-                  className="px-3 py-1.5 rounded-[8px] bg-brand text-on-brand text-[12px] font-medium disabled:opacity-40 hover:brightness-110 transition-all"
+                  className="px-3 py-1.5 bg-brand text-on-brand text-[12px] font-medium disabled:opacity-40 hover:brightness-110 transition-all"
                 >
                   {t("create")}
                 </button>
@@ -248,7 +248,7 @@ export default function TasksPage() {
                             void (isSettled ? handleReopen(task._id) : handleComplete(task._id))
                           }
                           aria-label={isSettled ? t("reopen") : t("done")}
-                          className={`mt-0.5 w-4 h-4 rounded-[5px] border flex items-center justify-center flex-shrink-0 transition-colors ${
+                          className={`mt-0.5 w-4 h-4 border flex items-center justify-center flex-shrink-0 transition-colors ${
                             task.status === "DONE"
                               ? "bg-brand border-brand text-on-brand"
                               : "border-border-dim hover:border-brand/60"
@@ -301,7 +301,7 @@ export default function TasksPage() {
                             type="button"
                             onClick={() => void handleCancel(task._id)}
                             aria-label={t("dismiss")}
-                            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 w-7 h-7 rounded-[8px] flex items-center justify-center text-muted hover:text-foreground hover:bg-foreground/5 transition-all"
+                            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 w-7 h-7 flex items-center justify-center text-muted hover:text-foreground hover:bg-foreground/5 transition-all"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -311,7 +311,7 @@ export default function TasksPage() {
                             type="button"
                             onClick={() => void handleReopen(task._id)}
                             aria-label={t("reopen")}
-                            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 w-7 h-7 rounded-[8px] flex items-center justify-center text-muted hover:text-foreground hover:bg-foreground/5 transition-all"
+                            className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 w-7 h-7 flex items-center justify-center text-muted hover:text-foreground hover:bg-foreground/5 transition-all"
                           >
                             <RotateCcw className="w-3.5 h-3.5" />
                           </button>

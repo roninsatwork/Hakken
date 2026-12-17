@@ -4,7 +4,9 @@ import { lazy, Suspense, useState, type FormEvent } from "react";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, CircleCheck, DownloadCloud, Loader2, PlugZap, Power, Server, Trash2, X } from "lucide-react";
+import { DownloadCloud, Loader2, PlugZap, Power, Server, Trash2, X } from "lucide-react";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/src/ui/components/screens/Button";
@@ -165,26 +167,21 @@ export default function ToolServersPage() {
 
       {/* Said in words and carried by an icon, never by colour alone. */}
       {notice ? (
-        <div
-          role="status"
-          className={`flex items-start gap-2 rounded-lg px-3 py-2 text-[13px] ${
-            notice.ok ? "bg-info/10 text-info" : "bg-warning/10 text-warning"
-          }`}
+        <Notice
+          tone={notice.ok ? "done" : "warning"}
+          action={
+            <Button
+              variant="icon"
+              onClick={() => setNotice(null)}
+              aria-label={t("buttons.dismiss")}
+              title={t("buttons.dismiss")}
+            >
+              <X className="w-3.5 h-3.5" />
+            </Button>
+          }
         >
-          {notice.ok
-            ? <CircleCheck className="w-4 h-4 mt-px shrink-0" />
-            : <AlertTriangle className="w-4 h-4 mt-px shrink-0" />}
-          <span className="flex-1">{notice.text}</span>
-          <Button
-            variant="icon"
-            onClick={() => setNotice(null)}
-            aria-label={t("buttons.dismiss")}
-            title={t("buttons.dismiss")}
-            className="opacity-60 hover:opacity-100"
-          >
-            <X className="w-3.5 h-3.5" />
-          </Button>
-        </div>
+          {notice.text}
+        </Notice>
       ) : null}
 
       <DataTable
@@ -225,19 +222,11 @@ export default function ToolServersPage() {
               // Never colour alone: an icon and a word carry the same meaning,
               // and the pair is information/warning rather than green/red.
               const tone = row.status === "ERROR"
-                ? "bg-warning/15 text-warning"
+                ? "warning" as const
                 : row.status === "CONNECTED"
-                  ? "bg-info/15 text-info"
-                  : "bg-foreground/5 text-muted";
-              const Icon = row.status === "ERROR"
-                ? AlertTriangle
-                : row.status === "CONNECTED" ? CircleCheck : Power;
-              return (
-                <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium ${tone}`}>
-                  <Icon className="w-3 h-3" />
-                  {t(`state.${row.status}`)}
-                </span>
-              );
+                  ? "success" as const
+                  : "neutral" as const;
+              return <StatusLabel tone={tone}>{t(`state.${row.status}`)}</StatusLabel>;
             },
           },
           {

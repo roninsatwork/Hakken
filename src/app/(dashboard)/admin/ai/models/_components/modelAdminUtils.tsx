@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { DECISION_MODEL_USE_CASE, SEES_MODEL_USE_CASE } from "@/convex/aiModelService";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 
 export type ModelStatusFilter = "active" | "inactive";
 export type SyncProviderKey = "google" | "openai" | "anthropic" | "openrouter" | "typesafe" | "google-decisions";
@@ -123,12 +124,13 @@ export function describeProviderStatus(isEnabled: boolean, status?: string) {
   return "providerStatus.notChecked";
 }
 
-export function describeProviderStatusTone(isEnabled: boolean, status?: string) {
-  if (!isEnabled) return "text-muted";
-  if (status === "healthy") return "text-[#10b981]";
-  if (status === "error") return "text-red-400";
-  if (status === "degraded") return "text-[#f59e0b]";
-  return "text-muted";
+/** The `StatusLabel` tone for the same state: an icon and words, never a colour alone. */
+export function describeProviderStatusTone(isEnabled: boolean, status?: string): StatusTone {
+  if (!isEnabled) return "neutral";
+  if (status === "healthy") return "success";
+  if (status === "error") return "danger";
+  if (status === "degraded") return "warning";
+  return "neutral";
 }
 
 /** Returns `undefined` when there is no date — the screen says "Never" in the reader's language. */

@@ -184,7 +184,9 @@ export function RecordLinkCell({ href, children, className = "text-[13px] text-f
       href={href}
       onClick={(event) => event.stopPropagation()}
       title={hover ?? (cut && typeof children === "string" ? children : undefined)}
-      className={`${cut ? "block truncate " : ""}${className} hover:underline`}
+      // In a row that opens its screen the row lights up instead, with its arrow, and the words stay plain (Anthony,
+      // 17 December 2026: "i dont want that text clickable only the row"). Elsewhere the underline is the only sign.
+      className={`${cut ? "block truncate " : ""}${className} hover:underline group-[.cursor-pointer]:no-underline`}
     >
       {children}
     </Link>

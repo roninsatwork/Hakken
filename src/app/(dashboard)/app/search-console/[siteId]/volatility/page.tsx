@@ -24,6 +24,7 @@ import { countryArg, useSearchConsoleCountry } from "../../_components/useSearch
 import { useChartPeriods } from "../../_components/useChartPeriods";
 import { volatilityEyeData } from "@/convex/utils/sees/eyeData/searchConsoleLists";
 import { wordsReader } from "@/convex/utils/sees/eyeData/searchConsoleWords";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 const CHIPS: readonly ChipId[] = ["brand", "way"];
 const TONE: Record<"NORMAL" | "HIGH" | "VERY_HIGH", StatusTone> = { NORMAL: "success", HIGH: "warning", VERY_HIGH: "danger" };
@@ -97,7 +98,6 @@ export default function SearchConsoleVolatilityPage() {
       heroes={
         <FigureRow>
           <Figure
-            emphasis
             label={latest ? tv("latestDay", { day: formatShortDay(latest.day) }) : tv("latestDayNone")}
             value={latest ? score(latest.volatility) : facts ? "–" : "…"}
             detail={latest?.level ? <StatusLabel tone={TONE[latest.level]}>{tv(`levels.${latest.level}`)}</StatusLabel> : <span className="text-secondary">{tv("noLevel")}</span>}
@@ -177,7 +177,7 @@ export default function SearchConsoleVolatilityPage() {
           )}
         >
           {periods === undefined ? (
-            <div className="h-[280px] animate-pulse rounded-xl bg-sidebar/30" aria-busy="true" />
+            <LoadingBlock className="h-[280px]" />
           ) : figures?.preparing || figures?.notBuilt ? (
             <p className="py-10 text-center text-[13px] text-secondary">{t(figures.preparing ? "chart.preparing" : "chart.notBuilt")}</p>
           ) : periods.every((period) => period.volatility === undefined) ? (

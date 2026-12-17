@@ -64,7 +64,7 @@ export default function SiteFeatureKeywordsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader back={back} icon={<Sparkles className="h-6 w-6 text-brand" />} title={t(`titles.${feature}`)} description={t("description")} />
       <SiteSees screen="googleFeature" seen={table.result?.seen} data={table.result} />
       {/* A list held in part: how many of every such search it holds (sites-data-completeness-plan.md, §4.E). */}

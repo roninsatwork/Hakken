@@ -90,7 +90,10 @@ describe("EditCompanyRulePage", () => {
     await show();
 
     fireEvent.change(screen.getByPlaceholderText(NAME), { target: { value: "  Office location  " } });
-    fireEvent.click(screen.getByRole("button", { name: "CRITICAL" }));
+    { // A drop-down now, not a row of buttons (AGENTS.md, "No view switches").
+      const option = screen.getByRole("option", { name: "CRITICAL" }) as HTMLOptionElement;
+      fireEvent.change(option.closest("select") as HTMLSelectElement, { target: { value: option.value } });
+    }
     fireEvent.click(screen.getByRole("button", { name: SUBMIT }));
 
     await waitFor(() => expect(updateRuleMock).toHaveBeenCalled());

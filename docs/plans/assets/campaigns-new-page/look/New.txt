@@ -7,21 +7,25 @@ figures
   figure: Share of all your visits
   figure: Events from campaigns
   figure: Share of all your events
-chart-card: Visits from campaigns each day
+chart-card
+  section-bar: Visits from campaigns each day
 filter: Show
-chart-card: All your campaigns
+chart-card
+  section-bar: All your campaigns
 filter: Count
 page-map
-chart-card: What people did after they arrived
+chart-card
+  section-bar: What people did after they arrived
   filter: Count
 conversions-map
   channel-map
+table-download
+  download: Download CSV
+table-controls
+  search: Find a campaign…
+  filter: Came from
+  filter: Show
 table: Campaign | Came from | Visits | Before | Up or down | Events
   table-bar
-    download: Download CSV
-  table-controls
-    search: Find a campaign…
-    filter: Came from
-    choice: Showing: Campaigns | Ad keywords
   table-footer
     select: Rows per page

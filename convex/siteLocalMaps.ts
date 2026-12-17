@@ -5,7 +5,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { requireMySite, type SiteReader } from "./siteAccess";
-import { listingRowOf, listingRowValidator } from "./localListings";
+import { listingRowOf, listingRowValidator, readListingWeeks, type ListingWeek } from "./localListings";
 import { mapMonths, searchRankMonths } from "./localMonths";
 import { monthsEnding } from "./siteReviews";
 import { ukDay } from "./utils/calendarPeriods";
@@ -267,9 +267,7 @@ export async function readMapSearch(ctx: SiteReader, args: ObjectType<typeof map
     you: listingRowOf(office as Doc<"listings">),
     businesses,
   };
-  // The chart's lines: you, then the local pack, then any competitor you track further down.
-  const charted = [office._id, ...latest.listingIds.slice(0, 3), ...latest.listingIds.filter((id) => watched.has(id))]
-    .filter((id, at, all) => all.indexOf(id) === at);
+  const charted = chartedOf(office._id, latest.listingIds, watched);
   const ranks = await searchRankMonths(ctx, office.point, args.keyword, charted, monthsEnding(ukDay(), 12));
   const lines = charted.map((id) => ({
     key: id as string,
@@ -278,4 +276,53 @@ export async function readMapSearch(ctx: SiteReader, args: ObjectType<typeof map
     months: ranks.get(id) ?? [],
   }));
   return { ...search, lines, seen: mapSearchSees(search) };
+}
+
+/** A search's chart lines: you, then the local pack, then any competitor you track further down. */
+function chartedOf(officeId: Id<"listings">, listingIds: readonly Id<"listings">[], watched: ReadonlySet<string>): Id<"listings">[] {
+  return [officeId, ...listingIds.slice(0, 3), ...listingIds.filter((id) => watched.has(id))].filter((id, at, all) => all.indexOf(id) === at);
+}
+
+export const mapSearchProfileMonths = moduleQuery({
+  module: MENU_FEATURES.visibility,
+  args: mapSearchArgs,
+  /**
+   * The same businesses as `mapSearch`'s lines, each one's star rating and the reviews it held at each month's end: the
+   * search's chart when its Show menu picks Rating or Reviews (Seven tables made lean, 17 December 2026). Read apart, and
+   * only once picked, so the search's own page reads no more than before. Null where Hakken holds no reading that month.
+   */
+  returns: v.array(monthLineValidator({ rating: nullableNumber, reviews: nullableNumber })),
+  handler: async (ctx, args) => await readMapSearchProfileMonths(ctx, args),
+});
+
+/** mapSearchProfileMonths's answer: each charted business's last weekly reading in each month (`listingWeeks`). */
+export async function readMapSearchProfileMonths(ctx: SiteReader, args: ObjectType<typeof mapSearchArgs>) {
+  const site = await requireMySite(ctx, args.siteId);
+  const { offices, rivals } = await localSetup(ctx, site);
+  const office = openOffice(offices, args.officeId);
+  if (!office?.point) return [];
+  const [latest] = await latestChecks(ctx, office.point, args.keyword);
+  if (!latest) return [];
+  const charted = chartedOf(office._id, latest.listingIds, new Set(rivals.map((rival) => rival._id as string)));
+  const listings = await listingsById(ctx, charted);
+  const months = monthsEnding(ukDay(), 12);
+  return await Promise.all(charted.map(async (id) => {
+    const last = new Map<string, { rating?: number | null; reviews?: number | null }>();
+    for (const week of await readListingWeeks(ctx, id)) last.set(week.day.slice(0, 7), week satisfies ListingWeek);
+    // The month a business was last seen holds what the table beside the chart shows: its listing's own rating and
+    // reviews, which any map check files. A business only ever seen on the map, never read whole, has no weeks, so it
+    // still draws its latest month (the page audit, 17 December 2026: the top 3's lines were empty).
+    const listing = id === office._id ? null : listings.get(id);
+    const seen = listing ?? office;
+    if (seen.rating !== undefined || seen.reviews !== undefined) {
+      const month = ukDay(seen.seenAt).slice(0, 7);
+      last.set(month, { rating: seen.rating ?? last.get(month)?.rating ?? null, reviews: seen.reviews ?? last.get(month)?.reviews ?? null });
+    }
+    return {
+      key: id as string,
+      name: id === office._id ? office.name : listing?.name ?? "",
+      you: id === office._id,
+      months: months.map((month) => ({ month, rating: last.get(month)?.rating ?? null, reviews: last.get(month)?.reviews ?? null })),
+    };
+  }));
 }

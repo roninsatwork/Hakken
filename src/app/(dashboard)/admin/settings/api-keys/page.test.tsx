@@ -141,7 +141,7 @@ describe("ApiKeysPage", () => {
       }));
     });
     expect(screen.getByText("hakken_newsecret_abcdef")).toBeInTheDocument();
-    expect(screen.getByText(/only time it will be shown/)).toBeInTheDocument();
+    expect(screen.getByText(/only time it's shown/)).toBeInTheDocument();
   });
 
   /** The field opened empty, so the obvious key never stopped working. */
@@ -178,7 +178,7 @@ describe("ApiKeysPage", () => {
     renderWithProviders(<ApiKeysPage />);
 
     fireEvent.click(screen.getByRole("button", { name: "Turn off Production agent trigger" }));
-    expect(await screen.findByText(/stops working straight away/)).toBeInTheDocument();
+    expect(await screen.findByText(/stops working at once/)).toBeInTheDocument();
     expect(revokeApiKey).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByPlaceholderText("No longer needed"), {

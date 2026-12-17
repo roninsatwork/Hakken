@@ -12,6 +12,7 @@ import type { ListSummary } from "./SearchConsoleTables";
 import { MoveLine } from "./PlacesParts";
 import { oneDecimal } from "./PerformanceParts";
 import type { ChartPeriod } from "./useChartPeriods";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * Brand and non-brand, as Anthony chose it on the canvas (20 November 2026: "for brand lets go with way 1";
@@ -27,6 +28,16 @@ export function brandOutOf100(brandClicks: number, allClicks: number): number | 
   return allClicks > 0 ? Math.round((1000 * brandClicks) / allClicks) / 10 : null;
 }
 
+/**
+ * How far the brand share moved, to one place, from the two shares as they are: never from the boxes' rounded ones,
+ * which can be a tenth out. More Handles, Last 3 months (data audit, 17 December 2026): 3.32 against 2.66 is 0.65 more,
+ * so 0.7, where 3.3 less 2.7 said 0.6.
+ */
+export function brandShareMove(brandClicks: number, allClicks: number, brandBefore: number, allBefore: number): number | null {
+  if (allClicks <= 0 || allBefore <= 0) return null;
+  return Math.round(((1000 * brandClicks) / allClicks - (1000 * brandBefore) / allBefore)) / 10;
+}
+
 /** The clicks Google names no search for: every click less the brand and other searches it names. Never below none. */
 export function hiddenClicksOf(split: Split["now"], allClicks: number): number {
   return Math.max(0, allClicks - split.brandClicks - split.nonBrandClicks);
@@ -35,13 +46,12 @@ export function hiddenClicksOf(split: Split["now"], allClicks: number): number {
 export function BrandBoxes({ split, figures, against }: { split: Split | null; figures: SiteFigures | undefined; against: string }) {
   const t = useTranslations("searchConsole.brand.boxes");
   const tp = useTranslations("searchConsole.places.boxes");
-  if (!split || !figures?.totals) return <div className="h-[104px] animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (!split || !figures?.totals) return <LoadingBlock className="h-[104px]" />;
   const all = figures.totals.clicks;
   const allBefore = figures.previous?.clicks ?? null;
   const before = split.before ?? null;
   const share = brandOutOf100(split.now.brandClicks, all);
-  const shareBefore = before && allBefore !== null ? brandOutOf100(before.brandClicks, allBefore) : null;
-  const shareBy = share !== null && shareBefore !== null ? Math.round((share - shareBefore) * 10) / 10 : null;
+  const shareBy = share !== null && before && allBefore !== null ? brandShareMove(split.now.brandClicks, all, before.brandClicks, allBefore) : null;
   const hidden = hiddenClicksOf(split.now, all);
   return (
     <FigureRow>

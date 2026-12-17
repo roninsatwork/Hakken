@@ -26,7 +26,7 @@ export default function WorkspaceGovernancePage() {
   const t = useTranslations("admin.governance.overview");
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<ShieldCheck className="w-6 h-6 text-brand" />}
         title={t("title")}

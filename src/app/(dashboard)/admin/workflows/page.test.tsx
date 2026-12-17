@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useMutation, usePaginatedQuery } from "convex/react";
 import { getFunctionName } from "convex/server";
 import WorkflowsPage from "./page";
+import { WorkflowDeleteButton } from "./WorkflowDeleteButton";
 
 const pushMock = vi.hoisted(() => vi.fn());
 
@@ -136,7 +137,7 @@ describe("WorkflowsPage", () => {
     expect(pushMock).toHaveBeenCalledWith("/admin/workflows/workflow_2");
   });
 
-  it("creates and deletes workflows through page actions", async () => {
+  it("creates a workflow, and deletes one from its own page after a yes", async () => {
     render(<WorkflowsPage />);
 
     fireEvent.click(screen.getByRole("button", { name: /New Workflow/i }));
@@ -149,11 +150,17 @@ describe("WorkflowsPage", () => {
       expect(pushMock).toHaveBeenCalledWith("/admin/workflows/workflow_new");
     });
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]);
+    // A row opens its page or carries buttons, never both (docs/design-system/components/RowActions): Delete is in the
+    // workflow's own toolbar.
+    expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+    render(<WorkflowDeleteButton workflowId={"workflow_1" as never} name="Lead routing" />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(deleteWorkflow).not.toHaveBeenCalled();
     fireEvent.click(screen.getAllByRole("button", { name: "Delete" }).at(-1) as HTMLButtonElement);
 
     await waitFor(() => {
       expect(deleteWorkflow).toHaveBeenCalledWith({ id: "workflow_1" });
     });
+    await waitFor(() => expect(pushMock).toHaveBeenLastCalledWith("/admin/workflows"));
   });
 });

@@ -48,7 +48,9 @@ import {
   servicesDotsForEye, servicesEachStepForEye, servicesMapForEye,
 } from "../utils/sees/eyeData/googleAnalyticsServices";
 import { eyeWithParts, websiteForEye, withoutMoney } from "../utils/sees/eyeData/googleAnalyticsShared";
-import { type VisitsEyeReads, visitsEyeData } from "../utils/sees/eyeData/googleAnalyticsVisits";
+import { GROUP_LOOKUP, type VisitsEyeReads, visitorGroupEyeData, visitsEyeData } from "../utils/sees/eyeData/googleAnalyticsVisits";
+import { spanNameOf } from "../utils/sees/eyeData/searchConsoleWords";
+import { NO_PAGE_KIND, OTHER_KIND } from "../utils/sees/analyticsChannel";
 import type { Finding } from "../utils/sees/findings";
 import { englishNames, englishWords, pluralWords } from "../utils/sees/serverWords";
 import { groupNameInEnglish } from "../utils/serviceGroups";
@@ -138,6 +140,9 @@ const OPENING_PAGE = { page: 1, rows: 25 } as const;
 
 // Visits and Products.
 
+/** The lists a group of visitors can come from (`visits/group/page.tsx`). */
+const VISITOR_LISTS: readonly string[] = ["visitorType", "browser", "system", "age", "gender", "interest"];
+
 const VISITS_EYE_READS: EyeReads = {
   "ga.visits.visitors": (reader, args) => readVisitors(reader, args as never),
   "ga.visits.groups": (reader, args) => readVisitorGroups(reader, args as never),
@@ -176,6 +181,28 @@ const VISITS_EYES: EyeBuilders = {
       run("ga.visits.pageKinds", args),
     ]);
     return visitsEyeData({ visitors, list, groups, days, kinds } as VisitsEyeReads, visitsWords());
+  },
+  /**
+   * A group of visitors' own page (`visits/group/page.tsx`), for `ask.key` as "<list>:<group>", such as "browser:Chrome"
+   * or "visitorType:new": its row of Visits' saved list, every device, the main country.
+   */
+  "googleAnalytics.visitorGroup": async (run, ask) => {
+    const [list, ...rest] = (ask.key ?? "").split(":");
+    const label = rest.join(":").trim();
+    if (!VISITOR_LISTS.includes(list) || !label) return null;
+    if (!await connectionWithFigures(run, ask.siteId)) return null;
+    type Page = { rows: ReadonlyArray<Parameters<typeof visitorGroupEyeData>[0] & { landsMost?: { kind: string; name: string | null; share: number } | null }>; spanBefore: { from: string | null; to: string | null } | null } | null;
+    const page = await run("ga.listPage", { ...openingArgs(ask), list, q: label, ...GROUP_LOOKUP }) as Page;
+    const row = page?.rows.find((one) => one?.label === label) ?? null;
+    const words = englishWords("googleAnalytics.visitorGroup");
+    const common = englishWords("sites.common");
+    const kinds = englishWords("googleAnalytics.channelPage.kinds");
+    const kind = row?.landsMost?.kind;
+    const landsMost = !row?.landsMost ? null : row.landsMost.name ?? (kind === NOT_SORTED_KIND ? common("notSorted") : kind === NO_PAGE_KIND ? kinds("noPage") : kind === OTHER_KIND ? kinds("other") : PAGE_TYPE_LIST.includes(kind ?? "") ? common(`pageTypes.${kind}`) : kind ?? null);
+    const spanBefore = page?.spanBefore?.from && page.spanBefore.to ? { from: page.spanBefore.from, to: page.spanBefore.to } : null;
+    const before = spanNameOf(spanBefore, "en") ?? englishWords("googleAnalytics.filters.before")(ask.period);
+    const group = visitsWords().visitorWord(label.toLowerCase()) ?? label;
+    return visitorGroupEyeData(row, { list: englishWords("googleAnalytics.visitors.views")(list), group, landsMost, before }, { visits: words("visits"), engaged: words("engaged"), conversions: words("conversions"), landsMost: words("landsMost") });
   },
   /**
    * Products (`products/page.tsx`), only for a shop: the boxes and steps the shop picked, the table by product as it

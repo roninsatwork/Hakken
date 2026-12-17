@@ -59,7 +59,7 @@ describe("JsonSchemaBuilder", () => {
     expect(screen.getByDisplayValue("score")).toBeInTheDocument();
     expect(screen.getByDisplayValue("Confidence score")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("switch", { name: "Always" }));
 
     expect(onChange).toHaveBeenLastCalledWith(
       JSON.stringify(
@@ -72,7 +72,7 @@ describe("JsonSchemaBuilder", () => {
       )
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove this field" }));
 
     expect(onChange).toHaveBeenLastCalledWith("");
   });

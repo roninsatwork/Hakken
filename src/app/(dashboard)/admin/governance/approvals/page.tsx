@@ -10,13 +10,15 @@ import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import {
   RowActions,
   RowIconButton,
-  SearchBar,
 } from "@/src/ui/components/screens/Table";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { formatDateTime } from "@/src/lib/dates";
-import { CheckCircle2, ChevronDown, Clock, ShieldCheck, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, ShieldCheck, XCircle } from "lucide-react";
+import { CodeBlock } from "@/src/ui/components/screens/CodeBlock";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -41,13 +43,13 @@ function safeFormatJson(value?: string) {
 }
 
 /**
- * The difference between a lookup and a deletion, so it is a pill on the row
- * rather than a word buried in the payload.
+ * The difference between a lookup and a deletion, so it is a label on the row
+ * rather than a word buried in the payload: an icon and words, never a pill.
  */
-function sideEffectToneClass(level?: string) {
-  if (level === "DESTRUCTIVE") return "text-red-500 bg-red-500/10 border-red-500/20";
-  if (level === "WRITE" || level === "EXTERNAL") return "text-[#f59e0b] bg-[#f59e0b]/10 border-[#f59e0b]/20";
-  return "text-secondary bg-foreground/5 border-border-dim";
+function sideEffectTone(level?: string): StatusTone {
+  if (level === "DESTRUCTIVE") return "danger";
+  if (level === "WRITE" || level === "EXTERNAL") return "warning";
+  return "neutral";
 }
 
 export default function AgentApprovalsPage() {
@@ -108,19 +110,15 @@ export default function AgentApprovalsPage() {
         title={t("title")}
         description={t("description")}
         action={(
-          <div className="flex items-center gap-2 px-3 py-2 rounded-[8px] border border-border-dim bg-card/40 text-[12px] text-secondary">
-            <Clock className="w-4 h-4 text-[#f59e0b]" />
-            {countLabel}
-          </div>
+          <StatusLabel tone="warning" icon="waiting" size="md">{countLabel}</StatusLabel>
         )}
       />
-
-      <SearchBar value={searchTerm} onChange={setSearchTerm} placeholder={t("searchPlaceholder")} />
 
       <SaveError>{action.error}</SaveError>
 
       <DataTable
         rows={isLoading ? undefined : approvals}
+        search={{ value: searchTerm, onChange: setSearchTerm, placeholder: t("searchPlaceholder") }}
         rowKey={(entry) => entry.approval._id}
         empty={{
           icon: <ShieldCheck className="w-8 h-8 text-muted/30" />,
@@ -166,9 +164,9 @@ export default function AgentApprovalsPage() {
                     <span className="flex flex-col gap-1.5">
                       <span className="text-[13px] font-medium text-foreground">{toolName}</span>
                       {entry.toolCall?.sideEffectLevel && (
-                        <span className={`self-start px-2 py-0.5 rounded-[6px] text-[9px] font-bold tracking-[0.1em] uppercase border ${sideEffectToneClass(entry.toolCall.sideEffectLevel)}`}>
+                        <StatusLabel tone={sideEffectTone(entry.toolCall.sideEffectLevel)}>
                           {t(`sideEffect.${entry.toolCall.sideEffectLevel}`)}
-                        </span>
+                        </StatusLabel>
                       )}
                     </span>
                   </button>
@@ -181,9 +179,7 @@ export default function AgentApprovalsPage() {
                       {/* The payload the decision is actually made on. It does
                           not get summarised away, only folded out of the way. */}
                       {preview && (
-                        <pre className="max-h-[240px] max-w-[520px] overflow-auto rounded-[8px] border border-border-dim bg-background/60 p-3 text-[11px] leading-relaxed text-secondary">
-                          {preview}
-                        </pre>
+                        <CodeBlock label={t("previewLabel")} value={preview} className="max-h-[280px] max-w-[520px]" />
                       )}
                     </div>
                   )}

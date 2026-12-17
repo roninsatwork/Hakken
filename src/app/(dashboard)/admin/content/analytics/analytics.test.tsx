@@ -107,14 +107,20 @@ describe("Admin Analytics", () => {
 
     // Ours is said as ours; the web's by who it is from.
     expect(screen.getByText("admin.contentAnalytics.from.ours")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: "admin.contentAnalytics.top.tabs.users" }));
+    { // A drop-down now, not a row of buttons (AGENTS.md, "No view switches").
+      const option = screen.getByRole("option", { name: "admin.contentAnalytics.top.tabs.users" }) as HTMLOptionElement;
+      fireEvent.change(option.closest("select") as HTMLSelectElement, { target: { value: option.value } });
+    }
     expect(screen.getByText("James Okafor")).toBeInTheDocument();
     expect(screen.queryByText("What the October core update changed")).not.toBeInTheDocument();
   });
 
   it("the period is chosen at the top and kept in the address", () => {
     renderWithProviders(<AnalyticsOverviewPage />);
-    fireEvent.click(screen.getByRole("radio", { name: "admin.contentAnalytics.periods.7" }));
+    { // A drop-down now, not a row of buttons (AGENTS.md, "No view switches").
+      const option = screen.getByRole("option", { name: "admin.contentAnalytics.periods.7" }) as HTMLOptionElement;
+      fireEvent.change(option.closest("select") as HTMLSelectElement, { target: { value: option.value } });
+    }
     expect(replace).toHaveBeenCalledWith("/admin/content/analytics?period=7");
   });
 

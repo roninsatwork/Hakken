@@ -23,17 +23,17 @@ export function WidgetEmptyState({
   description ??= t("description");
   title ??= t("title");
   return (
-    <div className="flex flex-col items-center justify-center py-24 px-6 text-center border border-border-dim/50 border-dashed rounded-[16px] bg-foreground/[0.02]">
-      <AppWindow className="w-10 h-10 text-brand mb-4 opacity-80" />
+    // HakkenEmptyState's look, with no box of its own: a grey icon, a short title, one line, then its button.
+    <div className="flex flex-col items-center justify-center py-24 px-6 text-center">
+      <AppWindow className="mb-3 h-[22px] w-[22px] text-muted" strokeWidth={1.75} aria-hidden="true" />
       <h3 className="text-sm font-medium text-foreground mb-1">{title}</h3>
       <p className="text-[13px] text-secondary max-w-sm mb-6">
         {description}
       </p>
       <Button
-        variant="pill"
+        variant="brand"
         onClick={onInitialize}
         disabled={isSaving}
-        className="px-6 font-medium shadow-[0_0_20px_rgba(255,255,255,0.05)]"
       >
         {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
         <span>{actionLabel}</span>

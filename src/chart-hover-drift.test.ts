@@ -112,6 +112,7 @@ describe('every chart has a hover', () => {
   test('the parts the Dashboard left without a hover take it by their type', () => {
     const read = (file: string) => fs.readFileSync(path.join(repoRoot, file), 'utf8');
     expect(read('src/ui/components/screens/Sparkline.tsx')).toMatch(/^\s+hover: \{/m);
+    expect(read('src/ui/components/screens/DayBars.tsx')).toMatch(/^\s+hover: \{/m);
     expect(read('src/ui/components/screens/ScrollPages.tsx')).toMatch(/^\s+readout: ReadonlyArray/m);
     expect(read('src/ui/components/screens/Ring.tsx')).toMatch(/^\s+readout: \{/m);
     expect(read('src/ui/components/screens/ChannelMap.tsx')).not.toMatch(/cellTooltips/);

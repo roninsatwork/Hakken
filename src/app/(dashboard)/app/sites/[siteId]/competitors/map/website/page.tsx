@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Globe } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
-import { Figure } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { Select } from "@/src/ui/components/screens/Select";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
@@ -18,6 +18,7 @@ import { useSiteId } from "../../../../_components/useSite";
 import { useSiteParam } from "../../../../_components/useSiteParam";
 import { SiteSees } from "../../../../_components/SiteSees";
 import { organicCompetitorSeen } from "@/convex/utils/sees/eyeData/visibility";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 type By = "traffic" | "keywords" | "shared";
 const BYS: By[] = ["traffic", "keywords", "shared"];
@@ -75,7 +76,7 @@ export default function SiteOrganicCompetitorPage() {
   const yours = (value: number | null | undefined) => (value === null || value === undefined ? undefined : <span className="text-muted">{t("figures.yours", { value: formatNumber(value) })}</span>);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={icon}
@@ -101,12 +102,12 @@ export default function SiteOrganicCompetitorPage() {
       />
 
       {record === undefined ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" aria-label={tr("loading")} />
+        <LoadingBlock className="h-40" label={tr("loading")} />
       ) : !website ? (
         <Notice>{t("notFound")}</Notice>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+          <FigureRow>
             <Figure label={t("figures.traffic")} value={formatNumber(website.traffic)} detail={yours(you?.traffic)} />
             <Figure label={t("figures.keywords")} value={formatNumber(website.keywords)} detail={yours(you?.keywords)} />
             <Figure label={t("figures.shared")} value={formatNumber(website.sharedKeywords)} detail={<span className="text-muted">{t("figures.sharedDetail")}</span>} />
@@ -115,7 +116,7 @@ export default function SiteOrganicCompetitorPage() {
               value={website.averagePosition === null ? "–" : website.averagePosition.toFixed(1)}
               detail={<span className="text-muted">{t("figures.positionDetail", { count: website.sharedKeywords })}</span>}
             />
-          </div>
+          </FigureRow>
           <SiteChartCard
             title={t("chart.title")}
             hint={t(`chart.hint.${by}`, { host })}

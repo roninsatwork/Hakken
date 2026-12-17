@@ -115,7 +115,7 @@ export default function InsightsPagesPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-9 pb-8">
       <PageHeader
         icon={<ListChecks className="h-6 w-6 text-brand" />}
         title={t("title")}

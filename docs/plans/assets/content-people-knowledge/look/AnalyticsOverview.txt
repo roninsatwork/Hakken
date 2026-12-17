@@ -2,7 +2,7 @@
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 record-header: Analytics
-  choice: Period: Last # days | Last # days | Last # days | Last # months
+  filter: Period
 tabs: Overview | Articles # | People # | Companies #
 page-header: Overview
 figures
@@ -10,11 +10,13 @@ figures
   figure: Reads
   figure: Clicks
   figure: Readers →
-chart-card: Views, reads and clicks, by day
+chart-card
+  section-bar: Views, reads and clicks, by day
   checkbox: Views
   checkbox: Reads
   checkbox: Clicks
 notice (info)
-chart-card: The top five
-  choice: The top five: Articles | People | Companies | Users
+chart-card
+  section-bar: The top five
+  filter: The top five
 compact-list: Article | From | Views | Reads | Clicks

@@ -142,7 +142,7 @@ describe("the kit at phone width", () => {
     expect(screen.getByRole("menu").className).toContain("fixed");
   });
 
-  it("the modal loosens its side padding only above phone width", () => {
+  it("the modal keeps the new look's 20px side padding at every width", () => {
     const { baseElement } = render(
       <ConfirmationModal
         isOpen
@@ -157,10 +157,9 @@ describe("the kit at phone width", () => {
       </ConfirmationModal>
     );
 
-    const padded = Array.from((baseElement as HTMLElement).querySelectorAll('[class*="sm:px-10"]'));
-    expect(padded.length).toBeGreaterThanOrEqual(2);
-    for (const element of padded) {
-      expect(element.className).toContain("px-6");
-    }
+    // The pop-up is 440px on a wide screen and the width of a phone on one, so it never needs more room at the sides.
+    const dialog = (baseElement as HTMLElement).querySelector('[role="dialog"]')!;
+    expect(dialog.querySelectorAll('[class*="sm:px-10"]')).toHaveLength(0);
+    expect(dialog.querySelectorAll('[class~="px-5"]').length).toBeGreaterThanOrEqual(2);
   });
 });

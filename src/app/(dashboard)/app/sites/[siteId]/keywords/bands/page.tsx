@@ -19,7 +19,7 @@ import { lastTwelveMonths } from "../../../_components/YearChart";
 import { ukDay } from "@/convex/utils/calendarPeriods";
 import { useSiteRange } from "../../../_components/SiteDateRange";
 import { ListDownload } from "../../../_components/SiteDownloads";
-import { Figure } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { FromToGrid } from "@/src/ui/components/screens/FromToGrid";
 import { ChartReadoutTable } from "@/src/ui/components/charts/ChartReadoutTable";
 import { Meter } from "@/src/ui/components/screens/Meter";
@@ -144,7 +144,7 @@ export default function SiteBandsPage() {
   const host = site?.host ?? "site";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<Layers className="h-5 w-5 text-brand" />}
         title={t("title")}
@@ -161,7 +161,7 @@ export default function SiteBandsPage() {
       <SiteSees screen="keywordsBands" seen={moves?.seen} data={sees} />
 
       {latest ? (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <FigureRow columns={3}>
           <Figure
             label={t("pageOne")}
             value={formatNumber(pageOne(latest.bands))}
@@ -218,7 +218,7 @@ export default function SiteBandsPage() {
               </div>
             )}
           />
-        </div>
+        </FigureRow>
       ) : null}
 
       <YearBars

@@ -8,10 +8,11 @@ figures
   figure: Used in October
   figure: Left now
   figure: Next month
-chart-card: Credits each day
+chart-card
+  section-bar: Credits each day
 filter: Dates
+section-bar: Credits by website
+table-controls
+  search: Find a website…
 table: Website | Credits | September
-  table-bar: Credits by website
-  table-controls
-    search: Find a website…
   table-footer

@@ -10,7 +10,7 @@ import { Button } from "@/src/ui/components/screens/Button";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import { buildEvidencePackDocument } from "@/src/lib/evidencePackDocument";
-import { OPENING_PERIOD, periodSpan, ukDay } from "@/convex/utils/calendarPeriods";
+import { openingOn, periodSpan, ukDay } from "@/convex/utils/calendarPeriods";
 import { DatesMenu, type DateChoice } from "@/src/ui/components/screens/DatesMenu";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -35,8 +35,9 @@ export function EvidencePackPanel() {
   const produce = useAction(api.evidencePack.produce);
   const action = useAdminAction({ scope: "admin-evidence-pack" });
 
-  // The Dates menu's seven periods (sees-header-and-rolling-dates-plan.md), opening on last month.
-  const [choice, setChoice] = useState<DateChoice>({ period: OPENING_PERIOD });
+  // The Dates menu's seven periods (sees-header-and-rolling-dates-plan.md), opening on This month as every Dates menu
+  // does (Anthony, 17 December 2026), or Last month on the 1st.
+  const [choice, setChoice] = useState<DateChoice>(() => ({ period: openingOn(ukDay()) }));
   const [error, setError] = useState("");
   const isProducing = action.isBusy();
 
@@ -89,7 +90,7 @@ export function EvidencePackPanel() {
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-[16px] border border-border-dim bg-sidebar/40 p-5">
+    <div className="flex flex-col gap-3 border border-line p-5">
       <div>
         <p className="text-[14px] font-medium text-foreground">{t("title")}</p>
         <p className="mt-1 text-[13px] leading-relaxed text-secondary">{t("description")}</p>

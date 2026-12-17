@@ -29,7 +29,7 @@ describe("a tick list's chip", () => {
   it("shows its label alone, grey, once one is left out, never the names ticked", () => {
     render(<TickSelect label="Websites" everyWord="Every website" choices={WEBSITES} ticked={["handlestore.com", "handles4u.co.uk"]} onChange={vi.fn()} />);
     const chip = screen.getByRole("button", { name: "Websites" });
-    expect(chip).toHaveClass("bg-hover");
+    expect(chip).toHaveClass("bg-foreground/[0.06]");
     expect(chip.textContent).not.toContain("handlestore.com");
   });
 

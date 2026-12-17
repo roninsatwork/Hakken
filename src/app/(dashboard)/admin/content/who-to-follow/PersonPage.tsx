@@ -29,7 +29,9 @@ import { AddBar } from "@/src/ui/components/screens/AddBar";
 import { ContentDeleteDialog } from "../_components/ContentDialogs";
 import { KnowledgeTick, WordsKept } from "../_components/KnowledgeTick";
 import { useContentDelete } from "../_components/useContentDelete";
+import { ContentRecordDelete } from "../_components/ContentRecordDelete";
 import { topicNameIn, useTopicChoices } from "../_components/TopicSelect";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 type Channel = FunctionReturnType<typeof api.followChannels.listChannelsForAdmin>[number];
 type ItemChannel = "WEBSITE" | "YOUTUBE" | "X";
@@ -50,8 +52,9 @@ export function PersonPage({ followId }: { followId: Id<"newsFollows"> }) {
   const follow = useQuery(api.newsFollows.getFollow, { followId });
   const channels = useQuery(api.followChannels.listChannelsForAdmin, { followId });
   const topicChoices = useTopicChoices();
+  const deleteFollow = useMutation(api.newsFollows.deleteFollow);
 
-  if (follow === undefined) return <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (follow === undefined) return <LoadingBlock className="h-24" />;
   if (follow === null) return <HakkenEmptyState icon={UserRound} title={t("back")} description={t("person.missing")} />;
 
   const collecting = (channels ?? []).filter((channel) => channel.status === "COLLECTING").length;
@@ -76,11 +79,28 @@ export function PersonPage({ followId }: { followId: Id<"newsFollows"> }) {
             {topicName ? <TagLabel>{topicName}</TagLabel> : null}
           </>
         }
+        // Delete sits on the person's own page, not their row in the list (docs/design-system/components/RowActions).
         action={
-          <Button variant="quiet" onClick={() => router.push(`${BASE}/${followId}/edit`)}>
-            <Pencil className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />
-            {t("person.editDetails")}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="quiet" onClick={() => router.push(`${BASE}/${followId}/edit`)}>
+              <Pencil className="mr-1.5 inline h-3.5 w-3.5" aria-hidden="true" />
+              {t("person.editDetails")}
+            </Button>
+            <ContentRecordDelete
+              scope="admin-news-follow-delete"
+              remove={() => { return deleteFollow({ followId }); }}
+              deleteFailed={t("errors.deleteFailed")}
+              backHref={BASE}
+              label={t("delete", { name: follow.name })}
+              title={t("deleteTitle")}
+              warning={t("deleteWarning")}
+            >
+              {t.rich("deleteConfirm", {
+                name: follow.name,
+                highlight: (chunks) => <strong className="font-semibold text-foreground">{chunks}</strong>,
+              })}
+            </ContentRecordDelete>
+          </div>
         }
       />
 
@@ -98,7 +118,6 @@ export function PersonPage({ followId }: { followId: Id<"newsFollows"> }) {
         <Figure
           label={t("columns.inKnowledge")}
           value={follow.inKnowledge.toLocaleString("en-GB")}
-          emphasis
         />
         <Figure
           label={t("person.figures.newest")}

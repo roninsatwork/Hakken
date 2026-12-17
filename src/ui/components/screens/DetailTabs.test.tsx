@@ -81,7 +81,7 @@ describe("DetailTabs", () => {
     expect(aiTrigger).toHaveAttribute("aria-expanded", "true");
     expect(overviewItem).toHaveAttribute("href", "/admin/agents/agent-1/ai");
     expect(knowledgeItem).toHaveAttribute("href", "/admin/agents/agent-1/ai/knowledge");
-    expect(knowledgeItem).toHaveClass("bg-brand");
+    expect(knowledgeItem).toHaveAttribute("aria-current", "page");
     expect(within(menu).getByLabelText("Knowledge selected")).toBeInTheDocument();
     expect(within(menu).queryByLabelText("Overview selected")).not.toBeInTheDocument();
 
@@ -171,7 +171,7 @@ describe("DetailTabs", () => {
     fireEvent.click(screen.getByRole("button", { name: "Widget" }));
 
     const menu = screen.getByRole("menu");
-    expect(within(menu).getByRole("menuitem", { name: /Integration/ })).toHaveClass("bg-brand");
+    expect(within(menu).getByRole("menuitem", { name: /Integration/ })).toHaveAttribute("aria-current", "page");
     expect(within(menu).getByLabelText("Integration selected")).toBeInTheDocument();
     expect(within(menu).queryByLabelText("Appearance selected")).not.toBeInTheDocument();
   });

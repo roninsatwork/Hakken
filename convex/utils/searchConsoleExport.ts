@@ -16,9 +16,23 @@ export type ExportField = (typeof EXPORT_FIELDS)[number];
 // A field a row may leave out (Keyword cannibalisation's `swaps`) is blank in the file.
 type ExportRow = { [Field in ExportField]?: string | number | boolean | null };
 
-/** A position in a downloaded file: one decimal. */
+/**
+ * A position in a downloaded file: one decimal, a half to the even tenth as Search Console writes it and the screen
+ * shows it (`formatPosition`): 9.25 is 9.2, 8.75 is 8.8 and a move of -0.75 is -0.8. It reads the number as written
+ * (16.95, not the 16.949… stored), as the screen's rounding does. Rounding every half up wrote 9.3 where the screen and
+ * Google say 9.2 (data audit, 16 December 2026).
+ */
 export function filePosition(value: number | null | undefined): number | null {
-  return value === null || value === undefined ? null : Math.round(value * 10) / 10;
+  if (value === null || value === undefined) return null;
+  const written = Math.abs(value).toString();
+  // A number written with an exponent is far too big or too small to sit on a half.
+  if (written.includes("e")) return Math.round(value * 10) / 10 || 0;
+  const [whole, decimals = ""] = written.split(".");
+  const tenths = Number(whole) * 10 + Number(decimals[0] ?? "0");
+  const next = Number(decimals[1] ?? "0");
+  const up = next > 5 || (next === 5 && (decimals.length > 2 || tenths % 2 === 1));
+  const rounded = (tenths + (up ? 1 : 0)) / 10;
+  return value < 0 && rounded !== 0 ? -rounded : rounded;
 }
 
 /** A rate or a share, 0–1, in a downloaded file: a percentage with two decimals. */

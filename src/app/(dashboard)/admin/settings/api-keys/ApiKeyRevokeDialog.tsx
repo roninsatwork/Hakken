@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import { Loader2 } from "lucide-react";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { Notice } from "@/src/ui/components/screens/Notice";
 import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { Field } from "@/src/ui/components/screens/Field";
@@ -47,12 +48,11 @@ export function ApiKeyRevokeDialog({
           onChange={(event) => onReasonChange(event.target.value)}
           placeholder={reasonPlaceholder}
         />
-        {error ? <p className="text-[13px] text-rose-300">{error}</p> : null}
+        {error ? <Notice tone="problem">{error}</Notice> : null}
         <div className="flex justify-end gap-2">
           <Button
-            variant="quiet"
+            variant="outline"
             onClick={onClose}
-            className="inline-flex h-9 items-center px-4 text-[13px] text-foreground bg-transparent hover:bg-foreground/5"
           >
             {cancelLabel}
           </Button>
@@ -60,7 +60,7 @@ export function ApiKeyRevokeDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="inline-flex h-9 items-center gap-2 rounded-[8px] bg-rose-500 px-4 text-[13px] font-semibold text-white transition-colors hover:bg-rose-600 disabled:opacity-50"
+            className={buttonClasses("destructive")}
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
             {confirmLabel}

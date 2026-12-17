@@ -30,25 +30,26 @@ describe("Button", () => {
 
   it("renders each variant with its own recipe", () => {
     const { rerender } = render(<Button variant="primary">Go</Button>);
-    expect(screen.getByRole("button")).toHaveClass("bg-foreground", "text-background");
+    expect(screen.getByRole("button")).toHaveClass("bg-brand", "text-on-brand");
 
     rerender(<Button variant="pill">Go</Button>);
-    expect(screen.getByRole("button")).toHaveClass("rounded-full", "font-bold");
+    expect(screen.getByRole("button")).toHaveClass("bg-brand", "font-medium");
 
     rerender(<Button variant="quiet">Go</Button>);
-    expect(screen.getByRole("button")).toHaveClass("border-border-dim", "text-secondary");
+    expect(screen.getByRole("button")).toHaveClass("border-line-control", "text-foreground");
 
     rerender(<Button variant="ghost">Go</Button>);
-    expect(screen.getByRole("button")).toHaveClass("hover:bg-white/5", "text-secondary");
+    expect(screen.getByRole("button")).toHaveClass("hover:bg-foreground/5", "text-secondary");
 
     rerender(<Button variant="accent">Go</Button>);
-    expect(screen.getByRole("button")).toHaveClass("bg-brand/10", "text-brand");
+    expect(screen.getByRole("button")).toHaveClass("border-brand/60", "text-brand");
 
     rerender(<Button variant="destructive">Go</Button>);
-    expect(screen.getByRole("button")).toHaveClass("bg-red-500/10", "text-red-500");
+    expect(screen.getByRole("button")).toHaveClass("border-destructive/60", "text-destructive");
 
     rerender(<Button variant="icon" aria-label="Close" />);
-    expect(screen.getByRole("button")).toHaveClass("p-2", "rounded-full");
+    expect(screen.getByRole("button")).toHaveClass("p-2");
+    expect(screen.getByRole("button").className).not.toMatch(/rounded/);
   });
 
   it("always shows keyboard focus", () => {

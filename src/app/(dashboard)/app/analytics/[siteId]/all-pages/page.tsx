@@ -10,7 +10,6 @@ import { allPagesEyeData, EYE_MOVERS } from "@/convex/utils/sees/eyeData/googleA
 import { viewsCountedDifferently } from "@/convex/utils/viewsCounted";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { Select } from "@/src/ui/components/screens/Select";
-import { formatNumber } from "../../../sites/_components/siteFormat";
 import { useSiteParam } from "../../../sites/_components/useSiteParam";
 import { AnalyticsListScreen, type ListPageAnswer } from "../../_components/AnalyticsListScreen";
 import { AnalyticsSees } from "../../_components/AnalyticsSees";
@@ -52,24 +51,29 @@ export default function AnalyticsAllPagesPage() {
       plot
       group={choice.group}
       leaveOut={choice.leaveOut}
-      filters={(answer) => (
+      filters={() => (
         <>
           <ClassificationSelect choice={choice} />
           <Select
             aria-label={tt("moves.label")}
             value={move}
             onChange={(next) => setMove(next as PageMove | "all")}
-            chip={{ label: tt("moves.label"), choice: tt(`moves.${move}`, { count: answer?.moves ? formatNumber(answer.moves[move]) : "…" }), changed: false }}
+            // No count in a filter (Anthony, 26 November 2026); the footer says how many.
+            chip={{ label: tt("moves.label"), choice: tt(`moves.${move}`), changed: false }}
           >
-            {MOVES.map((one) => <option key={one} value={one}>{tt(`moves.${one}`, { count: answer?.moves ? formatNumber(answer.moves[one]) : "…" })}</option>)}
+            {MOVES.map((one) => <option key={one} value={one}>{tt(`moves.${one}`)}</option>)}
           </Select>
         </>
       )}
       noun="pages"
+      barTitle={t("tableTitle")}
+      barDescription={t("tableDescription")}
       opening="views"
       searchPlaceholder={t("findPage")}
       rowHref={(row) => (row.key.startsWith("~") ? pageHref(row.key) : null)}
-      emptyLabel={move === "all" ? t("empty") : t(`emptyMoves.${move}`)}
+      // A move is against the Compare with dates, so the empty words name them (the fresh reader, 17 December 2026).
+      // Without earlier dates every viewed page counts as The same, so that list is empty only when no page was viewed.
+      emptyLabel={(before) => (move === "all" ? t("empty") : move === "none" ? t("emptyMoves.none") : before ? t(`emptyMoves.${move}`, { before }) : move === "static" ? t("empty") : t("emptyMoves.noCompare"))}
     />
   );
 }

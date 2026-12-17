@@ -96,7 +96,7 @@ export default function LocalOfficesPage() {
   const placeText = (place: number | null) => (place === null ? "–" : place === 0 ? t("notOnMap") : String(place));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<Store className="h-6 w-6 text-brand" />}
         title={tp("title")}
@@ -113,7 +113,7 @@ export default function LocalOfficesPage() {
           value={offices ? reviews : "–"}
           detail={gained === null ? <span className="text-secondary">{tp("figures.reviewsNoWeeks")}</span> : <><Change by={gained} arrow={gained >= 0 ? "up" : "down"} /> <span className="text-secondary">{tp("figures.inThirtyDays")}</span></>}
         />
-        <Figure label={t("figures.mapBox")} emphasis value={tp("figures.of", { count: inBox, of })} detail={<span className="text-secondary">{t("figures.mapBoxDetail")}</span>} />
+        <Figure label={t("figures.mapBox")} value={tp("figures.of", { count: inBox, of })} detail={<span className="text-secondary">{t("figures.mapBoxDetail")}</span>} />
         <Figure label={t("figures.toFix")} value={offices ? toFix : "–"} detail={<span className="text-secondary">{t("figures.toFixDetail", { count: offices?.length ?? 0 })}</span>} />
       </FigureRow>
 
@@ -129,8 +129,8 @@ export default function LocalOfficesPage() {
             { key: "office", header: t("columns.office"), sortable: true, cell: (row) => <BusinessCell name={officeName(row)} sub={[row.address, row.category].filter(Boolean).join(" · ") || null} href={`/app/sites/${siteId}/local?office=${row.listingId}`} /> },
             { key: "rating", header: t("columns.rating"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.rating} text={ratingText(row.rating)} /> },
             { key: "reviews", header: t("columns.reviews"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.reviews} /> },
-            { key: "answered", header: t("columns.answered"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.answered} text={row.answered === null ? undefined : `${Math.round(row.answered * 100)}%`} /> },
-            { key: "photos", header: t("columns.photos"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.photos} /> },
+            // Answered and Photos came off (Seven tables made lean, 17 December 2026): each office's own page has its photos,
+            // Reviews has what was answered, and the download keeps both.
             { key: "mapBox", header: t("columns.mapBox"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.mapBox.inBox} text={tp("figures.of", { count: row.mapBox.inBox, of: row.mapBox.of })} /> },
             { key: "check", header: t("columns.check"), sortable: true, cell: (row) => <StatusLabel tone={row.toFix > 0 ? "warning" : "success"}>{row.toFix > 0 ? t("toFix", { count: row.toFix }) : t("allGood")}</StatusLabel> },
           ]}
@@ -154,9 +154,13 @@ export default function LocalOfficesPage() {
               header: office.town ?? office.name,
               align: "right" as const,
               sortable: true,
-              cell: (row: SearchRow) => <FigureCell value={row.places[at]} text={placeText(row.places[at])} />,
+              // One line a row (Anthony, 17 December 2026: "we have a rule one line per row"): "Off map", whole on hover
+              // ("make these shorter and leave more room in the table"). A dash means not checked from that office.
+              cell: (row: SearchRow) => row.places[at] === 0
+                ? <span title={t("notOnMap")} className="whitespace-nowrap text-[12px] text-muted">{t("offMap")}</span>
+                : <FigureCell value={row.places[at]} text={placeText(row.places[at])} />,
             })),
-            { key: "top", header: t("columns.top"), cell: (row) => <span className="text-[12px] text-secondary">{row.top.join(" · ") || "–"}</span> },
+            { key: "top", header: t("columns.top"), className: "max-w-0 w-[30%]", cell: (row) => <span title={row.top.join(" · ") || undefined} data-words="source" className="block truncate text-[12px] text-secondary">{row.top.join(" · ") || "–"}</span> },
           ]}
         />
       </PageSection>

@@ -3,15 +3,17 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Fan-out queries
   primary-action: Add a search
-chart-card: Searches each assistant ran
+chart-card
+  section-bar: Searches each assistant ran
   filter: Intent
-table: Search | Assistants | Times run | Last run | Track | Change or delete
-  table-bar: All searches
+section-bar: All searches
+  table-download
     download: Download CSV
-  table-controls
-    search: Find a search…
-    filter: Show
-    filter: Assistant
-    filter: Question
+table-controls
+  search: Find a search…
+  filter: Show
+  filter: Assistant
+  filter: Question
+table: Search | Assistants | Times run | Last run | Track | Change or delete
   table-footer
     select: Rows per page

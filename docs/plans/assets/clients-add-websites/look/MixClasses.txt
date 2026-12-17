@@ -4,9 +4,10 @@
 page-header: Classifications
   primary-action: Add a Classification
 notice (info)
+section-bar: Classifications
+  table-download
+table-controls
+  search: Find a Classification…
 table: Name | Type | Pages | Rules | Change or remove
-  table-bar: Classifications
-  table-controls
-    search: Find a Classification…
   table-footer
     select: Rows per page

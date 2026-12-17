@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { ModalFormField, modalTextareaClassName } from "@/src/ui/components/screens/ModalForm";
+import { ModalFormField, ModalTextAreaField } from "@/src/ui/components/screens/ModalForm";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 
 /**
@@ -65,10 +65,10 @@ export function MemoryApplyModeChoice({ value, onChange, alwaysRemaining }: Memo
               type="button"
               disabled={isFull}
               onClick={() => onChange(option.value)}
-              className={`flex flex-col gap-1 rounded-[10px] border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`flex flex-col gap-1 border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 isSelected
-                  ? "border-brand/50 bg-brand/5"
-                  : "border-border-dim hover:border-border-dim/80 hover:bg-foreground/[0.02]"
+                  ? "border-brand"
+                  : "border-line-control hover:bg-foreground/[0.02]"
               }`}
             >
               <span className="text-[13px] font-semibold text-foreground">{t(option.labelKey)}</span>
@@ -91,14 +91,13 @@ type MemoryContentFieldProps = {
 export function MemoryContentField({ value, onChange }: MemoryContentFieldProps) {
   const t = useTranslations("admin.memoryFields");
   return (
-    <ModalFormField label={t("contentLabel")}>
-      <textarea
-        required
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={`${modalTextareaClassName} min-h-[180px]`}
-        placeholder={t("contentPlaceholder")}
-      />
-    </ModalFormField>
+    <ModalTextAreaField
+      label={t("contentLabel")}
+      required
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      minHeightClassName="min-h-[180px]"
+      placeholder={t("contentPlaceholder")}
+    />
   );
 }

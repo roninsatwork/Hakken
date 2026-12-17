@@ -174,7 +174,7 @@ describe("AgentJobDetailPage", () => {
     await renderPage();
 
     expect(
-      screen.getByText(/of this job was spent on a step that then failed/)
+      screen.getByText(/of this job went on a step that then failed/)
     ).toBeInTheDocument();
   });
 

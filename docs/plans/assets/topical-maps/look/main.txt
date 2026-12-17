@@ -7,10 +7,11 @@ figures
   figure: You have →
   figure: To write →
   figure: Changed by you →
-chart-card: Your website's map
+chart-card
+  section-bar: Your website's map
+section-bar: Your key topics
+table-controls
+  search: Find a key topic…
 table: Key topic | You cover | Pages | You have | To write | Searches
-  table-bar: Your key topics
-  table-controls
-    search: Find a key topic…
   table-footer
     select: Rows per page

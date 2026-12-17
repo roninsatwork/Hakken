@@ -254,10 +254,15 @@ describe("Google Analytics' approved looks", () => {
     expect(screen.getAllByRole("combobox", { name: "Classification" })).toHaveLength(2);
     expect(screen.getAllByText("All but search and account pages").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("option", { name: "Search and account pages" }).length).toBeGreaterThan(0);
-    expect(screen.getByRole("option", { name: "Gains 33" })).toBeInTheDocument();
-    // The table: its own headings, and no sentence in its bar.
-    expect(screen.getAllByText("Up or down").length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText("Time on page")).toBeInTheDocument();
+    // No count in a filter (Anthony, 26 November 2026): the footer says how many.
+    expect(screen.getByRole("option", { name: "Gained views" })).toBeInTheDocument();
+    // The lean table (Seven tables made lean, 17 December 2026): Page, Visits, Views, Conversions and their Up or down.
+    // Time on page and the views' move are on the page's own screen.
+    const table = screen.getByRole("table");
+    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(expect.arrayContaining(["Page", "Visits", "Views", "Conversions", "Up or down"]));
+    expect(within(table).getAllByText("Up or down")).toHaveLength(1);
+    expect(within(table).queryByText("Time on page")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Every page" })).toBeInTheDocument();
     expect(screen.queryByText(/a gain or drop is/)).toBeNull();
     expect(screen.queryByText(/£/)).toBeNull();
     await expectApprovedLook(container, "all-pages-way-6", "Way6", "Google Analytics → All pages");
@@ -586,9 +591,10 @@ describe("Google Analytics' approved looks", () => {
     });
     render(<AnalyticsConnectionPage />);
     await screen.findByText("Your events");
-    // Said on both, as either could be the one to stop counting.
-    screen.getByText("Same as Contact");
-    screen.getByText("Same as Form sent");
+    // Said on both, as either could be the one to stop counting: on each name's hover since the table went lean
+    // (Seven tables made lean, 17 December 2026), and on each event's own page.
+    expect(screen.getByText("Contact", { selector: "td span[title]" })).toHaveAttribute("title", expect.stringContaining("Same as Form sent"));
+    expect(screen.queryByRole("columnheader", { name: "Worth knowing" })).toBeNull();
     screen.getByText(/^When you save, your last 92 days start coming in/);
   });
 
@@ -607,7 +613,7 @@ describe("Google Analytics' approved looks", () => {
     });
     render(<AnalyticsConnectionPage />);
     await screen.findByText("Your events");
-    expect(screen.getAllByText("Same as Clicked a link to another website, so it isn't an enquiry")).toHaveLength(1);
+    expect(screen.getByText("Form sent", { selector: "td span[title]" })).toHaveAttribute("title", expect.stringContaining("Same as Clicked a link to another website, so it isn't an enquiry"));
   });
 
   it("13 · choose what counts: a shop on its own address ticked, its sales beside Purchase; a copy left out (conversion-addresses-plan.md)", async () => {

@@ -114,7 +114,7 @@ function YourPages({ siteId, data, checked: days, topicsRanked }: { siteId: Id<"
         pills={checked}
       />
       <FigureRow columns={4}>
-        <Figure emphasis label={t("pages")} value={day ? fmt(audited.length) : "–"} href={opens("?reach=near,deep")} detail={day ? t("pagesDetail", { day, count: fmt(data.auditFound ?? audited.length) }) : t("noAudit")} />
+        <Figure label={t("pages")} value={day ? fmt(audited.length) : "–"} href={opens("?reach=near,deep")} detail={day ? t("pagesDetail", { day, count: fmt(data.auditFound ?? audited.length) }) : t("noAudit")} />
         <Figure label={t("ranking")} value={fmt(ranking.length)} href={opens("?show=ranks")} detail={t("rankingDetail", { count: fmt(topicsRanked) })} />
         <Figure label={t("none")} value={fmt(all.length - ranking.length)} href={opens("?show=none")} detail={t("noneDetail")} />
         <Figure label={t("deep")} value={day ? fmt(audited.filter((row) => reachOf(row) === "deep").length) : "–"} href={opens("?reach=deep")} detail={day ? t("deepDetail", { count: fmt(audited.length) }) : t("noAudit")} />
@@ -209,7 +209,7 @@ export function YourPageScreen({ siteId, path, back, hosts, checked: days }: { s
       keywords={{ list: rows, title: t("yourPage.tableTitle"), links, filtered: false, id: "its-keywords" }}
     >
       <FigureRow columns={4}>
-        <Figure emphasis label={t("yourPage.keywords")} value={fmt(rows.length)} href="#its-keywords" detail={t("yourPage.topThree", { count: fmt(rows.filter((row) => row.you !== null && row.you <= 3).length) })} />
+        <Figure label={t("yourPage.keywords")} value={fmt(rows.length)} href="#its-keywords" detail={t("yourPage.topThree", { count: fmt(rows.filter((row) => row.you !== null && row.you <= 3).length) })} />
         <Figure label={t("yourPage.words")} value={audit?.words != null ? fmt(audit.words) : "–"} href={`${yourPagesHref(siteId)}?sort=words#pages`} detail={audit && day ? t("yourPage.wordsDetail", { day }) : notAudited} />
         <Figure label={t("yourPage.depth")} value={audit?.depth != null ? fmt(audit.depth) : "–"} href={`${yourPagesHref(siteId)}?sort=depth#pages`} detail={audit?.depth != null ? t(audit.depth === 1 ? "yourPage.depthOne" : "yourPage.depthFewest") : notAudited} />
         <Figure label={t("yourPage.linksIn")} value={audit?.linksIn != null ? fmt(audit.linksIn) : "–"} href={`${yourPagesHref(siteId)}?sort=linksIn#pages`} detail={audit?.linksIn != null ? t("yourPage.linksInDetail") : notAudited} />

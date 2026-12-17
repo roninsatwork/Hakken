@@ -61,11 +61,11 @@ describe("ModalFormError", () => {
   it("renders only when an error is present", () => {
     const { rerender } = render(<ModalFormError />);
 
-    expect(document.querySelector(".text-red-500")).not.toBeInTheDocument();
+    expect(document.querySelector(".text-destructive")).not.toBeInTheDocument();
 
     rerender(<ModalFormError>Save failed</ModalFormError>);
 
-    expect(screen.getByText("Save failed")).toHaveClass("text-red-500");
+    expect(screen.getByText("Save failed")).toHaveClass("text-destructive");
   });
 });
 

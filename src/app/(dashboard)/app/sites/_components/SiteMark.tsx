@@ -6,8 +6,10 @@ import { Tooltip } from "@/src/ui/components/screens/Tooltip";
 import { siteInitial } from "./siteGroups";
 
 /**
- * A website's mark in the Sites lists: a rounded square for one the company
- * owns, a circle for a competitor, so the two read apart at a glance. Inside
+ * A website's mark in the Sites lists: a filled square for one the company
+ * owns, an outlined square for a competitor, so the two read apart at a glance.
+ * A competitor's was a circle until the new look squared every shape (Anthony,
+ * 17 December 2026: "Square them"). Inside
  * it, the website's icon (`convex/websiteIcons.ts`) — or its letter, where no
  * icon was found or the icon will not load. Its host is always written beside
  * it, so the mark is decoration.
@@ -32,8 +34,8 @@ export function SiteMark({
     <span
       aria-hidden="true"
       className={cn(
-        "flex shrink-0 items-center justify-center overflow-hidden bg-foreground/10 font-semibold text-foreground",
-        owned ? "rounded-[8px]" : "rounded-full",
+        "flex shrink-0 items-center justify-center overflow-hidden font-semibold text-foreground",
+        owned ? "bg-foreground/10" : "border border-line-control",
         small ? "h-5 w-5 text-[10px]" : "h-8 w-8 text-[13px]",
       )}
     >

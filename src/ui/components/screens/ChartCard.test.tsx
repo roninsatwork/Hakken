@@ -32,10 +32,14 @@ describe("ChartCard", () => {
     expect(screen.getByText("Nothing was shown in these dates.")).toBeInTheDocument();
   });
 
-  it("is a plain card in the same frame without a download", () => {
+  // No box in the new look (docs/design-system/README.md, "Charts"): only a line between it and a chart straight above.
+  it("draws no box round a chart, and no download when it has none", () => {
     render(<ChartCard title="Search"><div>figures</div></ChartCard>);
 
-    expect(screen.getByRole("heading", { name: "Search" }).closest("section")).toHaveClass("rounded-2xl");
+    const frame = screen.getByRole("heading", { name: "Search" }).closest("section");
+    // Only a broken line over it, drawn when a chart sits straight above: never a box, a fill or a rounded edge of its own.
+    const own = (frame?.className ?? "").split(" ").filter((name) => !name.startsWith("[:is("));
+    expect(own.join(" ")).not.toMatch(/rounded|\bbg-|(^|\s)border(\s|$)|\bp-5\b/);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

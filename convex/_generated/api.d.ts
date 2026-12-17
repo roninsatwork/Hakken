@@ -557,6 +557,7 @@ import type * as searchConsoleKeywordTable from "../searchConsoleKeywordTable.js
 import type * as searchConsoleLimits from "../searchConsoleLimits.js";
 import type * as searchConsoleListSources from "../searchConsoleListSources.js";
 import type * as searchConsoleLists from "../searchConsoleLists.js";
+import type * as searchConsoleListsAt from "../searchConsoleListsAt.js";
 import type * as searchConsoleLiveAsks from "../searchConsoleLiveAsks.js";
 import type * as searchConsoleLongLists from "../searchConsoleLongLists.js";
 import type * as searchConsoleMainCountry from "../searchConsoleMainCountry.js";
@@ -571,6 +572,7 @@ import type * as searchConsolePeriodTerms from "../searchConsolePeriodTerms.js";
 import type * as searchConsolePeriods from "../searchConsolePeriods.js";
 import type * as searchConsoleReads from "../searchConsoleReads.js";
 import type * as searchConsoleRegisterRebuild from "../searchConsoleRegisterRebuild.js";
+import type * as searchConsoleRegisterSettle from "../searchConsoleRegisterSettle.js";
 import type * as searchConsoleReportWeeks from "../searchConsoleReportWeeks.js";
 import type * as searchConsoleRollups from "../searchConsoleRollups.js";
 import type * as searchConsoleRunDays from "../searchConsoleRunDays.js";
@@ -1042,6 +1044,7 @@ import type * as utils_sees_own_googleAnalyticsOverview from "../utils/sees/own/
 import type * as utils_sees_own_googleAnalyticsServices from "../utils/sees/own/googleAnalyticsServices.js";
 import type * as utils_sees_own_googleAnalyticsShared from "../utils/sees/own/googleAnalyticsShared.js";
 import type * as utils_sees_own_googleAnalyticsTrackingHealth from "../utils/sees/own/googleAnalyticsTrackingHealth.js";
+import type * as utils_sees_own_googleAnalyticsVisitorGroup from "../utils/sees/own/googleAnalyticsVisitorGroup.js";
 import type * as utils_sees_own_insights from "../utils/sees/own/insights.js";
 import type * as utils_sees_own_insightsCannibalisation from "../utils/sees/own/insightsCannibalisation.js";
 import type * as utils_sees_own_insightsMaps from "../utils/sees/own/insightsMaps.js";
@@ -1805,6 +1808,7 @@ declare const fullApi: ApiFromModules<{
   searchConsoleLimits: typeof searchConsoleLimits;
   searchConsoleListSources: typeof searchConsoleListSources;
   searchConsoleLists: typeof searchConsoleLists;
+  searchConsoleListsAt: typeof searchConsoleListsAt;
   searchConsoleLiveAsks: typeof searchConsoleLiveAsks;
   searchConsoleLongLists: typeof searchConsoleLongLists;
   searchConsoleMainCountry: typeof searchConsoleMainCountry;
@@ -1819,6 +1823,7 @@ declare const fullApi: ApiFromModules<{
   searchConsolePeriods: typeof searchConsolePeriods;
   searchConsoleReads: typeof searchConsoleReads;
   searchConsoleRegisterRebuild: typeof searchConsoleRegisterRebuild;
+  searchConsoleRegisterSettle: typeof searchConsoleRegisterSettle;
   searchConsoleReportWeeks: typeof searchConsoleReportWeeks;
   searchConsoleRollups: typeof searchConsoleRollups;
   searchConsoleRunDays: typeof searchConsoleRunDays;
@@ -2290,6 +2295,7 @@ declare const fullApi: ApiFromModules<{
   "utils/sees/own/googleAnalyticsServices": typeof utils_sees_own_googleAnalyticsServices;
   "utils/sees/own/googleAnalyticsShared": typeof utils_sees_own_googleAnalyticsShared;
   "utils/sees/own/googleAnalyticsTrackingHealth": typeof utils_sees_own_googleAnalyticsTrackingHealth;
+  "utils/sees/own/googleAnalyticsVisitorGroup": typeof utils_sees_own_googleAnalyticsVisitorGroup;
   "utils/sees/own/insights": typeof utils_sees_own_insights;
   "utils/sees/own/insightsCannibalisation": typeof utils_sees_own_insightsCannibalisation;
   "utils/sees/own/insightsMaps": typeof utils_sees_own_insightsMaps;

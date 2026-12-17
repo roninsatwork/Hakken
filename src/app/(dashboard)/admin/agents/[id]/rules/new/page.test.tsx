@@ -76,7 +76,7 @@ describe("NewAgentRulePage", () => {
     show();
 
     fillIn();
-    fireEvent.click(screen.getByRole("button", { name: `${FORM}.priority.levels.HIGH` }));
+    fireEvent.change(screen.getByRole("combobox", { name: `${FORM}.priority.label` }), { target: { value: "HIGH" } });
     fireEvent.click(screen.getByRole("button", { name: SUBMIT }));
 
     await waitFor(() => expect(createRuleMock).toHaveBeenCalled());

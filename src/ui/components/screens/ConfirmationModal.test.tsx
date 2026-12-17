@@ -24,7 +24,7 @@ describe("ConfirmationModal", () => {
     expect(screen.getByText("Are you sure?")).toBeInTheDocument();
     expect(screen.getByText("Cascade warning")).toBeInTheDocument();
     expect(screen.getByText("All linked data will be removed.")).toBeInTheDocument();
-    expect(screen.getByText("Delete failed")).toHaveClass("text-red-500");
+    expect(screen.getByText("Delete failed")).toHaveClass("text-destructive");
   });
 
   it("supports warning copy without a warning title", () => {

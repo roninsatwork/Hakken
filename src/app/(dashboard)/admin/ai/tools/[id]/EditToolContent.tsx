@@ -6,13 +6,18 @@ import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { useRouter } from "next/navigation";
-import { Wrench, Loader2, Save } from "lucide-react";
+import { Wrench, Loader2, Save, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { Field, TextAreaField } from "@/src/ui/components/screens/Field";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
+import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { Select } from "@/src/ui/components/screens/Select";
+import { FieldLabel } from "@/src/ui/components/screens/SettingsCard";
 
 type ToolRole = "ADMIN" | "SUPER_ADMIN";
 type ToolSideEffectLevel = "READ" | "WRITE" | "DESTRUCTIVE" | "EXTERNAL";
@@ -62,7 +67,21 @@ export default function EditToolContent({ RuleCheckboxes, tool, toolId }: EditTo
   const tFields = useTranslations("admin.aiTools.new.fields");
   const router = useRouter();
   const updateTool = useMutation(api.aiTools.updateTool);
+  const deleteTool = useMutation(api.aiTools.deleteTool);
   const action = useAdminAction({ scope: "admin-ai-tools-edit" });
+  // Delete lives here, on the tool's own page, behind a yes or no: the shelf's rows open this page (the row rule).
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const handleDelete = async () => {
+    setDeleteError("");
+    const outcome = await action.run(() => deleteTool({ id: toolId }), {
+      key: "delete",
+      suppressErrorToast: true,
+      fallbackMessage: t("deleteFailed"),
+    });
+    if (outcome.ok) router.push("/admin/ai/tools");
+    else if (outcome.message) setDeleteError(outcome.message);
+  };
 
   const [draft, setDraft] = useState<ToolDraft | null>(null);
 
@@ -102,16 +121,6 @@ export default function EditToolContent({ RuleCheckboxes, tool, toolId }: EditTo
     if (outcome.ok) router.push(`/admin/ai/tools`);
   };
 
-  const roleClasses = {
-    ADMIN: "hover:bg-warning/10 hover:border-warning/20 hover:text-warning",
-    SUPER_ADMIN: "hover:bg-destructive/10 hover:border-destructive/20 hover:text-destructive",
-  };
-
-  const selectedRoleClasses = {
-    ADMIN: "bg-warning/20 border-warning/50 text-warning",
-    SUPER_ADMIN: "bg-destructive/20 border-destructive/50 text-destructive",
-  };
-
   const form = draft ?? createToolDraft(tool);
 
   return (
@@ -121,21 +130,33 @@ export default function EditToolContent({ RuleCheckboxes, tool, toolId }: EditTo
         icon={<Wrench className="w-6 h-6 text-brand" />}
         title={t("title")}
         description={t("subtitle")}
+        action={
+          <WriteButton type="button" className={buttonClasses("destructive")} onClick={() => setConfirmingDelete(true)}>
+            <Trash2 className="h-4 w-4" />
+            {t("delete")}
+          </WriteButton>
+        }
       />
+
+      <ConfirmationModal
+        isOpen={confirmingDelete}
+        onClose={() => setConfirmingDelete(false)}
+        title={t("deleteTitle")}
+        cancelLabel={t("deleteKeep")}
+        confirmLabel={t("delete")}
+        isSubmitting={action.isBusy("delete")}
+        onConfirm={() => void handleDelete()}
+        error={deleteError || undefined}
+      >
+        <p className="text-[13px] leading-relaxed text-secondary">{t("deleteBody", { name: tool.name })}</p>
+      </ConfirmationModal>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-10 flex-1 relative max-w-4xl">
         
         <section className="flex flex-col gap-4">
-           <div className="flex items-center justify-between">
-             <div className="flex items-center gap-3">
-               <div className="w-5 h-5 rounded-full bg-[#10b981] text-white text-[10px] flex items-center justify-center font-bold shadow-md shadow-[#10b981]/20">1</div>
-               <span className="text-foreground text-[14px] font-bold tracking-wide">{t("sectionName")}</span>
-             </div>
-             
-             {/* Read-Only Identity Tag. It used to end in a pulsing dot that
-                 said nothing about the tool, so it went with the pill. */}
-             <TagLabel>{t("idTag", { id: toolId.slice(0, 8) })}</TagLabel>
-           </div>
+           {/* Read-Only Identity Tag. It used to end in a pulsing dot that
+               said nothing about the tool, so it went with the pill. */}
+           <SectionBar number={1} title={t("sectionName")} action={<TagLabel>{t("idTag", { id: toolId.slice(0, 8) })}</TagLabel>} />
            
            <div className="ml-1">
              <Field
@@ -149,10 +170,7 @@ export default function EditToolContent({ RuleCheckboxes, tool, toolId }: EditTo
         </section>
 
         <section className="flex flex-col gap-4">
-           <div className="flex items-center gap-3">
-             <div className="w-5 h-5 rounded-full bg-amber-500 text-white text-[10px] flex items-center justify-center font-bold shadow-md shadow-amber-500/20">2</div>
-             <span className="text-foreground text-[14px] font-bold tracking-wide">{t("sectionDoes")}</span>
-           </div>
+           <SectionBar number={2} title={t("sectionDoes")} />
 
            <div className="ml-1">
              <TextAreaField
@@ -167,10 +185,7 @@ export default function EditToolContent({ RuleCheckboxes, tool, toolId }: EditTo
         </section>
 
         <section className="flex flex-col gap-4">
-           <div className="flex items-center gap-3">
-             <div className="w-5 h-5 rounded-full bg-indigo-500 text-white text-[10px] flex items-center justify-center font-bold shadow-md shadow-indigo-500/20">3</div>
-             <span className="text-foreground text-[14px] font-bold tracking-wide">{t("sectionRuns")}</span>
-           </div>
+           <SectionBar number={3} title={t("sectionRuns")} />
 
            <div className="ml-1">
              <Field
@@ -184,45 +199,42 @@ export default function EditToolContent({ RuleCheckboxes, tool, toolId }: EditTo
         </section>
 
         <section className="flex flex-col gap-4">
-           <div className="flex items-center gap-3">
-             <div className="w-5 h-5 rounded-full bg-rose-500 text-white text-[10px] flex items-center justify-center font-bold shadow-md shadow-rose-500/20">4</div>
-             <span className="text-foreground text-[14px] font-bold tracking-wide">{t("sectionWho")}</span>
-           </div>
+           <SectionBar number={4} title={t("sectionWho")} />
            
-           <div className="grid grid-cols-2 gap-3 ml-1">
-              {(["ADMIN", "SUPER_ADMIN"] as const).map(p => (
-                <WriteButton
-                  key={p}
-                  type="button"
-	                  onClick={() => updateDraft({ requiredRole: p })}
-	                  className={`flex flex-col items-start gap-1 p-4 rounded-[12px] border transition-all text-left ${p === form.requiredRole ? selectedRoleClasses[p] : `border-border-dim bg-transparent text-secondary ${roleClasses[p]}`}`}
-                >
-                  <span className="text-[13px] font-bold tracking-wide">{p === "ADMIN" ? t("roleAdmin") : t("roleSystemAdmin")}</span>
-                </WriteButton>
-              ))}
+           <div className="ml-1">
+             <Select
+               aria-label={t("sectionWho")}
+               value={form.requiredRole}
+               onChange={(next) => ((next) => updateDraft({ requiredRole: next }))(next as typeof form.requiredRole)}
+               className="w-full max-w-[320px]"
+             >
+               {([
+                 { value: "ADMIN", label: t("roleAdmin") },
+                 { value: "SUPER_ADMIN", label: t("roleSystemAdmin") },
+               ]).map((option) => (
+                 <option key={option.value} value={option.value}>{option.label}</option>
+               ))}
+             </Select>
            </div>
         </section>
 
         <section className="flex flex-col gap-4">
-           <div className="flex items-center gap-3">
-             <div className="w-5 h-5 rounded-full bg-cyan-500 text-white text-[10px] flex items-center justify-center font-bold shadow-md shadow-cyan-500/20">5</div>
-             <span className="text-foreground text-[14px] font-bold tracking-wide">{t("sectionRules")}</span>
-           </div>
+           <SectionBar number={5} title={t("sectionRules")} />
 
            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 ml-1">
              <div className="flex flex-col gap-2">
-               <label htmlFor="tool-side-effect" className="mt-1 text-[12px] font-medium text-secondary">{t("sideEffectLabel")}</label>
-               <select
+               <FieldLabel htmlFor="tool-side-effect">{t("sideEffectLabel")}</FieldLabel>
+               <Select
                  id="tool-side-effect"
                  value={form.sideEffectLevel}
-                 onChange={(e) => updateDraft({ sideEffectLevel: e.target.value as ToolSideEffectLevel })}
-                 className="h-[46px] w-full rounded-[12px] border border-border-dim bg-black/20 px-4 text-[14px] text-foreground outline-none transition-colors focus:border-brand/50"
+                 onChange={(next) => updateDraft({ sideEffectLevel: next as ToolSideEffectLevel })}
+                 className="w-full"
                >
                  <option value="READ">{t("sideEffectRead")}</option>
                  <option value="WRITE">{t("sideEffectWrite")}</option>
                  <option value="DESTRUCTIVE">{t("sideEffectDestructive")}</option>
                  <option value="EXTERNAL">{t("sideEffectExternal")}</option>
-               </select>
+               </Select>
              </div>
 
              <div className="flex flex-col gap-3">
@@ -237,10 +249,7 @@ export default function EditToolContent({ RuleCheckboxes, tool, toolId }: EditTo
         </section>
 
         <section className="flex flex-col gap-4">
-           <div className="flex items-center gap-3">
-             <div className="w-5 h-5 rounded-full bg-sky-500 text-white text-[10px] flex items-center justify-center font-bold shadow-md shadow-sky-500/20">6</div>
-             <span className="text-foreground text-[14px] font-bold tracking-wide">{t("sectionInOut")}</span>
-           </div>
+           <SectionBar number={6} title={t("sectionInOut")} />
 
            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 ml-1">
              <TextAreaField
@@ -263,11 +272,11 @@ export default function EditToolContent({ RuleCheckboxes, tool, toolId }: EditTo
         </section>
 
         {/* Submit Actions */}
-        <div className="flex justify-end pt-6 border-t border-border-dim mt-4">
+        <div className="flex justify-end pt-6 border-t border-line mt-4">
           <WriteButton
             type="submit"
 	            disabled={!form.modelName.trim() || !form.description.trim() || !form.handlerMapping.trim() || action.isBusy()}
-            className="flex items-center gap-2 px-8 py-3 rounded-full bg-foreground text-background font-bold tracking-wide text-[13px] hover:opacity-90 transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-[0_0_30px_rgba(255,255,255,0.05)]"
+            className={buttonClasses("brand", "disabled:cursor-not-allowed")}
           >
              {action.isBusy() ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{t("save")}</span>

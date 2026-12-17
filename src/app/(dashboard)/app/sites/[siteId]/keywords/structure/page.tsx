@@ -109,7 +109,7 @@ export default function SiteStructurePage() {
   const host = site?.host ?? "site";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<FolderTree className="h-5 w-5 text-brand" />}
         title={t("title")}

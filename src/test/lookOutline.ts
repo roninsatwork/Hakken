@@ -67,7 +67,8 @@ function headingsOf(element: Element): string {
   const rows = element.querySelectorAll("thead tr");
   const last = rows[rows.length - 1];
   if (!last) return "";
-  const headings = Array.from(last.querySelectorAll("th")).map((cell) => masked(cell.textContent) || "·");
+  // A heading hidden from a screen reader is only room for a picture, as the arrow that ends a row that opens a page.
+  const headings = Array.from(last.querySelectorAll("th:not([aria-hidden=true])")).map((cell) => masked(cell.textContent) || "·");
   const folded: string[] = [];
   for (let at = 0; at < headings.length;) {
     let step = 1;

@@ -10,7 +10,6 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { useCanWriteHere } from "@/src/ui/components/screens/AccessLevel";
 import { Button } from "@/src/ui/components/screens/Button";
-import { Checkbox } from "@/src/ui/components/screens/Checkbox";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { DetailHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
@@ -19,6 +18,7 @@ import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { useSitePager } from "../../../../../sites/_components/useSitePagedTable";
 import { useSiteSortedList } from "../../../../../sites/_components/useSiteSort";
 import { TOPIC_SORTS, useTopicColumns } from "../_components/useTopicColumns";
+import { TICK_COLUMN, TickCell } from "@/src/ui/components/screens/TableTicks";
 
 /**
  * Key topics → Add topics from your website: what the website's own service or product pages show it sells, less what its
@@ -108,12 +108,8 @@ export default function TopicsFromWebsitePage() {
             {
               key: "tick",
               hiddenHeader: t("fromWebsite.tick"),
-              className: "w-12",
-              cell: (row) => (
-                <span onClick={(event) => event.stopPropagation()}>
-                  <Checkbox labelHidden label={t("fromWebsite.tickOne", { name: row.name })} checked={!off.has(row.name)} onChange={() => tick(row.name)} />
-                </span>
-              ),
+              ...TICK_COLUMN,
+              cell: (row) => <TickCell label={t("fromWebsite.tickOne", { name: row.name })} checked={!off.has(row.name)} onChange={() => tick(row.name)} />,
             },
             ...columns,
           ]}

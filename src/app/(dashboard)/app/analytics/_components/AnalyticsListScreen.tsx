@@ -43,7 +43,10 @@ export type VisitorList = "visitorType" | "browser" | "system" | "age" | "gender
 export type Column = "tick" | "name" | "source" | "cameFrom" | "visitsNow" | "visitsBefore" | "visitsChange" | "bought" | "basket" | "checkout" | "share" | "elsewhere" | "landsMost" | "visits" | "engaged" | "bounce" | "pages" | "people" | "time" | "views" | "viewsChange" | "conversions" | "rate" | "conversionsChange" | "change" | "left" | "onward" | "next";
 
 /** Visitors' columns, each group with the classification it lands on most (ga-conversions-visitors-plan.md CV7). */
-const VISITOR_COLUMNS: readonly Column[] = ["name", "people", "visits", "engaged", "conversions", "change", "landsMost"];
+// Lean (Seven tables made lean, 17 December 2026): people and where visits land most are on the group's own page, and in
+// the download.
+const VISITOR_COLUMNS: readonly Column[] = ["name", "visits", "engaged", "conversions", "change"];
+const VISITOR_DOWNLOAD: readonly Column[] = ["name", "people", "visits", "engaged", "conversions", "change", "landsMost"];
 
 /**
  * Each list's columns, as drawn (§11, §15; the second round, §18.2 boards 18
@@ -62,7 +65,9 @@ const COLUMNS: Record<ListKind, readonly Column[]> = {
   // Each landing page's own funnel (landing-pages-flow-plan.md LF4): what its visits did next, no advice.
   landing: ["tick", "name", "visits", "left", "onward", "next", "conversions"],
   groups: ["name", "visits", "left", "onward", "next", "conversions"],
-  page: ["tick", "name", "visits", "views", "viewsChange", "time", "conversions", "conversionsChange"],
+  // Lean since 17 December 2026 (Seven tables made lean): Time on page and the views' Up or down moved to the page's own
+  // screen, its chart's Show menu and its Views box; both stay in the download.
+  page: ["tick", "name", "visits", "views", "conversions", "conversionsChange"],
   // Campaigns (campaigns-new-page-plan-2026-11-05.md, step 6): each campaign with where its link was, its visits against the
   // dates before, and what they did; and the words tagged links carry.
   campaign: ["name", "source", "visitsNow", "visitsBefore", "visitsChange", "bought", "conversions"],
@@ -93,6 +98,12 @@ const CSV_COLUMNS: Record<ListKind, readonly Column[]> = {
   groups: ["name", "visits", "left", "onward", "next", "engaged", "bounce", "pages", "time", "conversions", "change"],
   // Campaigns' download says where a link was both ways, and keeps a campaign's name as it was tagged.
   campaign: ["name", "cameFrom", "source", "visitsNow", "visitsBefore", "visitsChange", "bought", "conversions"],
+  visitorType: VISITOR_DOWNLOAD,
+  browser: VISITOR_DOWNLOAD,
+  system: VISITOR_DOWNLOAD,
+  age: VISITOR_DOWNLOAD,
+  gender: VISITOR_DOWNLOAD,
+  interest: VISITOR_DOWNLOAD,
   // All pages' download keeps people (AP1, AP4).
   page: ["name", "visits", "views", "viewsChange", "people", "time", "conversions", "rate", "conversionsChange"],
 };
@@ -146,7 +157,7 @@ export function AnalyticsListScreen({ header, ...table }: Parameters<typeof Anal
   const status = useAnalyticsStatus();
   const siteId = useAnalyticsSiteId();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       {header.back ? (
         <DetailHeader back={header.back} icon={header.icon} title={header.title} description={header.description} />
       ) : (
@@ -221,7 +232,8 @@ export function AnalyticsTable({ list, channel, filed, kindName, group, leaveOut
   /** Beside the search box; given the answer, for filters that count what they hold (All pages, AP5). */
   filters?: ReactNode | ((answer: ListPageAnswer | undefined) => ReactNode);
   opening?: keyof typeof FIRSTS;
-  emptyLabel: string;
+  /** The words for an empty list: or, given the dates it's set against in words ("November", "the same days last month"; null with none), worked out from them. */
+  emptyLabel: string | ((before: string | null) => string);
   /** A row's name in the reader's words, where Google's is a code: Visitors' "new", "female", "unknown". */
   nameOf?: (row: ShownRow) => string;
 }) {
@@ -276,7 +288,8 @@ export function AnalyticsTable({ list, channel, filed, kindName, group, leaveOut
   ].join(" · ");
 
   return (
-    <div className="flex flex-col gap-4">
+    // The page's parts 36px apart, as every page's are (docs/design-system, 17 December 2026).
+    <div className="flex flex-col gap-9">
       {head ? head(paged.result, plotted?.keys ?? [], shown.result) : null}
       {live ? (
         <Notice>
@@ -303,7 +316,7 @@ export function AnalyticsTable({ list, channel, filed, kindName, group, leaveOut
         } : undefined}
         search={{ value: search, onChange: setSearch, placeholder: searchPlaceholder }}
         filters={typeof filters === "function" ? filters(paged.result) : filters}
-        empty={{ icon: <SearchX className="h-8 w-8 text-muted/30" />, label: settled ? t("noMatch") : emptyLabel }}
+        empty={{ icon: <SearchX className="h-8 w-8 text-muted/30" />, label: settled ? t("noMatch") : typeof emptyLabel === "string" ? emptyLabel : emptyLabel(spans[1] ? inWords.before : null) }}
         footer={shown.footer}
         sort={order.tableSort}
         columns={columns}
@@ -516,7 +529,7 @@ function AnalyticsDownload({ args, list, csvColumns, kindName, sourceName, leave
 }
 
 /** The page group a row lands on most, in the words its table and its download share. */
-function landsMostName(lands: NonNullable<ShownRow["landsMost"]>, kindName?: (kind: string) => string): string {
+export function landsMostName(lands: NonNullable<ShownRow["landsMost"]>, kindName?: (kind: string) => string): string {
   return lands.name ?? kindName?.(lands.kind) ?? lands.kind;
 }
 

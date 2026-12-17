@@ -7,18 +7,23 @@ figures
   figure: New visits
   figure: Returning visits
   figure: Visits a person
-chart-card: New and returning visits by day
+chart-card
+  section-bar: New and returning visits by day
 filter: Compare with
-chart-card: What people looked at, by classification
-chart-card: New and returning visits
+chart-card
+  section-bar: What people looked at, by classification
+chart-card
+  section-bar: New and returning visits
 filter: By
 filter: Compare with
 notice (info)
-table: Visitor | People | Visits | Engaged | Conversions | Change | Lands most on
-  table-bar
+section-bar: Every group
+  table-download
     download: Download CSV
-  table-controls
-    search: Find a group…
-    choice: Showing: New or returning | Browsers | Operating systems | Age | Gender | Interests
+table-controls
+  search: Find a group…
+  filter: Show: New or returning
+table: Visitor | Visits | Engaged | Conversions | Change
+  table-bar
   table-footer
     select: Rows per page

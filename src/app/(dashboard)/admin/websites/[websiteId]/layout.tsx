@@ -9,7 +9,9 @@ import { Globe, Trash2, Users } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { DetailLayout } from "@/src/ui/components/screens/DetailLayout";
-import { BackRow, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
+import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { formatDate } from "@/src/lib/dates";
@@ -48,7 +50,7 @@ export default function WebsiteRecordLayout({ children }: { children: ReactNode 
   const [dialogActivated, setDialogActivated] = useState(false);
 
   if (website === undefined) {
-    return <div role="status" aria-busy="true" aria-label={t("loading")} className="h-24 animate-pulse rounded-2xl bg-sidebar/30" />;
+    return <LoadingBlock label={t("loading")} className="h-24" />;
   }
   if (website === null) {
     return <HakkenEmptyState icon={Globe} title={t("notFound")} description={t("notFoundDescription")} />;
@@ -89,6 +91,7 @@ export default function WebsiteRecordLayout({ children }: { children: ReactNode 
       <DetailLayout
         rootHref={rootHref}
         tabs={tabs}
+        back={{ label: t("back"), href: "/admin/websites" }}
         // Square when any company owns it, round when it is only ever a competitor, as the list draws it.
         leading={<SiteMark host={website.displayHost} iconUrl={website.iconUrl} owned={website.watchers.some((watcher) => watcher.relationship === "OWNED")} />}
         title={website.displayHost}
@@ -100,11 +103,11 @@ export default function WebsiteRecordLayout({ children }: { children: ReactNode 
         }
         actions={
           <>
-            <PagePrimaryAction icon={<Trash2 className="h-4 w-4" />} onClick={handleOpenDelete}>
+            {/* A removal is the outlined red Danger button, never cream. */}
+            <WriteButton type="button" className={buttonClasses("destructive")} onClick={handleOpenDelete}>
+              <Trash2 className="h-4 w-4" />
               {t("deleteWebsite")}
-            </PagePrimaryAction>
-            {/* The way back to the list, where the Companies section has one: the kit's quiet back row. */}
-            <BackRow label={t("back")} href="/admin/websites" />
+            </WriteButton>
           </>
         }
       >

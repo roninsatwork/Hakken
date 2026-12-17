@@ -199,12 +199,12 @@ describe("workflow shared components", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Advanced Engine/i }));
-    expect(screen.getByText("Central skills")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Agent settings/i }));
+    expect(screen.getByText("Skills")).toBeInTheDocument();
     expect(screen.getByText("Research Briefing")).toBeInTheDocument();
 
     fireEvent.click(screen.getByText("Approval Handoff"));
-    fireEvent.click(screen.getByRole("button", { name: "Sync Changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => {
       expect(updateAgent).toHaveBeenCalledWith(expect.objectContaining({
@@ -253,9 +253,9 @@ describe("workflow shared components", () => {
       />
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /Advanced Engine/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Agent settings/i }));
     fireEvent.click(screen.getByText("Research Briefing"));
-    fireEvent.click(screen.getByRole("button", { name: "Sync Changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     await waitFor(() => {
       expect(unbindSkillFromAgent).toHaveBeenCalledWith({ bindingId: "binding_research" });
@@ -271,7 +271,7 @@ describe("workflow shared components", () => {
     const { rerender } = render(<GenericNode type="triggerNode" data={{ label: "Manual Trigger" }} />);
 
     expect(screen.getByText("Manual Trigger")).toBeInTheDocument();
-    expect(screen.getByText("trigger Module")).toBeInTheDocument();
+    expect(screen.getByText("Start step")).toBeInTheDocument();
     expect(screen.queryByTestId("handle-target")).not.toBeInTheDocument();
     expect(screen.getByTestId("handle-source")).toBeInTheDocument();
 
@@ -280,7 +280,7 @@ describe("workflow shared components", () => {
     expect(screen.getByTestId("handle-target")).toBeInTheDocument();
 
     rerender(<GenericNode type="databaseNode" data={{ label: "Write Lead" }} />);
-    expect(screen.getByText("Unconfigured Database Node")).toBeInTheDocument();
+    expect(screen.getByText("Database step not set up")).toBeInTheDocument();
 
     rerender(
       <GenericNode
@@ -344,15 +344,15 @@ describe("workflow shared components", () => {
 
     rerender(<WorkflowSidebar isOpen onClose={onClose} />);
 
-    fireEvent.dragStart(screen.getByText("API Action").closest("[draggable]") as HTMLElement, {
+    fireEvent.dragStart(screen.getByText("API call").closest("[draggable]") as HTMLElement, {
       dataTransfer,
     });
     fireEvent.click(screen.getByRole("button"));
 
     expect(screen.getByText("Node Library")).toBeInTheDocument();
-    expect(screen.getByText("Database Action")).toBeInTheDocument();
+    expect(screen.getByText("Database")).toBeInTheDocument();
     expect(setData).toHaveBeenCalledWith("application/reactflow", "actionNode");
-    expect(setData).toHaveBeenCalledWith("application/reactflow-label", "API Action");
+    expect(setData).toHaveBeenCalledWith("application/reactflow-label", "API call");
     expect(dataTransfer.effectAllowed).toBe("move");
     expect(onClose).toHaveBeenCalledTimes(1);
   });

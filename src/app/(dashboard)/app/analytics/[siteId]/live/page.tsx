@@ -73,7 +73,7 @@ export default function AnalyticsLivePage() {
   const status = useAnalyticsStatus();
   const siteId = useAnalyticsSiteId();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Radio className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {status ? (
         <AnalyticsGate status={status} siteId={siteId}>

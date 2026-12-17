@@ -25,7 +25,7 @@ export type LevelStep = {
  */
 export function LevelsStrip({ steps, note }: { steps: readonly LevelStep[]; note: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3.5 rounded-[16px] border border-border-dim bg-card/30 p-5">
+    <div className="flex flex-col gap-3.5">
       <ol className="flex flex-col gap-3.5 sm:flex-row sm:items-center">
         {steps.map((step, index) => (
           <li key={step.name} className="contents">
@@ -33,11 +33,12 @@ export function LevelsStrip({ steps, note }: { steps: readonly LevelStep[]; note
             <div
               aria-current={step.current ? "step" : undefined}
               className={cn(
-                "flex min-w-0 flex-1 flex-col gap-1 rounded-[12px] border px-4 py-3.5",
-                step.current ? "border-foreground/25 bg-foreground/5" : "border-border-dim bg-black/20",
+                // Square, each step in a thin line; the page's own step in a stronger one.
+                "flex min-w-0 flex-1 flex-col gap-1 border px-4 py-3.5",
+                step.current ? "border-foreground/40" : "border-line",
               )}
             >
-              <span className="font-mono text-[10.5px] font-medium uppercase tracking-[0.16em] text-muted">{step.name}</span>
+              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">{step.name}</span>
               <span className="text-[14px] font-semibold text-foreground">{step.where}</span>
               <span className="text-[12px] leading-relaxed text-secondary">{step.text}</span>
             </div>

@@ -62,7 +62,7 @@ export default function AnalyticsProductsPage() {
   const status = useAnalyticsStatus();
   const siteId = useAnalyticsSiteId();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<ShoppingBag className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {status ? (
         <AnalyticsGate status={status} siteId={siteId}>
@@ -107,7 +107,7 @@ function ProductsBody({ status }: { status: AnalyticsStatus }) {
     { label: tm("conversions"), href: hrefFor("conversions") },
   ], [hrefFor, tm]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <AnalyticsSees screen="products" seen={answer?.seen} currency={null} data={seesData} links={links} />
       {answer?.preparing ? <Notice>{t("preparing")}</Notice> : null}
       {answer && choice ? (

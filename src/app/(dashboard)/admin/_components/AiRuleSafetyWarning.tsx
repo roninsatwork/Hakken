@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
+import { Notice } from "@/src/ui/components/screens/Notice";
 import { useTranslations } from "next-intl";
 
 type AiRuleSafetyWarning = {
@@ -56,20 +56,17 @@ export function AiRuleSafetyWarningPanel({
   if (warnings.length === 0) return null;
 
   return (
-    <div className="ml-1 rounded-[10px] border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-amber-700 dark:text-amber-300">
-      <div className="flex items-start gap-3">
-        <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
-        <div className="flex flex-col gap-2">
-          <p className="text-[13px] font-semibold">{subject === "prompt" ? t("reviewPrompt") : t("reviewRule")}</p>
-          <ul className="flex flex-col gap-1">
-            {warnings.map((warning) => (
-              <li key={warning.category} className="text-[12px] leading-relaxed text-amber-800/90 dark:text-amber-200/90">
-                {t(WARNING_MESSAGE_KEYS[warning.category])}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </div>
+    <Notice tone="warning" className="ml-1">
+      <span className="flex flex-col gap-2">
+        <span className="font-medium">{subject === "prompt" ? t("reviewPrompt") : t("reviewRule")}</span>
+        <ul className="flex flex-col gap-1">
+          {warnings.map((warning) => (
+            <li key={warning.category} className="text-[12px] leading-relaxed text-secondary">
+              {t(WARNING_MESSAGE_KEYS[warning.category])}
+            </li>
+          ))}
+        </ul>
+      </span>
+    </Notice>
   );
 }

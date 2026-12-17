@@ -98,3 +98,52 @@ export function visitsEyeData(reads: VisitsEyeReads, words: VisitsEyeWords) {
     whatPeopleLookedAt: pageKindsForEye(reads.kinds, words.notSortedName),
   });
 }
+
+/** The row a group's own page reads from Visits' saved list (`analyticsListPage`), as much of it as the page shows. */
+type VisitorGroupRow = {
+  label: string; visits: number; people: number; engagementRate: number | null; conversions: number; conversionRate: number | null;
+  change: number | null; visitsBefore?: number | null; landsMost?: { share: number } | null;
+};
+
+/**
+ * How a group's own page, and a chat app's question about it, find the group's row in Visits' saved list: its name
+ * searched, A to Z, so the group named exactly comes before the longer names that start with it ("Shoppers" before
+ * "Shoppers/Value shoppers"), on one page of the most rows a page holds (`SITE_PAGE_MAX`). The page audit,
+ * 17 December 2026: by visits, a small group beside 25 bigger matches was missed.
+ */
+export const GROUP_LOOKUP = { sort: "name", direction: "asc", page: 1, rows: 100 } as const;
+
+/** The visits the dates before held: the row's own count, or worked back from its change where an older row has none. */
+export function groupVisitsBefore(row: VisitorGroupRow): number | null {
+  if (row.visitsBefore !== undefined) return row.visitsBefore;
+  return row.change !== null && row.change > -1 ? Math.round(row.visits / (1 + row.change)) : null;
+}
+
+/**
+ * What a group's own page hands its eye (`visits/group/page.tsx`; Seven tables made lean, 17 December 2026), and a chat
+ * app's question about it: the four boxes, the visits now and before as the table's change gives them, and the names the
+ * page says them in. `before` names the dates set against ("November"); `list` the list the group is in ("Browsers").
+ * Read by its own rules (`own/googleAnalyticsVisitorGroup.ts`).
+ */
+export function visitorGroupEyeData(
+  row: VisitorGroupRow | null | undefined,
+  context: { list: string; group: string; landsMost: string | null; before: string },
+  names: { visits: string; engaged: string; conversions: string; landsMost: string },
+) {
+  if (!row) return row === undefined ? undefined : null;
+  const visitsBefore = groupVisitsBefore(row);
+  return {
+    names: { group: context.group, list: context.list, before: context.before, ...names },
+    group: {
+      name: context.group,
+      visits: row.visits,
+      visitsBefore,
+      people: row.people,
+      engagementRatePercent: row.engagementRate === null ? null : Math.round(row.engagementRate * 1000) / 10,
+      conversions: row.conversions,
+      // Conversions for every 100 visits, never a percentage: the list counts conversions as times, so it can pass 100.
+      conversionsPerHundred: row.conversionRate === null ? null : Math.round(row.conversionRate * 1000) / 10,
+    },
+    landsMost: context.landsMost === null || !row.landsMost ? null : { name: context.landsMost, sharePercent: Math.round(row.landsMost.share * 1000) / 10 },
+  };
+}

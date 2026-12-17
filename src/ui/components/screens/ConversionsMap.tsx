@@ -187,8 +187,8 @@ export function ConversionsMap({ title, hint, controls, columns, rows, count, co
                       {href && value.now > 0 ? <a href={href} className="min-w-0 truncate text-foreground hover:underline">{column.name}</a> : <span className="min-w-0 truncate text-foreground">{column.name}</span>}
                       {figure}
                     </div>
-                    <div className="h-2 w-full rounded-[3px] bg-foreground/10">
-                      {value.now > 0 ? <div className="h-2 rounded-[3px]" style={{ width: `${Math.max(2, Math.round(100 * (top > 0 ? value.now / top : 0)))}%`, backgroundColor: shadeOf(share) }} /> : null}
+                    <div className="h-2 w-full bg-foreground/10">
+                      {value.now > 0 ? <div className="h-2" style={{ width: `${Math.max(2, Math.round(100 * (top > 0 ? value.now / top : 0)))}%`, backgroundColor: shadeOf(share) }} /> : null}
                     </div>
                   </div>
                 </Tooltip>

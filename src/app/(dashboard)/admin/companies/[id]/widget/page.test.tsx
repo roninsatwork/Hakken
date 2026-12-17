@@ -138,7 +138,7 @@ describe("CompanyWidgetPage", () => {
     await screen.findByDisplayValue("Existing Bot");
     expect(screen.queryByRole("button", { name: /Widget section/i })).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Bot name"), { target: { value: "Support Bot" } });
-    fireEvent.click(screen.getByRole("button", { name: /Publish Configuration/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Save and publish/i }));
 
     await waitFor(() => {
       expect(saveWidget).toHaveBeenCalledWith(expect.objectContaining({ companyId: "company_1", widgetId: "widget_1", name: "Support Bot" }));

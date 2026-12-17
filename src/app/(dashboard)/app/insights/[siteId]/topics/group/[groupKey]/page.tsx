@@ -127,7 +127,7 @@ function GroupScreen({ model, siteId, group }: { model: TopicsModel; siteId: str
     description: t("groupTopicsDescription"),
   });
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-9 pb-8">
       {/* The key topic's What to do is written by the eye when it's pressed (advice-in-ask-hakken-2026-12-12.md). */}
       <TopicsSees screen="insights.topicGroup" siteId={siteId} data={eyeData} links={eyeLinks} linked={linked} />
       <DetailHeader
@@ -138,7 +138,7 @@ function GroupScreen({ model, siteId, group }: { model: TopicsModel; siteId: str
         pills={model.rankedOn || model.checked ? <CheckedOn span={model.checked} day={model.rankedOn} /> : undefined}
       />
       <FigureRow columns={4}>
-        <Figure emphasis label={t("youCover")} value={pct(group.sites[host]?.share ?? null)} href="#topics" detail={top ? t("leaderCovers", { host: top, share: pct(group.sites[top]?.share ?? null) }) : undefined} />
+        <Figure label={t("youCover")} value={pct(group.sites[host]?.share ?? null)} href="#topics" detail={top ? t("leaderCovers", { host: top, share: pct(group.sites[top]?.share ?? null) }) : undefined} />
         <Figure label={t("rankIn")} value={fmt(ranks(host))} href={`${groupHref(siteId, group.id)}${showStands(["LEAD", "BEHIND"])}#topics`} detail={rivals ? <RivalLine model={model} count={ranks} words="rankInRival" /> : undefined} />
         <Figure label={t("missing")} value={fmt(group.missing)} href="#topics" detail={t("missingSearched", { volume: fmt(group.missingVolume) })} />
         <Figure label={t("yourPages")} value={fmt(pages(host))} href={`${groupSiteHref(siteId, group.id, host)}#its`} detail={rivals ? <RivalLine model={model} count={pages} words="pagesRival" /> : undefined} />

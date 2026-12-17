@@ -28,6 +28,8 @@ import { unpackNumbers } from "./utils/searchConsolePacks";
 const KEY = Buffer.from(new Uint8Array(32).fill(5)).toString("base64");
 const NOW = Date.parse("2026-09-27T09:30:00Z");
 const NEWEST = "2026-09-26";
+/** Four days on, once Google has finished NEWEST's lists: New and lost notes a day only then (`listsSettled`, 17 December 2026). */
+const FINISHED = NOW + 4 * 24 * 60 * 60 * 1000;
 /** The first of the 90 days a run fetches with nothing held. */
 const WINDOW_FROM = "2026-06-29";
 const PROPERTY = "sc-domain:acme-shop.test";
@@ -275,13 +277,16 @@ describe("collecting the main country and a country kept ready", () => {
     expect(period("device", "NOW", "thisMonth")).toMatchObject({ keys: ["MOBILE", "DESKTOP"], clicks: [6, 2] });
     expect(gbr.periods.some((part) => part.list === "country")).toBe(false);
     expect(gbr.weeks.filter((week) => week.grain === "WEEK" && week.otherClicks > 0).map((week) => [week.week, week.otherClicks])).toEqual([["2026-07-27", 2], ["2026-09-21", 8]]);
-    // New and lost, kept for every home country.
-    expect(gbr.seen.map((row) => row.key).sort()).toEqual(expect.arrayContaining(["boiler repair", "emergency plumber", "plumber leeds"]));
-    expect(gbr.seenDays.length).toBeGreaterThan(0);
     // The main country's periods stand apart: Mozambique's searches only.
     const main = await keptOf(t, siteId, undefined);
     expect(main.periods.find((part) => part.list === "query" && part.which === "NOW" && part.period === "thisMonth")?.keys).toEqual(["ai agency"]);
-    expect(main.seen.map((row) => row.key)).toContain("ai agency");
+    // New and lost, kept for every home country, once Google has finished the newest days and the next run fetched them.
+    vi.setSystemTime(FINISHED);
+    await collect(t);
+    const gbrSeen = await keptOf(t, siteId, "gbr");
+    expect(gbrSeen.seen.map((row) => row.key).sort()).toEqual(expect.arrayContaining(["boiler repair", "emergency plumber", "plumber leeds"]));
+    expect(gbrSeen.seenDays.length).toBeGreaterThan(0);
+    expect((await keptOf(t, siteId, undefined)).seen.map((row) => row.key)).toContain("ai agency");
   });
 });
 
@@ -314,6 +319,10 @@ describe("reading the home countries", () => {
 
     const days = await reader.query(api.searchConsoleReads.searchConsolePerformance, { siteId, searchType: "web", from: "2026-08-01", to: NEWEST, country: "moz" });
     expect(days).toMatchObject({ live: false, totals: { clicks: 4 } });
+    // New and lost notes a day once Google has finished it, and the next run fetched it again (17 December 2026).
+    vi.setSystemTime(FINISHED);
+    await collect(t);
+    asks.length = 0;
     const newLost = await reader.query(api.searchConsoleChanges.searchConsoleNewLost, { siteId, searchType: "web", from: "2026-08-28", to: NEWEST, step: "week", country: "moz", page: 1, rows: 25 });
     expect(newLost.notKept).toBe(false);
     expect(newLost.rows.map((one) => one.key)).toContain("ai agency");

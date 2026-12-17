@@ -27,14 +27,14 @@ export default function MapSearchPage() {
   const icon = <SearchIcon className="h-6 w-6 text-brand" />;
   if (!read || !search) {
     return (
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <DetailHeader back={read ? { label: read.page.name, href: mapPageHref(siteId, groupKey, key) } : { label: t("title"), href: mapsHref(siteId) }} icon={icon} title={asked || t("title")} />
         <Notice>{t("search.gone")}</Notice>
       </div>
     );
   }
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-9 pb-8">
       <DetailHeader
         back={{ label: read.page.name, href: mapPageHref(siteId, groupKey, key) }}
         icon={icon}
@@ -43,7 +43,7 @@ export default function MapSearchPage() {
         pills={model ? <MapLabels model={model} /> : undefined}
       />
       <FigureRow columns={3}>
-        <Figure emphasis label={t("figures.searchesAMonth")} value={search.volume === null ? t("noneYet") : fmt(search.volume)} detail={search.volume === null ? t("noneYetHover") : t("search.onGoogle")} />
+        <Figure label={t("figures.searchesAMonth")} value={search.volume === null ? t("noneYet") : fmt(search.volume)} detail={search.volume === null ? t("noneYetHover") : t("search.onGoogle")} />
         <Figure label={t("columns.place")} value={search.place === null ? "–" : fmt(search.place)} detail={!read.searchConsole ? t("searches.noSearchConsole") : search.page ? t("searches.shows", { page: search.page }) : t("searches.notShown", { day: dayOf(read.finishedAt) })} />
         <Figure named label={t("search.onMapFor")} value={read.page.name} href={mapPageHref(siteId, groupKey, key)} detail={t(`status.${read.page.status === "HAVE" ? "have" : read.page.status === "IMPROVE" ? "improve" : "write"}`)} />
       </FigureRow>

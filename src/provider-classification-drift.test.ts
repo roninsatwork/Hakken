@@ -152,6 +152,10 @@ describe('Provider Classification Drift', () => {
       'convex/vertexDecisionsService.ts',
       'convex/vertexDecisionsService.test.ts',
       'docs/plans/active/gemini-decision-replaces-jev-2026-12-16.md',
+      // Share of voice in AI answers counts each tracked assistant's answers by name: its eye test holds More Handles'
+      // counts per assistant, and the Dashboard's plan records Ronins' (17 December 2026). Naming them is the subject.
+      'convex/chatAppEyes/visibility.test.ts',
+      'docs/plans/active/dashboard-way-1-plan-2026-11-21.md',
     ]);
 
     const files = walkRepoFiles(repoRoot, repoTextExtensions);

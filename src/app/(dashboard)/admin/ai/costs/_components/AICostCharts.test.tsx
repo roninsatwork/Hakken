@@ -90,7 +90,7 @@ describe("AI cost charts", () => {
 
     expect(screen.getByText("Daily Cost (USD)")).toBeInTheDocument();
     expect(screen.getByText("No spend yet")).toBeInTheDocument();
-    expect(screen.getAllByText("No Data")).toHaveLength(3);
+    expect(screen.getAllByText("Nothing to show for these dates")).toHaveLength(3);
   });
 
   it("renders populated timeline and distribution charts", () => {
@@ -116,12 +116,12 @@ describe("AI cost charts", () => {
       </>
     );
 
-    expect(screen.getByText("Model Invocations")).toBeInTheDocument();
-    expect(screen.getByText("Provider Distribution")).toBeInTheDocument();
-    expect(screen.getByText("Token Flux")).toBeInTheDocument();
+    expect(screen.getByText("Calls by model")).toBeInTheDocument();
+    expect(screen.getByText("Cost by provider")).toBeInTheDocument();
+    expect(screen.getByText("Tokens in and out")).toBeInTheDocument();
     expect(screen.getAllByTestId("chart-tooltip")[0]).toHaveTextContent("Spend");
     expect(screen.getAllByTestId("chart-cell")).toHaveLength(4);
-    expect(screen.queryByText("No Data")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nothing to show for these dates")).not.toBeInTheDocument();
   });
 
   it("folds a long list of use cases into six slices, so the legend stays in its card", () => {

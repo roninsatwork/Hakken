@@ -12,6 +12,7 @@ import Header from "@/src/ui/components/layout/Header";
 import { BackRow } from "@/src/ui/components/screens/PageHeader";
 import { ListForm } from "../../../_components/ListForm";
 import { LISTS_HREF, listHref } from "../../../_components/useLookup";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * Rename a research list: the list's pencil, on Research lists and on the
@@ -32,7 +33,7 @@ export default function RenameResearchListPage() {
     return (
       <>
         <Header />
-        <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+        <LoadingBlock className="h-24" />
       </>
     );
   }
@@ -40,7 +41,7 @@ export default function RenameResearchListPage() {
     return (
       <>
         <Header />
-        <div className="flex flex-col gap-6 pb-8">
+        <div className="flex flex-col gap-9 pb-8">
           <BackRow label={tl("back")} href={LISTS_HREF} />
           <HakkenEmptyState icon={ListChecks} title={tl("notFoundTitle")} description={tl("notFoundBody")} />
         </div>

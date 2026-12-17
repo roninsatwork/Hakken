@@ -16,7 +16,7 @@ import {
 } from "@/convex/governancePolicyService";
 import { Button } from "@/src/ui/components/screens/Button";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TABLE_PAGE_SIZE, paginateItems } from "@/src/ui/components/screens/pagination";
@@ -38,23 +38,31 @@ import { TABLE_PAGE_SIZE, paginateItems } from "@/src/ui/components/screens/pagi
  * See docs/plans/active/governance-and-trust-plan.md.
  */
 
-const PRIORITIES: Array<PolicyPriority | "ALL"> = ["ALL", "CRITICAL", "HIGH", "NORMAL", "LOW"];
-const SCOPES: Array<PolicyScope | "ALL"> = ["ALL", "EVERYWHERE", "WORKSPACE", "AGENT"];
+const PRIORITIES: PolicyPriority[] = ["CRITICAL", "HIGH", "NORMAL", "LOW"];
+const SCOPES: PolicyScope[] = ["EVERYWHERE", "WORKSPACE", "AGENT"];
 
 export default function GovernancePoliciesPage() {
   const t = useTranslations("admin.governance.policies");
   const rules = useQuery(api.aiRules.getRules, {});
 
   const [search, setSearch] = useState("");
-  const [priority, setPriority] = useState<PolicyPriority | "ALL">("ALL");
-  const [scope, setScope] = useState<PolicyScope | "ALL">("ALL");
+  // Tick lists, every choice ticked to start (AGENTS.md: "Filters are tick lists").
+  const [priorities, setPriorities] = useState<string[]>(PRIORITIES);
+  const [scopes, setScopes] = useState<string[]>(SCOPES);
   const [page, setPage] = useState(1);
 
   const active = useMemo(() => rules?.filter((rule) => rule.isActive), [rules]);
 
   const visible = useMemo(
-    () => (active ? sortPolicies(filterPolicies(active, { search, priority, scope })) : []),
-    [active, search, priority, scope],
+    () =>
+      active
+        ? sortPolicies(
+            filterPolicies(active, { search, priority: "ALL", scope: "ALL" }).filter(
+              (rule) => priorities.includes(rule.priority) && scopes.includes(scopeOf(rule)),
+            ),
+          )
+        : [],
+    [active, search, priorities, scopes],
   );
 
   // Narrowing the list moves the reader back to the front of it.
@@ -64,7 +72,7 @@ export default function GovernancePoliciesPage() {
   };
 
   const paged = paginateItems(visible, page, TABLE_PAGE_SIZE);
-  const filtering = search.trim() !== "" || priority !== "ALL" || scope !== "ALL";
+  const filtering = search.trim() !== "" || priorities.length !== PRIORITIES.length || scopes.length !== SCOPES.length;
 
   return (
     <div className="flex flex-col gap-6">
@@ -85,33 +93,20 @@ export default function GovernancePoliciesPage() {
         }}
         filters={
           <>
-            <Select
-              id="policy-priority"
-              value={priority}
-              onChange={(next) => narrow(() => setPriority(next as PolicyPriority | "ALL"))}
-              aria-label={t("filters.priorityLabel")}
-              className="w-[160px]"
-            >
-              {PRIORITIES.map((option) => (
-                <option key={option} value={option}>
-                  {option === "ALL" ? t("filters.allPriorities") : t(`priority.${option}`)}
-                </option>
-              ))}
-            </Select>
-
-            <Select
-              id="policy-scope"
-              value={scope}
-              onChange={(next) => narrow(() => setScope(next as PolicyScope | "ALL"))}
-              aria-label={t("filters.scopeLabel")}
-              className="w-[190px]"
-            >
-              {SCOPES.map((option) => (
-                <option key={option} value={option}>
-                  {option === "ALL" ? t("filters.allScopes") : t(`scope.${option}`)}
-                </option>
-              ))}
-            </Select>
+            <TickSelect
+              label={t("filters.priorityLabel")}
+              everyWord={t("filters.everyPriority")}
+              choices={PRIORITIES.map((key) => ({ key, label: t(`priority.${key}`) }))}
+              ticked={priorities}
+              onChange={(next) => narrow(() => setPriorities(next))}
+            />
+            <TickSelect
+              label={t("filters.scopeLabel")}
+              everyWord={t("filters.everyScope")}
+              choices={SCOPES.map((key) => ({ key, label: t(`scope.${key}`) }))}
+              ticked={scopes}
+              onChange={(next) => narrow(() => setScopes(next))}
+            />
 
             {filtering ? (
               <Button
@@ -119,11 +114,11 @@ export default function GovernancePoliciesPage() {
                 onClick={() =>
                   narrow(() => {
                     setSearch("");
-                    setPriority("ALL");
-                    setScope("ALL");
+                    setPriorities(PRIORITIES);
+                    setScopes(SCOPES);
                   })
                 }
-                className="h-[38px] rounded-[10px] px-3 py-0 font-normal hover:bg-transparent"
+                className="px-3 py-1.5 font-normal"
               >
                 {t("filters.clear")}
               </Button>

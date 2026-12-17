@@ -38,27 +38,30 @@ describe("the Agents screen's list and counts", () => {
   test("each filter narrows the list on the server, and the counts follow the other choices", async () => {
     const t = harness();
     const asRoot = t.withIdentity({ subject: await seed(t) });
-    const names = async (filters: Record<string, string> = {}) => (await asRoot.query(api.agents.getPaginatedAgents, { paginationOpts: { numItems: 15, cursor: null }, ...filters })).page.map((agent) => agent.name).sort();
+    const names = async (filters: Record<string, string[]> = {}) => (await asRoot.query(api.agents.getPaginatedAgents, { paginationOpts: { numItems: 15, cursor: null }, ...filters })).page.map((agent) => agent.name).sort();
 
     expect(await names()).toHaveLength(7);
-    expect(await names({ what: "collect" })).toEqual(["Search Console: Collector Agent"]);
-    expect(await names({ what: "own" })).toEqual(["Ad hoc helper", "Nightly report", "Old draft"]);
-    expect(await names({ what: "platform" })).toEqual(["Something new"]);
+    expect(await names({ what: ["collect"] })).toEqual(["Search Console: Collector Agent"]);
+    expect(await names({ what: ["own"] })).toEqual(["Ad hoc helper", "Nightly report", "Old draft"]);
+    expect(await names({ what: ["platform"] })).toEqual(["Something new"]);
     // A person's agent with a row on the Schedules page runs on a schedule; one without, when asked — with roles the map doesn't know yet.
-    expect(await names({ when: "schedule" })).toEqual(["Nightly report", "Search Console: Collector Agent", "The Hakken Watcher Agent"]);
-    expect(await names({ when: "asked" })).toEqual(["Ad hoc helper", "Old draft", "Something new"]);
-    expect(await names({ when: "team" })).toEqual(["Insights: Editor"]);
-    expect(await names({ status: "working" })).toEqual(["The Hakken Watcher Agent"]);
-    expect(await names({ status: "draft" })).toEqual(["Old draft"]);
-    expect(await names({ what: "own", when: "schedule" })).toEqual(["Nightly report"]);
+    expect(await names({ when: ["schedule"] })).toEqual(["Nightly report", "Search Console: Collector Agent", "The Hakken Watcher Agent"]);
+    expect(await names({ when: ["asked"] })).toEqual(["Ad hoc helper", "Old draft", "Something new"]);
+    expect(await names({ when: ["team"] })).toEqual(["Insights: Editor"]);
+    expect(await names({ status: ["working"] })).toEqual(["The Hakken Watcher Agent"]);
+    expect(await names({ status: ["draft"] })).toEqual(["Old draft"]);
+    expect(await names({ what: ["own"], when: ["schedule"] })).toEqual(["Nightly report"]);
 
-    const counts = await asRoot.query(api.agentInventory.getAgentFilterCounts, { what: "own" });
+    const counts = await asRoot.query(api.agentInventory.getAgentFilterCounts, { what: ["own"] });
     expect(counts).toMatchObject({ total: 3, capped: false });
     // What it does counts every kind; When it runs and Status count within the agents a person made.
     expect(counts.what).toMatchObject({ all: 7, collect: 1, insights: 1, tasks: 1, platform: 1, own: 3 });
     expect(counts.when).toMatchObject({ all: 3, schedule: 1, asked: 2 });
     expect(counts.status).toMatchObject({ all: 3, active: 2, draft: 1 });
+    // Ticks add up: a person's agents or the collectors; the statuses never overlap.
+    expect(await names({ what: ["own", "collect"] })).toEqual(["Ad hoc helper", "Nightly report", "Old draft", "Search Console: Collector Agent"]);
+    expect(await names({ status: ["active"] })).not.toContain("The Hakken Watcher Agent");
     const all = await asRoot.query(api.agentInventory.getAgentFilterCounts, {});
-    expect(all.status).toMatchObject({ all: 7, active: 6, working: 1, draft: 1 });
+    expect(all.status).toMatchObject({ all: 7, active: 5, working: 1, draft: 1 });
   });
 });

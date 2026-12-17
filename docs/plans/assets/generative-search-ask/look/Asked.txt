@@ -10,7 +10,7 @@ figures
   figure: Named only your tracked websites
   figure: Named you
   figure: Named neither you nor a tracked website
+section-bar: What each assistant said
 table: Assistant | Named | Tracked | Answered
-  table-bar: What each assistant said
   table-footer
     select: Rows per page

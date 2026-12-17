@@ -81,12 +81,11 @@ export default function GenerativeBuyerQuestionsPage() {
   const eyeData = useMemo(() => (data ? buyerQuestionsSeen(data.rows, engineLabel, { named: t("boxes.named"), kinds: kindWords }) : undefined), [data, engineLabel, t, kindWords]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<UserSearch className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       <SiteSees section="generativeSearch" screen="aiBuyer" eye="buyerQuestions" seen={null} data={eyeData} />
       <FigureRow columns={3}>
         <Figure
-          emphasis
           label={t("boxes.questions")}
           value={data ? all.length.toLocaleString() : "–"}
           detail={data?.writtenAt ? t("boxes.questionsDetail", { day: dayMonth(data.writtenAt, locale) }) : undefined}

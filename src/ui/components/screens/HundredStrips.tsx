@@ -4,6 +4,7 @@ import { useRef, useState, type MouseEvent } from "react";
 import { ChartReveal } from "./ChartReveal";
 import { useElementWidth } from "@/src/hooks/useElementWidth";
 import { ChartTooltipRow, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
+import { moveReadout } from "@/src/ui/components/charts/placeReadout";
 import { LAYER } from "@/src/ui/lib/layers";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_ROSE, CHART_SERIES_SLATE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET, CHART_STRENGTH } from "@/src/ui/components/charts/chartPalette";
 
@@ -68,11 +69,9 @@ export function HundredStrips({ segments, topLabel, bottomLabel, lit, onLit }: {
   // The readout follows the pointer without drawing the chart again.
   const onMove = (event: MouseEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
-    const x = event.clientX - box.left;
     if (!tip.current) return;
-    tip.current.style.left = `${x}px`;
-    tip.current.style.top = `${event.clientY - box.top}px`;
-    tip.current.style.transform = `translate(${x > width - 260 ? "calc(-100% - 12px)" : "12px"}, 12px)`;
+    // By its own size, inside the window and never under the side menu (Anthony, 17 December 2026; `moveReadout`).
+    moveReadout(tip.current, event.currentTarget, { x: event.clientX - box.left, y: event.clientY - box.top });
   };
   const inner = Math.max(1, cell - 1).toFixed(1);
   const cells = (y: number, at: number, count: number, colour: string) => (
@@ -128,13 +127,13 @@ export function HundredStrips({ segments, topLabel, bottomLabel, lit, onLit }: {
             className="flex cursor-pointer items-center gap-2 text-[13px]"
             style={{ opacity: dimmed(segment.key) ? 0.45 : 1 }}
           >
-            <span className="block h-3 w-3 shrink-0 rounded-[3px]" style={{ backgroundColor: segment.colour }} />
+            <span className="block h-3 w-3 shrink-0" style={{ backgroundColor: segment.colour }} />
             <span className="min-w-0 flex-1 truncate text-foreground">{segment.name}</span>
             <span className="whitespace-nowrap font-mono text-[12px] text-secondary">{segment.top} → {segment.bottom}</span>
           </div>
         ))}
       </div>
-      <div ref={tip} className={`pointer-events-none absolute ${LAYER.RAISED}`} style={{ visibility: hovered ? "visible" : "hidden" }}>
+      <div ref={tip} className={`pointer-events-none absolute w-max ${LAYER.RAISED}`} style={{ visibility: hovered ? "visible" : "hidden" }}>
         {hovered ? (
           <ChartTooltipSurface heading={hovered.name} wide>
             {hovered.readout.map((line) => <ChartTooltipRow key={line.label} value={line.value} label={line.label} />)}

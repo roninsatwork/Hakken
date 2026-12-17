@@ -9,6 +9,7 @@ import { ChevronDown } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { Button } from "@/src/ui/components/screens/Button";
 import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { MENU_PANEL } from "@/src/ui/components/screens/ControlFace";
 import { FieldLabel, fieldClassName } from "@/src/ui/components/screens/SettingsCard";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { LAYER } from "@/src/ui/lib/layers";
@@ -142,7 +143,7 @@ export function EnginePicker({
             role="group"
             aria-label={label}
             style={{ top: anchor.top, left: anchor.left, minWidth: anchor.width }}
-            className={`fixed ${LAYER.PAGE_MENU} flex flex-col gap-2 rounded-[12px] border border-border-dim bg-sidebar p-3 shadow-lg`}
+            className={`fixed ${LAYER.PAGE_MENU} flex flex-col gap-2 ${MENU_PANEL} p-3`}
           >
             {all.map((engine) => {
               const isChosen = chosen.includes(engine);

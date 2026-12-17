@@ -29,6 +29,7 @@ import { ThanLine, WatchLink, mono, quiet, tooFew, useClaritySeesWords, useClari
 import { errorsSees } from "@/convex/utils/sees/eyeData/clarity";
 import { pageLinks } from "../../_components/claritySees";
 import { useClarityArgs, useClarityPageHref, useClarityStatus, useClarityChosen } from "../../_components/useClarity";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 type ErrorRow = FunctionReturnType<typeof api.clarityScreens.clarityErrors>["pages"][number];
 type Sort = "page" | "visits" | "errors" | "moved";
@@ -72,7 +73,7 @@ export default function ClarityErrorsPage() {
   const { rows, tableSort } = useSiteSortedList(listed, SORTS, { opening: "errors", name: nameOf });
   const pager = useSitePager(rows, { isLoading: data === undefined });
   const header = <PageHeader icon={<Bug className="h-5 w-5 text-brand" />} title={t("title")} description={t("descriptionPlain")} />;
-  if (data === undefined) return <>{header}<div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" /></>;
+  if (data === undefined) return <>{header}<LoadingBlock className="h-40" /></>;
 
   const { now, before, period } = data;
   // Errors are counted from the first day they were read: the days kept before hold none.

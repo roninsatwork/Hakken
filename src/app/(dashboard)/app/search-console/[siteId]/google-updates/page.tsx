@@ -28,6 +28,7 @@ import { newestUpdateFacts, updatesSees } from "@/convex/utils/sees/searchConsol
 import { updateRowsOf, updatesEyeData, type UpdateRow } from "@/convex/utils/sees/eyeData/searchConsoleChanges";
 import { wordsReader } from "@/convex/utils/sees/eyeData/searchConsoleWords";
 import { countryArg, useResultKind, useSearchConsoleCountry, useSearchConsoleRange, useSearchConsoleSiteId, useSearchConsoleStatus } from "../../_components/useSearchConsole";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** An update as the table lists it (`updateRowsOf`). */
 type Update = UpdateRow;
@@ -97,7 +98,7 @@ export default function SearchConsoleUpdatesPage() {
   const notYet = (row: Update) => <span className="whitespace-nowrap text-[12px] text-muted">{(row.state === "rolling" ? t("updates.notFinished") : t("updates.waiting", { days: status?.limits.updateWindowDays ?? "…" }))}</span>;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<CalendarClock className="h-5 w-5 text-brand" />} title={t("updates.title")} description={t("updates.description", { days: status?.limits.updateWindowDays ?? "…" })} />
       {status ? (
         <SearchConsoleGate status={status} siteId={siteId}>
@@ -117,7 +118,7 @@ export default function SearchConsoleUpdatesPage() {
               exportName={`${host}-search-console-google-updates-${range.from}-to-${range.to}`}
             />
           ) : (
-            <div className="h-[340px] animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+            <LoadingBlock className="h-[340px]" />
           )}
           <DataTable
             rows={pager.pageRows}

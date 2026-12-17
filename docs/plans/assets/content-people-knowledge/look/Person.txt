@@ -9,11 +9,12 @@ figures
   figure: Articles collected
   figure: In knowledge
   figure: Newest
+table-download
 table: Channel | Address | Collect | Status | Last read | Found | Actions
   table-bar
+table-controls
+  search: Find one of their articles…
+  filter: Channel
 table: Article | Channel | Published | Words kept | In knowledge | Actions
   table-bar
-  table-controls
-    search: Find one of their articles…
-    filter: Channel
   table-footer

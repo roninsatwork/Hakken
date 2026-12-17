@@ -70,15 +70,14 @@ export function DeleteWebsiteDialog({
             <p className="text-[13px] text-secondary">
               {t("affectedTitle", { count: affected.length })}
             </p>
-            <ul className="flex flex-col gap-1 rounded-[10px] border border-border-dim bg-background/60 px-3 py-2">
+            <ul className="flex flex-col gap-1 border border-line px-3 py-2">
               {affected.map((watcher) => (
                 <li
                   key={`${watcher.companyName}-${watcher.detail}`}
-                  className="text-[12px] text-foreground"
+                  className="flex flex-wrap gap-x-2 text-[12px] text-foreground"
                 >
                   <span className="text-secondary">{watcher.companyName}</span>
-                  {" — "}
-                  {watcher.detail}
+                  <span>{watcher.detail}</span>
                 </li>
               ))}
             </ul>

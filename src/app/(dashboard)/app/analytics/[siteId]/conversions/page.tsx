@@ -29,6 +29,8 @@ import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsSta
 import { useFlowKindName } from "../../_components/ConversionParts";
 import { ConversionsMapCard, ConversionsOverTimeCard } from "../../_components/ConversionsCards";
 import { conversionsAsk } from "../../_components/seesAskFacts";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
 
 /** Google's own name for a shop's purchase and for a basket, as Analytics records them. */
 const PURCHASE = "purchase";
@@ -52,7 +54,7 @@ export default function AnalyticsConversionsPage() {
   const status = useAnalyticsStatus();
   const siteId = useAnalyticsSiteId();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<HandCoins className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {status ? (
         <AnalyticsGate status={status} siteId={siteId}>
@@ -68,7 +70,7 @@ function NothingCountedBody({ status }: { status: AnalyticsStatus }) {
   const args = useAnalyticsArgs();
   const answer = useQuery(api.googleAnalyticsReads.analyticsConversions, args);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <AnalyticsSees screen="conversions" seen={answer?.seen} currency={status.connection?.currency} data={answer} />
       <NothingCounted status={status} siteId={args.siteId} />
       <EventsTable status={status} every />
@@ -124,12 +126,12 @@ function ConversionsBody({ status }: { status: AnalyticsStatus }) {
   ) : undefined;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <AnalyticsSees screen="conversions" seen={answer?.seen} currency={currency} names={names} ask={ask} data={answer} />
 
       {answer ? (
         <FigureRow>
-          <Figure label={t("conversions")} emphasis value={formatNumber(total)} detail={<BeforeLine now={total} before={totalBefore} />} />
+          <Figure label={t("conversions")} value={formatNumber(total)} detail={<BeforeLine now={total} before={totalBefore} />} />
           {second ? <Figure label={purchase && shop ? t("purchases") : nameOf(second.eventName)} value={formatNumber(second.count)} detail={<BeforeLine now={second.count} before={second.countBefore} />} /> : null}
           <Figure
             label={t("conversionRate")}
@@ -146,17 +148,14 @@ function ConversionsBody({ status }: { status: AnalyticsStatus }) {
           />
           {fourth ? <Figure label={nameOf(fourth.eventName)} value={formatNumber(fourth.count)} detail={<BeforeLine now={fourth.count} before={fourth.countBefore} />} /> : null}
         </FigureRow>
-      ) : <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />}
+      ) : <LoadingBlock className="h-24" />}
 
       {/* The three shared parts (conversion-charts-plan.md, 2026-10-29), as the board keeps them: the line first, then the map. */}
       <ConversionsOverTimeCard opening={{ event: second?.eventName ?? null, show: "per" }} />
       <ConversionsMapCard />
 
-      <div className="flex flex-col gap-3">
-        <div>
-          <h2 className="text-[14px] font-medium text-foreground">{t("whatCountsTitle")}</h2>
-          <p className="text-[12px] text-secondary">{t("whatCountsDescription")}</p>
-        </div>
+      <div className="flex flex-col gap-4">
+        <SectionBar title={t("whatCountsTitle")} description={t("whatCountsDescription")} />
         <EventsTable status={status} />
       </div>
     </div>

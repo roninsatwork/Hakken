@@ -14,7 +14,8 @@ import { formatDateTime } from "@/src/lib/dates";
 import { SaveAction } from "@/src/ui/components/screens/SaveControls";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { Field } from "@/src/ui/components/screens/Field";
-import { SettingSwitch } from "@/src/ui/components/screens/SettingsCard";
+import { SettingSwitch, SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { Select } from "@/src/ui/components/screens/Select";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { useTranslations } from "next-intl";
 
@@ -31,13 +32,9 @@ function parseSecretRefs(value: string) {
   return Array.from(new Set(value.split(",").map((entry) => entry.trim()).filter(Boolean)));
 }
 
+/** One part of the page: the kit's settings bar with the part under it and nothing behind it (it was a rounded card). */
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3 rounded-[16px] border border-border-dim bg-card/40 p-6">
-      <h2 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">{title}</h2>
-      {children}
-    </section>
-  );
+  return <SettingsCard title={title}>{children}</SettingsCard>;
 }
 
 /**
@@ -193,7 +190,7 @@ export default function ConnectorSetupPage() {
       <form onSubmit={handleSave} className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-6">
           <Card title={t("settingsTitle")}>
-            <div className="divide-y divide-border-dim/40">
+            <div>
               <SettingSwitch
                 label={definition?.category === "VOICE" ? t("takingCalls") : t("availableToAgents")}
                 description={definition?.category === "VOICE"
@@ -204,33 +201,34 @@ export default function ConnectorSetupPage() {
               />
               {details.canManageTenantScope && (
                 <div className="flex flex-col gap-2 py-4">
-                  <span className="text-[13px] font-medium text-foreground">{t("whoCanUse")}</span>
-                  <select
-                    aria-label={t("whoCanUse")}
-                    value={form.tenantAvailability}
-                    onFocus={() => setCompanyOptionsRequested(true)}
-                    onPointerEnter={() => setCompanyOptionsRequested(true)}
-                    onChange={(event) => updateDraft({
-                      tenantAvailability: event.target.value as "GLOBAL" | "TENANT_RESTRICTED",
-                      companyId: event.target.value === "GLOBAL" ? "" : form.companyId,
-                    })}
-                    className="h-[46px] w-full max-w-sm cursor-pointer rounded-[12px] border border-border-dim bg-black/20 px-4 text-[13px] text-foreground outline-none focus:border-brand/50"
-                  >
-                    <option value="GLOBAL">{t("everyCompany")}</option>
-                    <option value="TENANT_RESTRICTED">{t("oneCompany")}</option>
-                  </select>
+                  <span className="text-[13px] text-foreground">{t("whoCanUse")}</span>
+                  {/* The companies load once someone reaches for the list; focus and pointing bubble up from the kit's drop-down. */}
+                  <div className="w-full max-w-sm" onFocus={() => setCompanyOptionsRequested(true)} onPointerEnter={() => setCompanyOptionsRequested(true)}>
+                    <Select
+                      aria-label={t("whoCanUse")}
+                      value={form.tenantAvailability}
+                      onChange={(next) => updateDraft({
+                        tenantAvailability: next as "GLOBAL" | "TENANT_RESTRICTED",
+                        companyId: next === "GLOBAL" ? "" : form.companyId,
+                      })}
+                      className="w-full"
+                    >
+                      <option value="GLOBAL">{t("everyCompany")}</option>
+                      <option value="TENANT_RESTRICTED">{t("oneCompany")}</option>
+                    </Select>
+                  </div>
                   {form.tenantAvailability === "TENANT_RESTRICTED" && (
-                    <select
+                    <Select
                       aria-label={t("company")}
                       value={form.companyId}
-                      onChange={(event) => updateDraft({ companyId: event.target.value })}
-                      className="h-[46px] w-full max-w-sm cursor-pointer rounded-[12px] border border-border-dim bg-black/20 px-4 text-[13px] text-foreground outline-none focus:border-brand/50"
+                      onChange={(next) => updateDraft({ companyId: next })}
+                      className="w-full max-w-sm"
                     >
                       <option value="">{t("chooseCompany")}</option>
                       {companyOptions.map((company: { _id: string; name: string }) => (
                         <option key={company._id} value={company._id}>{company.name}</option>
                       ))}
-                    </select>
+                    </Select>
                   )}
                 </div>
               )}
@@ -262,7 +260,7 @@ export default function ConnectorSetupPage() {
                     className="max-w-sm"
                   />
                   {missingRefs.length > 0 && (
-                    <p className="text-[12px] leading-relaxed text-amber-400">
+                    <p className="text-[12px] leading-relaxed text-warning">
                       {t("stillMissing", { refs: missingRefs.join(", ") })}
                     </p>
                   )}
@@ -275,7 +273,7 @@ export default function ConnectorSetupPage() {
             {toolDefinitions.length === 0 ? (
               <p className="text-[13px] text-secondary">{t("nothingToSwitch")}</p>
             ) : (
-              <div className="divide-y divide-border-dim/40">
+              <div>
                 {toolDefinitions.map((tool) => (
                   <SettingSwitch
                     key={tool.handlerMapping}
@@ -298,7 +296,7 @@ export default function ConnectorSetupPage() {
               {connectionStatus === "CONNECTED" ? (
                 <div className="flex flex-col gap-3">
                   <div className="flex items-start gap-3">
-                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#10b981]" />
+                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-success" />
                     <div className="min-w-0">
                       <p className="text-[13px] leading-relaxed text-foreground">
                         {t.rich("connectedAs", {
@@ -317,7 +315,7 @@ export default function ConnectorSetupPage() {
                     variant="quiet"
                     onClick={handleDisconnect}
                     disabled={isDisconnecting}
-                    className="inline-flex h-9 w-max items-center gap-2 px-4 text-[13px] text-foreground bg-transparent hover:bg-foreground/5"
+                    className="inline-flex h-9 w-max items-center gap-2 px-4 text-[13px]"
                   >
                     {isDisconnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
                     {isDisconnecting ? t("disconnecting") : t("disconnect")}
@@ -334,13 +332,14 @@ export default function ConnectorSetupPage() {
                       : t("notConnectedExplain")}
                   </p>
                   {oauthCallbackError ? (
-                    <p className="text-[12px] leading-relaxed text-amber-400" role="alert">{oauthCallbackError}</p>
+                    <p className="text-[12px] leading-relaxed text-warning" role="alert">{oauthCallbackError}</p>
                   ) : null}
+                  {/* Outlined: the page's one cream button is Save. */}
                   <Button
-                    variant="brand"
+                    variant="outline"
                     onClick={handleConnect}
                     disabled={isConnecting}
-                    className="inline-flex h-9 w-max items-center gap-2 rounded-[8px] disabled:opacity-50"
+                    className="w-max"
                   >
                     {isConnecting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Mail className="h-3.5 w-3.5" />}
                     {isConnecting ? t("openingGoogle") : t("connectMailbox")}
@@ -354,8 +353,8 @@ export default function ConnectorSetupPage() {
             {latestCheck ? (
               <div className="flex items-start gap-3">
                 {latestCheck.status === "SUCCESS"
-                  ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#10b981]" />
-                  : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />}
+                  ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                  : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />}
                 <div className="min-w-0">
                   <p className="text-[13px] leading-relaxed text-foreground">
                     {latestCheck.status === "SUCCESS" ? t("working") : latestCheck.message}
@@ -374,7 +373,7 @@ export default function ConnectorSetupPage() {
               variant="quiet"
               onClick={handleCheck}
               disabled={isChecking}
-              className="mt-1 inline-flex h-9 w-max items-center gap-2 px-4 text-[13px] text-foreground bg-transparent hover:bg-foreground/5"
+              className="mt-1 inline-flex h-9 w-max items-center gap-2 px-4 text-[13px]"
             >
               {isChecking ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
               {isChecking ? t("checking") : t("checkNow")}

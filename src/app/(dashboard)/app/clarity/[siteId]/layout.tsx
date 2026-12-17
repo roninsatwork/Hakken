@@ -21,6 +21,7 @@ import { OpeningPeriodContext, useDateChoice } from "../../sites/_components/use
 import { formatDateTime } from "@/src/lib/dates";
 import { useDeviceName } from "../_components/ClarityParts";
 import { CLARITY_DEVICES, CLARITY_PAGES, clarityPageForPath, useClarityPath, useClarityQuery, useClaritySiteId, useClarityStatus } from "../_components/useClarity";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * One website in Microsoft Clarity's section (docs/plans/active/agents-and-clarity-plan.md,
@@ -40,8 +41,8 @@ export default function ClaritySiteLayout({ children }: { children: React.ReactN
   const pathname = useClarityPath();
   const query = useClarityQuery();
   const deviceName = useDeviceName();
-  // A website whose Clarity days begin this month opens on This month until the 1st (agreed 2026-10-20).
-  const opening = openingPeriod(status?.connection?.oldestDay, ukDay());
+  // This month once Clarity has sent a day of it, else Last month (Anthony, 17 December 2026; `openingPeriod`).
+  const opening = openingPeriod(status?.connection?.newestDay, status?.connection?.oldestDay, ukDay());
   const [choice, setChoice] = useDateChoice(status?.connection?.newestDay ?? null, opening);
   const prepare = useMutation(api.clarity.prepareCustomSpan);
   // Custom dates are built from the days held when first asked for (clarity.ts, prepareCustomSpan): the server builds once a day.
@@ -50,7 +51,7 @@ export default function ClaritySiteLayout({ children }: { children: React.ReactN
     if (custom) prepare({ siteId, from: custom.from, to: custom.to }).catch(() => undefined);
   }, [prepare, siteId, custom?.from, custom?.to]); // eslint-disable-line react-hooks/exhaustive-deps
   const [device, setDevice] = useSiteParam<string>("device", "", ["", ...CLARITY_DEVICES]);
-  if (status === undefined) return <><Header /><div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" /></>;
+  if (status === undefined) return <><Header /><LoadingBlock className="h-24" /></>;
   if (status === null || !status.owned) return <><Header /><WebsiteNotFound siteId={siteId} wasOpen={wasOpen} icon={MousePointerClick} title={t("site.notFoundTitle")} description={t("site.notFoundDescription")} /></>;
   const connection = status.connection;
   const state = connection?.status ?? "NOT_CONNECTED";
@@ -59,7 +60,7 @@ export default function ClaritySiteLayout({ children }: { children: React.ReactN
   return (
     <OpeningPeriodContext.Provider value={opening}>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <DetailHeader
           layout="compact"
           back={{ label: t("site.back"), href: "/app/clarity" }}

@@ -198,7 +198,7 @@ function SharedCard({ topic, values }: { topic: LimitTopic; values: Record<strin
             </div>
           }
         >
-          <div className="flex h-[46px] w-full items-center justify-between gap-3 rounded-[12px] border border-dashed border-border-dim px-4 text-[14px] text-foreground">
+          <div className="flex h-[38px] w-full items-center justify-between gap-3 border border-dashed border-line-control px-3 text-[13px] text-foreground">
             <span>{words(key, values[key])}</span>
             <Link href="/admin/settings/limits" className="flex items-center gap-1.5 text-[12px] text-brand hover:underline">
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />

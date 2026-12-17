@@ -9,10 +9,11 @@ figures
   figure: Questions
   figure: Named you
   figure: Your page cited
-chart-card: Its biggest questions
+chart-card
+  section-bar: Its biggest questions
+section-bar: The questions it's cited for
+table-controls
+  search: Search questions…
 table: Question | Searched | You | Track
-  table-bar: The questions it's cited for
-  table-controls
-    search: Search questions…
   table-footer
     select: Rows per page

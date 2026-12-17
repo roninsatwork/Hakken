@@ -1,20 +1,23 @@
 "use client";
 
+import { Select } from "@/src/ui/components/screens/Select";
+import { formatCountFigure, formatUsdFigure } from "@/src/lib/figureFormat";
 import { useQuery, usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { ArrowLeft, User, ShieldCheck, ShieldAlert, Loader2, MessageSquare, MonitorSmartphone, MapPin } from "lucide-react";
+import { User, ShieldCheck, ShieldAlert, Loader2, MessageSquare, MonitorSmartphone, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import Image from "next/image";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { toneForStatus } from "@/src/ui/components/screens/statusTone";
-import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { BackRow, DetailHeader } from "@/src/ui/components/screens/PageHeader";
+
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { FieldLabel } from "@/src/ui/components/screens/SettingsCard";
 import { usePagedRows } from "@/src/hooks/usePagedRows";
-import { TableSearchInput } from "@/src/ui/components/screens/TableControls";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { formatDate, formatDateTime } from "@/src/lib/dates";
 import { describeDevice } from "@/src/lib/devices";
@@ -27,7 +30,6 @@ export default function UserProfilePage() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState<"logins" | "costs">("logins");
   const t = useTranslations('admin.users.profilePage');
-  const tCommon = useTranslations('common');
 
   const { results: logins, status, loadMore } = usePaginatedQuery(
     api.users.getUserLogins,
@@ -47,7 +49,7 @@ export default function UserProfilePage() {
   if (user === undefined) {
     return (
       <div className="flex items-center justify-center min-h-[50vh]">
-        <div className="w-8 h-8 rounded-full border-t-2 border-brand animate-spin" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted" />
       </div>
     );
   }
@@ -55,11 +57,9 @@ export default function UserProfilePage() {
   if (user === null) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
-        <ShieldAlert className="w-12 h-12 text-red-500/50" />
-        <h2 className="text-xl font-medium text-foreground">{t('userNotFound')}</h2>
-        <Link href="/admin/users" className="text-sm text-secondary hover:text-foreground">
-          &larr; {t('returnToDirectory')}
-        </Link>
+        <ShieldAlert className="h-[22px] w-[22px] text-muted" aria-hidden="true" />
+        <h2 className="text-[15px] font-semibold text-foreground">{t('userNotFound')}</h2>
+        <BackRow label={t('returnToDirectory')} href="/admin/users" />
       </div>
     );
   }
@@ -68,21 +68,11 @@ export default function UserProfilePage() {
     <div className="flex flex-col gap-5 pb-8 relative z-10">
 
       {/* Header Section */}
-      <PageHeader
+      <DetailHeader
+        back={{ label: t('backToDirectory'), href: "/admin/users" }}
         icon={<User className="w-6 h-6 text-brand" />}
         title={t('title')}
         description={t('description')}
-        action={
-          <div className="flex items-center gap-4">
-            <Link
-              href="/admin/users"
-              className="px-5 py-2 rounded-[10px] bg-foreground/5 text-foreground font-medium hover:bg-foreground/10 transition-all text-[13px] flex items-center gap-2 border border-border-dim/50"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              {t('backToDirectory')}
-            </Link>
-          </div>
-        }
       />
 
       {/* Profile Info Grid */}
@@ -90,32 +80,32 @@ export default function UserProfilePage() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-12 gap-y-8 w-full">
 
           <div className="flex flex-col gap-1.5 w-full">
-            <label className="text-[11px] font-medium text-secondary uppercase tracking-widest">{t('fields.fullName')}</label>
+            <FieldLabel>{t('fields.fullName')}</FieldLabel>
             <div className="text-[15px] font-medium text-foreground flex items-center">
               {user.name || t('fields.unnamed')}
             </div>
           </div>
 
           <div className="flex flex-col gap-1.5 w-full">
-            <label className="text-[11px] font-medium text-secondary flex items-center justify-between">
-              <span className="uppercase tracking-widest">{t('fields.communications')}</span>
+            <div className="flex items-center justify-between">
+              <FieldLabel>{t('fields.communications')}</FieldLabel>
               <StatusLabel tone="success">{t('fields.verified')}</StatusLabel>
-            </label>
+            </div>
             <div className="text-[15px] text-foreground flex items-center">
               {user.email || t('fields.noEmail')}
             </div>
           </div>
 
           <div className="flex flex-col gap-1.5 w-full">
-            <label className="text-[11px] font-medium text-secondary uppercase tracking-widest">{t('fields.systemRole')}</label>
+            <FieldLabel>{t('fields.systemRole')}</FieldLabel>
             <div className="flex items-center gap-2 text-foreground">
               {user.role === 'ADMIN' ? <ShieldCheck className="w-4 h-4 text-brand" /> : <User className="w-4 h-4 text-foreground/70" />}
-              <span className="text-[13px] font-mono font-medium tracking-wide">{user.role || 'USER'}</span>
+              <span className="text-[13px] font-medium">{user.role || 'USER'}</span>
             </div>
           </div>
 
           <div className="flex flex-col gap-1.5 w-full">
-            <label className="text-[11px] font-medium text-secondary uppercase tracking-widest">{t('fields.profilePhoto')}</label>
+            <FieldLabel>{t('fields.profilePhoto')}</FieldLabel>
             <div className="flex items-center gap-4 w-full h-full">
               {user.image ? (
                 <Image
@@ -124,10 +114,10 @@ export default function UserProfilePage() {
                   width={44}
                   height={44}
                   unoptimized
-                  className="w-11 h-11 rounded-full object-cover border border-border-dim shrink-0 shadow-sm"
+                  className="h-11 w-11 shrink-0 border border-line object-cover"
                 />
               ) : (
-                <div className="w-11 h-11 rounded-full border border-dashed border-border-dim flex items-center justify-center bg-foreground/5 shrink-0">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-dashed border-line-control">
                   <User className="w-5 h-5 text-muted" />
                 </div>
               )}
@@ -141,24 +131,16 @@ export default function UserProfilePage() {
         </div>
       </div>
 
-      {/* Advanced Details tabs */}
-      <div className="w-full flex gap-6 border-b border-border-dim/50 pb-3 mt-6 relative z-10">
-        {/* This pair stays raw: underline tabs that turn brand when active — matches no variant. */}
-        <button
-          onClick={() => setActiveTab("logins")}
-          className={`text-[13px] font-medium transition-colors relative ${activeTab === "logins" ? "text-brand" : "text-secondary hover:text-foreground"}`}
-        >
-          {t('tabs.security')}
-          {activeTab === "logins" && <div className="absolute -bottom-[14px] left-0 right-0 h-0.5 bg-brand" />}
-        </button>
-        <button
-          onClick={() => setActiveTab("costs")}
-          className={`text-[13px] font-medium transition-colors relative ${activeTab === "costs" ? "text-brand" : "text-secondary hover:text-foreground"}`}
-        >
-          {t('tabs.aiCosts')}
-          {activeTab === "costs" && <div className="absolute -bottom-[14px] left-0 right-0 h-0.5 bg-brand" />}
-        </button>
-      </div>
+      {/* Which list to show: a drop-down that names it, never a row of tabs (AGENTS.md, "No view switches"). */}
+      <Select
+        value={activeTab}
+        onChange={(next) => setActiveTab(next as "logins" | "costs")}
+        className="self-start mt-6"
+        chip={{ label: t('tabs.show'), choice: activeTab === "logins" ? t('tabs.security') : t('tabs.aiCosts'), changed: false }}
+      >
+        <option value="logins">{t('tabs.security')}</option>
+        <option value="costs">{t('tabs.aiCosts')}</option>
+      </Select>
 
       {activeTab === "logins" && (
         <div className="w-full flex flex-col gap-4 mt-4">
@@ -169,18 +151,15 @@ export default function UserProfilePage() {
                 <h3 className="text-[15px] font-medium text-foreground tracking-wide">{t('logins.title')}</h3>
                 <p className="text-[12px] text-secondary mt-0.5">{t('logins.description')}</p>
               </div>
+            </div>
 
-              <div className="w-full sm:w-[260px] flex">
-                <TableSearchInput
-                  value={searchTerm}
-                  onChange={setSearchTerm}
-                  placeholder={t('logins.searchPlaceholder')}
-                  clearLabel={tCommon('clearSearch')}
-                />
-              </div>
+            <div>
+              <h3 className="text-[14px] font-medium text-foreground tracking-wide">{t('usageLog')}</h3>
+              <p className="text-[12px] text-secondary mt-0.5">{t('usageLogDesc')}</p>
             </div>
 
             <DataTable
+              search={{ value: searchTerm, onChange: setSearchTerm, placeholder: t('logins.searchPlaceholder') }}
               rows={status === "LoadingFirstPage" ? undefined : pagedLogins.pageRows}
               rowKey={(login) => login._id}
               variant="panel"
@@ -202,7 +181,7 @@ export default function UserProfilePage() {
                   header: t('logins.table.device'),
                   cell: (login) => (
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-foreground/5 border border-border-dim flex items-center justify-center">
+                      <div className="flex h-8 w-8 items-center justify-center border border-line">
                         <MonitorSmartphone className="w-4 h-4 text-foreground/70" />
                       </div>
                       {/* The raw browser string stays in the tooltip as evidence;
@@ -268,7 +247,6 @@ export default function UserProfilePage() {
 function AIUserCosts({ userId }: { userId: Id<"users"> }) {
   const [searchTerm, setSearchTerm] = useState("");
   const t = useTranslations("admin.users.profilePage.costs");
-  const tCommon = useTranslations("common");
 
   const costs = useQuery(api.analytics.getUserCostOverview, { userId });
   const { results: costThreads, status: costThreadStatus, loadMore: loadMoreCostThreads } = usePaginatedQuery(
@@ -300,30 +278,23 @@ function AIUserCosts({ userId }: { userId: Id<"users"> }) {
   return (
     <div className="flex flex-col gap-6 mt-4 w-full">
       <IncompleteFiguresNotice coverage={costs?.coverage} />
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="p-5 border border-border-dim/50 rounded-[12px] bg-background/30 flex flex-col gap-2">
-          <span className="text-[11px] font-medium text-secondary uppercase tracking-widest">{t('grossCost')}</span>
-          <span className="text-3xl font-medium text-foreground tracking-tight leading-none mt-1">${costs.totalCostUsd.toFixed(4)}</span>
-        </div>
-        <div className="p-5 border border-border-dim/50 rounded-[12px] bg-background/30 flex flex-col gap-2">
-          <span className="text-[11px] font-medium text-secondary uppercase tracking-widest">{t('totalTokens')}</span>
-          <div className="flex items-end justify-between w-full mt-1">
-            <span className="text-3xl font-medium text-foreground leading-none tracking-tight">{costs.totalTokens.toLocaleString()}</span>
-            
-            <div className="flex items-center gap-3 bg-black/40 py-1.5 px-3.5 rounded-[8px] border border-white/5 shadow-inner">
-                <div className="flex items-center gap-2">
-                   <span className="text-[9px] text-muted uppercase tracking-widest font-bold">IN</span>
-                   <span className="text-[13px] font-mono text-secondary font-medium">{costs.totalInputTokens?.toLocaleString() || 0}</span>
-                </div>
-                <div className="w-[1px] h-3 bg-border-dim/50" />
-                <div className="flex items-center gap-2">
-                   <span className="text-[9px] text-muted uppercase tracking-widest font-bold">OUT</span>
-                   <span className="text-[13px] font-mono text-brand font-medium">{costs.totalOutputTokens?.toLocaleString() || 0}</span>
-                </div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <FigureRow columns={2}>
+        <Figure label={t('grossCost')} value={formatUsdFigure(costs.totalCostUsd)} />
+        <Figure
+          label={t('totalTokens')}
+          value={formatCountFigure(costs.totalTokens)}
+          // How the tokens split between what was sent and what came back, the numbers in the numbers' face.
+          detail={
+            <span className="text-secondary">
+              {t.rich('tokensSplit', {
+                input: Number(costs.totalInputTokens ?? 0).toLocaleString(),
+                output: Number(costs.totalOutputTokens ?? 0).toLocaleString(),
+                n: (chunks) => <span className="font-mono text-foreground">{chunks}</span>,
+              })}
+            </span>
+          }
+        />
+      </FigureRow>
 
       <DataTable
         rows={pagedThreads.pageRows}
@@ -331,23 +302,8 @@ function AIUserCosts({ userId }: { userId: Id<"users"> }) {
         variant="panel"
         headerVariant="strip"
         className="mt-2"
-        cardHeader={
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 border-b border-border-dim/50 bg-background/50">
-            <div>
-              <h3 className="text-[14px] font-medium text-foreground tracking-wide">{t('usageLog')}</h3>
-              <p className="text-[12px] text-secondary mt-0.5">{t('usageLogDesc')}</p>
-            </div>
 
-            <div className="w-full sm:w-[260px] flex">
-              <TableSearchInput
-                value={searchTerm}
-                onChange={setSearchTerm}
-                placeholder={t('searchPlaceholder')}
-                clearLabel={tCommon('clearSearch')}
-              />
-            </div>
-          </div>
-        }
+              search={{ value: searchTerm, onChange: setSearchTerm, placeholder: t('searchPlaceholder') }}
         empty={{
           icon: <MessageSquare className="w-8 h-8 text-muted/30" />,
           label: costThreads.length === 0 ? t('empty') : t('noMatch'),

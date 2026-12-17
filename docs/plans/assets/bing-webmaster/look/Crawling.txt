@@ -7,12 +7,13 @@ figures
   figure: Pages Bing read
   figure: Errors reading your website
   figure: Blocked by robots.txt
-chart-card: Pages Bing read each day, and its errors
+chart-card
+  section-bar: Pages Bing read each day, and its errors
+table-download
+  download: Download CSV
+table-controls
+  search: Find a page…
+  filter: In Bing's index
 table: Page | On Bing | Last read by Bing | Last read by Google
-  table-bar
-    download: Download CSV
-  table-controls
-    search: Find a page…
-    filter: In Bing's index
   table-footer
     select: Rows per page

@@ -26,6 +26,7 @@ import { BingSees, useBingEyeNames } from "../../_components/BingParts";
 import { crawlingSeen } from "@/convex/utils/sees/eyeData/bing";
 import { BingCrawlChart } from "../../_components/BingCharts";
 import { useBingHref, useBingSiteId, useBingStatus, useBingDates, type BingStatus } from "../../_components/useBing";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 type Crawling = NonNullable<FunctionReturnType<typeof api.bingWebmasterReads.bingCrawling>>;
 type PageRow = Crawling["pages"][number];
@@ -51,7 +52,7 @@ export default function BingCrawlingPage() {
   const status = useBingStatus();
   const siteId = useBingSiteId();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<FileSearch className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {status ? (
         <BingGate status={status} siteId={siteId}>
@@ -86,7 +87,7 @@ function CrawlingBody({ status }: { status: BingStatus }) {
   const missing = pages.find((row) => row.inIndex === false);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       {crawling ? (
         <BingSees screen="crawling" data={seen} says={[
           asked.length > 0 && tw("says", { count: formatNumber(inIndex), total: formatNumber(asked.length) }),
@@ -100,14 +101,13 @@ function CrawlingBody({ status }: { status: BingStatus }) {
           <Figure
             label={t("inIndex")}
             value={asked.length > 0 ? t("ofTotal", { count: formatNumber(inIndex), total: formatNumber(asked.length) }) : "–"}
-            emphasis
             detail={<span className="text-secondary">{pages.some((row) => row.googleIndexed !== null) ? t("googleIndexed", { count: formatNumber(googleIndexed), total: formatNumber(pages.length) }) : t("notAsked")}</span>}
           />
           <Figure label={t("read")} value={formatNumber(crawling.totals.crawled)} detail={<span className="text-secondary">{t("inDays")}</span>} />
           <Figure label={t("errors")} value={formatNumber(crawling.totals.errors)} detail={<span className="text-secondary">{t("inDays")}</span>} />
           <Figure label={t("blocked")} value={formatNumber(crawling.totals.blocked)} detail={<span className="text-secondary">{crawling.totals.blocked === 0 ? t("none") : t("inDays")}</span>} />
         </FigureRow>
-      ) : <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />}
+      ) : <LoadingBlock className="h-24" />}
       <BingCrawlChart
         days={crawling?.days ?? []}
         host={status.host}

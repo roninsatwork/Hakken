@@ -3,7 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
 import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 
@@ -50,7 +50,7 @@ export function ModelDefaultsEveryJobDialog({
           // Named rather than silently skipped. "Apply to every job" used to
           // write all ten rows without checking, which is how a model ended up
           // set for a job it cannot do.
-          <p className="text-[12px] leading-relaxed text-[#f59e0b]">
+          <p className="text-[12px] leading-relaxed text-warning">
             {t("cannotDoList", { jobs: cannotJobs, count: cannotCount })}
           </p>
         )}
@@ -58,7 +58,7 @@ export function ModelDefaultsEveryJobDialog({
           <Button
             variant="quiet"
             onClick={onClose}
-            className="h-10 px-4 text-[13px] font-normal bg-transparent hover:bg-transparent"
+            className="h-10 px-4 text-[13px] font-normal"
           >
             {t("cancel")}
           </Button>
@@ -66,7 +66,7 @@ export function ModelDefaultsEveryJobDialog({
             type="button"
             onClick={onApply}
             disabled={isApplying}
-            className="h-10 px-4 rounded-[8px] bg-brand text-on-brand text-[13px] font-medium hover:opacity-90 disabled:opacity-50 flex items-center gap-2"
+            className={buttonClasses("brand")}
           >
             {isApplying && <Loader2 className="w-4 h-4 animate-spin" />}
             {t("applyToEveryJob")}

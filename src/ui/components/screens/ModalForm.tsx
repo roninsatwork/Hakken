@@ -6,7 +6,7 @@ import { Button } from "@/src/ui/components/screens/Button";
 import { useCanWriteHere } from "./AccessLevel";
 
 export const modalInputClassName =
-  "px-4 py-3 bg-background border border-border-dim rounded-[10px] text-foreground focus:border-brand/50 outline-none transition-all text-sm";
+  "px-4 py-3 bg-background border border-border-dim text-foreground focus:border-brand/50 outline-none transition-all text-sm";
 
 export const modalTextareaClassName = `${modalInputClassName} min-h-[120px] resize-y custom-scrollbar leading-relaxed`;
 
@@ -18,7 +18,7 @@ type AdminModalFormErrorProps = {
 export function ModalFormError({ children, className = "" }: AdminModalFormErrorProps) {
   if (!children) return null;
 
-  return <p className={`text-red-500 text-[13px] font-medium ${className}`}>{children}</p>;
+  return <p className={`text-destructive text-[13px] font-medium ${className}`}>{children}</p>;
 }
 
 type AdminModalFormFieldProps = {
@@ -141,7 +141,7 @@ export function ModalFormActions({
       <Button
         variant="ghost"
         onClick={onCancel}
-        className="rounded-[10px] text-sm hover:bg-foreground/5"
+        className="text-sm hover:bg-foreground/5"
         disabled={isSubmitting}
       >
         {cancelLabel}

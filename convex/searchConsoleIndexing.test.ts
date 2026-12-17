@@ -151,10 +151,25 @@ describe("a reason's own page", () => {
   test("its pages, and whether the page Google shows in each one's place is in Google", async () => {
     const { reader, siteId } = await setup(CHECKS, DAYS);
     const answer = await reader.query(api.searchConsoleIndexing.searchConsoleIndexingReason, { siteId, ...ASK, reason: "Page with redirect" });
-    expect(answer?.pages.map((page) => [page.page, page.mainIndexed]).sort()).toEqual([["/print", false], ["/sale", true]]);
+    expect(answer?.pages.map((page) => [page.page, page.mainIndexed, page.mainState]).sort()).toEqual([["/print", false, "OUTSIDE"], ["/sale", true, "IN_GOOGLE"]]);
     expect(answer?.live).toBe(true);
     const none = await reader.query(api.searchConsoleIndexing.searchConsoleIndexingReason, { siteId, ...ASK, reason: "Crawled - currently not indexed" });
     expect(none).toMatchObject({ pages: [], live: false, checks: { checked: 8 } });
+  });
+
+  test("where each page Google sends elsewhere goes: not indexed either, not checked yet, outside the website's pages or another website", async () => {
+    const { t, reader, siteId } = await setup([
+      { page: "/gone.html", reason: "Not found (404)" },
+      { page: "/a", reason: "Page with redirect", googleCanonical: `${ORIGIN}/gone.html` },
+      { page: "/b", reason: "Page with redirect", googleCanonical: `${ORIGIN}/listed.html` },
+      { page: "/c", reason: "Page with redirect", googleCanonical: `${ORIGIN}/files/sheet.pdf` },
+      { page: "/d", reason: "Page with redirect", googleCanonical: "https://supplier.test/sheet.pdf" },
+      { page: "/e", reason: "Page with redirect", googleCanonical: "https://acme-shop.test/c" },
+    ]);
+    await t.run(async (ctx) => { await ctx.db.insert("holdPages", { companyWebsiteId: siteId, page: "/listed.html", crawled: true, shown: false, clicks: 0, ranks: false }); });
+    const answer = await reader.query(api.searchConsoleIndexing.searchConsoleIndexingReason, { siteId, ...ASK, reason: "Page with redirect" });
+    // /e goes to the website without "www.": its own page /c, checked and not indexed.
+    expect(answer?.pages.map((page) => [page.page, page.mainState]).sort()).toEqual([["/a", "LEFT_OUT"], ["/b", "WAITING"], ["/c", "OUTSIDE"], ["/d", "OTHER_WEBSITE"], ["/e", "LEFT_OUT"]]);
   });
 
   test("its days from the days of pages kept: each day's clicks and impressions, and each page's last day shown", async () => {
@@ -209,8 +224,17 @@ describe("the boxes for each kind of reason", () => {
 
   test("duplicates and redirects: Pages, Google picked another page, Go to a page in Google, Clicks", () => {
     expect(reasonBoxes("duplicate", pages, context)).toEqual([
-      { key: "pages", value: 2, checked: 50 }, { key: "picked", value: 1 }, { key: "inGoogle", value: 1, rest: 1 }, { key: "clicks", value: 8, all: 1000 },
+      { key: "pages", value: 2, checked: 50 }, { key: "picked", value: 1 },
+      // /b is Google's own pick, so it's in neither box: the one page Google sends elsewhere goes to a page in Google.
+      { key: "inGoogle", value: 1, rest: 0, all: true, waiting: 0, leftOut: 0, outside: 0, otherWebsites: 0 }, { key: "clicks", value: 8, all: 1000 },
     ]);
+  });
+
+  test("the pages Google sends elsewhere that miss Google, counted by where they go, as the read found each", () => {
+    const sent = (path: string, mainState: "LEFT_OUT" | "WAITING" | "OUTSIDE" | "OTHER_WEBSITE" | null) =>
+      ({ ...page({ page: path, address: `${ORIGIN}${path}`, googleCanonical: `${ORIGIN}${path}/next` }), ...(mainState ? { mainState } : {}) });
+    const elsewhere = reasonPages([sent("/w", "WAITING"), sent("/l", "LEFT_OUT"), sent("/o", "OUTSIDE"), sent("/x", "OTHER_WEBSITE"), sent("/y", "OTHER_WEBSITE"), sent("/n", null), page({ page: "/s", googleCanonical: `${ORIGIN}/c` })], null, (main) => main === "/c");
+    expect(reasonBoxes("duplicate", elsewhere, context)[2]).toEqual({ key: "inGoogle", value: 1, rest: 6, all: false, waiting: 2, leftOut: 1, outside: 3, otherWebsites: 2 });
   });
 
   test("Google chose not to: Pages, In your sitemap, Linked from your pages, Last visited", () => {

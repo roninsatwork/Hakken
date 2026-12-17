@@ -122,7 +122,7 @@ describe("AIModelDefaultsPage", () => {
   it("renders platform defaults without provider cards or catalogue filters", async () => {
     render(<AIModelDefaultsPage />);
 
-    expect(screen.getByText("Model Defaults")).toBeInTheDocument();
+    expect(screen.getByText("Model defaults")).toBeInTheDocument();
     expect(screen.getByText("Chat")).toBeInTheDocument();
     expect(screen.queryByPlaceholderText("Search model names or IDs...")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sync" })).not.toBeInTheDocument();
@@ -151,7 +151,7 @@ describe("AIModelDefaultsPage", () => {
     const routerSelect = screen.getAllByRole("combobox")[1];
     expect((routerSelect as HTMLSelectElement).value).toBe("chat-model");
 
-    expect(screen.getByRole("option", { name: /cannot do this job/i })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /can't do this job/i })).toBeInTheDocument();
     expect(screen.getByText(/the work falls through to whatever is set below it/i)).toBeInTheDocument();
   });
 

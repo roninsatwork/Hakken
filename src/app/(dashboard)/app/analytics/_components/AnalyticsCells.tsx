@@ -45,13 +45,13 @@ export function ConversionsCell({ conversions, rate, fewVisits, oneLine = false 
       </span>
     );
   }
+  // One line a row (Anthony, 17 December 2026: "we have a rule one line per row"): the count, then its rate, "12 · 3.4%",
+  // its words on hover.
   return (
-    <span className="flex flex-col items-end leading-tight">
+    <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap" title={rate !== null ? t("ofVisits", { rate: formatPercent(rate) }) : undefined}>
       <span className="font-mono text-[12px] text-foreground">{formatNumber(conversions)}</span>
       {rate !== null ? (
-        <span className={`font-mono text-[11.5px] ${fewVisits ? "text-muted" : "text-secondary"}`} title={fewVisits ? t("fewVisits") : undefined}>
-          {t("ofVisits", { rate: formatPercent(rate) })}
-        </span>
+        <span className={`font-mono text-[12px] ${fewVisits ? "text-muted" : "text-secondary"}`}>· {formatPercent(rate)}</span>
       ) : null}
     </span>
   );
@@ -66,14 +66,14 @@ export function ShareCell({ count, visits, fewVisits, left = false }: { count: n
   const t = useTranslations("googleAnalytics.table");
   if (count == null) return <NoFigure />;
   return (
-    <span className="inline-flex flex-col items-end whitespace-nowrap leading-tight">
+    <span className="inline-flex items-baseline justify-end gap-1.5 whitespace-nowrap">
       {left && count > 0
         // The visits that left, as every fall here is drawn: the kit's arrow, down.
         ? <Change by={-count} arrow="down" format={formatNumber} />
         : <span className="font-mono text-[12px] text-foreground">{formatNumber(count)}</span>}
       {visits > 0 ? (
         <span className={`font-mono text-[12px] ${fewVisits ? "text-muted" : "text-secondary"}`} title={fewVisits ? t("fewVisits") : undefined}>
-          {formatPercent(count / visits)}
+          · {formatPercent(count / visits)}
         </span>
       ) : null}
     </span>
@@ -117,15 +117,12 @@ export function formatPer100(rate: number): string {
  */
 export function ConversionsHereCell({ conversions, rate, fewVisits }: { conversions: number; rate: number | null; fewVisits: boolean }) {
   const t = useTranslations("googleAnalytics.table");
+  // One line a row: the count, its rate per 100 visits on hover.
+  const hover = conversions > 0 && rate !== null
+    ? [t.markup("per100Visits", { rate: formatPer100(rate), figure: (chunks) => chunks }), fewVisits ? t("fewVisits") : null].filter(Boolean).join(" ")
+    : undefined;
   return (
-    <span className="flex flex-col items-end leading-tight">
-      <span className={`font-mono text-[12px] ${conversions > 0 ? "text-foreground" : "text-muted"}`}>{formatNumber(conversions)}</span>
-      {conversions > 0 && rate !== null ? (
-        <span className={`text-right text-[11.5px] ${fewVisits ? "text-muted" : "text-secondary"}`} title={fewVisits ? t("fewVisits") : undefined}>
-          {t.rich("per100Visits", { rate: formatPer100(rate), figure: (chunks) => <span className="font-mono">{chunks}</span> })}
-        </span>
-      ) : null}
-    </span>
+    <span title={hover} className={`whitespace-nowrap font-mono text-[12px] ${conversions > 0 ? "text-foreground" : "text-muted"}`}>{formatNumber(conversions)}</span>
   );
 }
 
@@ -136,10 +133,10 @@ export function ConversionsHereCell({ conversions, rate, fewVisits }: { conversi
 export function UpOrDownCell({ now, before }: { now: number; before: number | null }) {
   if (before === null) return <NoFigure />;
   if (before === 0) return <Change by={now} isNew={now > 0} />;
+  // The move alone, one line, its percentage on hover (Anthony, 17 November 2026: "remove the %").
   return (
-    <span className="flex flex-col items-end leading-tight">
+    <span className="inline-flex whitespace-nowrap" title={now !== before ? formatPercent(Math.abs(now - before) / before) : undefined}>
       <Change by={now - before} format={formatNumber} />
-      {now !== before ? <span className="font-mono text-[11.5px] text-secondary">{formatPercent(Math.abs(now - before) / before)}</span> : null}
     </span>
   );
 }

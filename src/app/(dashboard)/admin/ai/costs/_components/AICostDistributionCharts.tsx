@@ -1,16 +1,15 @@
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BarChart3, Network, PieChart as PieChartIcon } from "lucide-react";
 import ChartExportWrapper from "@/src/ui/components/charts/ChartExportWrapper";
 import { CHART_CURSOR, ChartTooltip } from "@/src/ui/components/charts/ChartTooltip";
 import { ChartReveal, revealKey } from "@/src/ui/components/screens/ChartReveal";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
 import {
   CHART_SERIES_BLUE,
   CHART_SERIES_EMERALD,
   CHART_SERIES_PALETTE,
-  CHART_SERIES_TEAL,
-  CHART_SERIES_VIOLET,
 } from "@/src/ui/components/charts/chartPalette";
 import type { ModelDistributionRow, ProviderDistributionRow, TimelinePoint } from "./types";
 import { foldSmallSlices, formatTokenAxisTick } from "./costFormatters";
@@ -71,26 +70,19 @@ export function AICostDistributionCharts({ modelDistribution, providerDistributi
 
   return (
     <div className="flex flex-col gap-6 mt-2">
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <ChartExportWrapper exportName="ai-model-logistics" className="lg:col-span-1 flex flex-col h-full w-full">
+      {/* Every chart full width, one under the other (AGENTS.md, "No half-width charts"). They stood three abreast. */}
+      <div className="flex flex-col gap-9">
+        <ChartExportWrapper exportName="ai-model-logistics" className="flex w-full flex-col">
           <motion.section
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.55 }}
-            className="bg-[#00000005] dark:bg-[#ffffff05] border border-border-dim rounded-[24px] shadow-lg backdrop-blur-xl flex flex-col min-h-[350px] w-full"
+            className="flex flex-col gap-[22px] w-full"
           >
-            <div className="px-6 py-5 border-b border-border-dim bg-[#00000008] dark:bg-[#ffffff08] flex flex-col gap-1.5 rounded-t-[24px]">
-              <div className="flex items-center gap-3">
-                <PieChartIcon className="w-4 h-4 opacity-80" style={{ color: CHART_SERIES_VIOLET }} />
-                <h2 className="text-[14px] font-bold text-foreground">{t("modelTitle")}</h2>
-              </div>
-              <span className="text-[11px] font-mono tracking-widest text-muted opacity-60 uppercase">
-                {t("modelSub")}
-              </span>
-            </div>
-            <div className="h-[260px] min-h-[260px] w-full flex items-center justify-center p-4">
+            <SectionBar number={2} icon={<PieChartIcon />} title={t("modelTitle")} description={t("modelSub")} />
+            <div className="h-[260px] min-h-[260px] w-full flex items-center justify-center">
               {!modelDistribution || modelDistribution.length === 0 ? (
-                <div className="text-center text-secondary text-sm font-mono tracking-widest uppercase opacity-50">
+                <div className="text-center text-[13px] text-secondary">
                   {t("noData")}
                 </div>
               ) : (
@@ -128,25 +120,17 @@ export function AICostDistributionCharts({ modelDistribution, providerDistributi
           </motion.section>
         </ChartExportWrapper>
 
-        <ChartExportWrapper exportName="ai-provider-distribution" className="lg:col-span-1 flex flex-col h-full w-full">
+        <ChartExportWrapper exportName="ai-provider-distribution" className="flex w-full flex-col">
           <motion.section
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.6 }}
-            className="bg-[#00000005] dark:bg-[#ffffff05] border border-border-dim rounded-[24px] shadow-lg backdrop-blur-xl flex flex-col min-h-[350px] w-full"
+            className="flex flex-col gap-[22px] w-full"
           >
-            <div className="px-6 py-5 border-b border-border-dim bg-[#00000008] dark:bg-[#ffffff08] flex flex-col gap-1.5 rounded-t-[24px]">
-              <div className="flex items-center gap-3">
-                <Network className="w-4 h-4 opacity-80" style={{ color: CHART_SERIES_TEAL }} />
-                <h2 className="text-[14px] font-bold text-foreground">{t("providerTitle")}</h2>
-              </div>
-              <span className="text-[11px] font-mono tracking-widest text-muted opacity-60 uppercase">
-                {t("providerSub")}
-              </span>
-            </div>
-            <div className="h-[260px] min-h-[260px] w-full flex items-center justify-center p-4">
+            <SectionBar number={3} icon={<Network />} title={t("providerTitle")} description={t("providerSub")} />
+            <div className="h-[260px] min-h-[260px] w-full flex items-center justify-center">
               {!providerChartData || providerChartData.length === 0 ? (
-                <div className="text-center text-secondary text-sm font-mono tracking-widest uppercase opacity-50">
+                <div className="text-center text-[13px] text-secondary">
                   {t("noData")}
                 </div>
               ) : (
@@ -179,25 +163,17 @@ export function AICostDistributionCharts({ modelDistribution, providerDistributi
           </motion.section>
         </ChartExportWrapper>
 
-        <ChartExportWrapper exportName="ai-token-flux" className="lg:col-span-1 flex flex-col h-full w-full">
+        <ChartExportWrapper exportName="ai-token-flux" className="flex w-full flex-col">
           <motion.section
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.65 }}
-            className="bg-[#00000005] dark:bg-[#ffffff05] border border-border-dim rounded-[24px] shadow-lg backdrop-blur-xl flex flex-col min-h-[350px] w-full"
+            className="flex flex-col gap-[22px] w-full"
           >
-            <div className="px-6 py-5 border-b border-border-dim bg-[#00000008] dark:bg-[#ffffff08] flex flex-col gap-1.5 rounded-t-[24px]">
-              <div className="flex items-center gap-3">
-                <BarChart3 className="w-4 h-4 opacity-80" style={{ color: CHART_SERIES_EMERALD }} />
-                <h2 className="text-[14px] font-bold text-foreground">{t("tokenTitle")}</h2>
-              </div>
-              <span className="text-[11px] font-mono tracking-widest text-muted opacity-60 uppercase">
-                {t("tokenSub")}
-              </span>
-            </div>
-            <div className="h-[260px] min-h-[260px] w-full flex items-center justify-center p-4">
+            <SectionBar number={4} icon={<BarChart3 />} title={t("tokenTitle")} description={t("tokenSub")} />
+            <div className="h-[260px] min-h-[260px] w-full flex items-center justify-center">
               {!timeline || timeline.length === 0 ? (
-                <div className="text-center text-secondary text-sm font-mono tracking-widest uppercase opacity-50">
+                <div className="text-center text-[13px] text-secondary">
                   {t("noData")}
                 </div>
               ) : (
@@ -217,17 +193,8 @@ export function AICostDistributionCharts({ modelDistribution, providerDistributi
                         cursor={CHART_CURSOR}
                         content={<ChartTooltip formatValue={(value) => formatTokenAxisTick(value)} />}
                       />
-                      <Legend
-                        iconType="circle"
-                        wrapperStyle={{
-                          fontSize: "11px",
-                          textTransform: "uppercase",
-                          letterSpacing: "0.05em",
-                          color: "#888",
-                        }}
-                      />
-                      <Bar isAnimationActive={false} dataKey="inputTokens" name={t("inputSeries")} stackId="a" fill={CHART_SERIES_EMERALD} radius={[0, 0, 4, 4]} />
-                      <Bar isAnimationActive={false} dataKey="outputTokens" name={t("outputSeries")} stackId="a" fill={CHART_SERIES_BLUE} radius={[4, 4, 0, 0]} />
+                      <Bar isAnimationActive={false} dataKey="inputTokens" name={t("inputSeries")} stackId="a" fill={CHART_SERIES_EMERALD} />
+                      <Bar isAnimationActive={false} dataKey="outputTokens" name={t("outputSeries")} stackId="a" fill={CHART_SERIES_BLUE} />
                     </BarChart>
                   </ResponsiveContainer>
                 </ChartReveal>

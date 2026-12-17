@@ -40,9 +40,11 @@ import { Updating } from "../../../_components/pages/Updating";
 import { pageEyeData } from "../../../_components/pages/pageEye";
 import { scrolledWords, share, useComparedNames, useDayWithYear, useInsightsHost, useSpanWords } from "../../../_components/pages/PagesWords";
 import { useActionRead, type ActionRead } from "../../../_components/pages/useActionRead";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 /** The page's parts, one under the next, spaced as every Insights page spaces them. */
-const SCREEN = "flex flex-col gap-6 pb-8";
+const SCREEN = "flex flex-col gap-9 pb-8";
 
 /** A page's address as a file name: "/mobile-app-developers/" as "mobile-app-developers", the front page as "home". */
 const fileOf = (path: string) => path.replace(/^\/+|\/+$/g, "").replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "home";
@@ -116,7 +118,7 @@ export default function InsightsPagePage() {
     <DetailHeader back={{ label: back.from === "cannibalisation" ? tCannibalisation("title") : t("back"), href: back.href }} icon={<FileText className="h-6 w-6 text-brand" />} title={path} description={description} pills={pills} action={dates} />
   );
   // The website's name loads on its own: wait for it too, so "not found" never names a blank website.
-  if (detail === undefined || (detail === null && !host)) return <div className={SCREEN}>{header()}<div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" /></div>;
+  if (detail === undefined || (detail === null && !host)) return <div className={SCREEN}>{header()}<LoadingBlock className="h-40" /></div>;
   if (detail === null) return <div className={SCREEN}>{header()}<HakkenEmptyState icon={FileText} title={t("notFoundTitle")} description={t("notFound", { host })} /></div>;
 
   const { figures, sections } = detail;
@@ -155,7 +157,6 @@ export default function InsightsPagePage() {
           <FigureRow columns={boxes as 1 | 2 | 3 | 4}>
             {sections.searchConsole ? (
               <Figure
-                emphasis
                 label={t("figures.clicks")}
                 value={formatNumber(figures.clicks)}
                 detail={figures.impressions === null ? undefined : t("figures.fromImpressions", { impressions: formatNumber(figures.impressions) })}
@@ -304,7 +305,7 @@ function KeywordsTable({ read, dates }: { read: ActionRead<Keywords>; dates: { f
       columns={[
         { key: "keyword", header: t("keyword"), sortable: true, className: "w-full max-w-0 min-w-[160px]", cell: (row) => <span className="block truncate text-[13px] text-foreground" title={row.keyword}>{row.keyword}</span> },
         { key: "clicks", header: t("clicks"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(formatNumber(row.clicks)) },
-        { key: "impressions", header: head(t("impressions"), t("impressionsHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(formatNumber(row.impressions)) },
+        { key: "impressions", header: <ImpsHeading hover={t("impressionsHover")} />, sortable: true, align: "right", className: NARROW, cell: (row) => mono(formatNumber(row.impressions)) },
         { key: "rate", header: head(t("rate"), t("rateHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(share(rateOf(row) === null ? null : (rateOf(row) as number) * 100)) },
         { key: "position", header: head(t("position"), t("positionHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.position === null ? "–" : row.position.toFixed(1)) },
       ]}

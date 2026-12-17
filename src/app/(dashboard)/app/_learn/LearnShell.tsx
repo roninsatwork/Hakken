@@ -59,7 +59,7 @@ export function LearnShell({ header, current, children }: { header: ReactNode; c
   return (
     <>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         {header}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
           <aside className="lg:sticky lg:top-4 lg:self-start">

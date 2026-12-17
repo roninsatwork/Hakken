@@ -71,10 +71,9 @@ function openAt(search: string) {
 const rowOf = (keyword: string) => screen.getByRole("link", { name: keyword }).closest("tr") as HTMLElement;
 
 /**
- * Content gap laid out as Ahrefs lays out its content gap, organic search only
- * (Anthony, 2026-09-30; docs/plans/active/content-gap-ahrefs-layout-plan.md):
- * what each search is like, then a Position and Traffic pair per competitor,
- * each named above its pair, each sorting the whole list.
+ * Content gap's lean table (Anthony, 17 December 2026: "build lean tables and this is our standard going forward"; the
+ * Seven tables made lean canvas): the keyword and four more, one line a row, under its numbered bar. Each tracked
+ * website's own position and traffic is on the keyword's page, which the row opens.
  */
 describe("Content gap", () => {
   beforeEach(() => {
@@ -82,70 +81,56 @@ describe("Content gap", () => {
     window.localStorage.clear();
   });
 
-  it("names each competitor over its Position and Traffic, after what the search is like", () => {
+  it("is lean: the keyword, Volume, KD, Websites and Best position, and no competitor's pair of columns", () => {
     openAt("");
     render(<SiteContentGapPage />);
 
-    // A competitor's heading wears its mark; the words are read without it.
-    const words = (cell: HTMLElement) => {
-      const copy = cell.cloneNode(true) as HTMLElement;
-      copy.querySelectorAll("[aria-hidden='true']").forEach((mark) => mark.remove());
-      return copy.textContent;
-    };
-    const headings = screen.getAllByRole("columnheader");
-    expect(headings[0].querySelector("[aria-hidden='true']")).toHaveTextContent("C");
-    expect(headings.map(words)).toEqual([
-      "chilliapple.co.uk", "pixelfield.co.uk",
-      "sites.gap.columns.keyword", "sites.gap.columns.intent", "sites.gap.columns.volume", "sites.gap.columns.kd",
-      "sites.gap.columns.position", "sites.gap.columns.traffic", "sites.gap.columns.position", "sites.gap.columns.traffic",
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
+      "sites.gap.columns.keyword", "sites.gap.columns.volume", "sites.gap.columns.kd",
+      "sites.gap.columns.websites", "sites.gap.columns.best",
     ]);
-    // No paid search: no advert position, no advert traffic, no cost per click;
-    // nor what else is on the search's page (Anthony, 2026-09-30: "remove it please").
+    expect(screen.queryByText("chilliapple.co.uk")).not.toBeInTheDocument();
+    // No paid search and nothing about the results page (Anthony, 2026-09-30: "remove it please").
     expect(screen.queryByText(/paid|cpc|features/i)).not.toBeInTheDocument();
+    // Its title is its numbered bar.
+    expect(screen.getByRole("heading", { name: "sites.gap.tableTitle" }).closest('[data-part="section-bar"]')).not.toBeNull();
   });
 
-  it("shows each competitor's position, tinted where it ranks, and its visits", () => {
+  it("counts the tracked websites ranking of all tracked, and the best place any of them holds", () => {
     openAt("");
     render(<SiteContentGapPage />);
 
+    // chilliapple 22 and pixelfield 27: both of two, the best 22.
     const cells = within(rowOf("single page app")).getAllByRole("cell").map((cell) => cell.textContent);
-    // How often it is searched, and how hard.
-    expect(cells.slice(2, 4)).toEqual(["165,000", "32"]);
-    // chilliapple 22 and pixelfield 27, each under a visit a month.
-    expect(cells.slice(4)).toEqual(["22", "<1", "27", "<1"]);
+    expect(cells.slice(1, 5)).toEqual(["165,000", "32", "sites.gap.websitesOf 2 2", "22"]);
 
-    const mvp = within(rowOf("mvp meaning")).getAllByRole("cell");
-    // Not on chilliapple's: a dash, and no tint; on pixelfield's, tinted.
-    expect(mvp.slice(4).map((cell) => cell.textContent)).toEqual(["–", "–", "35", "10"]);
-    expect(mvp[4].className).not.toContain("bg-info/10");
-    expect(mvp[6].className).toContain("bg-info/10");
-    // A difficulty not known yet shows a dash, not a nought.
-    expect(mvp[3].textContent).toBe("–");
+    // Only pixelfield, at 35; a difficulty not known yet is a dash, not a nought.
+    const mvp = within(rowOf("mvp meaning")).getAllByRole("cell").map((cell) => cell.textContent);
+    expect(mvp.slice(1, 5)).toEqual(["14,800", "–", "sites.gap.websitesOf 1 2", "35"]);
   });
 
-  it("keeps the keyword in place as the table scrolls sideways", () => {
+  it("fits the page: no sideways scroll and no keyword held in place", () => {
     openAt("");
     render(<SiteContentGapPage />);
 
-    expect(screen.getByRole("columnheader", { name: "sites.gap.columns.keyword" }).className).toContain("sticky");
-    expect(screen.getByRole("link", { name: "single page app" }).closest("td")?.className).toContain("sticky");
+    expect(screen.getByRole("columnheader", { name: "sites.gap.columns.keyword" }).className).not.toContain("sticky");
+    // The table's own width, no longer the 1,100 pixels its competitors' columns needed.
+    expect(screen.getByRole("table").className).not.toContain("min-w-[1100px]");
   });
 
-  it("sorts by a competitor's own column, asking the server for that competitor's order", () => {
+  it("sorts by Websites and Best position over the whole list, on the server", () => {
     openAt("");
     render(<SiteContentGapPage />);
 
-    const [, pixelPosition] = screen.getAllByRole("button", { name: "sites.gap.columns.position" });
-    fireEvent.click(pixelPosition);
+    fireEvent.click(screen.getByRole("button", { name: "sites.gap.columns.best" }));
     const address = new URLSearchParams(String(nav.replace.mock.calls.at(-1)?.[0] ?? "").split("?")[1] ?? "");
-    expect(address.get("sort")).toBe("position:hold_pixel");
+    expect(address.get("sort")).toBe("best");
 
-    // Opened at that order, the list is asked for pixelfield's positions, the top first.
     vi.mocked(useQuery).mockClear();
-    openAt("?sort=position:hold_pixel");
+    openAt("?sort=websites");
     render(<SiteContentGapPage />);
     const asked = vi.mocked(useQuery).mock.calls.map(([, args]) => args).filter((args): args is Record<string, unknown> => typeof args === "object" && args !== null && "sort" in args);
-    expect(asked.at(-1)).toMatchObject({ sort: "position", rivalId: "hold_pixel", direction: "asc" });
+    expect(asked.at(-1)).toMatchObject({ sort: "websites", direction: "desc" });
   });
 
   it("on a competitor, says Content gap is for the company's own websites and leads to the one it is measured against (2026-10-06)", () => {

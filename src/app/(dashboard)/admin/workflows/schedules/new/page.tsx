@@ -8,12 +8,12 @@ import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import {
   Timer,
-  CheckCircle2,
-  ToggleRight,
-  ToggleLeft
+  CheckCircle2
 } from "lucide-react";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { Select } from "@/src/ui/components/screens/Select";
+import { FieldLabel, Switch } from "@/src/ui/components/screens/SettingsCard";
 import { useTranslations } from "next-intl";
 import ScheduleBuilder from "@/src/app/(dashboard)/admin/_components/ScheduleBuilder";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
@@ -80,6 +80,12 @@ export default function NewSchedulePage() {
     (a.description || "").toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const choosePayload = (next: PayloadType) => {
+    setPayloadType(next);
+    setFormData((p) => (next === "workflow" ? { ...p, agentId: "" } : { ...p, workflowId: "" }));
+    setSearchQuery("");
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (payloadType === "workflow" && !formData.workflowId) {
@@ -130,19 +136,18 @@ export default function NewSchedulePage() {
         title={t('createTitle')}
         description={t('description')}
         action={
-          /* State Toggle in Header */
-          /* Stays raw: a labelled toggle glyph whose colour is the state — matches no variant. */
-          <button
-            type="button"
-            onClick={() => setIsActive(!isActive)}
-            className={`flex items-center gap-3 group transition-colors ${isActive ? "text-[#10b981]" : "text-muted hover:text-foreground"}`}
-          >
+          /* On or paused, said in words beside the kit's switch. */
+          <div className="flex items-center gap-3">
             <div className="flex flex-col items-end gap-0.5 text-right">
-              <span className="text-[12px] font-bold tracking-widest uppercase">{isActive ? t('status.armed') : t('status.paused')}</span>
-              <span className="text-[10px] text-muted/70 font-medium tracking-wide">{isActive ? t('status.armedDesc') : t('status.pausedDesc')}</span>
+              <span className="text-[13px] font-medium text-foreground">{isActive ? t('status.armed') : t('status.paused')}</span>
+              <span className="text-[12px] text-secondary">{isActive ? t('status.armedDesc') : t('status.pausedDesc')}</span>
             </div>
-            {isActive ? <ToggleRight className="w-9 h-9" /> : <ToggleLeft className="w-9 h-9" />}
-          </button>
+            <Switch
+              label={isActive ? t('status.armed') : t('status.paused')}
+              checked={isActive}
+              onChange={(next) => setIsActive(next)}
+            />
+          </div>
         }
       />
 
@@ -163,62 +168,48 @@ export default function NewSchedulePage() {
           </div>
         </section>
 
-        <div className="w-full h-[1px] bg-border-dim/50 my-1" />
+        <div className="my-1 w-full border-t border-line" />
 
         <section className="flex flex-col gap-4">
           <div className="flex flex-col gap-4 ml-1">
-            <div className="flex items-center gap-4">
-              <label className="text-[10px] font-mono tracking-[0.2em] text-muted uppercase shrink-0 pt-1">
-                {t('fields.payload.label')}
-              </label>
-              
-              {/* Segmented Control from Screenshot */}
-              <div className="flex items-center p-1 bg-transparent border border-border-dim rounded-[12px] w-fit">
-                {/* This pair stays raw: segmented-control halves whose fill swaps with selection — matches no variant. */}
-                <button
-                  type="button"
-                  onClick={() => { setPayloadType("workflow"); setFormData(p => ({ ...p, agentId: "" })); setSearchQuery(""); }}
-                  className={`flex items-center gap-2 px-5 py-2 rounded-[8px] text-[13px] font-bold tracking-wide transition-all ${payloadType === "workflow" ? 'bg-foreground/10 text-foreground' : 'text-muted hover:text-foreground hover:bg-foreground/5'}`}
-                >
-                  <Timer className="w-4 h-4" />
-                  {t('fields.payload.workflowGraph')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setPayloadType("agent"); setFormData(p => ({ ...p, workflowId: "" })); setSearchQuery(""); }}
-                  className={`flex items-center gap-2 px-5 py-2 rounded-[8px] text-[13px] font-bold tracking-wide transition-all ${payloadType === "agent" ? 'bg-foreground/10 text-foreground' : 'text-muted hover:text-foreground hover:bg-foreground/5'}`}
-                >
-                  <span className="w-4 h-4 flex items-center justify-center font-bold text-[14px]">🤖</span>
-                  {t('fields.payload.autonomousAgent')}
-                </button>
-              </div>
+            {/* A drop-down, never a pair of buttons that switch (AGENTS.md, "No view switches"). */}
+            <div className="flex flex-col gap-1.5">
+              <FieldLabel htmlFor="schedule-payload">{t('fields.payload.label')}</FieldLabel>
+              <Select
+                id="schedule-payload"
+                value={payloadType}
+                onChange={(value) => choosePayload(value as PayloadType)}
+                className="w-full sm:max-w-[380px]"
+                selectClassName="h-[38px]"
+              >
+                <option value="workflow">{t('fields.payload.workflowGraph')}</option>
+                <option value="agent">{t('fields.payload.autonomousAgent')}</option>
+              </Select>
             </div>
 
             {/* Workflow Mode */}
             {payloadType === "workflow" && (
               formData.workflowId ? (
                 // Selected State
-                <div className="flex items-center justify-between p-4 rounded-[12px] bg-sidebar/50 border border-border-dim shadow-inner group transition-all">
+                <div className="flex items-center justify-between gap-4 border border-line p-4">
                   <div className="flex flex-col gap-1">
-                    <span className="text-[14px] font-bold text-foreground flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4" />
+                    <span className="flex items-center gap-2 text-[13px] font-medium text-foreground">
+                      <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
                       {workflows.find((w) => w._id === formData.workflowId)?.name}
                     </span>
-                    <span className="text-[12px] text-muted font-medium tracking-wide">{t('fields.workflow.selectedDesc')}</span>
+                    <span className="text-[12px] text-secondary">{t('fields.workflow.selectedDesc')}</span>
                   </div>
-                  {/* Stays raw: a foreground-tint chip that inverts on hover — matches no variant. */}
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
                     onClick={() => setFormData({ ...formData, workflowId: "" })}
-                    className="px-4 py-2 rounded-[8px] bg-foreground/10 text-foreground text-[11px] font-bold tracking-widest uppercase hover:bg-foreground hover:text-background transition-all"
                   >
                     {t('fields.workflow.change')}
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 // Search & Select State
                 <div className="flex flex-col gap-3">
-                  <div className="flex items-center gap-3 px-4 py-2.5 bg-transparent border border-border-dim rounded-[10px] focus-within:border-brand/40 transition-colors shadow-sm dark:bg-[#111111]/30">
+                  <div className="flex items-center gap-3 border border-line-control px-3 py-2 transition-colors focus-within:border-brand/50">
                     <InlineSearchInput
                       value={searchQuery}
                       onChange={setSearchQuery}
@@ -226,14 +217,14 @@ export default function NewSchedulePage() {
                     />
                   </div>
 
-                  <div className="flex flex-col gap-1 max-h-[220px] overflow-y-auto custom-scrollbar p-1 border border-border-dim/30 rounded-[12px] bg-sidebar/10">
+                  <div className="flex max-h-[220px] flex-col divide-y divide-line-faint overflow-y-auto border border-line custom-scrollbar">
                     {filteredWorkflows.map((w) => (
                       <div
                         key={w._id}
                         onClick={() => { setFormData({ ...formData, workflowId: w._id }); setSearchQuery(""); }}
-                        className="px-4 py-2 bg-transparent hover:bg-foreground/5 cursor-pointer rounded-[8px] flex flex-col gap-0.5 transition-colors border border-transparent hover:border-border-dim/50"
+                        className="flex cursor-pointer flex-col gap-0.5 px-4 py-2 transition-colors hover:bg-foreground/[0.03]"
                       >
-                        <span className="text-[14px] font-semibold text-foreground">{w.name}</span>
+                        <span className="text-[13px] font-medium text-foreground">{w.name}</span>
                         <span className="text-[12px] text-muted line-clamp-1">{w.description || t('fields.workflow.noDescription')}</span>
                       </div>
                     ))}
@@ -251,27 +242,25 @@ export default function NewSchedulePage() {
             {payloadType === "agent" && (
               formData.agentId ? (
                 // Selected Agent State (matching screenshot style)
-                <div className="flex items-center justify-between p-4 rounded-[12px] bg-sidebar/50 border border-border-dim shadow-inner group transition-all">
+                <div className="flex items-center justify-between gap-4 border border-line p-4">
                   <div className="flex flex-col gap-1">
-                    <span className="text-[14px] font-bold text-foreground flex items-center gap-2">
-                      <CheckCircle2 className="w-4 h-4" />
+                    <span className="flex items-center gap-2 text-[13px] font-medium text-foreground">
+                      <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
                       {agents.find((a) => a._id === formData.agentId)?.name}
                     </span>
-                    <span className="text-[12px] text-muted font-medium tracking-wide">{t('fields.agent.selectedDesc')}</span>
+                    <span className="text-[12px] text-secondary">{t('fields.agent.selectedDesc')}</span>
                   </div>
-                  {/* Stays raw: a foreground-tint chip that inverts on hover — matches no variant. */}
-                  <button
-                    type="button"
+                  <Button
+                    variant="outline"
                     onClick={() => setFormData({ ...formData, agentId: "" })}
-                    className="px-4 py-2 rounded-[8px] bg-foreground/10 text-foreground text-[11px] font-bold tracking-widest uppercase hover:bg-foreground hover:text-background transition-all"
                   >
                     {t('fields.agent.change')}
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 // Search & Select Agent State
                 <div className="flex flex-col gap-3">
-                  <div className="flex items-center gap-3 px-4 py-2.5 bg-transparent border border-border-dim rounded-[10px] focus-within:border-brand/40 transition-colors shadow-sm dark:bg-[#111111]/30">
+                  <div className="flex items-center gap-3 border border-line-control px-3 py-2 transition-colors focus-within:border-brand/50">
                     <InlineSearchInput
                       value={searchQuery}
                       onChange={setSearchQuery}
@@ -279,14 +268,14 @@ export default function NewSchedulePage() {
                     />
                   </div>
 
-                  <div className="flex flex-col gap-1 max-h-[220px] overflow-y-auto custom-scrollbar p-1 border border-border-dim/30 rounded-[12px] bg-sidebar/10">
+                  <div className="flex max-h-[220px] flex-col divide-y divide-line-faint overflow-y-auto border border-line custom-scrollbar">
                     {filteredAgents.map((a) => (
                       <div
                         key={a._id}
                         onClick={() => { setFormData({ ...formData, agentId: a._id }); setSearchQuery(""); }}
-                        className="px-4 py-2 bg-transparent hover:bg-foreground/5 cursor-pointer rounded-[8px] flex flex-col gap-0.5 transition-colors border border-transparent hover:border-border-dim/50"
+                        className="flex cursor-pointer flex-col gap-0.5 px-4 py-2 transition-colors hover:bg-foreground/[0.03]"
                       >
-                        <span className="text-[14px] font-semibold text-foreground">{a.name}</span>
+                        <span className="text-[13px] font-medium text-foreground">{a.name}</span>
                         <span className="text-[12px] text-muted line-clamp-1">{a.description || t('fields.agent.noDescription')}</span>
                       </div>
                     ))}
@@ -303,7 +292,7 @@ export default function NewSchedulePage() {
           </div>
         </section>
 
-        <div className="w-full h-[1px] bg-border-dim/50 my-1" />
+        <div className="my-1 w-full border-t border-line" />
 
         <section className="ml-1">
           <ScheduleBuilder
@@ -314,12 +303,12 @@ export default function NewSchedulePage() {
         </section>
 
         {/* Action Belt */}
-        <div className="flex items-center justify-end pt-4 border-t border-border-dim mt-2">
+        <div className="mt-2 flex items-center justify-end border-t border-line pt-4">
           <div className="flex items-center">
             <Button
-              variant="ghost"
+              variant="outline"
               onClick={() => router.push("/admin/workflows/schedules")}
-              className="rounded-full font-bold tracking-wide mr-3 hover:bg-transparent"
+              className="mr-3"
               disabled={isSubmitting}
             >
               {t('actions.cancel')}
@@ -327,7 +316,7 @@ export default function NewSchedulePage() {
             <WriteButton
               type="submit"
               disabled={isSubmitting || (payloadType === "workflow" ? !formData.workflowId : !formData.agentId) || !formData.name}
-              className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-foreground text-background font-bold tracking-wide text-[13px] hover:opacity-90 transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-[0_0_30px_rgba(255,255,255,0.05)]"
+              className={buttonClasses("brand", "disabled:cursor-not-allowed")}
             >
               {isSubmitting ? t('actions.deploying') : t('actions.deploy')}
               {!isSubmitting && <Timer className="w-4 h-4" />}

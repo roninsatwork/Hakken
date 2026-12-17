@@ -8,15 +8,21 @@ import {
   CHART_PRIMARY_BLUE,
 } from "@/src/ui/components/charts/chartPalette";
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { AlertTriangle, ArrowRight, CircleCheck, LayoutDashboard, MailPlus } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, CircleDollarSign, Layers, LayoutDashboard, ListChecks, MailPlus, Users } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
-import { cn } from "@/src/ui/lib/utils";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { ArrowLink } from "@/src/ui/components/screens/ArrowLink";
+import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { CHART_CURSOR, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
 import { ChartReveal, revealKey } from "@/src/ui/components/screens/ChartReveal";
@@ -99,10 +105,11 @@ const STATE_LABEL_KEYS: Record<ClientState, string> = {
   UNUSED: "state.unused",
 };
 
-const STATE_CLASSES: Record<ClientState, string> = {
-  HEALTHY: "text-[#10b981]",
-  NEEDS_ATTENTION: "text-[#f59e0b]",
-  UNUSED: "text-muted",
+// A state is a `StatusLabel`: its icon's shape and its words carry it, never the colour alone.
+const STATE_TONES: Record<ClientState, StatusTone> = {
+  HEALTHY: "success",
+  NEEDS_ATTENTION: "warning",
+  UNUSED: "neutral",
 };
 
 const AXIS_TICK = { fontSize: 11, fill: "var(--color-muted)" } as const;
@@ -133,38 +140,24 @@ function formatSpend(value: number) {
   return `$${value.toFixed(2)}`;
 }
 
-// The dashboards' own chart card — a larger title over a description — named
-// apart from the kit's `ChartCard`, which Sites and Search Console use (2026-10-03).
-function DashboardChartCard({ title, description, action, children }: {
+/**
+ * One part of the page in the new look (docs/plans/active/admin-new-look-plan-2026-12-17.md, step 2): a numbered
+ * `SectionBar`, its line under it, then the part itself at full width with nothing behind it. It was a rounded,
+ * see-through card, two to a row.
+ */
+function DashboardPart({ number, icon, title, description, action, children }: {
+  number: number;
+  icon: ReactNode;
   title: string;
-  description: string;
+  description?: string;
   action?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <section className="flex flex-col gap-1 rounded-[16px] border border-border-dim bg-card/40 p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-[15px] font-semibold text-foreground">{title}</h2>
-          <p className="mt-0.5 text-[12px] leading-relaxed text-muted">{description}</p>
-        </div>
-        {action}
-      </div>
-      <div className="mt-4">{children}</div>
+    <section className="flex flex-col gap-[22px]" aria-label={title}>
+      <SectionBar number={number} icon={icon} title={title} description={description} action={action} />
+      {children}
     </section>
-  );
-}
-
-function ChartLegend({ items }: { items: ReadonlyArray<{ label: string; fill: string }> }) {
-  return (
-    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-      {items.map((item) => (
-        <span key={item.label} className="flex items-center gap-1.5 text-[12px] text-secondary">
-          <span className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: item.fill }} />
-          {item.label}
-        </span>
-      ))}
-    </div>
   );
 }
 
@@ -183,7 +176,7 @@ function SignInTooltip({ active, payload, label }: {
     <ChartTooltipSurface heading={label ? formatDay(label, locale) : ""}>
       {rows.map((row) => (
         <div key={row.band.key} className="flex items-center gap-2 text-[12px] text-secondary">
-          <span className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: row.band.fill }} />
+          <span className="h-2.5 w-2.5" style={{ backgroundColor: row.band.fill }} />
           {t("charts.signInTooltipRow", { count: row.value, band: t(row.band.labelKey).toLowerCase() })}
         </div>
       ))}
@@ -203,7 +196,7 @@ function ActivityTooltip({ active, payload, label }: {
     <ChartTooltipSurface heading={label ? formatDay(label, locale) : ""}>
       {ACTIVITY_SERIES.map((series) => (
         <div key={series.key} className="flex items-center gap-2 text-[12px] text-secondary">
-          <span className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: series.stroke }} />
+          <span className="h-2.5 w-2.5" style={{ backgroundColor: series.stroke }} />
           {payload.find((entry) => entry.dataKey === series.key)?.value ?? 0} · {t(series.labelKey).toLowerCase()}
         </div>
       ))}
@@ -240,6 +233,7 @@ export default function AdminDashboardPage() {
   const locale = useLocale();
   const formatDayTick = (day: string) => formatDay(day, locale);
   const { platformName } = useSystemSettings();
+  const router = useRouter();
   const overview = useQuery(api.platformOverview.getPlatformOverview, {}) as PlatformOverview | undefined;
 
   const clients = overview?.clients;
@@ -259,8 +253,35 @@ export default function AdminDashboardPage() {
           clients!.unused > 0 ? t("headline.nobodyAdded", { count: clients!.unused }) : null,
         ].filter(Boolean).join(" · ") + ".";
 
+  // The parts are numbered down the page; Plans shows only when a plan has a client, so the ones under it count on.
+  const clientsNumber = overview && overview.planDistribution.length > 0 ? 5 : 4;
+  const todoRows = overview
+    ? [
+      overview.todo.pendingInvitations > 0
+        ? {
+          key: "invites",
+          href: "/admin/users/invite",
+          icon: <MailPlus />,
+          title: t("todo.invitesTitle", { count: overview.todo.pendingInvitations }),
+          sub: t("todo.invitesSub", { platformName }),
+          cta: t("todo.invitesCta"),
+        }
+        : null,
+      overview.todo.companiesWithNoPlan > 0
+        ? {
+          key: "noPlan",
+          href: "/admin/companies",
+          icon: <AlertTriangle />,
+          title: t("todo.noPlanTitle", { count: overview.todo.companiesWithNoPlan }),
+          sub: t("todo.noPlanSub"),
+          cta: t("todo.noPlanCta"),
+        }
+        : null,
+    ].filter((row): row is NonNullable<typeof row> => row !== null)
+    : [];
+
   return (
-    <div className="flex w-full flex-col gap-6 pb-12">
+    <div className="flex w-full flex-col gap-9 pb-12">
       <PageHeader
         divider
         icon={<LayoutDashboard className="h-6 w-6 text-brand" />}
@@ -269,76 +290,62 @@ export default function AdminDashboardPage() {
       />
 
       {overview ? (
-        <div
-          className={cn(
-            "flex items-center gap-3 rounded-[10px] border px-4 py-3",
-            allWell ? "border-[#10b981]/20 bg-[#10b981]/10" : "border-[#f59e0b]/20 bg-[#f59e0b]/10",
-          )}
-        >
-          {allWell
-            ? <CircleCheck className="h-[18px] w-[18px] shrink-0 text-[#10b981]" />
-            : <AlertTriangle className="h-[18px] w-[18px] shrink-0 text-[#f59e0b]" />}
-          <span className={cn("text-[15px] font-semibold", allWell ? "text-[#10b981]" : "text-[#f59e0b]")}>
-            {headline}
-          </span>
-        </div>
+        // How the clients are, in a notice: all well, or something to look at (docs/design-system/components/NoticeTones).
+        <Notice tone={allWell ? "done" : "warning"}>
+          <span className="font-medium">{headline}</span>
+        </Notice>
       ) : null}
 
       {/* A month too busy to read in one pass used to look like a quiet one.
           The figures still show — they are directionally true and refusing the
           screen helps nobody — but they no longer claim to be exact. */}
       {overview && !overview.coverage.complete ? (
-        <div className="flex items-start gap-3 rounded-[10px] border border-border-dim bg-card/40 px-4 py-3">
-          <AlertTriangle className="mt-[2px] h-[18px] w-[18px] shrink-0 text-secondary" />
-          <div>
-            <div className="text-[13px] font-semibold text-foreground">{t("coverage.title")}</div>
-            <div className="mt-1 text-[12px] text-secondary">
-              {t("coverage.body", { windowDays: overview.windowDays })}
-            </div>
-          </div>
-        </div>
+        <Notice>
+          <span className="flex flex-col gap-0.5">
+            <span className="font-medium">{t("coverage.title")}</span>
+            <span className="text-secondary">{t("coverage.body", { windowDays: overview.windowDays })}</span>
+          </span>
+        </Notice>
       ) : null}
 
       {overview ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        // Three figures in a row inside thin lines, each opening the list behind its number.
+        <FigureRow columns={3}>
           {/* Revenue against what it costs to serve. A bare revenue figure hides
               the margin, which is the number that decides whether this works. */}
-          <div className="rounded-[16px] border border-border-dim bg-card/40 p-5">
-            <div className="text-[12px] font-medium text-secondary">{t("cards.revenueTitle")}</div>
-            <div className="mt-1 text-[28px] font-semibold text-foreground">
-              {formatRevenue(overview.money.projectedMrrGBP)}
-            </div>
-            <div className="mt-1 text-[12px] text-muted">
-              {overview.money.spendAsPercentOfRevenue === null
-                ? t("cards.spendNoPlans", { spend: formatSpend(overview.money.aiSpendUsd) })
-                : t("cards.spendPercent", { spend: formatSpend(overview.money.aiSpendUsd), percent: overview.money.spendAsPercentOfRevenue })}
-            </div>
-          </div>
-          <div className="rounded-[16px] border border-border-dim bg-card/40 p-5">
-            <div className="text-[12px] font-medium text-secondary">{t("cards.seatsTitle")}</div>
-            <div className="mt-1 text-[28px] font-semibold text-foreground">
-              {overview.seats.active} <span className="text-[16px] font-normal text-muted">{t("cards.seatsOf", { total: overview.seats.total })}</span>
-            </div>
-            <div className="mt-1 text-[12px] text-muted">
-              {t("cards.seatsUsed", { utilisation: overview.seats.utilisation, days: overview.windowDays })}
-            </div>
-          </div>
-          <div className="rounded-[16px] border border-border-dim bg-card/40 p-5">
-            <div className="text-[12px] font-medium text-secondary">{t("cards.attentionTitle")}</div>
-            <div className={cn(
-              "mt-1 text-[28px] font-semibold",
-              clients!.needsAttention > 0 ? "text-[#f59e0b]" : "text-foreground",
-            )}>
-              {clients!.needsAttention}
-            </div>
-            <div className="mt-1 text-[12px] text-muted">{t("cards.attentionSub", { platformName })}</div>
-          </div>
-        </div>
+          <Figure
+            label={t("cards.revenueTitle")}
+            href="/admin/settings/plans"
+            value={formatRevenue(overview.money.projectedMrrGBP)}
+            detail={
+              <span className="text-secondary">
+                {overview.money.spendAsPercentOfRevenue === null
+                  ? t("cards.spendNoPlans", { spend: formatSpend(overview.money.aiSpendUsd) })
+                  : t("cards.spendPercent", { spend: formatSpend(overview.money.aiSpendUsd), percent: overview.money.spendAsPercentOfRevenue })}
+              </span>
+            }
+          />
+          <Figure
+            label={t("cards.seatsTitle")}
+            href="/admin/users"
+            value={<>{overview.seats.active} <span className="font-sans text-[16px] font-normal tracking-normal text-muted">{t("cards.seatsOf", { total: overview.seats.total })}</span></>}
+            detail={<span className="text-secondary">{t("cards.seatsUsed", { utilisation: overview.seats.utilisation, days: overview.windowDays })}</span>}
+          />
+          <Figure
+            label={t("cards.attentionTitle")}
+            href="/admin/companies"
+            value={clients!.needsAttention}
+            detail={<span className="text-secondary">{t("cards.attentionSub", { platformName })}</span>}
+          />
+        </FigureRow>
       ) : null}
 
+      {/* Every chart full width, one under the other, as on every page (AGENTS.md). */}
       {overview ? (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-          <DashboardChartCard
+        <>
+          <DashboardPart
+            number={1}
+            icon={<Activity />}
             title={t("charts.activityTitle")}
             description={t("charts.activityDescription", { days: overview.windowDays })}
           >
@@ -365,11 +372,11 @@ export default function AdminDashboardPage() {
                 </ResponsiveContainer>
               </ChartReveal>
             </div>
-            {/* The gap between the lines is automation running unasked. */}
-            <ChartLegend items={ACTIVITY_SERIES.map((series) => ({ label: t(series.labelKey), fill: series.stroke }))} />
-          </DashboardChartCard>
+          </DashboardPart>
 
-          <DashboardChartCard
+          <DashboardPart
+            number={2}
+            icon={<CircleDollarSign />}
             title={t("charts.spendTitle")}
             description={t("charts.spendDescription", { days: overview.windowDays })}
           >
@@ -400,12 +407,14 @@ export default function AdminDashboardPage() {
                 </ResponsiveContainer>
               </ChartReveal>
             </div>
-          </DashboardChartCard>
-        </div>
+          </DashboardPart>
+        </>
       ) : null}
 
       {overview ? (
-        <DashboardChartCard
+        <DashboardPart
+          number={3}
+          icon={<BarChart3 />}
           title={t("charts.signInsTitle")}
           description={t("charts.signInsDescription", { days: overview.windowDays })}
         >
@@ -417,7 +426,7 @@ export default function AdminDashboardPage() {
                   <XAxis dataKey="day" tickFormatter={formatDayTick} tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={24} />
                   <YAxis allowDecimals={false} tick={AXIS_TICK} tickLine={false} axisLine={false} />
                   <RechartsTooltip cursor={CHART_CURSOR} content={<SignInTooltip />} />
-                  {SIGN_IN_BANDS.map((band, index) => (
+                  {SIGN_IN_BANDS.map((band) => (
                     <Bar
                       key={band.key}
                       dataKey={band.key}
@@ -425,7 +434,6 @@ export default function AdminDashboardPage() {
                       fill={band.fill}
                       stroke="var(--color-card)"
                       strokeWidth={2}
-                      radius={index === SIGN_IN_BANDS.length - 1 ? [4, 4, 0, 0] : undefined}
                       isAnimationActive={false}
                     />
                   ))}
@@ -433,20 +441,16 @@ export default function AdminDashboardPage() {
               </ResponsiveContainer>
             </ChartReveal>
           </div>
-          <ChartLegend items={SIGN_IN_BANDS.map((band) => ({ label: t(band.labelKey), fill: band.fill }))} />
-        </DashboardChartCard>
+        </DashboardPart>
       ) : null}
 
       {overview && overview.planDistribution.length > 0 ? (
-        <DashboardChartCard
+        <DashboardPart
+          number={4}
+          icon={<Layers />}
           title={t("charts.plansTitle")}
           description={t("charts.plansDescription")}
-          action={
-            <Link href="/admin/settings/plans" className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-brand hover:underline">
-              {t("charts.managePlans")}
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          }
+          action={<ArrowLink href="/admin/settings/plans">{t("charts.managePlans")}</ArrowLink>}
         >
           <PlanDistributionChart
             data={overview.planDistribution}
@@ -455,15 +459,15 @@ export default function AdminDashboardPage() {
             planFill={CHART_PRIMARY_BLUE}
             unitLabel={(count) => t("charts.plansTooltipUnit", { count })}
           />
-        </DashboardChartCard>
+        </DashboardPart>
       ) : null}
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-[15px] font-semibold text-foreground">{t("clients.title")}</h2>
-
+      <DashboardPart number={clientsNumber} icon={<Users />} title={t("clients.title")}>
         <DataTable
           rows={overview === undefined ? undefined : portfolio}
           rowKey={(client) => client.companyId}
+          // The whole row opens the client, and ends in an arrow (docs/design-system/README.md).
+          onRowClick={(client) => router.push(`/admin/companies/${client.companyId}`)}
           empty={{ icon: <LayoutDashboard className="h-8 w-8 text-muted/30" />, label: t("clients.empty") }}
           footer={{
             mode: "paged",
@@ -482,20 +486,21 @@ export default function AdminDashboardPage() {
             {
               key: "client",
               header: t("clients.columnClient"),
-              cell: (client) => (
-                <>
-                  <div className="text-[13px] font-medium text-foreground">{client.name}</div>
-                  <div className="text-[12px] text-muted">{client.planName ?? t("clients.noPlan")}</div>
-                </>
-              ),
+              // One line a row (AGENTS.md, the table rule): the plan has its own column rather than a line under the name.
+              cell: (client) => <span className="text-[13px] font-medium text-foreground">{client.name}</span>,
+            },
+            {
+              key: "plan",
+              header: t("clients.columnPlan"),
+              cell: (client) => <span className="text-[13px] text-secondary">{client.planName ?? t("clients.noPlan")}</span>,
             },
             {
               key: "state",
               header: t("clients.columnState"),
               cell: (client) => (
-                <span className={cn("text-[13px]", STATE_CLASSES[client.state])}>
+                <StatusLabel tone={STATE_TONES[client.state]} size="md">
                   {t(STATE_LABEL_KEYS[client.state])}
-                </span>
+                </StatusLabel>
               ),
             },
             {
@@ -519,66 +524,43 @@ export default function AdminDashboardPage() {
                 <span className="text-[13px] text-secondary">{formatRevenue(client.mrrGBP)}</span>
               ),
             },
-            {
-              key: "open",
-              header: "",
-              align: "right",
-              cell: (client) => (
-                <Link
-                  href={`/admin/companies/${client.companyId}`}
-                  className="inline-flex items-center gap-1 text-[13px] font-semibold text-brand hover:underline"
-                >
-                  {t("clients.open")}
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              ),
-            },
           ]}
         />
-      </section>
+      </DashboardPart>
 
       {/* Only when there is something to do. A permanent panel of zeroes is the
           fault this whole pass has been removing. */}
       {overview && needsAction > 0 ? (
-        <div className="flex flex-col gap-2">
-          <h2 className="text-[13px] font-semibold text-foreground">{t("todo.title")}</h2>
-          {overview.todo.pendingInvitations > 0 ? (
-            <Link
-              href="/admin/users/invite"
-              className="flex items-start gap-3 rounded-[10px] border border-border-dim bg-card px-4 py-3 transition-colors hover:border-brand/40"
-            >
-              <MailPlus className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#f59e0b]" />
-              <div className="min-w-0 flex-1">
-                <div className="text-[14px] font-semibold text-foreground">
-                  {t("todo.invitesTitle", { count: overview.todo.pendingInvitations })}
-                </div>
-                <div className="mt-0.5 text-[13px] text-secondary">{t("todo.invitesSub", { platformName })}</div>
-              </div>
-              <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[13px] text-brand">
-                {t("todo.invitesCta")}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </span>
-            </Link>
-          ) : null}
-          {overview.todo.companiesWithNoPlan > 0 ? (
-            <Link
-              href="/admin/companies"
-              className="flex items-start gap-3 rounded-[10px] border border-border-dim bg-card px-4 py-3 transition-colors hover:border-brand/40"
-            >
-              <AlertTriangle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#f59e0b]" />
-              <div className="min-w-0 flex-1">
-                <div className="text-[14px] font-semibold text-foreground">
-                  {t("todo.noPlanTitle", { count: overview.todo.companiesWithNoPlan })}
-                </div>
-                <div className="mt-0.5 text-[13px] text-secondary">{t("todo.noPlanSub")}</div>
-              </div>
-              <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[13px] text-brand">
-                {t("todo.noPlanCta")}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </span>
-            </Link>
-          ) : null}
-        </div>
+        <DashboardPart number={clientsNumber + 1} icon={<ListChecks />} title={t("todo.title")}>
+          {/* Each a row that opens where it's done, in one thin line (docs/design-system/components/CompactList). */}
+          <CompactList
+            framed
+            rows={todoRows}
+            rowKey={(row) => row.key}
+            empty={null}
+            rowLink={{ href: (row) => row.href, label: (row) => `${row.title}. ${row.cta}` }}
+            columns={[
+              {
+                key: "what",
+                cell: (row) => (
+                  <span className="flex items-start gap-3">
+                    <span className="mt-0.5 flex shrink-0 text-warning [&>svg]:h-4 [&>svg]:w-4">{row.icon}</span>
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-[13px] font-medium text-foreground">{row.title}</span>
+                      <span className="text-[12px] text-secondary">{row.sub}</span>
+                    </span>
+                  </span>
+                ),
+              },
+              {
+                key: "cta",
+                align: "right",
+                className: "whitespace-nowrap text-[13px] text-secondary",
+                cell: (row) => row.cta,
+              },
+            ]}
+          />
+        </DashboardPart>
       ) : null}
     </div>
   );

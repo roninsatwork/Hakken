@@ -58,7 +58,7 @@ export default function MapPagePage() {
   if (read === undefined) return null;
   if (read === null || !model) {
     return (
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <DetailHeader back={{ label: t("title"), href: mapsHref(siteId) }} icon={mapIcon("detail")} title={t("title")} />
         <Notice>{t("page.gone")}</Notice>
       </div>
@@ -87,7 +87,7 @@ function PageScreen({ read, model, siteId }: { read: MapPageRead; model: MapsMod
     { label: t("links.title", { name: topic.name }), href: mapLinksHref(siteId, topic.key) },
   ];
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-9 pb-8">
       {/* What the page needs, or what to change on it, is written by the eye when it's pressed (12 December 2026). */}
       <TopicsSees screen="insights.mapPage" siteId={siteId} data={eyeData} links={links} />
       <DetailHeader
@@ -126,7 +126,7 @@ function PageFigures({ read, model, siteId, fed }: { read: MapPageRead; model: M
   const t = useTranslations("insights.topicalMaps");
   const { page, topic } = read;
   const count = read.searches.length;
-  const searches = <Figure emphasis label={t("figures.searchesAMonth")} value={!count ? "–" : page.volume === null ? t("noneYet") : fmt(page.volume)} href="#searches" detail={t("figures.forSearches", { count })} />;
+  const searches = <Figure label={t("figures.searchesAMonth")} value={!count ? "–" : page.volume === null ? t("noneYet") : fmt(page.volume)} href="#searches" detail={t("figures.forSearches", { count })} />;
   const shown = (
     <Figure
       label={t("figures.shownFor")}
@@ -226,7 +226,7 @@ function YourSay({ read, siteId }: { read: MapPageRead; siteId: string }) {
       <Plain>{decided}</Plain>
       {canWrite && read.candidates.length > 0 ? (
         <div className="flex flex-wrap items-center gap-3">
-          <Select aria-label={t("label")} value={value} onChange={(next) => { setValue(next); setSaved(false); }} className="max-w-xs">
+          <Select bare aria-label={t("label")} value={value} onChange={(next) => { setValue(next); setSaved(false); }} className="max-w-xs">
             <option value={NONE}>{t("needsWriting")}</option>
             {read.candidates.map((address) => <option key={address} value={address}>{t("haveAt", { page: address })}</option>)}
           </Select>

@@ -139,7 +139,7 @@ describe("GlobalWidgetPage", () => {
 
     vi.mocked(useQuery).mockReturnValue(null);
     rerender(<GlobalWidgetPage />);
-    fireEvent.click(screen.getByRole("button", { name: "Initialize Master Widget" }));
+    fireEvent.click(screen.getByRole("button", { name: "Make the widget" }));
 
     await waitFor(() => {
       // The default bot name carries the configured platform name (mocked
@@ -152,7 +152,7 @@ describe("GlobalWidgetPage", () => {
     rerender(<GlobalWidgetPage />);
     await screen.findByDisplayValue("Existing Global Bot");
     fireEvent.change(screen.getByLabelText("Bot name"), { target: { value: "Global Support Bot" } });
-    fireEvent.click(screen.getByRole("button", { name: /Save Configuration/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Save the widget/i }));
 
     await waitFor(() => {
       expect(saveWidget).toHaveBeenCalledWith(expect.objectContaining({ isGlobal: true, widgetId: "global_widget_1", name: "Global Support Bot" }));

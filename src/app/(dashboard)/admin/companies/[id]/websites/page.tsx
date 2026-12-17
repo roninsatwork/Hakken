@@ -255,7 +255,7 @@ export default function CompanyWebsitesPage() {
             header: t("websiteColumn"),
             cell: (line) => {
               if (line.kind === "alone") {
-                return <span className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted">{t("onTheirOwn")}</span>;
+                return <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">{t("onTheirOwn")}</span>;
               }
               if (line.kind === "competitor") {
                 return (
@@ -357,7 +357,7 @@ export default function CompanyWebsitesPage() {
                     event.stopPropagation();
                     setFold(line.row.siteId, !line.unfolded);
                   }}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-[8px]"
+                  className="inline-flex h-8 w-8 items-center justify-center"
                 >
                   <ChevronDown className={cn("h-4 w-4 transition-transform", line.unfolded && "rotate-180")} aria-hidden="true" />
                 </Button>

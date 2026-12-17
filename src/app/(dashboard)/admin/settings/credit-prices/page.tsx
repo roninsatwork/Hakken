@@ -18,9 +18,9 @@ import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { SaveAction, SaveError } from "@/src/ui/components/screens/SaveControls";
 import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
-import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { matchesSearchTerm, paginateItems } from "@/src/ui/components/screens/pagination";
 import { recentMonths } from "../../../app/usage/_components/usageWords";
@@ -45,6 +45,9 @@ const suggestion = (line: Line, cover: number, margin: number) => suggestedCredi
 /** What a credit charged this month cost us, in dollars. */
 const perCredit = (line: Line) => (line.charged > 0 ? line.realCostUsd / line.charged : null);
 
+/** The statuses a kind of work's price can have, in the order the tick list shows them. */
+const PRICE_STATUSES = ["covered", "notCovered", "none"];
+
 export default function CreditPricesPage() {
   const t = useTranslations("admin.creditPrices");
   const tUsage = useTranslations("usage");
@@ -63,7 +66,8 @@ export default function CreditPricesPage() {
   const [margin, setMargin] = useState<string | null>(null);
   const [pending, setPending] = useState<Partial<Record<CreditKind, number>>>({});
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
+  // A tick list (AGENTS.md: "Filters are tick lists"), every status ticked to start.
+  const [statuses, setStatuses] = useState<string[]>(PRICE_STATUSES);
   const [page, setPage] = useState(1);
 
   const coverText = cover ?? (report ? String(report.settings.creditCoversUsd) : "");
@@ -88,7 +92,7 @@ export default function CreditPricesPage() {
   const real = lines?.reduce((sum, line) => sum + line.realCostUsd, 0) ?? 0;
   const notCovered = lines?.filter((line) => covered(line) === false) ?? [];
   const shown = lines?.filter((line) =>
-    (!status || (status === "covered" ? covered(line) === true : status === "notCovered" ? covered(line) === false : covered(line) === null))
+    statuses.includes(covered(line) === true ? "covered" : covered(line) === false ? "notCovered" : "none")
     && matchesSearchTerm(search, [kindName(line.kind)]));
   const paged = paginateItems(shown ?? [], page);
   const changed = Object.keys(pending).length > 0 || cover !== null || margin !== null;
@@ -116,7 +120,7 @@ export default function CreditPricesPage() {
       <PageHeader divider icon={<Coins className="h-6 w-6 text-brand" />} title={t("title")} description={t("description")} />
       <Notice>{t("notice")}</Notice>
       <div className="flex flex-wrap items-center gap-3">
-        <Select value={month} onChange={(next) => setMonth(next)} chip={{ label: month ? t("month") : t("thisMonth"), choice: month ? monthName(month, locale) : null }} aria-label={t("month")}>
+        <Select value={month} onChange={(next) => setMonth(next)} chip={{ label: t("month"), choice: month ? monthName(month, locale) : t("thisMonth") }} aria-label={t("month")}>
           <option value="">{t("thisMonth")}</option>
           {months.slice(1).map((value) => <option key={value} value={value}>{monthName(value, locale)}</option>)}
         </Select>
@@ -139,7 +143,7 @@ export default function CreditPricesPage() {
           value={report && charged > 0 ? cents(real / charged) : "–"}
           detail={report && charged > 0 ? t(real / charged <= coverValue ? "figures.under" : "figures.over", { cover: cents(coverValue) }) : t("figures.nothingYet")}
         />
-        <Figure emphasis label={t("figures.notCovered")} value={report ? number(notCovered.length) : "…"} detail={report ? (notCovered.length ? notCovered.map((line) => kindName(line.kind)).join(", ") : t("figures.allCovered")) : null} />
+        <Figure label={t("figures.notCovered")} value={report ? number(notCovered.length) : "…"} detail={report ? (notCovered.length ? notCovered.map((line) => kindName(line.kind)).join(", ") : t("figures.allCovered")) : null} />
       </FigureRow>
 
       <DataTable
@@ -147,19 +151,15 @@ export default function CreditPricesPage() {
         rowKey={(line) => line.kind}
         search={{ value: search, onChange: (next) => { setSearch(next); setPage(1); }, placeholder: t("search") }}
         filters={(
-          <Select value={status} onChange={(next) => { setStatus(next); setPage(1); }} chip={{ label: t("status.label"), choice: status ? t(`status.${status}`) : null }}>
-            <option value="">{t("status.every")}</option>
-            <option value="covered">{t("status.covered")}</option>
-            <option value="notCovered">{t("status.notCovered")}</option>
-            <option value="none">{t("status.none")}</option>
-          </Select>
+          <TickSelect
+            label={t("status.label")}
+            everyWord={t("status.every")}
+            choices={PRICE_STATUSES.map((key) => ({ key, label: t(`status.${key}`) }))}
+            ticked={statuses}
+            onChange={(next) => { setStatuses(next); setPage(1); }}
+          />
         )}
         empty={{ icon: <Coins className="h-8 w-8 text-muted/30" />, label: t("noMatch") }}
-        cardHeader={(
-          <TableBar footer={{ isLoading: report === undefined, totalCount: shown?.length ?? 0 }} noun="kinds">
-            <span className="text-[13px] text-secondary">{t("totals", { notCovered: notCovered.length })}</span>
-          </TableBar>
-        )}
         footer={{ mode: "paged", page: paged.page, totalPages: paged.totalPages, totalCount: paged.totalItems, pageSize: paged.pageSize, isLoading: report === undefined, onPageChange: setPage }}
         columns={[
           {

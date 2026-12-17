@@ -173,7 +173,7 @@ export default function SiteNewLostPage() {
   const every = coverage?.moves ?? null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<ArrowUpDown className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {/* Wins and losses' words in the box, its own key in the eye: a page of its own, with its own rules (plan section 10). */}
       <SiteSees screen="googleMoves" eye="keywordsNewLost" seen={moves.result?.seen} data={sees} />

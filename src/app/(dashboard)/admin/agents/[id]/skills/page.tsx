@@ -17,7 +17,9 @@ import { usePagedRows } from "@/src/hooks/usePagedRows";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { MAX_SKILLS_PER_AGENT } from "@/convex/utils/skillLimits";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 
 /** One screenful of candidates; "load more" fetches the next. */
@@ -158,7 +160,7 @@ export default function AgentSkillsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/admin/ai/skills"
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-[8px] border border-border-dim bg-card px-3 text-[12px] font-semibold text-secondary transition-colors hover:text-foreground"
+              className={buttonClasses("outline")}
             >
               <ExternalLink className="h-3.5 w-3.5" />
               {t("skillCenter")}
@@ -171,7 +173,6 @@ export default function AgentSkillsPage() {
                 setSelectedSkillIds([]);
                 setSkillSearchTerm("");
               }}
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-[8px] text-[12px] font-semibold"
             >
               <Library className="h-3.5 w-3.5" />
               {t("addFromCenter")}
@@ -219,7 +220,7 @@ export default function AgentSkillsPage() {
             header: t("columns.added"),
             className: "w-[190px]",
             cell: (row) => (
-              <span className="text-[12px] text-secondary">{formatDateTime(row.binding.assignedAt)}</span>
+              <span className="font-mono text-[12px] text-secondary">{formatDateTime(row.binding.assignedAt)}</span>
             ),
           },
           {
@@ -228,14 +229,15 @@ export default function AgentSkillsPage() {
             align: "right",
             className: "w-[90px]",
             cell: (row) => (
-              <WriteButton
-                type="button"
-                aria-label={t("removeAria", { name: row.skill.name })}
-                onClick={() => setRemoveTarget(row)}
-                className="p-2 rounded-md text-muted hover:text-red-400 hover:bg-red-500/10 transition-colors"
-              >
-                <Trash2 className="h-4 w-4" />
-              </WriteButton>
+              <RowActions alwaysVisible>
+                <RowIconButton
+                  label={t("removeAria", { name: row.skill.name })}
+                  tone="danger"
+                  onClick={() => setRemoveTarget(row)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </RowIconButton>
+              </RowActions>
             ),
           },
         ]}
@@ -264,22 +266,19 @@ export default function AgentSkillsPage() {
                 : t("allAttached")}
             </p>
           ) : (
-            <div className="max-h-[380px] divide-y divide-border-dim overflow-y-auto rounded-[8px] border border-border-dim bg-background/50">
+            <div className="max-h-[380px] divide-y divide-line-faint overflow-y-auto border border-line">
               {pickerSkills.map((skill) => (
-                <label key={skill._id} className="flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors hover:bg-foreground/[0.03]">
-                  <input
-                    type="checkbox"
+                <div key={skill._id} className="flex flex-col gap-1 px-4 py-3 transition-colors hover:bg-foreground/[0.03]">
+                  <Checkbox
+                    label={skill.name}
                     checked={selectedSkillIds.includes(skill._id)}
                     onChange={() => toggleSkillSelection(skill._id)}
-                    className="mt-0.5"
+                    className="font-semibold"
                   />
-                  <span className="min-w-0">
-                    <span className="block text-[13px] font-semibold text-foreground">{skill.name}</span>
-                    <span className="block text-[12px] text-secondary line-clamp-1">
-                      {skill.description || t("noDescription")}
-                    </span>
+                  <span className="block pl-[26px] text-[12px] text-secondary line-clamp-1">
+                    {skill.description || t("noDescription")}
                   </span>
-                </label>
+                </div>
               ))}
               {canLoadMoreSkills && (
                 /* Raw: full-width list footer with a foreground/3 hover — a strip of the list, not a button shape. */
@@ -296,14 +295,13 @@ export default function AgentSkillsPage() {
           )}
 
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setIsPickerOpen(false)} className="h-10 rounded-[8px]">
+            <Button variant="outline" onClick={() => setIsPickerOpen(false)}>
               {t("cancel")}
             </Button>
             <Button
               variant="brand"
               onClick={attachSelected}
               disabled={selectedSkillIds.length === 0 || action.isBusy()}
-              className="flex h-10 items-center gap-2 rounded-[8px] font-semibold disabled:opacity-50"
             >
               {action.isBusy() ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
               {t("addCount", { count: selectedSkillIds.length })}
@@ -318,14 +316,14 @@ export default function AgentSkillsPage() {
             {t("removeBody", { name: removeTarget?.skill.name ?? "" })}
           </p>
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={() => setRemoveTarget(null)} className="h-9 rounded-[8px] text-[12px]">
+            <Button variant="outline" onClick={() => setRemoveTarget(null)}>
               {t("cancel")}
             </Button>
             <WriteButton
               type="button"
               onClick={confirmRemove}
               disabled={!!removeTarget && action.isBusy(removeTarget.binding._id)}
-              className="h-9 px-4 rounded-[8px] bg-red-500 text-white text-[12px] font-medium disabled:opacity-50"
+              className={buttonClasses("destructive")}
             >
               {t("removeConfirm")}
             </WriteButton>

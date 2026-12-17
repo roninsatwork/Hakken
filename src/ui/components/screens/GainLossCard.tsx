@@ -90,7 +90,7 @@ export function GainLossCard({
   return (
     <ChartCard title={title} hint={hint} controls={controls} exportName={exportName} csv={csv} caption={caption} enoughData={!filling}>
       {loading ? (
-        <div data-part="gain-loss-waiting" className="animate-pulse rounded-xl bg-sidebar/30" style={{ height: height ?? 280 }} aria-busy="true" />
+        <div data-part="gain-loss-waiting" className="animate-pulse bg-foreground/[0.04]" style={{ height: height ?? 280 }} aria-busy="true" />
       ) : empty ? (
         <p className="py-10 text-center text-[13px] text-secondary">{empty}</p>
       ) : (

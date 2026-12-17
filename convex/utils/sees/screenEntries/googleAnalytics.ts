@@ -165,8 +165,8 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
       "the four boxes: page views and pages a visit for the whole website, then busy pages with fewer views and quiet pages with more views",
       "a map of the 40 most viewed or visited pages: orange went up and grey went down, deeper for a bigger move",
       "views each day: the whole website's line, with a line added for each page the reader ticks in the table, or visits or conversions if the reader chooses",
-      "the table: each page with its visits, views and their up or down, time on page, conversions with how many per 100 visits, and their up or down",
-      "how many pages gained, dropped, stayed the same or had no visits",
+      "the table: each page with its visits, views, conversions and whether its views went up or down. Its time on page and conversions for every 100 visits are on the page's own screen",
+      "a Show menu narrowing the table to the pages that gained views, lost views, kept the same or had none",
     ],
     never: [
       ...NO_MONEY,
@@ -179,7 +179,7 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
     about: "one page's own screen: how often it was seen, the visitors who started on it and where they came from, who looks at it, and on a product's page the items added to baskets and bought",
     parts: [
       "the four boxes: on a product's page views, items added to basket, items bought and visits that started here; on any other page views, visits that started here, visitors who bought and how many scrolled to the bottom",
-      "views each day",
+      "views each day, or, as the reader chooses, its time on page or its conversions for every 100 visits each day",
       "visitors each day, a line for each channel they came by",
       "the websites that sent visitors",
       "who looks at the page: by device, country, age or gender, against the whole website",
@@ -188,7 +188,7 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
     ],
     never: [
       ...NO_MONEY,
-      "people as a count of persons, time spent, pages a visit, the page before or links clicked: this page no longer shows them",
+      "people as a count of persons, pages a visit, the page before or links clicked: this page no longer shows them",
     ],
   },
   "googleAnalytics.conversionPages": {
@@ -215,6 +215,21 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
   },
   // Visits (visits-redo-plan-2026-11-03.md, step 2): every figure in visits or views, never people. Written by the Visitor
   // behaviour specialist, as the page is about who visits and what they look at (the plan's question 8, my recommendation).
+  // A group's own page, opened from Visits' table (Seven tables made lean, 17 December 2026).
+  "googleAnalytics.visitorGroup": {
+    writer: "INSIGHTS_BEHAVIOUR",
+    about: "one group of visitors' own page, opened from Visits' table: new or returning visitors, a browser, an operating system, an age, a gender or an interest, in the dates, device and country chosen",
+    parts: [
+      "the title: the group's name, and who its visits come from",
+      "the four boxes: its visits against the dates before, from how many people; the share of its visits that were engaged; its conversions, with how many for every 100 visits; and the Classification its visits start on most, with its share. A group with no visits in the dates shows none",
+    ],
+    never: [
+      ...NO_MONEY,
+      "where visits came from: channels, sources and campaigns are on their own pages, never on this one",
+      "conversions as a percentage of visits: the list counts every conversion, not visits that converted, so it's said for every 100 visits",
+      "how this group compares with other groups or the whole website: this page doesn't show them",
+    ],
+  },
   "googleAnalytics.visitors": {
     writer: "INSIGHTS_BEHAVIOUR",
     about: "Visits: how many visits the website had, new and returning, who made them where Google can tell, what they used, and the classifications people looked at",
@@ -223,7 +238,7 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
       "new and returning visits by day, with the span before to compare",
       "what people looked at: each page group's views, Not sorted among them",
       "who visits: the visits of each group in the list chosen (new or returning, age, gender, browser, operating system or interest), against the span before",
-      "the table: each group in the list chosen, with its people, visits and the page group it lands on most",
+      "the table: each group in the list chosen, with its visits, engaged share, conversions and change. Each group opens its own page, with its people and the classification its visits start on most",
     ],
     never: [
       ...NO_MONEY,

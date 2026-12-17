@@ -9,6 +9,7 @@ import { formatMonth, formatNumber, toCsv } from "../../sites/_components/siteFo
 import { useSiteParam } from "../../sites/_components/useSiteParam";
 import { MoveLine } from "./PlacesParts";
 import { readerLanguage } from "./searchConsoleFormat";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * Rich results, as Anthony chose it on the canvas (20 November 2026: "lets go with way 3 for rich snippets";
@@ -29,7 +30,7 @@ export function LookBoxes({ looks, all, against, pagesShown }: {
   pagesShown: number | null;
 }) {
   const t = useTranslations("searchConsole.appearance.boxes");
-  if (!looks || !all) return <div className="h-[104px] animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (!looks || !all) return <LoadingBlock className="h-[104px]" />;
   const clicks = looks.reduce((sum, look) => sum + look.clicks, 0);
   const held = looks.length > 0 && looks.every((look) => look.previousClicks !== null);
   const before = held ? looks.reduce((sum, look) => sum + (look.previousClicks ?? 0), 0) : null;

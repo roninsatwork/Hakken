@@ -4,17 +4,19 @@
 page-header: Credits by website
 filter: This month
 select: Usage
-section: ronins.co.uk
-figures
-  figure: Credits this month
-  figure: Runs
-  figure: Checks
-  figure: Each run
+section
+  section-bar: ronins.co.uk
+  figures
+    figure: Credits this month
+    figure: Runs
+    figure: Checks
+    figure: Each run
+table-download
+  download: Download CSV
+table-controls
+  search: Find a task, keyword or person…
+  filter: Task
+  filter: User
 table: Description | When | User | Out
   table-bar
-    download: Download CSV
-  table-controls
-    search: Find a task, keyword or person…
-    filter: Task
-    filter: User
   table-footer

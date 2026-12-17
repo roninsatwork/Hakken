@@ -63,7 +63,6 @@ export default function CompanyCollectionRunsPage() {
           label={t("figures.month")}
           value={summary ? dollars(summary.monthUsd) : "…"}
           detail={<span className="text-muted">{t("figures.monthHint", { count: summary?.monthRuns ?? 0 })}</span>}
-          emphasis
         />
         <Figure
           label={t("figures.lastRun")}

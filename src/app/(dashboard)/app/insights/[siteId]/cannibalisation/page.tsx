@@ -26,6 +26,7 @@ import { useCannibalisationLinks } from "../../_components/cannibalisation/canni
 import { pairName, positionWords, usePairName, useWaitingWords, useWhenWords } from "../../_components/cannibalisation/cannibalisationWords";
 import { usePartHref } from "../../_components/pages/pagesHrefs";
 import { useInsightsHost } from "../../_components/pages/PagesWords";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 type Row = FunctionReturnType<typeof api.insightsCannibalisation.pairsList>["rows"][number];
 type Sort = "pair" | "keywords" | "swaps" | "impressions" | "clicks" | "position";
@@ -83,7 +84,7 @@ export default function InsightsCannibalisationPage() {
   const description = when ? t("table.inDates", { when }) : undefined;
 
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-9 pb-8">
       <PageHeader
         icon={<Split className="h-6 w-6 text-brand" />}
         title={t("title")}
@@ -96,7 +97,7 @@ export default function InsightsCannibalisationPage() {
       {answer?.state === "WAITING" ? <Notice>{waiting(period, answer.newest)}</Notice> : null}
       {answer?.state === "READY" && totals ? (
         <FigureRow>
-          <Figure emphasis label={t("figures.pairs")} value={formatNumber(answer.rows.length + (answer.cut ?? 0))} detail={t("figures.pairsDetail")} href={partHref("pairs")} />
+          <Figure label={t("figures.pairs")} value={formatNumber(answer.rows.length + (answer.cut ?? 0))} detail={t("figures.pairsDetail")} href={partHref("pairs")} />
           <Figure label={t("figures.keywords")} value={formatNumber(totals.keywords)} detail={t("figures.keywordsDetail")} href={partHref("pairs")} />
           <Figure label={t("figures.swaps")} value={totals.swaps === null ? "–" : formatNumber(totals.swaps)} detail={totals.swaps === null ? t("figures.swapsNotCounted") : t("figures.swapsDetail")} href={partHref("pairs")} />
           <Figure label={t("figures.clicks")} value={formatNumber(totals.clicks)} detail={t("figures.clicksDetail", { impressions: formatNumber(totals.impressions) })} href={partHref("pairs")} />
@@ -142,7 +143,7 @@ export default function InsightsCannibalisationPage() {
             },
             { key: "keywords", header: head(t("columns.keywords"), t("columns.keywordsHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(formatNumber(row.keywords)) },
             ...(counted ? [{ key: "swaps", header: head(t("columns.swaps"), t("columns.swapsHover")), sortable: true, align: "right" as const, className: NARROW, cell: (row: Row) => mono(formatNumber(row.swaps ?? 0)) }] : []),
-            { key: "impressions", header: head(t("columns.impressions"), t("columns.impressionsHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(formatNumber(row.impressions)) },
+            { key: "impressions", header: <ImpsHeading hover={t("columns.impressionsHover")} />, sortable: true, align: "right", className: NARROW, cell: (row) => mono(formatNumber(row.impressions)) },
             { key: "clicks", header: head(t("columns.clicks"), t("columns.clicksHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(formatNumber(row.clicks)) },
             { key: "position", header: head(t("columns.position"), t("columns.positionHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(positionWords(row.position)) },
           ]}

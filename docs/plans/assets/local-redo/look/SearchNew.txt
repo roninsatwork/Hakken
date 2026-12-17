@@ -9,15 +9,17 @@ figures
   figure: Position
   figure: Average rating
   figure: Reviews
-chart-card: Local rank over time
+chart-card
+  section-bar: Local rank over time
   filter: Compare: Competitors
   filter: Show: Local rank
   filter: Businesses
-table: Business | Local rank | Up or down | Rating | Reviews
-  table-bar
+section-bar: Businesses on the map
+  table-download
     download: Download CSV
-  table-controls
-    search: Find a business…
-    filter: Show
+table-controls
+  search: Find a business…
+  filter: Show
+table: Business | Local rank | Up or down | Rating | Reviews
   table-footer
     select: Rows per page

@@ -3,8 +3,12 @@
 import type { Id } from "@/convex/_generated/dataModel";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { cn } from "@/src/ui/lib/utils";
-import { AlertTriangle, ArrowRight, CircleCheck, Sparkles } from "lucide-react";
+import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
+import { AlertTriangle, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -37,10 +41,10 @@ function getStateLabelKey(state: AreaState) {
   return "stateNotConfigured";
 }
 
-function getStateClassName(state: AreaState) {
-  if (state === "NEEDS_ATTENTION") return "text-[#f59e0b]";
-  if (state === "SET_HERE") return "text-foreground";
-  return "text-muted";
+function getStateTone(state: AreaState): StatusTone {
+  if (state === "NEEDS_ATTENTION") return "warning";
+  if (state === "SET_HERE") return "success";
+  return "neutral";
 }
 
 export default function CompanyAiOverviewContent({
@@ -63,52 +67,46 @@ export default function CompanyAiOverviewContent({
         title={t("headerTitle")}
         description={t("headerDescription")}
       />
-      <div
-        className={cn(
-          "flex items-center gap-3 rounded-[10px] border px-4 py-3",
-          isReady
-            ? "border-[#10b981]/20 bg-[#10b981]/10"
-            : "border-[#f59e0b]/20 bg-[#f59e0b]/10"
-        )}
-      >
-        {isReady ? (
-          <CircleCheck className="h-[18px] w-[18px] shrink-0 text-[#10b981]" />
-        ) : (
-          <AlertTriangle className="h-[18px] w-[18px] shrink-0 text-[#f59e0b]" />
-        )}
-        <span className={cn("text-[15px] font-semibold", isReady ? "text-[#10b981]" : "text-[#f59e0b]")}>
-          {isReady ? t("ready") : t("needsAttention")}
-        </span>
-        <span className={cn("text-[14px]", isReady ? "text-[#10b981]" : "text-[#f59e0b]")}>
+      <Notice tone={isReady ? "done" : "warning"}>
+        <span className="font-medium">{isReady ? t("ready") : t("needsAttention")}</span>{" "}
+        <span className="text-secondary">
           {isReady
             ? t("nothingNeedsAttention")
             : t("areasCount", { count: readiness.needsAttentionCount, total: readiness.areas.length })}
         </span>
-      </div>
+      </Notice>
 
       <p className="text-[13px] leading-relaxed text-secondary">{t("intro")}</p>
 
       {needsAttention.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <h2 className="text-[13px] font-semibold text-foreground">{t("fixFirst")}</h2>
-          {needsAttention.map((area) => (
-            <Link
-              key={area.key}
-              href={linkTo(area.href)}
-              className="flex items-start gap-3 rounded-[10px] border border-border-dim bg-card px-4 py-3 transition-colors hover:border-brand/40"
-            >
-              <AlertTriangle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#f59e0b]" />
-              <div className="min-w-0 flex-1">
-                <div className="text-[14px] font-semibold text-foreground">{area.label}</div>
-                <div className="mt-0.5 text-[13px] leading-relaxed text-secondary">{area.summary}</div>
-              </div>
-              <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[13px] text-brand">
-                {area.action}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </span>
-            </Link>
-          ))}
-        </div>
+        <section className="flex flex-col gap-[22px]">
+          <SectionBar number={1} icon={<AlertTriangle />} title={t("fixFirst")} />
+          <CompactList
+            framed
+            density="tight"
+            rows={needsAttention}
+            rowKey={(area) => area.key}
+            empty={null}
+            rowLink={{ href: (area) => linkTo(area.href), label: (area) => area.label }}
+            columns={[
+              {
+                key: "area",
+                cell: (area) => (
+                  <span className="flex flex-col gap-0.5">
+                    <span className="text-[13px] font-medium text-foreground">{area.label}</span>
+                    <span className="text-[13px] leading-relaxed text-secondary">{area.summary}</span>
+                  </span>
+                ),
+              },
+              {
+                key: "action",
+                align: "right",
+                className: "whitespace-nowrap text-[13px] text-foreground",
+                cell: (area) => area.action,
+              },
+            ]}
+          />
+        </section>
       )}
 
       <DataTable
@@ -150,9 +148,9 @@ export default function CompanyAiOverviewContent({
             header: t("columnState"),
             className: "w-[29%]",
             cell: (area) => (
-              <span className={cn("text-[13px]", getStateClassName(area.state))}>
+              <StatusLabel tone={getStateTone(area.state)}>
                 {t(getStateLabelKey(area.state))}
-              </span>
+              </StatusLabel>
             ),
           },
         ]}

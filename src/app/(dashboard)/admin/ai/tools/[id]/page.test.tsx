@@ -37,7 +37,7 @@ vi.mock("next/link", () => ({
 }));
 
 const NAME = "For example: check_stock";
-const DESCRIPTION = "For example: Looks up how many of an item are left in stock.";
+const DESCRIPTION = "Looks up how many of an item are left in stock.";
 const HANDLER = "For example: api.stock.check";
 const INPUT_SCHEMA = '{"type":"object","properties":{}}';
 const OUTPUT_SCHEMA = 'Optional: {"type":"object","properties":{}}';
@@ -152,9 +152,12 @@ describe("EditToolPage", () => {
   it("carries the choices the form offers", async () => {
     await show();
 
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "DESTRUCTIVE" } });
+    fireEvent.change(screen.getAllByRole("combobox").find((box) => box.querySelector('option[value="DESTRUCTIVE"]')) as HTMLSelectElement, { target: { value: "DESTRUCTIVE" } });
     fireEvent.click(screen.getByLabelText("Require approval"));
-    fireEvent.click(screen.getByRole("button", { name: "System admin" }));
+    { // A drop-down now, not a row of buttons (AGENTS.md, "No view switches").
+      const option = screen.getByRole("option", { name: "System admin" }) as HTMLOptionElement;
+      fireEvent.change(option.closest("select") as HTMLSelectElement, { target: { value: option.value } });
+    }
     fireEvent.change(screen.getByPlaceholderText(OUTPUT_SCHEMA), { target: { value: '{"type":"string"}' } });
     fireEvent.click(screen.getByRole("button", { name: SUBMIT }));
 
@@ -186,6 +189,20 @@ describe("EditToolPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: SUBMIT }));
 
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/admin/ai/tools"));
+  });
+
+  it("asks yes or no before deleting the tool, then goes back to Tools", async () => {
+    await show();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete tool" }));
+    expect(screen.getByText("Delete this tool?")).toBeInTheDocument();
+    expect(updateToolMock).not.toHaveBeenCalled();
+
+    const buttons = screen.getAllByRole("button", { name: "Delete tool" });
+    fireEvent.click(buttons[buttons.length - 1]);
+
+    await waitFor(() => expect(updateToolMock).toHaveBeenCalledWith({ id: TOOL_ID }));
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/admin/ai/tools"));
   });
 });

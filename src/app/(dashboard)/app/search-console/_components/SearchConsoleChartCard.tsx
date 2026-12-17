@@ -57,6 +57,14 @@ export function useSeriesTicks<Series extends { key: string; name: string }>(
   hidden: readonly string[] = [],
 ): { shown: Series[]; controls: ReactNode } {
   const [off, setOff] = useState<ReadonlySet<string>>(() => new Set(hidden));
+  // Off at first again when what's off at first changes, as when the dates move past where full lines begin (Position
+  // bands, 17 December 2026): set while drawing, as React has a screen adjust its own state to new props.
+  const hiddenKey = hidden.join("|");
+  const [offFor, setOffFor] = useState(hiddenKey);
+  if (offFor !== hiddenKey) {
+    setOffFor(hiddenKey);
+    setOff(new Set(hidden));
+  }
   const shown = series.filter((entry) => !off.has(entry.key));
   const controls = series.map((entry) => (
     <Checkbox

@@ -1,6 +1,7 @@
 "use client";
 
 import { cloneElement, useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { readoutRoom } from "@/src/ui/components/charts/placeReadout";
 import { LAYER } from "@/src/ui/lib/layers";
 
 /**
@@ -51,10 +52,12 @@ export function Tooltip({ label, children, shown: shownAtFirst = false, classNam
     const rect = bubble.current.getBoundingClientRect();
     const width = typeof window === "undefined" ? 0 : window.innerWidth;
     if (!width || rect.width === 0) return;
-    // Below a heading, the tip keeps inside the nearest box that clips it, as the table's own box does.
+    // Below a heading, the tip keeps inside the nearest box that clips it, as the table's own box does. Else inside the
+    // window, never under the side menu (Anthony, 17 December 2026: "hoever stats never go off screeen"; `readoutRoom`).
     let box: HTMLElement | null = side === "below" ? bubble.current.parentElement : null;
     while (box && getComputedStyle(box).overflowX === "visible") box = box.parentElement;
-    const edge = box ? box.getBoundingClientRect() : { left: 0, right: width };
+    const room = readoutRoom(bubble.current);
+    const edge = box ? box.getBoundingClientRect() : { left: room.left ?? 0, right: room.width };
     // The box is measured where it would sit unshifted: measured as shifted, every render asked for a new shift.
     const over = Math.max(0, rect.right - shift - (edge.right - EDGE));
     const under = Math.max(0, edge.left + EDGE - (rect.left - shift));
@@ -79,7 +82,7 @@ export function Tooltip({ label, children, shown: shownAtFirst = false, classNam
           role="tooltip"
           id={id}
           data-part="tooltip"
-          className={`pointer-events-none absolute ${align === "end" ? "right-0" : "left-1/2"} ${side === "below" ? "top-full mt-2 normal-case" : "-top-2"} w-max max-w-[14rem] whitespace-pre-line rounded-[12px] border border-border-dim bg-card px-3 py-2 text-center text-[12px] font-normal tracking-normal text-foreground shadow-lg ${LAYER.RAISED}`}
+          className={`pointer-events-none absolute ${align === "end" ? "right-0" : "left-1/2"} ${side === "below" ? "top-full mt-2 normal-case" : "-top-2"} w-max max-w-[14rem] whitespace-pre-line border border-border-dim bg-card px-3 py-2 text-center text-[12px] font-normal tracking-normal text-foreground shadow-lg ${LAYER.RAISED}`}
           style={{ transform: `translate(${align === "end" ? `${shift}px` : `calc(-50% + ${shift}px)`}, ${side === "below" ? "0" : "-100%"})` }}
         >
           {label}

@@ -4,6 +4,7 @@ import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import Header from "@/src/ui/components/layout/Header";
 import { AccessLevelProvider } from "@/src/ui/components/screens/AccessLevel";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * Settings → Your websites, and each website's own pages (docs/plans/active/clients-mix-build-plan-2026-12-05.md).
@@ -17,7 +18,7 @@ export default function YourWebsitesLayout({ children }: { children: React.React
     <AccessLevelProvider role={me?.role}>
       <Header />
       <div className="flex w-full flex-col gap-6 pb-12">
-        {me === undefined ? <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" /> : children}
+        {me === undefined ? <LoadingBlock className="h-24" /> : children}
       </div>
     </AccessLevelProvider>
   );

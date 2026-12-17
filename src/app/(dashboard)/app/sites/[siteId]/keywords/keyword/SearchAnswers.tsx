@@ -49,13 +49,13 @@ export function SearchAnswers({ answers, names, host }: { answers: SearchAnswer[
         const isOpen = Boolean(open[answer.answerId]);
         const panelId = `answer-${answer.answerId}`;
         return (
-          <div key={answer.answerId} className="overflow-hidden rounded-xl border border-border-dim bg-card">
+          <div key={answer.answerId} className="overflow-hidden border border-line">
             <Button
               variant="ghost"
               aria-expanded={isOpen}
               aria-controls={panelId}
               onClick={() => setOpen((was) => ({ ...was, [answer.answerId]: !isOpen }))}
-              className="flex h-auto min-h-[52px] w-full flex-wrap items-center justify-start gap-x-3 gap-y-1.5 rounded-none px-4 py-3 text-left hover:bg-hover"
+              className="flex h-auto min-h-[52px] w-full flex-wrap items-center justify-start gap-x-3 gap-y-1.5 px-4 py-3 text-left hover:bg-hover"
             >
               {isOpen
                 ? <ChevronDown className="h-4 w-4 flex-shrink-0 text-muted" aria-hidden="true" />

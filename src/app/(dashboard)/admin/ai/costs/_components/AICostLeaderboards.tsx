@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Bot, Building2, TrendingUp } from "lucide-react";
 
 import { Leaderboard } from "@/src/ui/components/screens/Leaderboard";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
 import type { AgentLeaderboardRow, CompanyLeaderboardRow, Translate, UserLeaderboardRow } from "./types";
 import { formatUsdAmount, getAgentMessageCount } from "./costFormatters";
 
@@ -15,19 +16,22 @@ type AICostLeaderboardsProps = {
 };
 
 /**
- * The panel each leaderboard sits in.
+ * The part each leaderboard sits in.
  *
  * Three copies of this card sat inline, differing only in their icon, their
  * title and their animation delay. The rows inside them are `Leaderboard`'s
- * job; the card is this.
+ * job; the part is this. In the new look it's a numbered `SectionBar` with the
+ * rows under it and nothing behind them: it was a rounded, blurred card.
  */
 function LeaderboardPanel({
+  number,
   icon,
   title,
   delay,
   className = "",
   children,
 }: {
+  number: number;
   icon: ReactNode;
   title: string;
   delay: number;
@@ -36,18 +40,13 @@ function LeaderboardPanel({
 }) {
   return (
     <motion.section
-      initial={{ opacity: 0, y: 15 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
       transition={{ delay }}
-      className={`bg-foreground/[0.02] border border-border-dim rounded-[24px] overflow-hidden flex flex-col shadow-lg backdrop-blur-xl ${className}`.trim()}
+      className={`flex flex-col gap-4 ${className}`.trim()}
     >
-      <div className="px-6 py-5 border-b border-border-dim bg-foreground/[0.03] flex flex-col gap-1.5">
-        <div className="flex items-center gap-3">
-          {icon}
-          <h2 className="text-[14px] font-bold text-foreground">{title}</h2>
-        </div>
-      </div>
-      <div className="flex flex-col p-4">{children}</div>
+      <SectionBar number={number} icon={icon} title={title} />
+      <div className="flex flex-col">{children}</div>
     </motion.section>
   );
 }
@@ -58,9 +57,11 @@ export function AICostLeaderboards({ adminOverview, topAgents, topCompanies, top
 
   return (
     <div className="flex flex-col gap-6 mt-2">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* One under the other, full width, as the charts above (AGENTS.md: no half-width parts). Side by side, one spilled past a 1,330 window. */}
+      <div className="flex flex-col gap-9">
         <LeaderboardPanel
-          icon={<Building2 className="w-4 h-4 text-brand opacity-80" />}
+          number={5}
+          icon={<Building2 />}
           title={adminOverview("leaderboards.tenants")}
           delay={0.6}
         >
@@ -69,7 +70,7 @@ export function AICostLeaderboards({ adminOverview, topAgents, topCompanies, top
             rowKey={(company) => company.id}
             nameHeader={t("companyColumn")}
             name={(company) => company.name}
-            avatar={{ src: (company) => company.logo, shape: "rounded" }}
+            avatar={{ src: (company) => company.logo }}
             empty={empty}
             stats={[
               {
@@ -90,7 +91,8 @@ export function AICostLeaderboards({ adminOverview, topAgents, topCompanies, top
         </LeaderboardPanel>
 
         <LeaderboardPanel
-          icon={<TrendingUp className="w-4 h-4 text-brand opacity-80" />}
+          number={6}
+          icon={<TrendingUp />}
           title={adminOverview("leaderboards.initiators")}
           delay={0.7}
         >
@@ -100,7 +102,7 @@ export function AICostLeaderboards({ adminOverview, topAgents, topCompanies, top
             nameHeader={t("personColumn")}
             name={(user) => user.name}
             sub={(user) => user.companyName}
-            avatar={{ src: (user) => user.image, shape: "circle" }}
+            avatar={{ src: (user) => user.image }}
             empty={empty}
             stats={[
               {
@@ -120,7 +122,8 @@ export function AICostLeaderboards({ adminOverview, topAgents, topCompanies, top
       </div>
 
       <LeaderboardPanel
-        icon={<Bot className="w-4 h-4 text-brand opacity-80" />}
+        number={7}
+        icon={<Bot />}
         title={t("topAgents")}
         delay={0.8}
         className="w-full"
@@ -131,7 +134,7 @@ export function AICostLeaderboards({ adminOverview, topAgents, topCompanies, top
           nameHeader={t("agentColumn")}
           name={(agent) => agent.name}
           sub={() => t("autonomousProcess")}
-          avatar={{ src: (agent) => agent.avatar, shape: "rounded" }}
+          avatar={{ src: (agent) => agent.avatar }}
           empty={empty}
           stats={[
             {

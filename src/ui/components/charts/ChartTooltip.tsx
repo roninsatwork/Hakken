@@ -83,7 +83,7 @@ export function ChartTooltipSurface({ heading, children, wide = false }: {
   wide?: boolean;
 }) {
   return (
-    <div className={`pointer-events-none w-max max-w-none rounded-[10px] border border-border-dim bg-card shadow-lg ${wide ? "min-w-[14rem] px-3.5 py-2.5" : "min-w-[8rem] px-3 py-2"}`}>
+    <div className={`pointer-events-none w-max max-w-none border border-border-dim bg-card shadow-lg ${wide ? "min-w-[14rem] px-3.5 py-2.5" : "min-w-[8rem] px-3 py-2"}`}>
       {heading ? <div className={`font-medium text-secondary ${wide ? "text-[13px]" : "text-[11px]"}`}>{heading}</div> : null}
       <div className={`flex flex-col gap-1 ${heading ? "mt-1.5" : ""}`}>{children}</div>
     </div>

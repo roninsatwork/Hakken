@@ -14,6 +14,7 @@ import {
   SaveAction,
   SaveError,
 } from "@/src/ui/components/screens/SaveControls";
+import { Notice } from "@/src/ui/components/screens/Notice";
 import { isAssignableAgentRole } from "@/convex/utils/agentRoles";
 import { formatModelDisplayName } from "@/src/app/(dashboard)/admin/ai/models/_components/modelAdminUtils";
 import { AgentFormSections, parseLimitInput, type AgentFormValues } from "../../_components/AgentFormSections";
@@ -206,7 +207,7 @@ export default function AgentOverviewPage() {
     ? readiness?.activationWarnings?.[0]
     : undefined;
   if (agent === undefined) return <div className="p-8 text-secondary">{t("loading")}</div>;
-  if (agent === null) return <div className="p-8 text-red-500">{t("notFound")}</div>;
+  if (agent === null) return <div className="p-8 text-destructive">{t("notFound")}</div>;
 
   return (
     <div className="w-full flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-2 duration-300 antialiased">
@@ -237,16 +238,21 @@ export default function AgentOverviewPage() {
           {...(agent.systemKey === AUTO_SETUP.systemKey ? { dailyCap: "AUTO_SETUP" as const } : {})}
           activeDescription={t("sections.engine.status.hintActive")}
           statusExtra={activationWarning ? (
-            <div className="mt-3 flex flex-col gap-2 rounded-[10px] border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-[13px] leading-relaxed text-amber-200 sm:flex-row sm:items-center sm:justify-between">
-              <span>{t(`sections.engine.status.unprovenReason.${activationWarning}`)}</span>
-              <Link
-                href={`/admin/agents/${agentId}/evals`}
-                className="inline-flex shrink-0 items-center gap-1 text-[13px] font-semibold text-amber-100 underline-offset-4 hover:underline"
-              >
-                {t("sections.engine.status.unprovenLink")}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
+            <Notice
+              tone="warning"
+              className="mt-3"
+              action={(
+                <Link
+                  href={`/admin/agents/${agentId}/evals`}
+                  className="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-foreground underline-offset-4 hover:underline"
+                >
+                  {t("sections.engine.status.unprovenLink")}
+                  <ArrowRight className="h-3.5 w-3.5 text-brand" />
+                </Link>
+              )}
+            >
+              {t(`sections.engine.status.unprovenReason.${activationWarning}`)}
+            </Notice>
           ) : null}
         />
       </form>

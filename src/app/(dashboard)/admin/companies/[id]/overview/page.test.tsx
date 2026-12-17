@@ -75,7 +75,7 @@ describe("CompanyOverviewPage", () => {
     ]);
 
     fireEvent.change(nameField, { target: { value: "Acme Updated" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save Profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save profile" }));
 
     await waitFor(() => {
       expect(updateProfile).toHaveBeenCalledWith({

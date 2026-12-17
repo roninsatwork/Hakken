@@ -4,18 +4,20 @@
 detail-header
   back: Back
   page-header: ‹the record's name›
-    choice: Where it was asked: ChatGPT app | Gemini app | Google AI Mode | Claude | Perplexity
+    filter: Where it was asked
 figures
   figure: Where you came
   figure: Businesses it showed
   figure: Pages it read
   figure: Searches it ran
 settings-card: The answer, as ChatGPT app showed it
-section: Businesses it showed
-table: Place | Business | Rating | Reviews | On Google Maps for this search
-  table-bar
-section: Pages it read
-table: Page | Whose | In the answer
-  table-bar
-section: Searches it ran
-table: Search | Position | Tracked
+section
+  section-bar: Businesses it showed
+  table: Place | Business | Rating | Reviews | On Google Maps for this search
+section
+  section-bar: Pages it read
+  table: Page | Whose | In the answer
+    table-bar
+section
+  section-bar: Searches it ran
+  table: Search | Position | Tracked

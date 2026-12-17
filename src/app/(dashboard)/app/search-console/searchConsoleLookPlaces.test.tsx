@@ -153,8 +153,8 @@ describe("Countries and devices, Way 1", () => {
     const [countries, devices] = screen.getAllByRole("table");
     const headings = (table: HTMLElement) => within(table).getAllByRole("columnheader").map((cell) => cell.textContent?.trim()).filter(Boolean);
     // The tick box's column is named only for whoever is listening.
-    expect(headings(countries)).toEqual(["On the chart", "Country", "Clicks", "Up or down", "Shown", "CTR", "Position"]);
-    expect(headings(devices)).toEqual(["Device", "Clicks", "Up or down", "Shown", "CTR", "Position"]);
+    expect(headings(countries)).toEqual(["On the chart", "Country", "Clicks", "Up or down", "ImpsImpressions", "CTR", "Position"]);
+    expect(headings(devices)).toEqual(["Device", "Clicks", "Up or down", "ImpsImpressions", "CTR", "Position"]);
     expect(within(countries).getByText("The same")).toBeInTheDocument();
     expect(within(devices).getByText("▼ 235")).toBeInTheDocument();
   });

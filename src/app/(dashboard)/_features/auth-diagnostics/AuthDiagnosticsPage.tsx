@@ -109,7 +109,7 @@ export function AuthDiagnosticsPage() {
         description={t("description")}
       />
 
-      <div className="grid grid-cols-1 gap-3 rounded-[16px] border border-border-dim bg-sidebar/40 p-3 backdrop-blur-xl lg:grid-cols-[minmax(240px,1fr)_180px_180px_180px]">
+      <div className="grid grid-cols-1 gap-3 border border-line p-3 lg:grid-cols-[minmax(240px,1fr)_180px_180px_180px]">
         <div className="flex">
           <TableSearchInput
             value={searchTerm}
@@ -122,7 +122,7 @@ export function AuthDiagnosticsPage() {
           />
         </div>
 
-        <label className="flex items-center gap-2 rounded-[10px] border border-border-dim bg-background px-3 py-2 text-secondary">
+        <label className="flex items-center gap-2 border border-line-control px-3 py-2 text-secondary">
           <Filter className="h-4 w-4" />
           <select
             value={eventType}
@@ -142,7 +142,7 @@ export function AuthDiagnosticsPage() {
           </select>
         </label>
 
-        <label className="flex items-center gap-2 rounded-[10px] border border-border-dim bg-background px-3 py-2 text-secondary">
+        <label className="flex items-center gap-2 border border-line-control px-3 py-2 text-secondary">
           <Filter className="h-4 w-4" />
           <select
             value={timeFilter}
@@ -161,7 +161,7 @@ export function AuthDiagnosticsPage() {
         </label>
 
         {currentUser?.role === "SUPER_ADMIN" ? (
-          <label className="flex items-center gap-2 rounded-[10px] border border-border-dim bg-background px-3 py-2 text-secondary">
+          <label className="flex items-center gap-2 border border-line-control px-3 py-2 text-secondary">
             <Filter className="h-4 w-4" />
             <select
               value={companyId}

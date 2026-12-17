@@ -62,7 +62,7 @@ function CheckBody({ status }: { status: AnalyticsStatus }) {
   const shown = check ? healthResult(check) : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={{ label: t("screen.back"), href: hrefFor("tracking-health") }}
         icon={<Activity className="h-5 w-5 text-brand" />}

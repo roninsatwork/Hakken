@@ -18,6 +18,7 @@ import { formatDay } from "../../../_components/siteFormat";
 import { useRecordBack, useRecordKey, useSiteListHref } from "../../../_components/siteRecordLinks";
 import { useSiteId } from "../../../_components/useSite";
 import { ratingText, useOfficeName } from "../../local/_components/LocalParts";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -61,7 +62,7 @@ export default function ReviewPage() {
   const icon = <MessageSquareText className="h-6 w-6 text-brand" />;
 
   if (!asked) return <DetailHeader back={back} icon={icon} title={t("missingTitle")} description={t("missingBody")} />;
-  if (data === undefined) return <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" aria-label={tc("loading")} />;
+  if (data === undefined) return <LoadingBlock className="h-40" label={tc("loading")} />;
   if (!data.found || !data.review || !data.office) return <DetailHeader back={back} icon={icon} title={t("missingTitle")} description={t("notFound")} />;
 
   const { review, office } = data;
@@ -74,7 +75,7 @@ export default function ReviewPage() {
       : t("descriptionNamed", { name: office.name });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={icon}
@@ -95,7 +96,7 @@ export default function ReviewPage() {
         {review.replyDay ? (
           <Figure label={t("figures.reply")} value={t("replied")} detail={<span className="text-secondary">{review.replyRough ? t("figures.repliedRough") : t("figures.repliedOn", { day: formatDay(review.replyDay) })}</span>} />
         ) : (
-          <Figure label={t("figures.waiting")} emphasis value={waitWords(waitedDays, tw)} detail={<span className="text-secondary">{t("figures.since", { day: formatDay(review.day) })}</span>} />
+          <Figure label={t("figures.waiting")} value={waitWords(waitedDays, tw)} detail={<span className="text-secondary">{t("figures.since", { day: formatDay(review.day) })}</span>} />
         )}
         {praised ? <Figure label={t("figures.topic")} named value={capital(praised.topic)} detail={<span className="text-secondary">{t("figures.topicDetail", { count: praised.praisedIn, total: data.reviews })}</span>} /> : null}
       </FigureRow>

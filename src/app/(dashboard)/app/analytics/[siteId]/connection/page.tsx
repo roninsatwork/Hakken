@@ -8,7 +8,6 @@ import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { Button } from "@/src/ui/components/screens/Button";
-import { Checkbox } from "@/src/ui/components/screens/Checkbox";
 import { CompactList } from "@/src/ui/components/screens/CompactList";
 import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
 import { Field } from "@/src/ui/components/screens/Field";
@@ -22,7 +21,8 @@ import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { formatDateTime, formatLongDate } from "@/src/lib/dates";
 import { isCopyAddress } from "@/convex/utils/analyticsAddresses";
-import { NEVER_TICKED, PURCHASE_EVENT } from "@/convex/utils/analyticsEvents";
+import { PURCHASE_EVENT } from "@/convex/utils/analyticsEvents";
+import { useEventNote } from "../../_components/useEventNote";
 import { eventsWithAddresses } from "@/convex/utils/analyticsAddresses";
 import { EVENT_KINDS, eventKind, type EventKind } from "@/convex/utils/conversionSteps";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
@@ -35,6 +35,7 @@ import { AnalyticsConnectCard, useBeginAnalyticsConnect } from "../../_component
 import { currencySign, formatMoney } from "../../_components/analyticsFormat";
 import { useEventName } from "../../_components/useEventName";
 import { useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, type AnalyticsStatus } from "../../_components/useAnalytics";
+import { TickCell } from "@/src/ui/components/screens/TableTicks";
 
 type Connection = NonNullable<AnalyticsStatus["connection"]>;
 type HeldEvent = NonNullable<Connection["events"]>[number];
@@ -53,7 +54,7 @@ export default function AnalyticsConnectionPage() {
   const t = useTranslations("googleAnalytics.connection");
   const status = useAnalyticsStatus();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Plug className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {status ? <ConnectionBody status={status} /> : null}
     </div>
@@ -140,7 +141,7 @@ function ChooseProperty({ status }: { status: AnalyticsStatus }) {
   return (
     <>
       <Heading title={t("chooseTitle")} description={matching.length === 0 ? t("noneMatching", { account, host: status.host }) : t("chooseDescription", { account, host: status.host })} />
-      <fieldset className="flex flex-col divide-y divide-border-dim/50 overflow-hidden rounded-xl border border-border-dim">
+      <fieldset className="flex flex-col divide-y divide-border-dim/50 overflow-hidden border border-border-dim">
         <legend className="sr-only">{t("chooseTitle")}</legend>
         {choices.map((choice) => (
           <label key={choice.property} className="flex cursor-pointer items-center gap-4 px-4 py-3 hover:bg-hover">
@@ -285,17 +286,9 @@ function EventsAndAddresses({ status, editing, first }: { status: AnalyticsStatu
   const shown = new Map(eventsWithAddresses(events ?? [], held, tickOf).map((event) => [event.eventName, event.lastThirtyDays]));
   const never = connection.health?.checks.find((check) => check.check === "NEVER_HAPPENS" && !check.passing);
   const quiet = new Set(never?.names ?? []);
-  const noteOf = (event: HeldEvent): string | null => {
-    const copy = connection.copies.find((pair) => pair.eventName === event.eventName || pair.of === event.eventName);
-    if (copy) {
-      const other = copy.eventName === event.eventName ? copy.of : copy.eventName;
-      return NEVER_TICKED.has(other) ? t("notes.isReally", { other: nameOf(other) }) : t("notes.same", { other: nameOf(other) });
-    }
-    if (quiet.has(event.eventName)) return never?.count === 365 ? t("notes.quietYear") : t("notes.quiet");
-    if (NEVER_TICKED.has(event.eventName) && !draftOf(event).counted) return t("notes.neverTicked");
-    if (event.keyEvent === false) return t("notes.notKeyEvent");
-    return null;
-  };
+  const eventNote = useEventNote(connection);
+  // What's worth knowing goes in the download, and on the event's own page (Seven tables made lean, 17 December 2026).
+  const noteOf = (event: HeldEvent): string | null => eventNote(event, draftOf(event).counted);
   const allRows: EventRow[] = (events ?? []).map((event) => ({
     event,
     name: nameOf(event.eventName),
@@ -386,6 +379,9 @@ function EventsAndAddresses({ status, editing, first }: { status: AnalyticsStatu
         description={first ? t("firstDescription") : editing ? t("changing") : t("reading_")}
         rows={pager.pageRows}
         rowKey={(row) => row.event.eventName}
+        // Each event opens its own page, where what's worth knowing about it is said (Seven tables made lean,
+        // 17 December 2026). Not while ticking and typing values, so a press on a tick never leaves the page.
+        onRowClick={editing ? undefined : (row) => router.push(hrefFor("events/event", { key: row.event.eventName }))}
         actions={<>{!editing && status.canManage && connection.status === "CONNECTED" ? <Button variant="quiet" className="px-3 py-2 text-[12px]" onClick={() => router.push(hrefFor("connection", { change: "1" }))}>{t("change")}</Button> : null}{download}</>}
         search={{ value: text, onChange: setText, placeholder: t("search") }}
         filters={(
@@ -398,12 +394,13 @@ function EventsAndAddresses({ status, editing, first }: { status: AnalyticsStatu
         empty={{ icon: <Plug className="h-8 w-8 text-muted/30" />, label: t("emptyEvents") }}
         footer={pager.footer}
         columns={[
-          { key: "tick", header: t("columns.counts"), cell: (row) => <Checkbox label={row.name} labelHidden checked={draftOf(row.event).counted} disabled={!canTick} onChange={(checked) => set(row.event, { counted: checked })} /> },
-          { key: "name", header: t("columns.event"), sortable: true, cell: (row) => <span title={t("inAnalytics", { name: row.event.eventName })} className="whitespace-nowrap text-[13px] text-foreground">{row.name}</span> },
+          // The event first, then its tick (Seven tables made lean, 17 December 2026).
+          // What's worth knowing stays on the name's hover, for choosing while the rows don't open.
+          { key: "name", header: t("columns.event"), sortable: true, cell: (row) => <span title={[t("inAnalytics", { name: row.event.eventName }), row.note].filter(Boolean).join("\n")} className="whitespace-nowrap text-[13px] text-foreground">{row.name}</span> },
+          { key: "tick", header: t("columns.counts"), className: "relative", cell: (row) => <TickCell label={row.name} checked={draftOf(row.event).counted} disabled={!canTick} onChange={(checked) => set(row.event, { counted: checked })} /> },
           { key: "kind", header: t("columns.kind"), sortable: true, cell: (row) => <TagLabel>{t(`kinds.${row.kind}`)}</TagLabel> },
           { key: "times", header: t("columns.times"), sortable: true, align: "right", cell: (row) => <span className="flex items-center justify-end gap-3"><Meter value={most > 0 ? row.times / most : 0} className="w-24" /><span className="w-12 font-mono text-[13px] text-foreground">{formatNumber(row.times)}</span></span> },
           { key: "value", header: t("columns.value"), align: "right", cell: valueOf },
-          { key: "note", header: t("columns.note"), cell: (row) => (row.note ? <span className="text-[12.5px] text-secondary">{row.note}</span> : null) },
         ]}
       />
       <ListTable<AddressRow>
@@ -416,7 +413,7 @@ function EventsAndAddresses({ status, editing, first }: { status: AnalyticsStatu
         empty={{ icon: <Plug className="h-8 w-8 text-muted/30" />, label: t("addresses.empty") }}
         footer={addressPager.footer}
         columns={[
-          { key: "tick", header: t("columns.counts"), cell: (row) => <Checkbox label={row.host} labelHidden checked={row.own || (row.held ? tickOf(row.held) : false)} disabled={!canTick || row.held === null} onChange={(checked) => setTicks((before) => ({ ...before, [row.host]: checked }))} /> },
+          { key: "tick", header: t("columns.counts"), className: "relative", cell: (row) => <TickCell label={row.host} checked={row.own || (row.held ? tickOf(row.held) : false)} disabled={!canTick || row.held === null} onChange={(checked) => setTicks((before) => ({ ...before, [row.host]: checked }))} /> },
           { key: "host", header: t("addresses.address"), cell: (row) => <span className="break-all text-[13px] text-foreground">{row.host}</span> },
           { key: "why", header: t("addresses.what"), cell: (row) => <span className="text-[12.5px] text-secondary">{t(`addresses.why.${row.why}`)}</span> },
           { key: "events", header: t("columns.times"), align: "right", cell: (row) => <span className="font-mono text-[13px] text-foreground">{formatNumber(row.events)}</span> },

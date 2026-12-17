@@ -91,7 +91,6 @@ export default function CompanyPlanAndCreditsPage() {
       ))}
       <FigureRow columns={3}>
         <Figure
-          emphasis
           label={t("leftNow")}
           value={data ? data.leftNow.toLocaleString(locale) : "…"}
           detail={data?.soonest ? t("leftDetail", { left: data.soonest.left.toLocaleString(locale), date: dayName(data.soonest.endsAt, locale) }) : null}
@@ -128,7 +127,7 @@ export default function CompanyPlanAndCreditsPage() {
         </div>
         <SaveError>{error}</SaveError>
         <div>
-          <SaveAction isSaving={action.isBusy()} label={t("save")} savingLabel={t("saving")} successLabel={t("saved")} showSuccess={saved} onClick={() => void onSave()} disabled={!data} />
+          <SaveAction quiet isSaving={action.isBusy()} label={t("save")} savingLabel={t("saving")} successLabel={t("saved")} showSuccess={saved} onClick={() => void onSave()} disabled={!data} />
         </div>
       </SettingsCard>
       <DataTable

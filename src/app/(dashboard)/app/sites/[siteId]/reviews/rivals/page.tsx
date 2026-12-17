@@ -114,7 +114,7 @@ export default function CompetitorReviewsPage() {
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<Scale className="h-6 w-6 text-brand" />}
         title={t("title")}
@@ -128,7 +128,6 @@ export default function CompetitorReviewsPage() {
         <FigureRow>
           <Figure
             label={t("figures.reviews")}
-            emphasis
             value={formatNumber(you.reviews)}
             detail={<span className="text-secondary">{leader && !leader.you ? t("figures.placeDetail", { place, of: google.length, name: leader.name, count: formatNumber(leader.reviews) }) : t("figures.leadDetail", { of: google.length })}</span>}
           />

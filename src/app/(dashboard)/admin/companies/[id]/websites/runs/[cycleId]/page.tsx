@@ -228,7 +228,6 @@ export default function CollectionRunPage() {
           label={tDetail("figures.total")}
           value={dollars(totalUsd)}
           detail={<span className="text-muted">{tDetail("figures.totalHint", { data: dollars(report.costUsd), ai: dollars(report.aiCostUsd) })}</span>}
-          emphasis
         />
         <Figure
           label={tDetail("figures.requests")}
@@ -261,7 +260,7 @@ export default function CollectionRunPage() {
             );
           }}
         >
-          <div className="flex h-4 w-full gap-0.5 overflow-hidden rounded-[6px]" aria-hidden="true">
+          <div className="flex h-4 w-full gap-0.5 overflow-hidden" aria-hidden="true">
             {bars.map((bar) => (
               <div key={bar.category} {...bind(bar.category)} style={{ width: `${(bar.costUsd / Math.max(report.costUsd, 0.000001)) * 100}%`, backgroundColor: bar.colour }} />
             ))}
@@ -270,7 +269,7 @@ export default function CollectionRunPage() {
         <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[12px] text-secondary">
           {bars.map((bar) => (
             <li key={bar.category} className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-[2px]" style={{ backgroundColor: bar.colour }} />
+              <span className="h-2.5 w-2.5" style={{ backgroundColor: bar.colour }} />
               {tDetail("money.legend", {
                 name: tDetail(`money.categories.${bar.category}`),
                 cost: dollars(bar.costUsd),
@@ -417,7 +416,7 @@ export default function CollectionRunPage() {
                     },
                   ]}
                 />
-                <div className="flex items-center justify-between border-t border-border-dim pt-3 text-[14px] font-semibold text-foreground">
+                <div className="flex items-center justify-between border-t border-line pt-3 text-[14px] font-semibold text-foreground">
                   <span>{tDetail("estimate.perMonth")}</span>
                   <span className="font-mono">{dollars(data.estimate.perMonthUsd)}</span>
                 </div>

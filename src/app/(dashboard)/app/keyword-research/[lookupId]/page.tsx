@@ -214,6 +214,7 @@ function TopFive({ lookup }: { lookup: LookupOverview }) {
       <CompactList
         rows={(lookup.top ?? []).slice(0, TOP_SHOWN)}
         rowKey={(row) => `${row.position}-${row.url}`}
+        searchText={(row) => `${row.url} ${row.title ?? ""}`}
         empty={t("noResults")}
         columns={[
           { key: "position", header: tc("position"), className: "w-[200px]", cell: (row) => <span className="font-mono text-[12px] tabular-nums text-foreground">{row.position}</span> },

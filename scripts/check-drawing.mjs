@@ -82,8 +82,6 @@ export function tableCellWords(html) {
 }
 
 /** The problems in one drawing, each a line a person can act on. */
-/** The parts that may sit on a table's search row: the search box, its filters and the view switch. */
-const TABLE_CONTROL_PARTS = new Set(["search", "filter", "select", "choice", "dates-menu"]);
 
 /**
  * A page is named by its address, in blue (Anthony, 16 December 2026, holding Search Console's Pages, which showed "AI
@@ -173,17 +171,14 @@ export function checkDrawing(html, { kitCss, colours, appSource = "" }) {
     if (!["Inter", "JetBrains Mono", "inherit", "var(--font-sans)", "var(--font-mono)"].includes(first)) problems.push(`font ${first} is not the app's — words are Inter, numbers JetBrains Mono`);
   }
 
-  // A table's search box, filters and view switch sit inside the table's own box, under its title and count (Anthony,
-  // 2026-11-26: "why is this not in the table", then "yes im happy with this make this a rule"). A search box followed
-  // by a table with only controls between them is a table's search drawn above its box. The shared table has drawn it
-  // inside since the same day, so a copy of today's page is held to it too.
+  // A table's search and filters sit in a box of their own above the table's box, with a gap between them (Anthony,
+  // 17 December 2026, on the SEO Reports canvas: inside the box the search read as a row, "this looks like one table
+  // with three rows", so "split the table out onto 2 boxes with the gap between them", then "that's the new style -
+  // and every table should follow this style"). It replaces the rule of 26 November, which put them inside. The shared
+  // table draws them so (`ControlsBox`), so a copy of today's page is held to it too.
   for (const search of html.matchAll(/data-part="search"/g)) {
-    if (openTablesBefore(html, search.index) > 0) continue;
-    const next = html.indexOf('data-part="table"', search.index);
-    if (next === -1) continue;
-    const between = [...html.slice(search.index, next).matchAll(/data-part="([^"]+)"/g)].map((part) => part[1]);
-    if (between.every((part) => TABLE_CONTROL_PARTS.has(part))) {
-      problems.push("a table's search box sits above the table. Put the search, the filters and the view switch inside the table's box, under its title and count");
+    if (openTablesBefore(html, search.index) > 0) {
+      problems.push("a table's search box sits inside the table's box. Put the search and the filters in a box of their own above the table, with a gap between them (ControlsBox)");
     }
   }
 
@@ -219,11 +214,12 @@ export function checkDrawing(html, { kitCss, colours, appSource = "" }) {
     if (Number(match[1]) > WIDEST_FIXED) problems.push(`min-width ${match[1]}px — tables fit the page; size number columns to their headings`);
   }
   // A minimum width that still holds on a laptop. The kit's phone-only one
-  // (`min-w-[720px] lg:min-w-0`) is fine: from a laptop up it is none. A board
-  // of the one table approved to scroll (Content gap, 2026-09-30) says so with
-  // `<!-- tables-fit: approved sideways scroll … -->` and is let through.
-  const approvedSideways = /<!--\s*tables-fit: approved sideways scroll/.test(html);
-  for (const match of approvedSideways ? [] : html.matchAll(/class="([^"]*)"/g)) {
+  // (`min-w-[720px] lg:min-w-0`) is fine: from a laptop up it is none. No table scrolls sideways (Anthony, 17 December
+  // 2026, of the Seven tables made lean canvas: "build lean tables and this is our standard going forward"), so Content
+  // gap's approval of 30 September is gone. Only a copy of today's page (`<!-- copied-from-app -->`) is let through,
+  // as it is what a redraw is there to fix.
+  const todaysPage = /<!--\s*copied-from-app/.test(html);
+  for (const match of todaysPage ? [] : html.matchAll(/class="([^"]*)"/g)) {
     const classes = match[1].split(/\s+/);
     if (classes.some((token) => /^(lg|xl):min-w-0$/.test(token))) continue;
     for (const token of classes) {
@@ -251,7 +247,8 @@ export function checkDrawing(html, { kitCss, colours, appSource = "" }) {
     // The rest of the lean table's look, as Anthony settled it on the lean Keywords board (2026-11-17: "thats better, how
     // we make this a rule so all tables we draw are like this"). No limit on a heading's letters: "impressions is to long
     // a heading" was said of that one table (2026-12-15: "that was one table - that's not a global rule"), and a heading
-    // keeps the industry's own term, Impressions, never a renamed one.
+    // keeps the industry's own term, Impressions, never a renamed one. A table's heading shortens it to IMPS, the whole
+    // word on hover (2026-12-17: "called impressions IMPS").
     // One line a row: "its the two lines thats not good", "remove the %". Nothing stacked in a cell, a move shown alone.
     const nameAt = nameColumn(cells);
     const pageAt = cells.flatMap((cell, at) => (PAGE_HEADING.test(shown(cell).replace(/[↑↓▲▼⇅]/g, "").trim()) ? [at] : []));

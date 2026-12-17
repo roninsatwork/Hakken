@@ -423,6 +423,10 @@ export const getCasesForCompany = adminQuery({
     result: v.optional(
       v.union(v.literal("PASSED"), v.literal("FAILED"), v.literal("NOT_RUN"))
     ),
+    // A tick list of results (the Evals screen's Show filter, 17 December 2026). NEEDS_REVIEW reads "Not tested".
+    results: v.optional(v.array(
+      v.union(v.literal("PASSED"), v.literal("FAILED"), v.literal("NEEDS_REVIEW"), v.literal("NOT_RUN"))
+    )),
   },
   returns: companyEvalShapes.evalCasePageShape,
   handler: async (ctx, args) => {
@@ -445,14 +449,11 @@ export const getCasesForCompany = adminQuery({
         .order("desc")
         .paginate(args.paginationOpts);
 
-    if (!args.result) return page;
+    const wanted: string[] | null = args.results ?? (args.result ? [args.result] : null);
+    if (!wanted) return page;
     return {
       ...page,
-      page: page.page.filter((evalCase) =>
-        args.result === "NOT_RUN"
-          ? evalCase.lastRunStatus === undefined
-          : evalCase.lastRunStatus === args.result
-      ),
+      page: page.page.filter((evalCase) => wanted.includes(evalCase.lastRunStatus ?? "NOT_RUN")),
     };
   },
 });

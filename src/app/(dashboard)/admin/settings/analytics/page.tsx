@@ -2,19 +2,15 @@
 
 import { lazy, Suspense, useState } from "react";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { 
-  Activity,
-  AlertTriangle,
-  CalendarDays,
-  Database,
-  LineChart, 
-  MessageSquare,
-  Save, 
-  RefreshCcw,
-} from "lucide-react";
+import { Activity, LineChart, Save, RefreshCcw } from "lucide-react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { FieldHint } from "@/src/ui/components/screens/SettingsCard";
 import { Field } from "@/src/ui/components/screens/Field";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
@@ -89,7 +85,7 @@ export default function AnalyticsPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6 pb-12 w-full h-full">
+    <div className="flex flex-col gap-9 pb-12 w-full h-full">
       <PageHeader
         divider
         icon={<LineChart className="w-6 h-6 text-brand" />}
@@ -99,10 +95,10 @@ export default function AnalyticsPage() {
           <div className="flex items-center gap-3">
             {hasUnsavedChanges && (
               <WriteButton
-
+                type="button"
                 onClick={handleRevert}
                 disabled={isSaving}
-                className="flex items-center gap-2 px-3 py-2 rounded-full border border-border-dim text-secondary text-[12px] font-medium tracking-wide hover:bg-hover transition-colors disabled:opacity-50"
+                className={buttonClasses("outline")}
               >
                 <RefreshCcw className="w-3.5 h-3.5" />
                 <span>{t("revert")}</span>
@@ -110,14 +106,10 @@ export default function AnalyticsPage() {
             )}
 
             <WriteButton
-
+              type="button"
               onClick={handleSave}
               disabled={!hasUnsavedChanges || isSaving}
-              className={`flex items-center gap-2 px-5 py-2 rounded-full font-medium tracking-wide text-[12px] transition-all duration-300 shadow-sm ${
-                hasUnsavedChanges
-                  ? "bg-brand text-on-brand hover:opacity-90 dark:shadow-black/30"
-                  : "bg-card border border-border-dim text-muted cursor-not-allowed"
-              }`}
+              className={buttonClasses("brand", "disabled:cursor-not-allowed")}
             >
               {isSaving ? (
                 <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
@@ -142,139 +134,111 @@ export default function AnalyticsPage() {
         </Suspense>
       ) : null}
 
-      {/* Flat Content Flow Section */}
-      <div className="w-full h-[1px] bg-border-dim my-2" />
+      <section className="flex flex-col gap-[22px] relative">
+        <SectionBar
+          number={1}
+          icon={<Activity />}
+          title={t("healthTitle")}
+          description={t("healthSub")}
+          action={
+            isHealthLoading ? (
+              <StatusLabel tone="info" icon="working">
+                {t("checking")}
+              </StatusLabel>
+            ) : (
+              <StatusLabel tone={isHealthy ? "success" : "warning"}>
+                {isHealthy ? t("healthy") : t("signals", { count: healthIssueCount })}
+              </StatusLabel>
+            )
+          }
+        />
 
-      <section className="flex flex-col gap-5 relative">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-5 h-5 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center shadow-md shadow-emerald-500/10">
-              <Activity className="w-3 h-3" />
-            </div>
-            <div>
-              <span className="text-foreground text-[14px] font-bold tracking-wide">{t("healthTitle")}</span>
-              <p className="text-[12px] text-muted mt-0.5">
-                {t("healthSub")}
-              </p>
-            </div>
-          </div>
-
-          {isHealthLoading ? (
-            <StatusLabel tone="info" icon="working" className="self-start sm:self-auto">
-              {t("checking")}
-            </StatusLabel>
-          ) : (
-            <StatusLabel tone={isHealthy ? "success" : "warning"} className="self-start sm:self-auto">
-              {isHealthy ? t("healthy") : t("signals", { count: healthIssueCount })}
-            </StatusLabel>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-          <div className="rounded-[10px] border border-border-dim bg-card/40 p-4 flex flex-col gap-3 min-h-[132px]">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted">{t("snapshots")}</span>
-              <Database className="w-4 h-4 text-brand" />
-            </div>
-            <div className="text-2xl font-semibold text-foreground">
-              {health ? formatCount(health.snapshotCoverage.totalSnapshots) : "--"}
-            </div>
-            <p className="text-[12px] text-secondary leading-relaxed">
-              {health
-                ? t("snapshotsSummary", { missing: formatCount(health.snapshotCoverage.missingGlobalDates.length), duplicates: formatCount(health.snapshotCoverage.duplicateSnapshotGroups.length) })
-                : t("snapshotsLoading")}
-            </p>
-          </div>
-
-          <div className="rounded-[10px] border border-border-dim bg-card/40 p-4 flex flex-col gap-3 min-h-[132px]">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted">{t("dimensions")}</span>
-              <MessageSquare className="w-4 h-4 text-emerald-500" />
-            </div>
-            <div className="text-2xl font-semibold text-foreground">
-              {health ? formatCount(health.messageDimensions.scanned) : "--"}
-            </div>
-            <p className="text-[12px] text-secondary leading-relaxed">
-              {health
-                ? t("dimensionsSummary", { missing: formatCount(health.messageDimensions.missingDimensions), mismatched: formatCount(health.messageDimensions.mismatched), missingThreads: formatCount(health.messageDimensions.missingThreads) })
-                : t("dimensionsLoading")}
-            </p>
-          </div>
-
-          <div className="rounded-[10px] border border-border-dim bg-card/40 p-4 flex flex-col gap-3 min-h-[132px]">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted">{t("liveToday")}</span>
-              <Activity className="w-4 h-4 text-blue-500" />
-            </div>
-            <div className="text-2xl font-semibold text-foreground">
-              {health ? formatCount(health.liveToday.assistantMessages) : "--"}
-            </div>
-            <p className="text-[12px] text-secondary leading-relaxed">
-              {health
-                ? t("liveTodaySummary", { count: formatCount(health.liveToday.agentTransactions), date: health.liveToday.date })
-                : t("liveTodayLoading")}
-            </p>
-          </div>
-
-          <div className="rounded-[10px] border border-border-dim bg-card/40 p-4 flex flex-col gap-3 min-h-[132px]">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[10px] font-mono uppercase tracking-[0.2em] text-muted">{t("window")}</span>
-              <CalendarDays className="w-4 h-4 text-rose-500" />
-            </div>
-            <div className="text-2xl font-semibold text-foreground">
-              {health ? `${health.daysBack}d` : "--"}
-            </div>
-            <p className="text-[12px] text-secondary leading-relaxed">
-              {health
-                ? t("windowSummary", { from: health.checkedDates[0], to: health.checkedDates[health.checkedDates.length - 1] })
-                : t("windowLoading")}
-            </p>
-          </div>
-        </div>
+        <FigureRow>
+          <Figure
+            label={t("snapshots")}
+            value={health ? formatCount(health.snapshotCoverage.totalSnapshots) : "--"}
+            detail={
+              <span className="text-secondary">
+                {health
+                  ? t("snapshotsSummary", { missing: formatCount(health.snapshotCoverage.missingGlobalDates.length), duplicates: formatCount(health.snapshotCoverage.duplicateSnapshotGroups.length) })
+                  : t("snapshotsLoading")}
+              </span>
+            }
+          />
+          <Figure
+            label={t("dimensions")}
+            value={health ? formatCount(health.messageDimensions.scanned) : "--"}
+            detail={
+              <span className="text-secondary">
+                {health
+                  ? t("dimensionsSummary", { missing: formatCount(health.messageDimensions.missingDimensions), mismatched: formatCount(health.messageDimensions.mismatched), missingThreads: formatCount(health.messageDimensions.missingThreads) })
+                  : t("dimensionsLoading")}
+              </span>
+            }
+          />
+          <Figure
+            label={t("liveToday")}
+            value={health ? formatCount(health.liveToday.assistantMessages) : "--"}
+            detail={
+              <span className="text-secondary">
+                {health
+                  ? t("liveTodaySummary", { count: formatCount(health.liveToday.agentTransactions), date: health.liveToday.date })
+                  : t("liveTodayLoading")}
+              </span>
+            }
+          />
+          <Figure
+            label={t("window")}
+            value={health ? `${health.daysBack}d` : "--"}
+            detail={
+              <span className="text-secondary">
+                {health
+                  ? t("windowSummary", { from: health.checkedDates[0], to: health.checkedDates[health.checkedDates.length - 1] })
+                  : t("windowLoading")}
+              </span>
+            }
+          />
+        </FigureRow>
 
         {health && !isHealthy ? (
-          <div className="rounded-[10px] border border-amber-500/20 bg-amber-500/10 p-4 flex flex-col gap-3">
-            <div className="flex items-center gap-2 text-amber-500">
-              <AlertTriangle className="w-4 h-4" />
-              <span className="text-[12px] font-bold uppercase tracking-widest">{t("attentionNeeded")}</span>
-            </div>
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-[12px] text-secondary leading-relaxed">
-              <p>
-                {t("missingDates", { dates: health.snapshotCoverage.missingGlobalDates.length > 0
-                  ? health.snapshotCoverage.missingGlobalDates.join(", ")
-                  : t("none") })}
-              </p>
-              <p>
-                {t("duplicateGroups", { groups: health.snapshotCoverage.duplicateSnapshotGroups.length > 0
-                  ? health.snapshotCoverage.duplicateSnapshotGroups.map((group) => `${group.date} ${group.type}:${group.scopeId}`).join(", ")
-                  : t("none") })}
-              </p>
-              <p>
-                {t("dimensionExamples", { examples: health.messageDimensions.examples.length > 0
-                  ? health.messageDimensions.examples.join(", ")
-                  : t("none") })}
-              </p>
-              <p>
-                {t("nextAction")}
-              </p>
-            </div>
-          </div>
+          <Notice tone="warning">
+            <span className="flex flex-col gap-3">
+              <span className="font-medium">{t("attentionNeeded")}</span>
+              <span className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-[12px] text-secondary leading-relaxed">
+                <span>
+                  {t("missingDates", { dates: health.snapshotCoverage.missingGlobalDates.length > 0
+                    ? health.snapshotCoverage.missingGlobalDates.join(", ")
+                    : t("none") })}
+                </span>
+                <span>
+                  {t("duplicateGroups", { groups: health.snapshotCoverage.duplicateSnapshotGroups.length > 0
+                    ? health.snapshotCoverage.duplicateSnapshotGroups.map((group) => `${group.date} ${group.type}:${group.scopeId}`).join(", ")
+                    : t("none") })}
+                </span>
+                <span>
+                  {t("dimensionExamples", { examples: health.messageDimensions.examples.length > 0
+                    ? health.messageDimensions.examples.join(", ")
+                    : t("none") })}
+                </span>
+                <span>
+                  {t("nextAction")}
+                </span>
+              </span>
+            </span>
+          </Notice>
         ) : null}
       </section>
 
-      <div className="w-full h-[1px] bg-border-dim my-2" />
-
-      <section className="flex flex-col gap-6 relative">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-             <div className="w-5 h-5 rounded-full bg-brand text-on-brand text-[10px] flex items-center justify-center font-bold shadow-md shadow-brand/20">1</div>
-             <span className="text-foreground text-[14px] font-bold tracking-wide">{t("containerTitle")}</span>
-          </div>
-           
-           <StatusLabel tone={hasUnsavedChanges ? "warning" : "neutral"}>
-             {hasUnsavedChanges ? t("unsaved") : t("synced")}
-           </StatusLabel>
-        </div>
+      <section className="flex flex-col gap-[22px] relative">
+        <SectionBar
+          number={2}
+          title={t("containerTitle")}
+          action={
+            <StatusLabel tone={hasUnsavedChanges ? "warning" : "neutral"}>
+              {hasUnsavedChanges ? t("unsaved") : t("synced")}
+            </StatusLabel>
+          }
+        />
 
         <div className="flex flex-col gap-2 relative group max-w-xl">
           {/* The border used to live on this wrapper, with a borderless box
@@ -282,10 +246,10 @@ export default function AnalyticsPage() {
               a place for the connecting overlay to sit now. */}
           <div className="relative w-full">
             {currentId === undefined ? (
-              <div className="absolute inset-0 flex items-center justify-center bg-transparent backdrop-blur-sm z-20">
+              <div className="absolute inset-0 flex items-center justify-center bg-background z-20">
                  <div className="flex flex-col items-center gap-3 text-muted">
                    <RefreshCcw className="w-5 h-5 animate-spin opacity-50" />
-                   <span className="text-[11px] font-mono tracking-widest uppercase">{t("connecting")}</span>
+                   <span className="text-[12px]">{t("connecting")}</span>
                  </div>
               </div>
             ) : null}
@@ -296,14 +260,12 @@ export default function AnalyticsPage() {
               value={trackingId}
               onChange={(e) => setTrackingId(e.target.value)}
               disabled={currentId === undefined || isSaving}
-              className="font-mono tracking-widest"
+              className="font-mono"
               placeholder={t("trackingIdPlaceholder")}
               spellCheck={false}
             />
           </div>
-          <p className="text-[13px] text-muted font-light leading-relaxed px-1 mt-1">
-            {t("trackingIdHelp")}
-          </p>
+          <FieldHint>{t("trackingIdHelp")}</FieldHint>
         </div>
       </section>
     </div>

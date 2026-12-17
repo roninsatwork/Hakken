@@ -2,17 +2,18 @@
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Click rate by position
-choice: Kind of result: Web | Video | News | Discover | Google News
+filter: Show
 figures
   figure: Positions # to #
   figure: Positions # to #
   figure: Positions # to #
-chart-card: Click-through rate at each position, on mobile and desktop
+chart-card
+  section-bar: Click-through rate at each position, on mobile and desktop
 filter: Show
-table: Position | Keywords | Shown | Clicks | Mobile | Desktop
-  table-bar
-    download: Download all (CSV)
-  table-controls
-    search: Search positions…
+table-download
+  download: Download all (CSV)
+table-controls
+  search: Search positions…
+table: Position | Keywords | ImpsImpressions | Clicks | Mobile | Desktop
   table-footer
     select: Rows per page

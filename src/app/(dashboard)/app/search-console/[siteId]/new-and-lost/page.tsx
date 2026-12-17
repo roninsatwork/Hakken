@@ -15,7 +15,7 @@ import { DownloadButton, saveTextFile } from "@/src/ui/components/screens/Downlo
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
 
-import { keywordColumn, ShownHeading } from "../../_components/SearchConsoleTables";
+import { keywordColumn } from "../../_components/SearchConsoleTables";
 import { SITE_SERIES_COLOURS } from "@/src/ui/components/charts/SiteCharts";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { datedRow } from "../../../sites/_components/datedRows";
@@ -36,6 +36,7 @@ import { newLostSees } from "@/convex/utils/sees/searchConsoleScreens";
 import { newLostEyeData } from "@/convex/utils/sees/eyeData/searchConsoleChanges";
 import { wordsReader } from "@/convex/utils/sees/eyeData/searchConsoleWords";
 import { useSearchConsolePeriodWords } from "../../_components/useSearchConsole";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 const FIRSTS = { key: "asc", status: "asc", when: "desc", clicks: "desc", impressions: "desc", position: "asc" } as const;
 
@@ -125,7 +126,7 @@ export default function SearchConsoleNewLostPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Sparkles className="h-5 w-5 text-brand" />} title={t("newLost.title")} description={t("newLost.description", { days: status?.limits.lostAfterDays ?? "…" })} />
       {status ? (
         <SearchConsoleGate status={status} siteId={siteId}>
@@ -198,7 +199,7 @@ export default function SearchConsoleNewLostPage() {
               },
               { key: "when", header: t("table.when"), sortable: true, cell: (row) => <span className="whitespace-nowrap text-[12px] text-secondary">{formatShortDay(row.when)}</span> },
               { key: "clicks", header: t("table.clicks"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-foreground">{formatNumber(row.clicks)}</span> },
-              { key: "impressions", header: <ShownHeading say={t} />, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.impressions)}</span> },
+              { key: "impressions", header: <ImpsHeading hover={t("table.shownTitle")} />, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.impressions)}</span> },
               { key: "position", header: t("table.position"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatPosition(row.position)}</span> },
             ]}
           />

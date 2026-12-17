@@ -19,7 +19,7 @@ import { daysNewestFirst, shiftDay } from "./searchConsoleDays";
 import { isTrackedHold } from "./utils/websitePairing";
 import { fromGoogle, pack, packedColumns, type Packed } from "./utils/searchConsolePacks";
 import { linesHeldFrom, slotParts } from "./searchConsoleRollups";
-import { recentWindow, withMissingLines } from "./searchConsoleRunDays";
+import { listsDue, listsSettled, recentWindow, withMissingLines } from "./searchConsoleRunDays";
 import { encodePagesFromAction } from "./holdPageRefs";
 import { deleteBooks, keywordPlaces } from "./searchConsoleKeywordBooks";
 import { deletePeriodBooks } from "./searchConsolePeriodBooks";
@@ -186,11 +186,11 @@ export async function collectionOf(ctx: { db: QueryCtx["db"] }, connection: Doc<
     companyId: connection.companyId,
     host: website?.displayHost ?? website?.host ?? connection.property,
     property: connection.property,
-    ...(await withMissingLines(ctx, connection.companyWebsiteId, undefined, connection.newestDay, recentWindow(connection.newestDay, now, connection.oldestDay))),
+    ...(await withMissingLines(ctx, connection.companyWebsiteId, undefined, connection.newestDay, recentWindow(connection.newestDay, now, connection.oldestDay), now)),
     main: hold ? mainConsoleCountry(hold) : "gbr",
     countries: await Promise.all(kept.map(async (code) => {
       const held = heldFor(connection, code);
-      return { code, from: (await withMissingLines(ctx, connection.companyWebsiteId, code, held?.newestDay, recentWindow(held?.newestDay, now, held?.oldestDay))).from };
+      return { code, from: (await withMissingLines(ctx, connection.companyWebsiteId, code, held?.newestDay, recentWindow(held?.newestDay, now, held?.oldestDay), now)).from };
     })),
   };
 }
@@ -444,8 +444,9 @@ export async function runStep(
     }
   };
 
-  // The totals already held for the step's days, to fetch again only the days Google has changed.
-  const heldTotals = new Map<string, Figures & { namedClicks?: number }>();
+  // The totals already held for the step's days, to fetch again only the days Google has changed — and the days whose
+  // lists were fetched before Google had finished them (`listsDue`, data audit 16 December 2026).
+  const heldTotals = new Map<string, Figures & { namedClicks?: number; listsAt?: number }>();
   for (const held of await ctx.runQuery(internal.searchConsoleSync.heldDayTotals, { companyWebsiteId: state.companyWebsiteId, ...country, from: stepFrom, to: args.to })) {
     heldTotals.set(`${held.searchType}|${held.day}`, held);
   }
@@ -456,16 +457,21 @@ export async function runStep(
     const again = held(day);
     const named = new Map<SearchType, number>();
     const asks: { type: SearchType; list: SearchConsoleList; shown: boolean }[] = [];
+    // The kinds whose lists this pass fetches whole (none refused): their day notes the time (`listsAt`).
+    const listed = new Set<SearchType>();
     for (const [type, byDay] of totals) {
       const shown = (byDay.get(day)?.impressions ?? 0) > 0;
       // A day fetched again drops what it no longer has, even when the kind now has nothing.
       if (!shown && !again) continue;
       // A day held whose totals Google has not changed keeps its lists: nothing to fetch again (store less round two, 3).
-      if (again && sameTotals(heldTotals.get(`${type}|${day}`), byDay.get(day))) {
-        const kept = heldTotals.get(`${type}|${day}`);
+      // Unless they were fetched before Google had finished them and it has now: Google settles a day's totals before its
+      // lists, so the totals alone never told (data audit, 16 December 2026).
+      const kept = heldTotals.get(`${type}|${day}`);
+      if (again && sameTotals(kept, byDay.get(day)) && !listsDue(day, kept?.listsAt, fetchedAt)) {
         if (kept?.namedClicks !== undefined) named.set(type, kept.namedClicks);
         continue;
       }
+      listed.add(type);
       for (const list of listsOf(type)) asks.push({ type, list, shown });
     }
     await inTurns(asks, how.parallel ?? PARALLEL_ASKS, async ({ type, list, shown }) => {
@@ -482,6 +488,7 @@ export async function runStep(
         if (!answer.ok) {
           if (answer.reason === "REFUSED") counts.refused.push(`${type}/${list}`);
           else failure = answer;
+          listed.delete(type);
           return;
         }
         counts.requests += answer.requests;
@@ -491,8 +498,9 @@ export async function runStep(
         if (list === "pair") named.set(type, rows.reduce((sum, row) => sum + row.clicks, 0));
         // New and lost's register from the country's own search-and-page lines, its searches and its pages: never from
         // the page list, which is every country's since 2026-11-17 (`EVERY_COUNTRY_LISTS`), so a page shown only abroad
-        // read as new in the United Kingdom (search-console-new-and-lost-audit-2026-11-19.md).
-        if (list === "pair") {
+        // read as new in the United Kingdom (search-console-new-and-lost-audit-2026-11-19.md). Only once Google has
+        // finished the day (`listsSettled`, Anthony's "A", 17 December 2026): its first lists hold searches it drops.
+        if (list === "pair" && listsSettled(day, fetchedAt)) {
           for (const row of rows) {
             see(type, "query", row.key, day);
             if (row.page) see(type, "page", row.page, day);
@@ -525,6 +533,7 @@ export async function runStep(
       day,
       fetchedAt,
       types: [...totals.keys()],
+      listed: [...listed],
       totals: [...totals].flatMap(([type, byDay]) => {
         const figures = byDay.get(day);
         const namedClicks = named.get(type);
@@ -683,6 +692,8 @@ export const writeDayTotals = internalMutation({
     day: v.string(),
     fetchedAt: v.number(),
     types: v.array(searchTypeValidator),
+    /** The kinds whose lists were fetched whole with these totals: their day notes when (`listsAt`). */
+    listed: v.optional(v.array(searchTypeValidator)),
     totals: v.array(v.object({ searchType: searchTypeValidator, ...figuresValidator, namedClicks: v.optional(v.number()) })),
   },
   returns: v.null(),
@@ -706,6 +717,8 @@ export const writeDayTotals = internalMutation({
         position: fresh.position,
         namedClicks: fresh.namedClicks,
         fetchedAt: args.fetchedAt,
+        // Only when its lists came in with them: a day whose lists were kept keeps the time they were fetched.
+        ...(args.listed?.includes(type) ? { listsAt: args.fetchedAt } : {}),
       };
       if (existing) await ctx.db.patch(existing._id, row);
       else await ctx.db.insert("searchConsoleDays", { companyWebsiteId: args.companyWebsiteId, ...countryField(args.country), searchType: type, day: args.day, ...row });
@@ -766,6 +779,7 @@ export const heldDayTotals = internalQuery({
     ctr: v.number(),
     position: v.number(),
     namedClicks: v.optional(v.number()),
+    listsAt: v.optional(v.number()),
   })),
   handler: async (ctx, args) => {
     const out = [];
@@ -779,6 +793,7 @@ export const heldDayTotals = internalQuery({
         out.push({
           searchType, day: day.day, clicks: day.clicks, impressions: day.impressions, ctr: day.ctr, position: day.position,
           ...(day.namedClicks === undefined ? {} : { namedClicks: day.namedClicks }),
+          ...(day.listsAt === undefined ? {} : { listsAt: day.listsAt }),
         });
       }
     }

@@ -97,7 +97,9 @@ describe("a keyword's page, Way 3", () => {
     expect(screen.getByText("sites.keywordRecord.figures.volume")).toBeInTheDocument();
     expect(screen.getByText("sites.keywordRecord.figures.traffic")).toBeInTheDocument();
     expect(screen.getByText("sites.keywordRecord.figures.unchangedSince 5 October")).toBeInTheDocument();
-    expect(screen.getByText("266")).toBeInTheDocument();
+    // In its box, and in this website's row of the table, its Traffic (Seven tables made lean, 17 December 2026).
+    expect(screen.getAllByText("266")).toHaveLength(2);
+    expect(screen.getByRole("columnheader", { name: "sites.keywordRecord.rivals.traffic" })).toBeInTheDocument();
   });
 
   it("on dates holding one older check, says so, and leaves out what's known for the newest check alone", () => {

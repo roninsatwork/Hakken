@@ -7,11 +7,11 @@ figures
   figure: Credits a check
   figure: Questions where an assistant named you
 notice (info)
+section-bar: Every buyer question
+table-controls
+  search: Search questions…
+  filter: Assistants
+  filter: Show
 table: Question | Volume | Named you | Not named
-  table-bar: Every buyer question
-  table-controls
-    search: Search questions…
-    filter: Assistants
-    filter: Show
   table-footer
     select: Rows per page

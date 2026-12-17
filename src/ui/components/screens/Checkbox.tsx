@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import type { ReactNode } from "react";
+import { Check } from "lucide-react";
 import { cn } from "@/src/ui/lib/utils";
 
 /**
@@ -43,6 +44,13 @@ type CheckboxProps = {
    * reason worth saying — a limit reached (a prompt's fan-out queries, 2026-09-28).
    */
   title?: string;
+  /**
+   * A box that fills its table cell: a click anywhere in the cell ticks it, the cell lights when pointed at, and the
+   * square is 18px (Anthony, 17 December 2026: "i find the tick boxes very hard to click on - and often click on the
+   * row"). Only for a cell that holds the box alone and is positioned (`relative`), as `tickColumn`'s is. The label is
+   * hidden, as with `labelHidden`.
+   */
+  fillsCell?: boolean;
   className?: string;
   id?: string;
 };
@@ -54,22 +62,55 @@ export function Checkbox({
   disabled,
   labelHidden,
   title,
+  fillsCell,
   className,
   id,
 }: CheckboxProps) {
   const generatedId = useId();
   const boxId = id ?? generatedId;
 
+  // Square, 16px, solid cream with a dark tick when ticked (the new look, docs/design-system/components/Checkbox). Still the
+  // browser's own tick box underneath, so keyboard, form and screen reader behave as they always have.
+  const size = fillsCell ? "h-[18px] w-[18px]" : "h-4 w-4";
   const box = (
-    <input
-      type="checkbox"
-      id={boxId}
-      checked={checked}
-      disabled={disabled}
-      onChange={(event) => onChange(event.target.checked)}
-      className="accent-brand"
-    />
+    // A box that can't be ticked is dimmed, as the browser's own box was. The plain label does it for its whole label.
+    <span className={cn("relative inline-flex shrink-0", size, disabled && (fillsCell || labelHidden) && "opacity-40")}>
+      <input
+        type="checkbox"
+        id={boxId}
+        checked={checked}
+        disabled={disabled}
+        onChange={(event) => onChange(event.target.checked)}
+        className={cn(
+          "peer cursor-[inherit] appearance-none border border-line-control bg-transparent checked:border-brand checked:bg-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+          size,
+          // Pointing anywhere in the cell brightens the square's line, so it's plain the cell is the tick.
+          fillsCell && "group-hover/tick:enabled:not-checked:border-foreground",
+        )}
+      />
+      <Check aria-hidden="true" strokeWidth={3} className={cn("pointer-events-none absolute inset-0 m-auto hidden text-on-brand peer-checked:block", fillsCell ? "h-3 w-3" : "h-[11px] w-[11px]")} />
+    </span>
   );
+
+  if (fillsCell) {
+    // The label covers the whole cell and is still tied to the box by id. A click on it ticks the box.
+    return (
+      <label
+        data-part="checkbox"
+        data-part-label={label}
+        htmlFor={boxId}
+        title={title}
+        className={cn(
+          "group/tick absolute inset-0 flex items-center justify-center transition-colors",
+          disabled ? "cursor-not-allowed" : "cursor-pointer hover:bg-hover",
+          className,
+        )}
+      >
+        <span className="sr-only">{label}</span>
+        {box}
+      </label>
+    );
+  }
 
   if (labelHidden) {
     return (
@@ -87,7 +128,7 @@ export function Checkbox({
       htmlFor={boxId}
       title={title}
       className={cn(
-        "flex w-fit items-center gap-2 text-[13px] text-foreground",
+        "flex w-fit items-center gap-2.5 text-[13px] text-foreground",
         disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer",
         className,
       )}

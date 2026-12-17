@@ -41,18 +41,22 @@ describe("Admin Topics", () => {
     }) as never);
   });
 
-  it("lists each topic in order with what uses it, each opening on its own page, and deletes one only after a yes", async () => {
-    renderWithProviders(<TopicsAdminPage />);
+  it("lists each topic in order with what uses it, the whole row opening its page, and deletes one there after a yes", async () => {
+    const { unmount } = renderWithProviders(<TopicsAdminPage />);
 
     const row = screen.getByText("Rankings").closest("tr") as HTMLElement;
     expect(within(row).getByText("92")).toBeInTheDocument();
     expect(within(row).getByText("5")).toBeInTheDocument();
-    fireEvent.click(within(row).getByRole("button", { name: "admin.topics.edit" }));
+    // A row opens its page or carries buttons, never both (docs/design-system/components/RowActions).
+    expect(within(row).queryByRole("button", { name: "admin.topics.delete" })).not.toBeInTheDocument();
+    fireEvent.click(within(row).getByText("Rankings"));
     expect(push).toHaveBeenCalledWith("/admin/content/topics/topic_2");
     fireEvent.click(screen.getByRole("button", { name: /admin\.topics\.create/ }));
     expect(push).toHaveBeenCalledWith("/admin/content/topics/new");
+    unmount();
 
-    fireEvent.click(within(row).getByRole("button", { name: "admin.topics.delete" }));
+    renderWithProviders(<TopicEditor topicId={"topic_2" as never} />);
+    fireEvent.click(screen.getByRole("button", { name: "admin.topics.delete" }));
     expect(remove).not.toHaveBeenCalled();
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "common.actions.delete" }));
     await waitFor(() => expect(remove).toHaveBeenCalledWith({ topicId: "topic_2" }));

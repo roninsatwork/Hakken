@@ -13,6 +13,12 @@ figures
 settings-card: Add to a list
   filter: List
   primary-action: Add
-chart-card: Search volume each month
-chart-card: Google's top five
-compact-list: Position | Page
+chart-card
+  section-bar: Search volume each month
+chart-card
+  section-bar: Google's top five
+table-controls
+  search: Search
+table: Position | Page
+  table-footer
+    select: Rows per page

@@ -81,7 +81,7 @@ describe("a keyword's own screen", () => {
     expect(record.keyword).toBe("carp rods");
     expect(record.rank).toMatchObject({ position: 3, cpc: 0.8, difficulty: 42, competitionLevel: "HIGH", searchIntent: "commercial", trend: [100, 200] });
     expect(record.features).toEqual([{ feature: "ai_overview_reference", position: 2, page: "/rods", day: DAY }]);
-    expect(record.rivals).toEqual([{ siteId: rival.holdId, host: "nashtackle.co.uk", relationship: "TRACKED", position: 1, page: "/carp-rods", day: DAY, checked: false }]);
+    expect(record.rivals).toEqual([{ siteId: rival.holdId, host: "nashtackle.co.uk", relationship: "TRACKED", position: 1, page: "/carp-rods", day: DAY, traffic: null, checked: false }]);
     expect(record.tracked).toBeNull();
     expect(record.checkedOnce).toBeNull();
   });
@@ -127,7 +127,7 @@ describe("a keyword's own screen", () => {
     expect(record.checkedOnce).toEqual({ position: 2, day: DAY });
     expect(record.serp?.results.find((row) => row.isYou)).toMatchObject({ position: 2, url: "https://www.kordatackle.com/shop/" });
     // The competitor is in no keyword list for it, and not on the page the check read.
-    expect(record.rivals).toEqual([{ siteId: rival.holdId, host: "nashtackle.co.uk", relationship: "TRACKED", position: null, page: null, day: DAY, checked: true }]);
+    expect(record.rivals).toEqual([{ siteId: rival.holdId, host: "nashtackle.co.uk", relationship: "TRACKED", position: null, page: null, day: DAY, traffic: null, checked: true }]);
     const range = { from: "2026-09-01", to: "2026-09-30" };
     expect(await asKorda.query(api.siteGoogle.searchPositions, { siteId: own.holdId, keywords: [keyword], ...range, step: "day" }))
       .toEqual([{ keyword, points: [{ day: DAY, lastDay: DAY, position: 2 }], weeklyBefore: null }]);

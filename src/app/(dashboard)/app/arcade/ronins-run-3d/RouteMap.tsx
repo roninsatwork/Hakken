@@ -13,7 +13,7 @@ export function RouteMap({
   const path = (polygon: readonly (readonly [number, number])[]) =>
     polygon.map((p) => p.join(",")).join(" ");
   return (
-    <div className="rounded-xl border border-border-dim bg-background/90 p-2 sm:p-3 backdrop-blur-sm">
+    <div className="border border-line bg-background/90 p-2 sm:p-3 ">
       <p className="mb-1 text-xs font-medium text-foreground">
         {t("routeMap")}
       </p>

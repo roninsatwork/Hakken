@@ -3,7 +3,6 @@
 import type { Dispatch, FormEvent, SetStateAction } from "react";
 import { useTranslations } from "next-intl";
 import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
-import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
 import {
   ModalField,
   ModalFormActions,
@@ -22,9 +21,6 @@ type WorkflowDialogsProps = {
   isSubmitting: boolean;
   onEditorClose: () => void;
   onSubmit: (event: FormEvent) => void | Promise<void>;
-  deletingWorkflowName: string | null;
-  onDeleteClose: () => void;
-  onDeleteConfirm: () => void | Promise<void>;
 };
 
 export function WorkflowDialogs({
@@ -35,9 +31,6 @@ export function WorkflowDialogs({
   isSubmitting,
   onEditorClose,
   onSubmit,
-  deletingWorkflowName,
-  onDeleteClose,
-  onDeleteConfirm,
 }: WorkflowDialogsProps) {
   const t = useTranslations("admin.workflows");
 
@@ -50,7 +43,7 @@ export function WorkflowDialogs({
       >
         <div className="flex flex-col gap-2 mb-6">
           <p className="text-secondary text-[15px]">{t("modal.initDesc")}</p>
-          {submitError && <p className="text-red-500 text-[13px] font-medium">{submitError}</p>}
+          {submitError && <p className="text-[13px] font-medium text-destructive">{submitError}</p>}
         </div>
         <form onSubmit={onSubmit} className="flex flex-col gap-5">
           <ModalField
@@ -76,20 +69,6 @@ export function WorkflowDialogs({
           />
         </form>
       </HakkenModal>
-
-      <ConfirmationModal
-        isOpen={deletingWorkflowName !== null}
-        onClose={onDeleteClose}
-        title={t("modal.deleteTitle")}
-        cancelLabel={t("buttons.cancel")}
-        confirmLabel={isSubmitting ? t("buttons.deleting") : t("buttons.delete")}
-        isSubmitting={isSubmitting}
-        onConfirm={onDeleteConfirm}
-        error={submitError}
-      >
-        <p>{t("modal.deleteConfirm", { name: deletingWorkflowName ?? "" })}</p>
-        <p className="text-[13px] text-muted">{t("modal.undone")}</p>
-      </ConfirmationModal>
     </>
   );
 }

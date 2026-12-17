@@ -18,6 +18,8 @@ import { conversionAsk } from "./seesAskFacts";
 import { formatPercent } from "./analyticsFormat";
 import { useEventName } from "./useEventName";
 import { periodWord, useAnalyticsArgs, useAnalyticsHref, usePeriod, type AnalyticsStatus } from "./useAnalytics";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { useEventNoteFor } from "./useEventNote";
 
 type EventAnswer = NonNullable<FunctionReturnType<typeof api.googleAnalyticsEventReads.analyticsEvent>>;
 
@@ -44,6 +46,7 @@ export function ConversionScreen({ status, event, answer }: { status: AnalyticsS
   // The conversions' own read: whether the website sells, and its dates.
   const conversions = useQuery(api.googleAnalyticsReads.analyticsConversions, args);
   const currency = status.connection?.currency ?? null;
+  const note = useEventNoteFor(status, event);
   const name = nameOf(event);
   // A shop's purchase reads as its sales do on the board ("Purchases", "Visits that bought"); every other conversion by its name.
   const isPurchase = event === "purchase" && (conversions?.shop?.purchases ?? 0) > 0;
@@ -70,7 +73,7 @@ export function ConversionScreen({ status, event, answer }: { status: AnalyticsS
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={{ label: t("back"), href: hrefFor("conversions") }}
         icon={<HandCoins className="h-5 w-5 text-brand" />}
@@ -78,9 +81,11 @@ export function ConversionScreen({ status, event, answer }: { status: AnalyticsS
         description={t("countedDescription", { google: event })}
       />
       <AnalyticsSees screen="event" seen={answer.seen} currency={currency} ask={ask} data={eventEyeData(answer)} />
+      {/* What's worth knowing about the event, from Connection's table (Seven tables made lean, 17 December 2026). */}
+      {note ? <Notice>{note}</Notice> : null}
 
       <FigureRow columns={3}>
-        <Figure label={label} emphasis value={formatNumber(figures.times)} detail={<BeforeLine now={figures.times} before={figures.timesBefore} />} />
+        <Figure label={label} value={formatNumber(figures.times)} detail={<BeforeLine now={figures.times} before={figures.timesBefore} />} />
         <Figure label={t(isPurchase ? "bought" : "didIt")} value={formatNumber(figures.visits)} detail={<BeforeLine now={figures.visits} before={figures.visitsBefore} />} />
         <Figure
           label={t("rate")}

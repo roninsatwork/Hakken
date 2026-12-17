@@ -104,7 +104,7 @@ export function SiteCountries({ siteId, saved, limit }: { siteId: Id<"companyWeb
       <AddBar label={t("add")} disabled={!picked || full || action.isBusy()} disabledTip={full ? t("fullTip", { limit }) : undefined} onAdd={add}>
         <div className="flex min-w-[16rem] flex-1 flex-col gap-1.5">
           <FieldLabel htmlFor="settings-country">{t("addLabel")}</FieldLabel>
-          <Select id="settings-country" value={picked} onChange={setPicked} disabled={full} className="w-full" selectClassName="h-[46px] rounded-[12px]">
+          <Select id="settings-country" value={picked} onChange={setPicked} disabled={full} className="w-full" selectClassName="h-[46px]">
             <option value="">{t("choose")}</option>
             {choices.map((country) => <option key={country.code} value={country.code}>{country.name}</option>)}
           </Select>

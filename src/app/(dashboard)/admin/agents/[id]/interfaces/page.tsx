@@ -5,7 +5,7 @@ import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { lazy, Suspense, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Cpu, Wrench } from "lucide-react";
+import { ArrowRight, Cpu, Wrench } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
@@ -16,7 +16,9 @@ import {
   SaveAction,
   SaveError,
 } from "@/src/ui/components/screens/SaveControls";
-import { cn } from "@/src/ui/lib/utils";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { Switch } from "@/src/ui/components/screens/SettingsCard";
 
 const JsonSchemaBuilder = lazy(() => import("@/src/ui/components/settings/JsonSchemaBuilder"));
 
@@ -98,7 +100,7 @@ export default function AgentInterfacesPage() {
   };
 
   if (agent === undefined) return <div className="p-8 text-secondary">{t("loading")}</div>;
-  if (agent === null) return <div className="p-8 text-red-500">{t("notFound")}</div>;
+  if (agent === null) return <div className="p-8 text-destructive">{t("notFound")}</div>;
 
   return (
     <Suspense fallback={<div className="p-8 text-secondary">{t("loading")}</div>}>
@@ -109,13 +111,8 @@ export default function AgentInterfacesPage() {
         description={t("subtitle")}
       />
 
-      <section className="flex flex-col gap-3">
-        <div>
-          <h2 className="text-[15px] font-semibold text-foreground">{t("tools.title")}</h2>
-          <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-secondary">
-            {t("tools.description")}
-          </p>
-        </div>
+      <section className="flex flex-col gap-4">
+        <SectionBar number={1} title={t("tools.title")} description={t("tools.description")} />
         <SaveError>{toolError}</SaveError>
 
         <DataTable
@@ -186,30 +183,12 @@ export default function AgentInterfacesPage() {
               cell: (tool) => {
                 const isBound = agentTools.some((bound) => bound._id === tool._id);
                 return (
-                  // Raw: a toggle switch, not a button recipe.
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={isBound}
-                    aria-label={tool.name}
+                  <Switch
+                    label={tool.name}
+                    checked={isBound}
                     disabled={action.isBusy(tool._id)}
-                    onClick={() => handleToggleTool(tool._id, isBound)}
-                    className="disabled:opacity-50"
-                  >
-                    <span
-                      className={cn(
-                        "relative block h-5 w-9 rounded-full transition-colors",
-                        isBound ? "bg-brand" : "bg-foreground/15",
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "absolute top-0.5 h-4 w-4 rounded-full transition-all",
-                          isBound ? "left-[18px] bg-on-brand" : "left-0.5 bg-white",
-                        )}
-                      />
-                    </span>
-                  </button>
+                    onChange={() => handleToggleTool(tool._id, isBound)}
+                  />
                 );
               },
             },
@@ -217,14 +196,9 @@ export default function AgentInterfacesPage() {
         />
       </section>
 
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h2 className="text-[15px] font-semibold text-foreground">{t("answer.title")}</h2>
-            <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-secondary">
-              {t("answer.description")}
-            </p>
-          </div>
+      <section className="flex flex-col gap-4">
+        <SectionBar number={2} title={t("answer.title")} description={t("answer.description")} />
+        <div className="flex justify-end">
           <SaveAction
             isSaving={action.isBusy("answer")}
             label={t("answer.saveButton")}
@@ -247,10 +221,7 @@ export default function AgentInterfacesPage() {
             fields. The old page showed this permanently, beside an empty
             builder, describing something that was not happening. */}
         {(outputSchema ?? agent.outputSchema ?? "").trim() !== "" && (
-          <div className="flex items-start gap-3 rounded-[10px] border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-[13px] leading-relaxed text-amber-100">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>{t("answer.warning")}</p>
-          </div>
+          <Notice tone="warning">{t("answer.warning")}</Notice>
         )}
       </section>
       </div>

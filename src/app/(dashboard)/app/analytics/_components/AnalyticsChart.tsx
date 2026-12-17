@@ -8,8 +8,10 @@ import { SITE_SERIES_COLOURS, SiteBarChart, SiteLineChart, type SiteSeries } fro
 import { datedRow } from "../../sites/_components/datedRows";
 import { formatMonth, formatShortDay, toCsv } from "../../sites/_components/siteFormat";
 import { SearchConsoleChartCard, useSeriesTicks } from "../../search-console/_components/SearchConsoleChartCard";
-import { pathOf } from "./analyticsFormat";
+import { formatTime, pathOf } from "./analyticsFormat";
 import { useAnalyticsArgs, useAnalyticsStatus, usePeriod, useStep, type Step, periodWord } from "./useAnalytics";
+import { Select } from "@/src/ui/components/screens/Select";
+import { useSiteParam } from "../../sites/_components/useSiteParam";
 import type { VisitorList } from "./AnalyticsListScreen";
 import { coarserThanStep, perStep, stepKey } from "./stepScale";
 
@@ -22,6 +24,8 @@ export type ChartDay = {
   engaged: number;
   views?: number;
   conversions: number;
+  /** A page's own screen: the seconds its visits spent, for its chart's Time on page. */
+  seconds?: number;
   events?: number[];
 };
 
@@ -44,6 +48,7 @@ export function stepped(days: readonly ChartDay[], step: Step, eventCount = 0): 
     bucket.views = (bucket.views ?? 0) + (day.views ?? 0);
     bucket.engaged += day.engaged;
     bucket.conversions += day.conversions;
+    if (day.seconds !== undefined) bucket.seconds = (bucket.seconds ?? 0) + day.seconds;
     (day.events ?? []).forEach((count, index) => (bucket.events![index] = (bucket.events![index] ?? 0) + count));
     buckets.set(key, bucket);
   }
@@ -57,6 +62,11 @@ export function stepped(days: readonly ChartDay[], step: Step, eventCount = 0): 
         engaged: each(bucket.engaged),
         views: each(bucket.views ?? 0),
         conversions: each(bucket.conversions),
+        ...(bucket.seconds !== undefined ? { seconds: each(bucket.seconds) } : {}),
+        // A step's rates come from its whole sums, before a week or month held whole is spread over its days: an
+        // average of rounded averages drifts (the page audit, 17 December 2026).
+        ...(bucket.seconds !== undefined ? { time: bucket.visits > 0 ? Math.round(bucket.seconds / bucket.visits) : null } : {}),
+        per100: bucket.visits > 0 ? Math.round((bucket.conversions / bucket.visits) * 1000) / 10 : null,
         ...Object.fromEntries((bucket.events ?? []).map((count, index) => [`event${index}`, each(count)])),
         ...(coarserThanStep(bucket.first, bucket.last, step) ? { coarse: true } : {}),
       },
@@ -147,6 +157,48 @@ export function VisitsChart({ days, host, from, to, exportName, viewsOnly = fals
       step={step}
     >
       {data.length > 0 ? <SiteLineChart data={data} series={series} sharedScale /> : <p className="py-10 text-center text-[12px] text-muted">{t("empty")}</p>}
+    </SearchConsoleChartCard>
+  );
+}
+
+const PAGE_SHOWS = ["views", "time", "per100"] as const;
+type PageShow = (typeof PAGE_SHOWS)[number];
+
+/**
+ * A page's own screen from All pages: its views each day, with a Show menu for its Time on page and its Conversions per
+ * 100 visits (Seven tables made lean, 17 December 2026: the two came off All pages' table, and Anthony, 17 December
+ * 2026, "we cannot lose any charts on the pages"). Each is worked out from the same days: a week or month is its
+ * seconds over its visits, never an average of averages.
+ */
+export function PageViewsChart({ days, host, exportName }: { days: readonly ChartDay[]; host: string; exportName: string }) {
+  const t = useTranslations("googleAnalytics.chart");
+  const tf = useTranslations("googleAnalytics.filters");
+  const [step] = useStep();
+  const [period] = usePeriod();
+  const [show, setShow] = useSiteParam<PageShow>("show", "views", PAGE_SHOWS);
+  // Time on page and conversions for every 100 visits are worked out in `stepped`, from each step's whole sums.
+  const data = stepped(days, step).map((row): Record<string, unknown> => ({ ...row, time: row.time ?? null, converted: Number(row.conversions) > 0 }));
+  const name = show === "views" ? t("viewsOnlyLine") : t(`pageShow.${show}`);
+  const series: SiteSeries[] = [{ key: show, name, colour: CHART_SERIES_ORANGE, ...(show === "views" ? { marks: "converted" } : {}) }];
+  const format = (value: number) => (show === "time" ? formatTime(value) : show === "per100" ? value.toFixed(1) : String(value));
+  const titleOf = show === "views" ? t(`viewsOnlyTitle.${step}`) : t(`pageShowTitle.${show}.${step}`);
+  return (
+    <SearchConsoleChartCard
+      title={titleOf}
+      hint={`${t(show === "views" ? "viewsOnlyHint" : `pageShowHint.${show}`, { period: tf(`periods.${periodWord(period)}`).toLowerCase(), step })}${data.some((row) => row.coarse === true) ? ` ${t(`coarse.${step}`)}` : ""}`}
+      controls={
+        <Select chip={{ label: `${t("pageShow.label")}: ${name}` }} aria-label={t("pageShow.label")} value={show} onChange={(value) => setShow(value as PageShow)}>
+          {PAGE_SHOWS.map((one) => <option key={one} value={one}>{one === "views" ? t("viewsOnlyLine") : t(`pageShow.${one}`)}</option>)}
+        </Select>
+      }
+      exportName={exportName}
+      csv={() => toCsv(["day", t("viewsOnlyLine"), t("pageShow.time"), t("pageShow.per100")], data.map((row) => [String(row.day), row.views as number, row.time === null ? "" : formatTime(row.time as number), row.per100 === null ? "" : (row.per100 as number).toFixed(1)]))}
+      host={host}
+      from={null}
+      to={null}
+      step={step}
+    >
+      {data.length > 0 ? <SiteLineChart data={data} series={series} sharedScale formatValue={(value) => format(value)} formatScale={format} /> : <p className="py-10 text-center text-[12px] text-muted">{t("empty")}</p>}
     </SearchConsoleChartCard>
   );
 }

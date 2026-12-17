@@ -5,7 +5,7 @@ import { ChartColumn, GraduationCap, Globe, LayoutDashboard, MousePointerClick, 
 import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { OPENING_PERIOD, ukDay, type MenuPeriod } from "@/convex/utils/calendarPeriods";
+import { openingOn, ukDay, type MenuPeriod } from "@/convex/utils/calendarPeriods";
 import { MENU_FEATURES } from "@/convex/utils/coreModules";
 import { SiteOnPageContext } from "@/src/hooks/useSiteIdOnPage";
 import Header from "@/src/ui/components/layout/Header";
@@ -40,18 +40,32 @@ export default function AppDashboardPage() {
   const [site, setSite] = useSiteParam<string>("site", "all");
   const chosen = own.find((hold) => hold.siteId === site)?.siteId as Id<"companyWebsites"> | undefined;
   const shown = (chosen ?? own[0]?.siteId) as Id<"companyWebsites"> | undefined;
-  const [choice, setChoice] = useDateChoice(null);
-  const period: MenuPeriod = choice.period === "custom" ? OPENING_PERIOD : choice.period;
+  // This month, as every Dates menu opens (Anthony, 17 December 2026), or Last month on the 1st.
+  const opening = openingOn(ukDay());
+  const [choice, setChoice] = useDateChoice(null, opening);
+  const period: MenuPeriod = choice.period === "custom" ? opening : choice.period;
   const on = (feature: string) => workspace?.enabledModules.includes(feature) ?? false;
   const today = new Date(`${ukDay()}T12:00:00Z`).toLocaleDateString(locale === "en" ? "en-GB" : locale, { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-  const icon = "h-4 w-4 text-brand";
+  // Each part of the page, in Anthony's order, numbered down the page from 01 by the bar over it. A source switched off
+  // for the company isn't on the page, and the numbers close up behind it.
+  const parts = [
+    "readingRoom",
+    ...(shown ? [
+      on(MENU_FEATURES.searchConsole) && "searchConsole",
+      on(MENU_FEATURES.googleAnalytics) && "googleAnalytics",
+      on(MENU_FEATURES.visibility) && "visibility",
+      on(MENU_FEATURES.clarity) && "clarity",
+      on(MENU_FEATURES.bingWebmaster) && "bing",
+    ] : []),
+  ].filter(Boolean);
+  const numberOf = (key: string) => parts.indexOf(key) + 1;
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-9">
       <Header />
       <PageHeader
         divider
-        icon={<LayoutDashboard className="h-5 w-5 text-brand" />}
+        icon={<LayoutDashboard className="h-[22px] w-[22px] text-brand" />}
         title={t("title")}
         description={t("description", { day: today })}
         action={(
@@ -78,34 +92,34 @@ export default function AppDashboardPage() {
         </SiteOnPageContext.Provider>
       ) : null}
 
-      <DashboardSection title={t("sections.readingRoom")} line={t("sections.readingRoomLine")} icon={<GraduationCap className={icon} />}>
+      <DashboardSection number={numberOf("readingRoom")} title={t("sections.readingRoom")} line={t("sections.readingRoomLine")} icon={<GraduationCap />}>
         <DashboardReadingRoom />
       </DashboardSection>
-
+      {/* Each source's part only behind that source's switch (src/section-gate-drift.test.ts). */}
       {shown ? (
         <SiteOnPageContext.Provider value={shown}>
           {on(MENU_FEATURES.searchConsole) ? (
-            <DashboardSection title={t("sections.searchConsole")} icon={<SearchCheck className={icon} />}>
+            <DashboardSection number={numberOf("searchConsole")} title={t("sections.searchConsole")} icon={<SearchCheck />}>
               <DashboardSearchConsole siteId={shown} />
             </DashboardSection>
           ) : null}
           {on(MENU_FEATURES.googleAnalytics) ? (
-            <DashboardSection title={t("sections.googleAnalytics")} icon={<ChartColumn className={icon} />}>
+            <DashboardSection number={numberOf("googleAnalytics")} title={t("sections.googleAnalytics")} icon={<ChartColumn />}>
               <DashboardGoogleAnalytics siteId={shown} period={period} />
             </DashboardSection>
           ) : null}
           {on(MENU_FEATURES.visibility) ? (
-            <DashboardSection title={t("sections.visibility")} icon={<Globe className={icon} />}>
+            <DashboardSection number={numberOf("visibility")} title={t("sections.visibility")} icon={<Globe />}>
               <DashboardVisibility siteId={shown} />
             </DashboardSection>
           ) : null}
           {on(MENU_FEATURES.clarity) ? (
-            <DashboardSection title={t("sections.clarity")} icon={<MousePointerClick className={icon} />}>
+            <DashboardSection number={numberOf("clarity")} title={t("sections.clarity")} icon={<MousePointerClick />}>
               <DashboardClarity siteId={shown} period={period} />
             </DashboardSection>
           ) : null}
           {on(MENU_FEATURES.bingWebmaster) ? (
-            <DashboardSection title={t("sections.bing")} icon={<ScanSearch className={icon} />}>
+            <DashboardSection number={numberOf("bing")} title={t("sections.bing")} icon={<ScanSearch />}>
               <DashboardBing siteId={shown} period={period} />
             </DashboardSection>
           ) : null}

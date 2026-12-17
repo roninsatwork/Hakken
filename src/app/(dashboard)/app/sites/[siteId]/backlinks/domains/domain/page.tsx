@@ -14,7 +14,7 @@ import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { Select } from "@/src/ui/components/screens/Select";
 import { LinkStatusLabel, PageLinkCell } from "../../../../_components/SiteCells";
-import { Figure } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { SiteChartCard } from "../../../../_components/SiteChartCard";
 import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { ListDownload } from "../../../../_components/SiteDownloads";
@@ -28,6 +28,7 @@ import { SiteSees } from "../../../../_components/SiteSees";
 import { useBacklinkStepLinks } from "../../../../_components/useBacklinkStepLinks";
 import { linkingWebsiteSees } from "@/convex/utils/sees/eyeData/visibilityLinkLists";
 import { pageAddress } from "@/convex/utils/urlParts";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 type Status = "LIVE" | "LOST";
 type Attribute = "DOFOLLOW" | "NOFOLLOW";
@@ -123,7 +124,7 @@ export default function SiteLinkingWebsitePage() {
   const placeName = t(by === "rank" ? "place.rank" : "place.links");
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={<Globe className="h-6 w-6 text-brand" />}
@@ -139,18 +140,18 @@ export default function SiteLinkingWebsitePage() {
       <SiteSees screen="backlinksDomain" links={stepLinks} seen={record?.seen} data={linkingWebsiteSees(record, totals, { noAnchor: ta("noAnchor"), followedHeld: tn("followedHeld"), lostHeld: tn("lostHeld") }, top?.rows)} />
 
       {record === undefined ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" aria-label={tr("loading")} />
+        <LoadingBlock className="h-40" label={tr("loading")} />
       ) : (
         <>
           {!website ? (
             <Notice>{t("notInList")}</Notice>
           ) : (
-            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+            <FigureRow>
               <Figure label={t("figures.rank")} value={formatNumber(website.rank)} detail={<span className="text-muted">{t("figures.rankDetail")}</span>} />
               <Figure label={t("figures.links")} value={formatNumber(website.backlinks)} />
               <Figure label={t("figures.pages")} value={formatNumber(website.referringPages)} />
               <Figure label={t("figures.spam")} value={formatNumber(website.spamScore)} detail={<span className="text-muted">{t("figures.spamDetail")}</span>} />
-            </div>
+            </FigureRow>
           )}
 
           {website ? (

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import Header from "@/src/ui/components/layout/Header";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
 
 const PhoneNumberContent = lazy(() =>
   import("./CallsContent").then((module) => ({ default: module.PhoneNumberContent }))
@@ -36,7 +37,7 @@ export default function CallsPage() {
   return (
     <>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-3">
             <Phone className="w-6 h-6 text-brand" />
@@ -45,7 +46,7 @@ export default function CallsPage() {
           <p className="text-[13px] text-secondary mt-1">{t("subtitle", { platformName })}</p>
         </div>
 
-        <section className="rounded-2xl border border-border-dim bg-sidebar/30 px-8 py-10 text-center">
+        <section className="border border-line px-8 py-10 text-center">
           {number === undefined ? null : (
             <Suspense fallback={null}>
               <PhoneNumberContent number={number} calls={calls} />
@@ -53,9 +54,7 @@ export default function CallsPage() {
           )}
         </section>
 
-        <h2 className="text-[12px] font-medium uppercase tracking-[0.2em] text-secondary">
-          {t("recent")}
-        </h2>
+        <SectionBar title={t("recent")} />
 
         {calls === undefined ? null : (
           <Suspense fallback={null}>

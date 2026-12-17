@@ -13,6 +13,7 @@ import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { SettingRow } from "@/src/ui/components/screens/SettingsCard";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * Telegram's own page (docs/plans/active/outbox-and-preferences-plan.md, C2;
@@ -61,7 +62,7 @@ export default function TelegramIntegrationPage() {
     return (
       <div className="flex flex-col gap-6" aria-busy="true">
         {header()}
-        <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" />
+        <LoadingBlock className="h-40" />
       </div>
     );
   }
@@ -118,7 +119,7 @@ export default function TelegramIntegrationPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       {header(<StatusLabel tone="neutral">{tApps("notLinked")}</StatusLabel>)}
       <div className="flex flex-col gap-1">
         <div>

@@ -39,16 +39,25 @@ export function KindIcon({ kind, size = 14 }: { kind: StoryKind; size?: number }
   return <Icon aria-hidden="true" className="shrink-0 text-secondary" style={{ width: size, height: size }} />;
 }
 
-/** The line above a story's headline: what it is, where it came from, and when. */
+/**
+ * The line above a story's headline: what it is, where it came from, and when. A Google update's own post leaves out
+ * where it came from, as "Google update" already says (Anthony, 17 December 2026, on the Dashboard's new look: "I don't
+ * think we need the author here").
+ */
 export function StoryKicker({ kind, sourceName, publishedAt }: { kind: StoryKind; sourceName: string; publishedAt: number }) {
   const t = useTranslations("news.story");
   const locale = useLocale();
+  const saysWho = !(kind === "GOOGLE_UPDATE" && /^google\b/i.test(sourceName));
   return (
     <p className="flex min-w-0 items-center gap-2 whitespace-nowrap text-[12px] text-secondary">
       <KindIcon kind={kind} />
       <span className="text-[10.5px] font-medium uppercase tracking-[0.12em] text-foreground/85">{t(`kinds.${kind}`)}</span>
-      <span aria-hidden="true" className="text-muted">·</span>
-      <span className="truncate">{sourceName}</span>
+      {saysWho ? (
+        <>
+          <span aria-hidden="true" className="text-muted">·</span>
+          <span className="truncate">{sourceName}</span>
+        </>
+      ) : null}
       <span aria-hidden="true" className="text-muted">·</span>
       <time dateTime={new Date(publishedAt).toISOString()}>{formatWhen(publishedAt, locale)}</time>
     </p>
@@ -136,16 +145,16 @@ export function RolloutLine({ update, today }: { update: UpdateFacts; today: str
           <span className="absolute left-0 top-0 border-t-2 border-foreground/75" style={{ width: `${done * 100}%` }} />
           {finished ? null : <span className="absolute right-0 top-[0.5px] border-t border-dashed border-foreground/35" style={{ left: `${done * 100}%` }} />}
         </span>
-        <span className="absolute left-0 top-0 grid h-[22px] w-[22px] place-items-center rounded-full border border-foreground/20 bg-card">
+        <span className="absolute left-0 top-0 grid h-[22px] w-[22px] place-items-center border border-foreground/20 bg-background">
           <GoogleMark size={14} />
         </span>
         {finished ? null : (
           <span
-            className="absolute top-[6px] h-[10px] w-[10px] -translate-x-1/2 rounded-full bg-foreground ring-4 ring-background"
+            className="absolute top-[6px] h-[10px] w-[10px] -translate-x-1/2 bg-foreground ring-4 ring-background"
             style={{ left: `calc(11px + (100% - 16px) * ${done})` }}
           />
         )}
-        <span className={cn("absolute right-0 top-[6px] h-[10px] w-[10px] rounded-full border-[1.5px]", finished ? "border-foreground/75 bg-foreground/75" : "border-foreground/45 bg-background")} />
+        <span className={cn("absolute right-0 top-[6px] h-[10px] w-[10px] border-[1.5px]", finished ? "border-foreground/75 bg-foreground/75" : "border-foreground/45 bg-background")} />
         <span ref={startRef} className="absolute left-0 top-[32px] whitespace-nowrap text-[12px] text-secondary">
           {t.rich("started", { day: formatShortDay(update.startedOn, locale), strong: (chunks) => <span className="font-medium text-foreground">{chunks}</span> })}
         </span>

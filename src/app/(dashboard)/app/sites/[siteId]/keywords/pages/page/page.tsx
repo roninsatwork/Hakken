@@ -34,6 +34,7 @@ import { useSiteSearch } from "../../../../_components/useSiteParam";
 import { isPartHeld } from "../../../../_components/SiteCoverage";
 import { usePageKinds } from "../../../../../_components/usePageKinds";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** One of the page's searches, as `sitePageChecks.pageChecks` gives it for the dates chosen. */
 type Search = { keyword: string; position: number | null; before: number | null; volume: number | null; traffic: number | null };
@@ -190,7 +191,7 @@ export default function SitePageRecordPage() {
   const cutLine = checks?.cut && rank && checks.visitsDay && listed < rank.keywords ? t("searches.cut", { shown: formatNumber(listed), total: formatNumber(rank.keywords) }) : null;
   const loading = record === undefined || checks === undefined;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={<FileText className="h-6 w-6 text-brand" />}
@@ -203,14 +204,13 @@ export default function SitePageRecordPage() {
 
       {/* Until the page's checks are in, the boxes, chart and table would read as "not checked". */}
       {loading ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" aria-label={tr("loading")} />
+        <LoadingBlock className="h-40" label={tr("loading")} />
       ) : (
         <>
           {!rank ? <Notice>{t(partHeld ? "notInHeld" : "notRanking")}</Notice> : null}
 
           <FigureRow columns={4}>
             <Figure
-              emphasis
               label={t("figures.keywords")}
               value={last ? formatNumber(last.ranking) : "–"}
               detail={<span className="text-muted">{cutLine ?? (last && first ? countLine(last.ranking, first.ranking) : t("figures.notChecked", { when }))}</span>}

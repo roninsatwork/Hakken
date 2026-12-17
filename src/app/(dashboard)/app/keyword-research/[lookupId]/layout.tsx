@@ -7,6 +7,7 @@ import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import Header from "@/src/ui/components/layout/Header";
 import { BackRow } from "@/src/ui/components/screens/PageHeader";
 import { PAST_LOOKUPS_HREF, useLookupOverview } from "../_components/useLookup";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * One lookup's pages: the keyword's own page, Google's results and a result's page, a page for each kind of idea, What
@@ -21,7 +22,7 @@ export default function LookupLayout({ children }: { children: ReactNode }) {
     return (
       <>
         <Header />
-        <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+        <LoadingBlock className="h-24" />
       </>
     );
   }
@@ -30,7 +31,7 @@ export default function LookupLayout({ children }: { children: ReactNode }) {
     return (
       <>
         <Header />
-        <div className="flex flex-col gap-6 pb-8">
+        <div className="flex flex-col gap-9 pb-8">
           <BackRow label={t("back")} href={PAST_LOOKUPS_HREF} />
           <HakkenEmptyState icon={TextSearch} title={t("notFoundTitle")} description={t("notFoundBody")} />
         </div>

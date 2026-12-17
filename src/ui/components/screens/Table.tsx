@@ -4,7 +4,6 @@ import { createContext, useContext } from "react";
 import type { KeyboardEventHandler, ReactNode, Ref } from "react";
 import { ChevronLeft, ChevronRight, Loader2, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { NAV_ACTIVE_PILL, NAV_ACTIVE_TEXT } from "@/src/ui/components/layout/navStyles";
 import { Button } from "@/src/ui/components/screens/Button";
 import { cn } from "@/src/ui/lib/utils";
 import { useCanWriteHere } from "./AccessLevel";
@@ -16,11 +15,13 @@ type AdminSearchBarProps = {
   value: string;
   onChange: (value: string) => void;
   placeholder: string;
+  /** No line of its own, the height of the box it fills: inside `ControlsBox`, whose line is the only one round it. */
+  bare?: boolean;
 };
 
-export function SearchBar({ value, onChange, placeholder }: AdminSearchBarProps) {
+export function SearchBar({ value, onChange, placeholder, bare = false }: AdminSearchBarProps) {
   return (
-    <div data-part="search" className="w-full flex items-center justify-between p-2 bg-card/40 backdrop-blur-xl border border-border-dim rounded-[16px] shadow-sm">
+    <div data-part="search" className={`w-full flex items-center justify-between ${bare ? "h-[42px]" : "p-2 border border-line"}`}>
       <div className="flex items-center gap-2 px-3 flex-1">
         <Search className="w-4 h-4 text-muted" />
         <input
@@ -37,7 +38,7 @@ export function SearchBar({ value, onChange, placeholder }: AdminSearchBarProps)
            * screens.
            */
           aria-label={placeholder}
-          className="w-full bg-transparent border-none outline-none text-[13px] tracking-wide placeholder:text-muted/60 text-foreground"
+          className="w-full bg-transparent border-none outline-none text-[13px] placeholder:text-muted text-foreground"
         />
       </div>
     </div>
@@ -118,10 +119,11 @@ export function InlineSearchInput({
 type TableShellVariant = "default" | "panel" | "bare";
 
 const SHELL_CLASSES: Record<TableShellVariant, string> = {
+  // The new look (docs/design-system/components/DataTable): square, in a thin line, no fill and no shadow.
   default:
-    "flex flex-col gap-0 border border-border-dim/80 bg-sidebar/20 rounded-[16px] overflow-hidden shadow-sm relative w-full",
+    "flex flex-col gap-0 border border-line overflow-hidden relative w-full",
   panel:
-    "flex flex-col gap-0 bg-background/30 border border-border-dim/50 rounded-[12px] overflow-hidden w-full",
+    "flex flex-col gap-0 border border-line overflow-hidden w-full",
   bare: "flex flex-col gap-0 w-full",
 };
 
@@ -183,13 +185,18 @@ export function TableShell({
 type TableHeaderVariant = "default" | "strip";
 
 const HEADER_ROW_CLASSES: Record<TableHeaderVariant, string> = {
-  default: "border-b border-border-dim text-[11px] uppercase tracking-[0.1em] text-muted",
-  strip: "border-b border-border-dim/50 bg-sidebar/20",
+  // Headings in small capitals on every table: Inter 11px, 500, spaced, grey, over a brighter line than the rows'
+  // (Anthony, 17 December 2026: "We need to standardise this across the board, suggest upper case").
+  // docs/design-system/components/DataTable.
+  default: "border-b border-line-control text-[11px] font-medium uppercase tracking-[0.08em] text-secondary",
+  strip: "border-b border-line-control text-[11px] font-medium uppercase tracking-[0.08em] text-secondary",
 };
 
 const HEADER_CELL_CLASSES: Record<TableHeaderVariant, string> = {
-  default: "px-4 py-3 font-medium",
-  strip: "px-5 py-3 text-[11px] font-medium text-secondary uppercase tracking-widest",
+  // A heading never wraps (AGENTS.md, "Tables are lean"): capitals take more room than the words did.
+  // The same 12 pixels each side as a table's cells (DataTable's CELL_CLASSES), so headings sit over their figures.
+  default: "px-3 py-2.5 font-medium whitespace-nowrap",
+  strip: "px-3 py-2.5 font-medium whitespace-nowrap",
 };
 
 /**
@@ -264,7 +271,7 @@ export function TableEmptyRow({ colSpan, icon, label, action }: AdminTableEmptyR
       <td colSpan={colSpan} className="px-5 py-16 text-center">
         <div className="flex flex-col items-center justify-center gap-4 w-full">
           {icon}
-          <span className="text-muted text-[13px] font-medium tracking-widest uppercase">{label}</span>
+          <span className="text-muted text-[13px]">{label}</span>
           {action}
         </div>
       </td>
@@ -283,7 +290,7 @@ type AdminRowActionsProps = {
 
 export function RowActions({ children, alwaysVisible = false }: AdminRowActionsProps) {
   return (
-    <div className={`flex items-center justify-end gap-2 ${alwaysVisible ? "" : "opacity-0 group-hover:opacity-100 transition-opacity"}`}>
+    <div className={`flex items-center justify-end gap-1 ${alwaysVisible ? "" : "opacity-0 group-hover:opacity-100 transition-opacity"}`}>
       {children}
     </div>
   );
@@ -327,7 +334,12 @@ export function RowIconButton({
           event.stopPropagation();
           onClick();
         }}
-        className={tone === "danger" ? "hover:bg-red-500/10 hover:text-red-500" : undefined}
+        // Square, 28px, its icon alone. It gains a thin line when pointed at, never a fill. Delete is the one red icon
+        // (docs/design-system/components/RowActions, agreed 17 December 2026).
+        className={cn(
+          "flex h-7 w-7 items-center justify-center border border-transparent p-0 hover:border-line-control hover:bg-transparent [&_svg]:h-3.5 [&_svg]:w-3.5",
+          tone === "danger" && "text-destructive hover:text-destructive",
+        )}
         aria-label={label}
       >
         {children}
@@ -368,7 +380,7 @@ function FooterBar({
   }
 
   return (
-    <div data-part="table-footer" className="w-full p-4 border-t border-border-dim/50 flex flex-col sm:flex-row items-center justify-between gap-4 bg-sidebar/40">
+    <div data-part="table-footer" className="w-full px-4 py-3 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-4">
       {children}
     </div>
   );
@@ -430,9 +442,9 @@ function FooterStepButton({
       aria-label={label}
       aria-current={current ? "page" : undefined}
       className={cn(
-        "flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] text-[12px] font-medium transition-colors hover:bg-white/5 disabled:opacity-30 disabled:pointer-events-none text-foreground border border-transparent hover:border-border-dim",
-        current && NAV_ACTIVE_PILL,
-        current && NAV_ACTIVE_TEXT,
+        "flex h-7 items-center gap-1.5 px-2.5 py-0 text-[12px] font-medium transition-colors hover:bg-foreground/[0.05] disabled:opacity-30 disabled:pointer-events-none text-foreground border border-line-control",
+        // The page being read is cream with dark numbers (docs/design-system/components/DataTable).
+        current && "border-brand bg-brand text-on-brand hover:bg-brand",
         className,
       )}
     >
@@ -748,7 +760,7 @@ export function LoadMoreFooter({
           className={
             variant === "quiet"
               ? "flex items-center gap-2 text-[12px] text-muted hover:text-foreground transition-colors disabled:opacity-40 disabled:pointer-events-none"
-              : "flex items-center gap-2 px-4 py-1.5 rounded-[6px] text-[12px] font-medium transition-colors hover:bg-white/5 disabled:opacity-40 disabled:pointer-events-none text-foreground border border-border-dim"
+              : "flex items-center gap-2 px-4 py-1.5 text-[12px] font-medium transition-colors hover:bg-foreground/[0.05] disabled:opacity-40 disabled:pointer-events-none text-foreground border border-line-control"
           }
         >
           {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}

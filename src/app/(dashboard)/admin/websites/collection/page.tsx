@@ -9,6 +9,7 @@ import { Layers } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableFilterSelect } from "@/src/ui/components/screens/TableControls";
 import type { StatusTone } from "@/src/ui/components/screens/statusTone";
@@ -88,36 +89,33 @@ export default function SeoCollectionPage() {
         description={t("subtitle")}
       />
 
-      <div className="flex flex-col gap-2">
-        <h2 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">
-          {collecting.title}
-        </h2>
-        {collecting.headline ? (
-          <div className="flex flex-col gap-1">
+      <SectionBar
+        number={1}
+        title={collecting.title}
+        description={collecting.headline ? (
+          <span className="flex flex-col gap-1">
             <StatusLabel tone={collecting.headline.tone} icon={collecting.headline.icon} size="md" wrap>
               {collecting.headline.words}
             </StatusLabel>
-            <p className="max-w-3xl text-[13px] text-secondary">{collecting.headline.line}</p>
-          </div>
-        ) : null}
-      </div>
+            <span>{collecting.headline.line}</span>
+          </span>
+        ) : undefined}
+      />
 
       <DataTable {...collecting.table} footer={collecting.table.footer} />
 
-      <div className="flex flex-col gap-2 pt-4">
-        <h2 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">
-          {t("pullsTitle")}
-        </h2>
-        <p className="max-w-3xl text-[13px] text-secondary">
-          {counts
-            ? t("queueCounts", {
-              pending: count(counts.pending, counts.capped),
-              claimed: count(counts.claimed, counts.capped),
-              submitted: count(counts.submitted, counts.capped),
-            })
-            : t("queueSubtitle")}
-        </p>
-      </div>
+      <SectionBar
+        number={2}
+        className="pt-4"
+        title={t("pullsTitle")}
+        description={counts
+          ? t("queueCounts", {
+            pending: count(counts.pending, counts.capped),
+            claimed: count(counts.claimed, counts.capped),
+            submitted: count(counts.submitted, counts.capped),
+          })
+          : t("queueSubtitle")}
+      />
 
       <DataTable
         rows={pulls.isLoading ? undefined : pulls.rows}

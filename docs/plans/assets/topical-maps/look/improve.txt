@@ -9,14 +9,16 @@ figures
   figure: Your place →
   figure: Your page →
   figure: In your plan →
-chart-card: Your place on Google
-chart-card: Links for this page
+chart-card
+  section-bar: Your place on Google
+chart-card
+  section-bar: Links for this page
 settings-card: Is this right?
   select: Your page for it
   save
+section-bar: The searches this page is for
+table-controls
+  search: Find a search…
 table: Search | Searches | Your place
-  table-bar: The searches this page is for
-  table-controls
-    search: Find a search…
   table-footer
     select: Rows per page

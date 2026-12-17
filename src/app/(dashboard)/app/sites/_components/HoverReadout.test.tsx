@@ -18,6 +18,25 @@ const inside = (at: { x: number; y: number }, size: { width: number; height: num
   at.x >= 0 && at.y >= 0 && at.x + size.width <= screenSize.width && at.y + size.height <= screenSize.height;
 
 describe("where a hover readout goes", () => {
+  it("never goes under the side menu: a small chart near it opens its readout to the right, past its own box", () => {
+    // The Dashboard's figure boxes, 17 December 2026: the first box's small bars start just right of the 240-pixel menu,
+    // and their readout turned left, under the menu, where half of it was hidden.
+    const room = { width: 1330, height: 800, left: 240 };
+    const at = placeReadout({ x: 300, y: 200 }, SMALL, 480, room);
+    expect(at.x).toBe(314);
+    expect(at.x).toBeGreaterThanOrEqual(room.left);
+  });
+
+  it("slides in from the menu's edge, not the window's, when it fits neither side", () => {
+    const room = { width: 900, height: 800, left: 240 };
+    const at = placeReadout({ x: 600, y: 100 }, { width: 700, height: 60 }, 900, room);
+    expect(at.x).toBe(248);
+  });
+
+  it("keeps a readout opened below the pointer below it", () => {
+    expect(placeReadout({ x: 200, y: 780 }, SMALL, 1330, LAPTOP, true).y).toBe(794);
+  });
+
   it("opens below and to the right of the pointer where there's room", () => {
     expect(placeReadout({ x: 200, y: 100 }, SMALL, LAPTOP.width, LAPTOP)).toEqual({ x: 214, y: 114 });
   });

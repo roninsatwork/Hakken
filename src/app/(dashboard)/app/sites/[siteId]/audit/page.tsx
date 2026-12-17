@@ -23,7 +23,7 @@ import { useSite, useSiteId } from "../../_components/useSite";
 import { auditSees } from "@/convex/utils/sees/site";
 import { SiteSees } from "../../_components/SiteSees";
 import { auditCheckNameFrom, auditSeen, auditYearLine } from "@/convex/utils/sees/eyeData/visibility";
-import { Figure } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { useSiteRecordHref } from "../../_components/siteRecordLinks";
 import { sharedSiteQuery, useSiteSearch, useSiteTicks } from "../../_components/useSiteParam";
@@ -120,7 +120,7 @@ export default function SiteAuditPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<Stethoscope className="h-5 w-5 text-brand" />}
         title={t("title")}
@@ -141,7 +141,7 @@ export default function SiteAuditPage() {
       {audit === null ? (
         <HakkenEmptyState icon={Stethoscope} title={t("title")} description={t("empty")} />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <FigureRow columns={5}>
           <Figure label={t("score")} value={formatNumber(audit?.onPageScore)} detail={<span className="text-muted">{t("scoreScale")}</span>} />
           <Figure
             label={t("pages")}
@@ -152,7 +152,7 @@ export default function SiteAuditPage() {
           <Figure label={t("errors")} value={audit ? String(count("ERROR")) : "–"} href={severityHref("ERROR")} arrow={false} />
           <Figure label={t("warnings")} value={audit ? String(count("WARNING")) : "–"} href={severityHref("WARNING")} arrow={false} />
           <Figure label={t("notices")} value={audit ? String(count("NOTICE")) : "–"} href={severityHref("NOTICE")} arrow={false} />
-        </div>
+        </FigureRow>
       )}
 
       {/* Each visit's problems by how serious, a bar for each visit over the last 12 months, every month on the axis

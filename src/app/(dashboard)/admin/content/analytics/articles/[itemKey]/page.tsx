@@ -26,6 +26,7 @@ import { ReadingChart } from "../../_components/ReadingChart";
 import { MEASURE_COLOURS, count } from "../../_components/measures";
 import { ViewsChange } from "../../_components/ViewsChange";
 import { usePeriod, withPeriod } from "../../_components/usePeriod";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** The site an address is on, without its "www.". */
 const siteOf = (url: string) => {
@@ -63,7 +64,7 @@ function ArticleScreen() {
   const back = { label: t("back.articles"), page: t("back.articles"), href: withPeriod(`${ANALYTICS_BASE}/articles`, period) };
   const icon = <FileText className="h-6 w-6 text-brand" />;
 
-  if (article === undefined) return <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (article === undefined) return <LoadingBlock className="h-40" />;
   if (article === null) {
     return (
       <div className="flex flex-col gap-5">

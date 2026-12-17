@@ -106,7 +106,7 @@ export function SeesChatFoot({ chat }: { chat: Chat }) {
   return (
     <div data-part="sees-chat-box" className="flex flex-col gap-2">
       <form
-        className="flex items-center gap-2 rounded-[12px] border border-border-dim bg-background px-3 py-2"
+        className="flex items-center gap-2 border border-border-dim bg-background px-3 py-2"
         onSubmit={(event) => {
           event.preventDefault();
           void chat.send();
@@ -126,7 +126,7 @@ export function SeesChatFoot({ chat }: { chat: Chat }) {
           aria-label={t("askPlaceholder")}
           className="flex-1 resize-none bg-transparent text-[13px] text-foreground placeholder:text-muted focus:outline-none"
         />
-        <Button type="submit" variant="brand" disabled={chat.sending || !chat.draft.trim()} aria-label={t("send")} title={t("send")} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] p-0">
+        <Button type="submit" variant="brand" disabled={chat.sending || !chat.draft.trim()} aria-label={t("send")} title={t("send")} className="inline-flex h-9 w-9 shrink-0 items-center justify-center p-0">
           <SendHorizontal className="h-4 w-4" aria-hidden="true" />
         </Button>
       </form>

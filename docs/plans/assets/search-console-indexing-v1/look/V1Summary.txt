@@ -7,12 +7,14 @@ figures
   figure: Indexed
   figure: URL is unknown to Google
   figure: Clicks on pages not indexed
-chart-card: Pages not indexed each day
+chart-card
+  section-bar: Pages not indexed each day
 filter: Show
-table: Reason | Source | Pages | Clicks | Shown | Crawled
-  table-bar: Why pages aren't indexed
+section-bar: Why pages aren't indexed
+  table-download
     download: Download all (CSV)
-  table-controls
-    search: Search reasons…
+table-controls
+  search: Search reasons…
+table: Reason | Source | Pages | Clicks | ImpsImpressions | Crawled
   table-footer
     select: Rows per page

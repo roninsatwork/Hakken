@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search, X } from "lucide-react";
 
 import { LAYER } from "@/src/ui/lib/layers";
+import { ControlWords, MENU_PANEL, controlFrame } from "./ControlFace";
 
 /**
  * The search box and filter dropdowns above the data tables.
@@ -67,8 +68,8 @@ export function TableSearchInput({
       data-part="search"
       className={
         variant === "underline"
-          ? "flex-1 min-w-[220px] flex items-center gap-2.5 pl-0 pr-1 pb-2 border-b border-border-dim text-secondary focus-within:text-foreground focus-within:border-brand/50 transition-colors"
-          : "flex-1 min-w-[220px] flex items-center gap-3 px-3 py-2 bg-background border border-border-dim rounded-[10px] text-secondary focus-within:text-foreground focus-within:border-brand/50 transition-all"
+          ? "flex-1 min-w-[220px] flex items-center gap-2.5 pl-0 pr-1 pb-2 border-b border-line text-secondary focus-within:text-foreground focus-within:border-brand/50 transition-colors"
+          : "flex-1 min-w-[220px] flex h-[34px] items-center gap-3 px-3 py-0 bg-transparent border border-line-control text-secondary focus-within:text-foreground focus-within:border-brand/50 transition-colors"
       }
     >
       <Search className={variant === "underline" ? "w-3.5 h-3.5 shrink-0" : "w-[18px] h-[18px] shrink-0"} />
@@ -221,16 +222,10 @@ export function TableFilterSelect({
         disabled={options.length === 0}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className={[
-          "flex items-center gap-2 px-3 py-2 rounded-[10px] border text-[13px] transition-colors disabled:opacity-40",
-          value
-            ? "bg-hover border-secondary/40 text-foreground"
-            : "bg-background border-border-dim text-secondary hover:text-foreground",
-        ].join(" ")}
+        className={controlFrame(Boolean(value), "disabled:opacity-40")}
       >
-        <span className="text-muted">{label}</span>
-        <span className="max-w-[160px] truncate">{value ?? allLabel}</span>
-        <ChevronDown className="w-4 h-4 shrink-0" />
+        <span className="flex max-w-[220px] min-w-0 items-center gap-2.5 self-stretch"><ControlWords label={label} value={value ?? allLabel} /></span>
+        <ChevronDown className="h-3.5 w-3.5 shrink-0 text-secondary" />
       </button>
 
       {isOpen &&
@@ -249,10 +244,10 @@ export function TableFilterSelect({
           <div
             ref={menuRef}
             style={{ top: anchor.top, right: anchor.right }}
-            className={`fixed ${LAYER.PAGE_MENU} min-w-[240px] max-w-[340px] bg-sidebar border border-border-dim rounded-[12px] shadow-lg backdrop-blur-xl overflow-hidden`}
+            className={`fixed ${LAYER.PAGE_MENU} min-w-[240px] max-w-[340px] overflow-hidden ${MENU_PANEL}`}
           >
             {options.length > FILTER_BOX_THRESHOLD && (
-              <div className="p-2 border-b border-border-dim">
+              <div className="p-2 border-b border-line">
                 <input
                   type="text"
                   autoFocus
@@ -260,7 +255,7 @@ export function TableFilterSelect({
                   onChange={(event) => setNeedle(event.target.value)}
                   placeholder={filterPlaceholder}
                   aria-label={filterPlaceholder}
-                  className="w-full px-2 py-1.5 bg-background border border-border-dim rounded-[8px] text-[13px] outline-none focus:border-brand/50"
+                  className="w-full px-2 py-1.5 bg-transparent border border-line-control text-[13px] outline-none focus:border-brand/50"
                 />
               </div>
             )}

@@ -7,6 +7,8 @@ import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { ToolRuleCheckboxesProps } from "./EditToolContent";
+import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { FieldLabel } from "@/src/ui/components/screens/SettingsCard";
 
 const EditToolContent = lazy(() => import("./EditToolContent"));
 
@@ -28,23 +30,9 @@ function ToolRuleCheckboxes({
 
   return (
     <>
-      <span className="mt-1 text-[12px] font-medium text-secondary">{t("beforeRuns")}</span>
-      <label className="flex items-center gap-3 min-h-[52px] px-4 rounded-[10px] border border-border-dim text-[13px] text-secondary">
-        <input
-          type="checkbox"
-          checked={confirmationRequired}
-          onChange={(event) => onConfirmationRequiredChange(event.target.checked)}
-        />
-        {t("requireApproval")}
-      </label>
-      <label className="flex items-center gap-3 min-h-[52px] px-4 rounded-[10px] border border-border-dim text-[13px] text-secondary">
-        <input
-          type="checkbox"
-          checked={isActive}
-          onChange={(event) => onIsActiveChange(event.target.checked)}
-        />
-        {t("active")}
-      </label>
+      <FieldLabel>{t("beforeRuns")}</FieldLabel>
+      <Checkbox label={t("requireApproval")} checked={confirmationRequired} onChange={onConfirmationRequiredChange} />
+      <Checkbox label={t("active")} checked={isActive} onChange={onIsActiveChange} />
     </>
   );
 }

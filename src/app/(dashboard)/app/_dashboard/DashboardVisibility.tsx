@@ -13,7 +13,7 @@ import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { formatShortDay } from "../_learn/learnDates";
 import { rivalColour, SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { useNotCheckedLine } from "../sites/_components/SiteChartCard";
-import { formatNumber } from "../sites/_components/siteFormat";
+import { formatDayInWords, formatNumber } from "../sites/_components/siteFormat";
 import { useSiteParam, useSiteTicks } from "../sites/_components/useSiteParam";
 
 /**
@@ -73,7 +73,7 @@ function DashboardRivals({ siteId }: { siteId: Id<"companyWebsites"> }) {
   );
 }
 
-/** How often each AI assistant named you and each rival, as the Channels page's squares. */
+/** How many of each AI assistant's newest answers named you and each rival, as the Channels page's squares. */
 function DashboardAiAnswers({ siteId }: { siteId: Id<"companyWebsites"> }) {
   const t = useTranslations("dashboard.visibility");
   const tm = useTranslations("dashboard.menus");
@@ -89,9 +89,17 @@ function DashboardAiAnswers({ siteId }: { siteId: Id<"companyWebsites"> }) {
     .filter(([, site]) => ticked.includes(site.host))
     .map(([websiteId, site]) => {
       // Each square says who named whom when pointed at (Anthony, 6 December 2026: "every chart needs a hover").
+      // The newest answer to each question only. The same questions are asked at every check, so adding every check up
+      // counts one question many times (Anthony, 17 December 2026: "This is garbage as constantsly search the same terms
+      // - we need to only follow that latest dates").
       const cells = engines.map((engine) => {
-        const named = engine.sites.find((one) => one.websiteId === websiteId)?.named ?? 0;
-        return { visits: named, conversions: 0, hover: t("aiHover", { engine: engineName(engine.engine), site: site.host, count: named, figure: formatNumber(named) }) };
+        const named = engine.sites.find((one) => one.websiteId === websiteId)?.latest ?? 0;
+        const answered = engine.answered ?? 0;
+        return {
+          visits: named,
+          conversions: 0,
+          hover: t("aiHover", { engine: engineName(engine.engine), site: site.host, count: named, figure: formatNumber(named), answered, answeredFigure: formatNumber(answered), day: engine.lastDay ? formatDayInWords(engine.lastDay) : "" }),
+        };
       });
       return { key: websiteId, label: site.host, total: t("aiTotal", { count: cells.reduce((sum, cell) => sum + cell.visits, 0), figure: formatNumber(cells.reduce((sum, cell) => sum + cell.visits, 0)) }), cells, isYou: site.isYou };
     })
@@ -102,7 +110,8 @@ function DashboardAiAnswers({ siteId }: { siteId: Id<"companyWebsites"> }) {
       title={t("aiTitle")}
       hint={t("aiHint")}
       exportName="dashboard-ai-answers"
-      enoughData={hosts.length > 0}
+      // A summary written before the newest answers were counted has none to show until it's added up again.
+      enoughData={hosts.length > 0 && engines.some((engine) => engine.answered !== null)}
       controls={<ExplorerToolbar controls={[{ kind: "ticks", key: "websites", label: tm("websites"), everyWord: tm("everyWebsite"), choices: hosts.map((host) => ({ key: host, label: host })), ticked, onChange: setPicked }]} />}
     >
       <ChannelMap

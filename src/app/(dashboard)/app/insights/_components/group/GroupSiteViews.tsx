@@ -129,7 +129,7 @@ function GroupSites({ ready }: { ready: GroupReady }) {
         pills={model.rankedOn || model.checked ? <CheckedOn span={model.checked} day={model.rankedOn} /> : undefined}
       />
       <FigureRow columns={4}>
-        <Figure emphasis label={t("tracked")} value={fmt(tracked.length)} href="#websites" detail={t("trackedRank", { count: fmt(tracked.filter((row) => row.keywords > 0).length), group: name })} />
+        <Figure label={t("tracked")} value={fmt(tracked.length)} href="#websites" detail={t("trackedRank", { count: fmt(tracked.filter((row) => row.keywords > 0).length), group: name })} />
         <Figure label={t("moreKeywords")} value={ofTracked(tracked.filter((row) => row.keywords > you.keywords).length)} href="#websites" detail={<RivalLine model={model} count={(host) => of(host).keywords} words="keywordsRival" />} />
         <Figure label={t("moreTop")} value={ofTracked(tracked.filter((row) => row.top3 > you.top3).length)} href="#websites" detail={<RivalLine model={model} count={(host) => of(host).top3} words="pagesRival" />} />
         <Figure label={t("perPage")} value={fmt(perPage(you))} href="#websites" detail={<RivalLine model={model} count={(host) => perPage(of(host))} words="pagesRival" />} />
@@ -257,7 +257,7 @@ function TrackedSite({ ready, host }: { ready: GroupReady; host: string }) {
         pills={<CheckedOn span={checkedOf(ready, [host])} day={read.build.rankedOn} />}
       />
       <FigureRow columns={4}>
-        <Figure emphasis label={t("itsKeywords")} value={fmt(site.keywords)} href={opens({})} detail={t("youRankFor", { count: fmt(you.keywords) })} />
+        <Figure label={t("itsKeywords")} value={fmt(site.keywords)} href={opens({})} detail={t("youRankFor", { count: fmt(you.keywords) })} />
         <Figure label={t("itsPages")} value={fmt(site.pages)} href={opens({ show: "pages" })} detail={t("youHave", { count: fmt(you.pages) })} />
         <Figure label={t("top3")} value={fmt(site.top3)} href={opens({ place: "top" })} detail={t("youHave", { count: fmt(you.top3) })} />
         <Figure label={td("table.missing")} value={fmt(missed.length)} href={opens({ you: "missing" })} detail={tm("missingSearched", { volume: fmt(searchesOnce(missed.map(asSearch))) })} />
@@ -458,7 +458,7 @@ function TrackedSitePage({ ready, host, path }: { ready: GroupReady; host: strin
         pills={<CheckedOn span={checkedOf(ready, [host])} day={read.build.rankedOn} />}
       />
       <FigureRow columns={4}>
-        <Figure emphasis label={td("sitePage.keywords")} value={fmt(rows.length)} href={opens()} detail={td("sitePage.keywordsDetail", { count: fmt(yours) })} />
+        <Figure label={td("sitePage.keywords")} value={fmt(rows.length)} href={opens()} detail={td("sitePage.keywordsDetail", { count: fmt(yours) })} />
         <Figure label={t("pageTopics")} value={fmt(topics)} href={opens()} detail={td("sitePage.topicsDetail", { count: fmt(read.topics.length), topic: name })} />
         <Figure label={t("top3")} value={fmt(top3)} href={opens("top")} detail={t("pageTop3Detail", { count: yourTop3 })} />
         <Figure

@@ -104,7 +104,7 @@ export function FromToGrid({ rows, columns, cell, readout, legend }: {
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-secondary">
         {legend.map((entry) => (
           <span key={entry.key} className="inline-flex items-center gap-1.5">
-            {entry.colour ? <span aria-hidden className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: entry.colour }} /> : null}
+            {entry.colour ? <span aria-hidden className="h-2.5 w-2.5" style={{ backgroundColor: entry.colour }} /> : null}
             {entry.label}
           </span>
         ))}
@@ -128,9 +128,9 @@ function Square({ square, on, back, bind, unlit }: { square: FromToCell | null; 
   const state = cn(STEP_BACK, on && "outline-2 outline-offset-2 outline-foreground", back && "opacity-35");
   // What stayed is read, not pressed, and needs no square.
   if (!square.colour) {
-    return <span {...bind} tabIndex={0} aria-label={square.label} className={cn("flex h-9 w-full items-center justify-center rounded-md font-mono text-muted", state)}>{square.text}</span>;
+    return <span {...bind} tabIndex={0} aria-label={square.label} className={cn("flex h-9 w-full items-center justify-center font-mono text-muted", state)}>{square.text}</span>;
   }
-  const look = cn("flex h-9 w-full items-center justify-center rounded-md font-mono", state);
+  const look = cn("flex h-9 w-full items-center justify-center font-mono", state);
   const paint = { backgroundColor: square.colour, color: inkOn(square.colour) };
   if (!square.href) return <span {...bind} tabIndex={0} aria-label={square.label} className={look} style={paint}>{square.text}</span>;
   return (

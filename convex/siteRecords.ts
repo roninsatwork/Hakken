@@ -185,6 +185,8 @@ export const keywordRecord = moduleQuery({
       position: nullableNumber,
       page: nullableString,
       day: nullableString,
+      /** Visits a month DataForSEO estimates the search brings it, as Content gap's Traffic; null off its keyword list. */
+      traffic: nullableNumber,
       /** Where it stood on the Google check shown below, not in its keyword list: null there means not on the page. */
       checked: v.boolean(),
     })),
@@ -287,6 +289,7 @@ export const readKeywordRecord = seeing(async (ctx: SiteReader, args: { siteId: 
         position: found?.position ?? null,
         page: found?.url ? pagePath(found.url) : null,
         day: shownSerp.day,
+        traffic: null,
         checked: true,
       };
     }
@@ -297,6 +300,7 @@ export const readKeywordRecord = seeing(async (ctx: SiteReader, args: { siteId: 
       position: ranking?.position ?? null,
       page: ranking?.page ?? null,
       day: row?.day ?? null,
+      traffic: ranking?.traffic ?? null,
       checked: false,
     };
   });

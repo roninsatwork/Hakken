@@ -332,7 +332,7 @@ describe("One of your pages, as drawn on 25 November 2026", () => {
     const instead = [...ONE_PAGE.instead, { url: "https://www.morehandles.co.uk/handles.html", host: "morehandles.co.uk", whose: "YOURS", times: 2 }];
     answer({ "sites:getMySite": SITE, "generativePages:generativePage": { ...ONE_PAGE, instead }, "generativePages:generativePageLinks": PAGE_LINKS });
     render(<GenerativeYourPagePage />);
-    fireEvent.click(await screen.findByRole("radio", { name: "Linked instead · 2" }));
+    fireEvent.change(await screen.findByRole("combobox", { name: "What the table shows" }), { target: { value: "instead" } });
     const theirs = await screen.findByRole("link", { name: "handles4u.co.uk/door-handles" });
     expect(theirs).toHaveAttribute("href", "https://handles4u.co.uk/door-handles");
     expect(theirs).toHaveAttribute("target", "_blank");

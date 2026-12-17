@@ -1,5 +1,6 @@
 "use client";
 
+import type { ComponentProps } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
@@ -30,6 +31,24 @@ type TickRows<Row> = {
   canTick?: (row: Row) => boolean;
 };
 
+/**
+ * A tick box that fills its table cell: a click anywhere in the cell ticks it and never opens the row (Anthony, 17
+ * December 2026: "i find the tick boxes very hard to click on - and often click on the row"). Spread `TICK_COLUMN` into
+ * its column, or put `relative` on a wider one's `className`, so the box's area is the whole cell. `tickColumn` draws it, and so
+ * does every table that draws its own tick column, header included.
+ */
+export const TICK_COLUMN = { className: "relative w-11" };
+
+export function TickCell(props: Omit<ComponentProps<typeof Checkbox>, "fillsCell" | "labelHidden">) {
+  return (
+    // No click in the cell opens the row, even on a box that can't be ticked. The box's size, held here, keeps the
+    // column open, as the box itself fills the cell from above it.
+    <span className="block h-[18px] w-[18px]" title={props.title} onClick={(event) => event.stopPropagation()}>
+      <Checkbox {...props} fillsCell />
+    </span>
+  );
+}
+
 /** The first column of a table with ticks. */
 export function tickColumn<Row>(ticks: TableTicks, { rowKey, canTick, label, heading }: TickRows<Row> & {
   /** What the box does, for whoever is listening: "Draw this page on the chart". */
@@ -41,24 +60,20 @@ export function tickColumn<Row>(ticks: TableTicks, { rowKey, canTick, label, hea
     key: "tick",
     header: "",
     hiddenHeader: heading,
-    className: "w-11",
+    ...TICK_COLUMN,
     cell: (row) => {
       if (canTick && !canTick(row)) return null;
       const key = rowKey(row);
       const checked = ticks.keys.includes(key);
       const reason = !checked && ticks.keys.length >= ticks.most ? ticks.limit : undefined;
       return (
-        // The tick is the row's own control: its click must not open the row.
-        <span className="flex" title={reason} onClick={(event) => event.stopPropagation()}>
-          <Checkbox
-            label={label(row)}
-            labelHidden
-            checked={checked}
-            disabled={Boolean(reason)}
-            title={reason}
-            onChange={(next) => ticks.set(next ? [...ticks.keys.filter((one) => one !== key), key] : ticks.keys.filter((one) => one !== key))}
-          />
-        </span>
+        <TickCell
+          label={label(row)}
+          checked={checked}
+          disabled={Boolean(reason)}
+          title={reason}
+          onChange={(next) => ticks.set(next ? [...ticks.keys.filter((one) => one !== key), key] : ticks.keys.filter((one) => one !== key))}
+        />
       );
     },
   };

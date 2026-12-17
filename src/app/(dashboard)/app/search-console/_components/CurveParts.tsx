@@ -9,6 +9,7 @@ import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE } from "@/src/ui/components/char
 import { formatNumber, toCsv } from "../../sites/_components/siteFormat";
 import { useSiteParam } from "../../sites/_components/useSiteParam";
 import { formatPer100 } from "./searchConsoleFormat";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * Click rate by position, as Anthony chose it on the canvas (20 November 2026: "lets go with way 3 on % click rate";
@@ -31,7 +32,7 @@ export function groupRate(points: readonly CurvePoint[] | null | undefined, from
 export function CurveBoxes({ points, before, against }: { points: readonly CurvePoint[] | undefined; before: readonly CurvePoint[] | null; against: string }) {
   const t = useTranslations("searchConsole.ctrCurve.boxes");
   const tp = useTranslations("searchConsole.places.boxes");
-  if (!points) return <div className="h-[104px] animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (!points) return <LoadingBlock className="h-[104px]" />;
   return (
     <FigureRow columns={3}>
       {POSITION_GROUPS.map(([key, from, to]) => {

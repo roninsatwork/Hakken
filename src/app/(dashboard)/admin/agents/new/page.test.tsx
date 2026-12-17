@@ -129,7 +129,10 @@ describe("NewAgentPage", () => {
     render(<NewAgentPage />);
 
     nameIt();
-    fireEvent.click(screen.getByRole("radio", { name: `${SETTINGS}.engine.reasoning.levels.HIGH` }));
+    { // A drop-down now, not a row of buttons (AGENTS.md, "No view switches").
+      const option = screen.getByRole("option", { name: `${SETTINGS}.engine.reasoning.levels.HIGH` }) as HTMLOptionElement;
+      fireEvent.change(option.closest("select") as HTMLSelectElement, { target: { value: option.value } });
+    }
     fireEvent.click(screen.getByRole("switch", { name: `${SETTINGS}.engine.internet.label` }));
     submit();
 

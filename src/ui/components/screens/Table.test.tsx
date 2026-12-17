@@ -303,8 +303,9 @@ describe("Admin table rows", () => {
       </table>
     );
 
-    expect(container.querySelector("tr")).toHaveClass("bg-sidebar/20");
-    expect(screen.getByText("Device")).toHaveClass("px-5", "tracking-widest");
+    // No fill in the new look: the strip keeps its wider cells, its headings in small grey capitals like every table's.
+    expect(container.querySelector("tr")).toHaveClass("border-b", "border-line-control", "text-secondary", "uppercase");
+    expect(screen.getByText("Device")).toHaveClass("px-3");
   });
 
   it("draws no card at all when asked for a bare shell", () => {
@@ -328,7 +329,8 @@ describe("Admin table rows", () => {
       </TableShell>
     );
 
-    expect(container.firstElementChild).toHaveClass("border", "rounded-[16px]");
+    expect(container.firstElementChild).toHaveClass("border", "border-line");
+    expect(container.firstElementChild?.className).not.toMatch(/rounded|shadow/);
   });
 
   it("leaves a row that asks for nothing on the plain header", () => {
@@ -343,7 +345,7 @@ describe("Admin table rows", () => {
     );
 
     expect(container.querySelector("tr")).not.toHaveClass("bg-sidebar/20");
-    expect(screen.getByText("Device")).toHaveClass("px-4");
+    expect(screen.getByText("Device")).toHaveClass("px-3");
   });
 
   it("renders shared row action buttons and stops row click propagation", () => {
@@ -370,5 +372,10 @@ describe("Admin table rows", () => {
 
     expect(onActionClick).toHaveBeenCalledTimes(1);
     expect(onRowClick).not.toHaveBeenCalled();
+    // Square, 28px, a thin line when pointed at, never a fill; Delete the one red icon
+    // (docs/design-system/components/RowActions, 17 December 2026).
+    const button = screen.getByRole("button", { name: "Delete item" });
+    expect(button).toHaveClass("h-7", "w-7", "hover:border-line-control", "text-destructive");
+    expect(button.className).not.toMatch(/red-500|hover:bg-(?!transparent)/);
   });
 });

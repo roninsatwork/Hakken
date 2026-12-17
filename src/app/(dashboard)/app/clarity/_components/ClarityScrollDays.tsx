@@ -7,6 +7,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import type { CalendarPeriod } from "@/convex/utils/calendarPeriods";
 import { CHART_SERIES_ORANGE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
 import { DaysChart } from "@/src/ui/components/screens/DaysChart";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 type ScrollDay = { day: string; page: number | null; website: number | null };
 
@@ -45,6 +46,6 @@ export function ClarityScrollDaysChart({ byDay, host, when }: { byDay: readonly 
 /** The same chart for a page named as Clarity names it, read as Clarity's page screen reads it (`clarityPage`). */
 export function ClarityScrollDaysCard({ siteId, period, page, host, when }: { siteId: string; period: CalendarPeriod; page: string; host: string; when: string }) {
   const data = useQuery(api.clarityScreens.clarityPage, { siteId: siteId as Id<"companyWebsites">, period, page });
-  if (data === undefined) return <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (data === undefined) return <LoadingBlock className="h-40" />;
   return <ClarityScrollDaysChart byDay={data.byDay} host={host} when={when} />;
 }

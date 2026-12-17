@@ -33,6 +33,7 @@ import {
 import { overviewSees } from "@/convex/utils/sees/eyeData/clarity";
 import { pageLinks } from "../_components/claritySees";
 import { useClarityArgs, useClarityPageHref, useClarityQuery, useClaritySiteId, useClarityStatus, useClarityChosen } from "../_components/useClarity";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** A Classification's colour on the shapes, as the Dashboard's Clarity chart colours them. */
 const KIND_COLOURS = [CHART_SERIES_ORANGE, CHART_SERIES_VIOLET, CHART_SERIES_TEAL, CHART_SERIES_BLUE, CHART_SERIES_AMBER, CHART_SERIES_ROSE];
@@ -70,7 +71,7 @@ export default function ClarityOverviewPage() {
   if (status?.connection?.status !== "CONNECTED" && !status?.connection?.newestDay) {
     return <>{header}<HakkenEmptyState icon={MousePointerClick} title={t("notConnectedTitle")} description={t("notConnectedDescription")} action={<Link href={`/app/clarity/${siteId}/connection`} className="text-[13px] text-info hover:underline">{t("connect")}</Link>} /></>;
   }
-  if (data === undefined) return <>{header}<div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" /></>;
+  if (data === undefined) return <>{header}<LoadingBlock className="h-40" /></>;
 
   const { now, before, period } = data;
   const held = period.now?.days ?? 0;

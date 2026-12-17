@@ -123,7 +123,7 @@ export default function ChatMessage({
                   alt={t("attachedPhoto")}
                   loading="lazy"
                   decoding="async"
-                  className="max-h-48 max-w-[16rem] rounded-[10px] border border-border-dim object-cover"
+                  className="max-h-48 max-w-[16rem] border border-border-dim object-cover"
                 />
               </a>
             ))}
@@ -144,7 +144,7 @@ export default function ChatMessage({
       className="flex flex-col gap-2.5 mb-9"
     >
       <div className="flex items-center gap-2">
-        <span className="w-[15px] h-[15px] rounded-[4px] bg-brand flex items-center justify-center flex-shrink-0">
+        <span className="w-[15px] h-[15px] bg-brand flex items-center justify-center flex-shrink-0">
           <Sparkles className="w-2.5 h-2.5 text-on-brand" />
         </span>
         <span className="text-[9px] font-medium uppercase tracking-[0.2em] text-muted">

@@ -5,6 +5,7 @@ import { FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
+import { InSection, SectionBar } from "@/src/ui/components/screens/SectionBar";
 import { Change } from "@/src/ui/components/screens/Change";
 import type { DataTableColumn } from "@/src/ui/components/screens/DataTable";
 import { ListTable } from "@/src/ui/components/screens/ListTable";
@@ -25,12 +26,12 @@ export const PART_HEADING = "text-[18px] font-semibold tracking-tight text-foreg
 /** One part of the report: its heading, its one line, then its boxes, chart and details. No outer box. */
 export function Part({ id, title, line, children }: { id: string; title: string; line: string; children: ReactNode }) {
   return (
-    <section data-part={id} aria-label={title} className="flex flex-col gap-4 border-t border-border-dim pt-8">
-      <div className="flex flex-col gap-1">
-        <h2 data-part-title className={PART_HEADING}>{title}</h2>
-        <p className="text-[13px] text-secondary">{line}</p>
-      </div>
-      {children}
+    // Each part opens with its numbered bar, as every page's parts do (Anthony, 17 December 2026: "these section headings
+    // need to go into the pages to make a visual separation between the rows"). Its charts keep their plain titles under
+    // the bar, as the Dashboard's sections do.
+    <section data-part={id} aria-label={title} className="flex flex-col gap-4">
+      <SectionBar title={title} description={line} />
+      <InSection.Provider value>{children}</InSection.Provider>
     </section>
   );
 }
@@ -72,7 +73,7 @@ export function ReportChartCard({ part, title, hint, controls, enoughData = true
 /** A figure column's value: a number or words to sort by, null for none, which always sorts last. */
 type Sortable = number | string | null;
 
-export type ListColumn<Row> = { key: string; words: string; hover: string; value: (row: Row) => Sortable; cell: (row: Row) => ReactNode };
+export type ListColumn<Row> = { key: string; words: ReactNode; hover: string; value: (row: Row) => Sortable; cell: (row: Row) => ReactNode };
 
 export type ListSpec<Row> = {
   /** The table's own key in the address, so each table on the report keeps its own page. */
@@ -97,7 +98,7 @@ const NARROW = "w-px whitespace-nowrap";
 export const mono = (text: string) => <span className="font-mono text-[12px] text-foreground">{text}</span>;
 
 /** A figure column, its figure as the page writes numbers. */
-export function numberColumn<Row>(key: string, words: string, hover: string, of: (row: Row) => number | null, format: (value: number) => string = formatNumber): ListColumn<Row> {
+export function numberColumn<Row>(key: string, words: ReactNode, hover: string, of: (row: Row) => number | null, format: (value: number) => string = formatNumber): ListColumn<Row> {
   return { key, words, hover, value: of, cell: (row) => { const value = of(row); return value === null ? <NoFigure /> : mono(format(value)); } };
 }
 

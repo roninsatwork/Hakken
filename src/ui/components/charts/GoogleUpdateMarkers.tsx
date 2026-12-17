@@ -277,7 +277,7 @@ export function GoogleUpdateCard({ update, x, y, width: chartWidth }: OpenMarker
     <div
       role="tooltip"
       data-google-update-card=""
-      className={`pointer-events-none absolute ${LAYER.RAISED} -translate-y-full rounded-[12px] border border-border-dim bg-card shadow-lg`}
+      className={`pointer-events-none absolute ${LAYER.RAISED} -translate-y-full border border-border-dim bg-card shadow-lg`}
       style={{ left, top: y - circle / 2 - card.gap, width, padding: `${card.paddingY}px ${card.paddingX}px` }}
     >
       <div className="flex items-center gap-2">

@@ -23,7 +23,7 @@ export function TouchControls({
   return (
     <div className={styles.touchControls}>
       <div
-        className="absolute bottom-28 left-5 flex h-28 w-28 touch-none items-center justify-center rounded-full border border-foreground/30 bg-background/50"
+        className="absolute bottom-28 left-5 flex h-28 w-28 touch-none items-center justify-center border border-foreground/30 bg-background/50"
         role="group"
         aria-label={t("touchMove")}
         onPointerDown={(e) => {
@@ -46,14 +46,14 @@ export function TouchControls({
         onLostPointerCapture={release}
       >
         <span
-          className="flex h-12 w-12 items-center justify-center rounded-full border border-foreground/30 bg-background/80 text-foreground"
+          className="flex h-12 w-12 items-center justify-center border border-foreground/30 bg-background/80 text-foreground"
           style={{ transform: `translate(${stick.x}px,${stick.y}px)` }}
         >
           <Move className="h-5 w-5" />
         </span>
       </div>
       <div
-        className="absolute bottom-28 right-5 h-32 w-36 touch-none rounded-2xl border border-foreground/20 bg-background/25 p-3 text-center text-xs text-foreground/80"
+        className="absolute bottom-28 right-5 h-32 w-36 touch-none border border-foreground/20 bg-background/25 p-3 text-center text-xs text-foreground/80"
         role="group"
         aria-label={t("touchLook")}
         onPointerDown={(e) => {
@@ -86,7 +86,7 @@ export function TouchControls({
         variant="quiet"
         aria-label={t("touchDash")}
         onClick={() => game.current?.dashTouch()}
-        className="absolute bottom-64 right-14 flex h-14 w-14 touch-manipulation items-center justify-center rounded-full border border-info bg-background/80 text-info"
+        className="absolute bottom-64 right-14 flex h-14 w-14 touch-manipulation items-center justify-center border border-info bg-background/80 text-info"
       >
         <Zap className="h-6 w-6" />
       </Button>

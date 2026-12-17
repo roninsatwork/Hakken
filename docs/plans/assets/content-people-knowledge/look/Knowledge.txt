@@ -4,13 +4,14 @@
 page-header: Knowledge
   primary-action: New article
 notice (info)
-table: Article | From | Topic | Words | Status | Added | Actions
+table-download
+  download: Download CSV
+table-controls
+  search: Search articles…
+  filter: From
+  filter: Topic
+  filter: Status
+  filter: Show
+table: Article | From | Topic | Words | Status | Added
   table-bar
-    download: Download CSV
-  table-controls
-    search: Search articles…
-    filter: From
-    filter: Topic
-    filter: Status
-    filter: Show
   table-footer

@@ -1,6 +1,6 @@
 "use client";
 
-import { OPENING_PERIOD, openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
+import { openingOn, openingPeriod, ukDay } from "@/convex/utils/calendarPeriods";
 import { CapabilityGate } from "../../../../_components/CapabilityGate";
 import { OpeningPeriodContext } from "../../../../sites/_components/useCalendarPeriod";
 import { useSite } from "../../../../sites/_components/useSite";
@@ -19,8 +19,8 @@ export function TrackedSectionGate({ section, children }: { section: string; chi
   );
 }
 
-/** A website first checked this month opens on This month, as in Visibility, for the figures that read a period. */
+/** This month once the website's checks have a day of it, as in Visibility, for the figures that read a period. */
 function SitePeriod({ children }: { children: React.ReactNode }) {
   const site = useSite();
-  return <OpeningPeriodContext.Provider value={site ? openingPeriod(site.heldFrom, ukDay()) : OPENING_PERIOD}>{children}</OpeningPeriodContext.Provider>;
+  return <OpeningPeriodContext.Provider value={site ? openingPeriod(site.latestDay, site.heldFrom, ukDay()) : openingOn(ukDay())}>{children}</OpeningPeriodContext.Provider>;
 }

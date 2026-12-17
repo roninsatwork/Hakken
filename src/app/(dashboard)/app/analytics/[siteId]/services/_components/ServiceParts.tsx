@@ -131,7 +131,6 @@ export function ServiceBoxes({ groups }: { groups: ServiceGroups }) {
             key={key}
             arrow={false}
             href={hrefWith("group", groups.group === key ? null : key)}
-            emphasis={groups.group === key}
             label={heading}
             value={formatNumber(list.length)}
             detail={<span className="text-secondary">{t("description", { name: groups.names[key] })}</span>}

@@ -41,7 +41,11 @@ export const calendarPeriodValidator = v.union(
   v.literal("last12Months"),
 );
 
-/** What a screen opens on (rule 6): whole, final and comparable — Insights' choice too. */
+/**
+ * The whole month a screen opens on when its source has sent nothing of this month yet (rule 6: whole, final and
+ * comparable), and the period the nightly runs and Ask Hakken's tools take as the usual one. Every Dates menu opened
+ * on it until 17 December 2026; now each opens on This month once its source has sent a day of it (`openingPeriod`).
+ */
 export const OPENING_PERIOD: MenuPeriod = "lastMonth";
 
 /** The periods set against the same period a year before as well (rule 5, narrowed 2026-10-29): Last 12 months, whose year before is the 12 months before it. */
@@ -164,13 +168,27 @@ export function periodBounds(period: CalendarPeriod, today: string): { from: str
 }
 
 /**
- * What a website's screens open on: Last month, unless the website holds nothing of it yet — its first day held
- * falls after last month ended — when it opens on This month until the 1st, so a new website never opens empty
- * (agreed 2026-10-20). With nothing held at all, Last month, which says so.
+ * What a website's Dates menu opens on, in every section: This month once the section's source has sent a day of it
+ * (`newestDay`). Search Console's screens opened so first (Anthony, 17 December 2026: "i tjnk we need to degalt search
+ * comsole data range to this month across all teh pages ... i am finding myself lookign more at this month than last
+ * moth"), then every screen the same day ("we need this compontent to degault to this month everywhere").
+ *
+ * On a month's first days, before the source has sent any of it, This month would open empty, so it opens on Last
+ * month. A website holding nothing of last month either (its first day held after last month ended) opens on This
+ * month (agreed 2026-10-20). With nothing held at all, Last month, which says so.
  */
-export function openingPeriod(heldFrom: string | null | undefined, today: string): MenuPeriod {
+export function openingPeriod(newestDay: string | null | undefined, heldFrom: string | null | undefined, today: string): MenuPeriod {
+  if (newestDay && newestDay >= periodBounds("thisMonth", today).from) return "thisMonth";
   if (heldFrom && heldFrom > periodBounds(OPENING_PERIOD, today).to) return "thisMonth";
   return OPENING_PERIOD;
+}
+
+/**
+ * What a screen with no one source opens on (the Dashboard, Insights, Settings, Governance): This month, except on its
+ * 1st, before any source has sent a day of it, when Last month. Google Analytics sends yesterday by the morning.
+ */
+export function openingOn(today: string): MenuPeriod {
+  return today.endsWith("-01") ? OPENING_PERIOD : "thisMonth";
 }
 
 /**

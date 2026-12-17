@@ -29,7 +29,7 @@ export default function AnalyticsOverviewPage() {
   const overview = useQuery(api.googleAnalyticsReads.analyticsOverview, args);
   const shop = isShop(status?.connection?.shop, overview?.now?.purchases, overview?.before?.purchases);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<LayoutDashboard className="h-5 w-5 text-brand" />} title={t("title")} description={t(shop ? "descriptionShop" : "descriptionService")} />
       {status ? (
         <AnalyticsGate status={status} siteId={siteId}>

@@ -24,7 +24,7 @@ import { TextFigure } from "../../../_components/AnalyticsCells";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { AnalyticsGate } from "../../../_components/AnalyticsNotices";
 import { AnalyticsSees } from "../../../_components/AnalyticsSees";
-import { VisitsChart } from "../../../_components/AnalyticsChart";
+import { PageViewsChart } from "../../../_components/AnalyticsChart";
 import { formatPercent, formatPerVisit, formatTime, pathOf } from "../../../_components/analyticsFormat";
 import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, usePeriod, type AnalyticsStatus, periodWord } from "../../../_components/useAnalytics";
 import { backTarget } from "../../../_components/analyticsBack";
@@ -111,7 +111,7 @@ function PageBody({ status }: { status: AnalyticsStatus }) {
   ], [status.connection?.shop, hrefFor, tm]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back ? { label: backLabel(back), href: `/app/analytics/${args.siteId}/${back.path}` } : { label: t("back"), href: hrefFor("all-pages") }}
         icon={<FileText className="h-5 w-5 text-brand" />}
@@ -131,7 +131,7 @@ function PageBody({ status }: { status: AnalyticsStatus }) {
       {answer && !answer.row ? <Notice>{t("noViews", { period: named.period.toLowerCase() })}</Notice> : null}
       {answer ? <PageBoxes answer={answer} page={page} /> : null}
 
-      <VisitsChart days={answer && !answer.live ? answer.points : []} host={status.host} from={null} to={null} exportName="google-analytics-page" viewsOnly />
+      <PageViewsChart days={answer && !answer.live ? answer.points : []} host={status.host} exportName="google-analytics-page" />
       {answer ? <ConversionExplorerCard page={page} opening="visits" /> : null}
       {answer ? <PageVisitorsCard story={answer.story} before={answer.before} /> : null}
       {answer ? <PageStoryCharts story={answer.story} host={status.host} /> : null}

@@ -140,7 +140,7 @@ describe("CompanyModelDefaultsPage", () => {
   it("says what each job is, and names models the way a person would", () => {
     render(<CompanyModelDefaultsPage />);
 
-    expect(screen.getByText("Company AI Model Defaults")).toBeInTheDocument();
+    expect(screen.getByText("Default AI models")).toBeInTheDocument();
 
     // The rows used to read "Chat", "Router", "Title" with nothing to say what
     // any of them were.
@@ -234,7 +234,7 @@ describe("CompanyModelDefaultsPage", () => {
     const reportSelect = screen.getByLabelText("Report model for this company") as HTMLSelectElement;
     expect(reportSelect.value).toBe("retired-model");
 
-    expect(screen.getByRole("option", { name: /Retired Model — is switched off/i })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /Retired Model \(is switched off\)/i })).toBeInTheDocument();
     expect(screen.getByText(/This model is switched off/i)).toBeInTheDocument();
   });
 });

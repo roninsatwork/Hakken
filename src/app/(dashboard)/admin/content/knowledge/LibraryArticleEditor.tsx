@@ -358,7 +358,7 @@ export function LibraryArticleEditor({ articleId }: { articleId?: Id<"libraryArt
               value={form.description}
               onChange={(event) => editor.update({ description: event.target.value })}
             />
-            <div data-part="readers-see" className="flex flex-col gap-4 border-t border-border-dim pt-6">
+            <div data-part="readers-see" className="flex flex-col gap-4 border-t border-line pt-6">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex flex-col gap-1">
                   <FieldLabel>{t("readersLabel")}</FieldLabel>
@@ -398,7 +398,7 @@ export function LibraryArticleEditor({ articleId }: { articleId?: Id<"libraryArt
               hint={articleId ? t("bodyHintSaved", { platformName }) : t("bodyHint")}
               value={form.body}
               onChange={(event) => editor.update({ body: event.target.value })}
-              className="min-h-[420px] resize-y font-mono text-[13px]"
+              className="min-h-[420px] resize-y text-[13px]"
             />
             <TeachesAgentsTick
               checked={form.teachesAgents}

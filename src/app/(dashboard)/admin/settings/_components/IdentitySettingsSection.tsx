@@ -3,6 +3,7 @@ import type { ChangeEvent } from "react";
 import { Building2, ImageIcon, Loader2, X } from "lucide-react";
 import { SettingBlock } from "./SettingBlock";
 import { Field } from "@/src/ui/components/screens/Field";
+import { SectionLabel } from "@/src/ui/components/screens/SectionLabel";
 import type { SystemSettingsFormData } from "./types";
 
 type IdentitySettingsSectionProps = {
@@ -26,9 +27,9 @@ export function IdentitySettingsSection({
 }: IdentitySettingsSectionProps) {
   return (
     <section className="flex flex-col gap-6">
-      <h3 className="text-[11px] font-mono tracking-[0.2em] text-muted uppercase ml-2 flex items-center gap-2">
-        <Building2 className="w-3.5 h-3.5" /> {t("identity.title")}
-      </h3>
+      <SectionLabel as="h3" className="flex items-center gap-2">
+        <Building2 className="w-3.5 h-3.5" aria-hidden="true" /> {t("identity.title")}
+      </SectionLabel>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         <SettingBlock title={t("identity.platformName")} sub={t("identity.platformNameSub")}>
           {/* The card's own title names this box, so the label is kept for
@@ -39,12 +40,12 @@ export function IdentitySettingsSection({
             value={formData.platformName || ""}
             onChange={(event) => setFormData({ ...formData, platformName: event.target.value })}
             placeholder={t("identity.placeholder")}
-            className="text-[15px] font-bold"
           />
         </SettingBlock>
 
         <SettingBlock title={t("identity.logoLight")} sub={t("identity.logoLightSub")}>
-          <div className="w-full h-[120px] rounded-[16px] border-2 border-dashed border-border-dim/50 flex items-center justify-center relative overflow-hidden bg-white hover:bg-white/90 transition-colors group">
+          {/* White behind the light logo and black behind the dark one: the tile shows the logo on the ground it's for. */}
+          <div className="w-full h-[120px] border border-dashed border-line-control flex items-center justify-center relative overflow-hidden bg-white group">
             {formData.logoUrlLight ? (
               <Image
                 src={formData.logoUrlLight}
@@ -55,19 +56,19 @@ export function IdentitySettingsSection({
                 alt={t("identity.logoLight")}
               />
             ) : (
-              <ImageIcon className="w-8 h-8 text-black/20" />
+              <ImageIcon className="w-8 h-8 text-muted" />
             )}
-            <input type="file" onChange={(event) => onFileUpload(event, "light")} className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10" />
+            <input type="file" aria-label={t("identity.logoLight")} onChange={(event) => onFileUpload(event, "light")} className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10" />
             {/* Sits above the file input, which covers the whole tile: without a
                 higher layer the click to remove would open the file picker. */}
             {formData.logoUrlLight ? (
-              // Stays raw: an overlay chip pinned to the logo tile's colours, not the theme — matches no variant.
+              // Stays raw: a small square button pinned over the logo tile, above its file input.
               <button
                 type="button"
                 onClick={() => onRemoveLogo("light")}
                 aria-label={t("identity.removeLogoLight")}
                 title={t("identity.removeLogoLight")}
-                className="absolute top-2 right-2 z-20 flex items-center gap-1.5 rounded-[8px] bg-black/70 px-2.5 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-black"
+                className="absolute top-2 right-2 z-20 flex items-center gap-1.5 border border-line-control bg-background px-2.5 py-1.5 text-[12px] font-medium text-foreground transition-colors hover:text-destructive"
               >
                 <X className="w-3.5 h-3.5" />
                 {t("identity.removeLogo")}
@@ -78,7 +79,7 @@ export function IdentitySettingsSection({
         </SettingBlock>
 
         <SettingBlock title={t("identity.logoDark")} sub={t("identity.logoDarkSub")}>
-          <div className="w-full h-[120px] rounded-[16px] border-2 border-dashed border-border-dim/50 flex items-center justify-center relative overflow-hidden bg-black hover:bg-black/90 transition-colors group">
+          <div className="w-full h-[120px] border border-dashed border-line-control flex items-center justify-center relative overflow-hidden bg-black group">
             {formData.logoUrlDark ? (
               <Image
                 src={formData.logoUrlDark}
@@ -89,17 +90,17 @@ export function IdentitySettingsSection({
                 alt={t("identity.logoDark")}
               />
             ) : (
-              <ImageIcon className="w-8 h-8 text-white/20" />
+              <ImageIcon className="w-8 h-8 text-muted" />
             )}
-            <input type="file" onChange={(event) => onFileUpload(event, "dark")} className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10" />
+            <input type="file" aria-label={t("identity.logoDark")} onChange={(event) => onFileUpload(event, "dark")} className="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10" />
             {formData.logoUrlDark ? (
-              // Stays raw: an overlay chip pinned to the logo tile's colours, not the theme — matches no variant.
+              // Stays raw: a small square button pinned over the logo tile, above its file input.
               <button
                 type="button"
                 onClick={() => onRemoveLogo("dark")}
                 aria-label={t("identity.removeLogoDark")}
                 title={t("identity.removeLogoDark")}
-                className="absolute top-2 right-2 z-20 flex items-center gap-1.5 rounded-[8px] bg-white/85 px-2.5 py-1.5 text-[11px] font-medium text-black transition-colors hover:bg-white"
+                className="absolute top-2 right-2 z-20 flex items-center gap-1.5 border border-line-control bg-background px-2.5 py-1.5 text-[12px] font-medium text-foreground transition-colors hover:text-destructive"
               >
                 <X className="w-3.5 h-3.5" />
                 {t("identity.removeLogo")}

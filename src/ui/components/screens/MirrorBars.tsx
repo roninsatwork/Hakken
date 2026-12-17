@@ -88,11 +88,11 @@ export function MirrorBars({ bars, zones, topLabel, bottomLabel, replay, topColo
             >
               <div className="flex w-full flex-col items-center justify-end" style={{ height: HALF }}>
                 {figures && bar.top > 0 ? <span className="font-mono text-[10px] text-secondary">{format(bar.top)}</span> : null}
-                <span data-reveal="rise" data-top="" className="block w-[70%] rounded-t-[2px]" style={{ height: (bar.top / mostTop) * (HALF - ABOVE), backgroundColor: topColour, transition: grow }} />
+                <span data-reveal="rise" data-top="" className="block w-[70%]" style={{ height: (bar.top / mostTop) * (HALF - ABOVE), backgroundColor: topColour, transition: grow }} />
               </div>
               <span className="flex items-center text-[11px] text-foreground" style={{ height: LINE }}>{bar.label}</span>
               <div className="flex w-full flex-col items-center justify-start" style={{ height: HALF }}>
-                <span data-reveal="fall" data-bottom="" className="block w-[70%] rounded-b-[2px]" style={{ height: (bar.bottom / mostBottom) * (HALF - ABOVE), backgroundColor: bottomColour, transition: grow }} />
+                <span data-reveal="fall" data-bottom="" className="block w-[70%]" style={{ height: (bar.bottom / mostBottom) * (HALF - ABOVE), backgroundColor: bottomColour, transition: grow }} />
                 {figures && bar.bottom > 0 ? <span className="font-mono text-[10px] text-secondary">{format(bar.bottom)}</span> : null}
               </div>
             </div>
@@ -100,8 +100,8 @@ export function MirrorBars({ bars, zones, topLabel, bottomLabel, replay, topColo
         </div>
       </ChartReveal>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-secondary">
-        <span className="inline-flex items-center gap-2"><span className="block h-3 w-3 rounded-[3px]" style={{ backgroundColor: topColour }} />{topLabel}</span>
-        <span className="inline-flex items-center gap-2"><span className="block h-3 w-3 rounded-[3px]" style={{ backgroundColor: bottomColour }} />{bottomLabel}</span>
+        <span className="inline-flex items-center gap-2"><span className="block h-3 w-3" style={{ backgroundColor: topColour }} />{topLabel}</span>
+        <span className="inline-flex items-center gap-2"><span className="block h-3 w-3" style={{ backgroundColor: bottomColour }} />{bottomLabel}</span>
       </div>
       <MouseReadout area={area}>
         {hoveredBar ? (

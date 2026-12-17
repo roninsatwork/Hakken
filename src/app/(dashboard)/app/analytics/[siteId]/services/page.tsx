@@ -36,7 +36,7 @@ export default function AnalyticsServicesPage() {
   const status = useAnalyticsStatus();
   const siteId = useAnalyticsSiteId();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<BriefcaseBusiness className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {status ? (
         <AnalyticsGate status={status} siteId={siteId}>
@@ -58,7 +58,7 @@ function ServicesBody({ status }: { status: AnalyticsStatus }) {
   if (answer.state === "noServices") return <Notice>{t("noServices", { host: status.host })}</Notice>;
   if (answer.state !== "ready") return <Notice>{t("collecting")}</Notice>;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <ServicesSees answer={answer} groups={groups} />
       {answer.everyDevice ? <Notice>{t("everyDevice")}</Notice> : null}
       {answer.leftOut > 0 ? <Notice>{t("leftOut", { most: answer.services.length, count: answer.leftOut })}</Notice> : null}

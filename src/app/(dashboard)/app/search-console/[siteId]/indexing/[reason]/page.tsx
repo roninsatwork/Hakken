@@ -49,7 +49,7 @@ export default function SearchConsoleIndexingReasonPage() {
   const seen = rows ? reasonSees(names.name, rows.length, rows.filter((row) => row.clicks > 0).length) : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader back={{ label: t("reason.back"), href: hrefOf("indexing") }} icon={<FileSearch className="h-5 w-5 text-brand" />} title={names.name} description={names.means || undefined} />
       {status ? (
         <SearchConsoleGate status={status} siteId={siteId}>

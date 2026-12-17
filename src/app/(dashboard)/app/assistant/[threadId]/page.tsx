@@ -82,7 +82,7 @@ export default function ActiveThreadPage({ params }: { params: Promise<{ threadI
   }, []);
 
   return (
-    <div className="absolute inset-0 flex flex-col bg-card/10 overflow-hidden">
+    <div className="absolute inset-0 flex flex-col overflow-hidden">
       
       {/* Main Messaging Area */}
       <div
@@ -125,7 +125,7 @@ export default function ActiveThreadPage({ params }: { params: Promise<{ threadI
                   isVectorizing ? (
                     <div className="flex flex-col gap-2.5 mb-9">
                       <div className="flex items-center gap-2">
-                        <span className="w-[15px] h-[15px] rounded-[4px] bg-brand flex items-center justify-center flex-shrink-0">
+                        <span className="w-[15px] h-[15px] bg-brand flex items-center justify-center flex-shrink-0">
                           <Sparkles className="w-2.5 h-2.5 text-on-brand" />
                         </span>
                         <span className="text-[9px] font-medium uppercase tracking-[0.2em] text-muted">

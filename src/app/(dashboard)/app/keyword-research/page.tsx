@@ -55,6 +55,7 @@ export default function KeywordResearchPage() {
             <CompactList<Lookup>
               rows={recent}
               rowKey={(row) => row.lookupId}
+              searchText={(row) => row.keyword}
               rowLink={{ href: (row) => lookupHref(row.lookupId), label: (row) => row.keyword }}
               empty={t("past.empty")}
               columns={[

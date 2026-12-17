@@ -99,6 +99,7 @@ export default function AnswerPage() {
         <CompactList
           rows={engine.named.map((entry, index) => ({ ...entry, place: index + 1 }))}
           rowKey={(row) => `${row.place}-${row.host}`}
+          searchText={(row) => row.host}
           empty={t("brandsEmpty")}
           columns={[
             { key: "place", header: t("place"), className: "w-[96px]", cell: (row) => <span className="font-mono text-[12px] tabular-nums text-foreground">{row.place}</span> },
@@ -115,6 +116,7 @@ export default function AnswerPage() {
         <CompactList
           rows={engine.cited.map((source, index) => ({ ...source, url: withoutTracking(source.url), place: index + 1 }))}
           rowKey={(row) => `${row.place}-${row.url}`}
+          searchText={(row) => `${row.host} ${row.url}`}
           empty={t("citationsEmpty")}
           columns={[
             { key: "place", header: t("place"), className: "w-[96px]", cell: (row) => <span className="font-mono text-[12px] tabular-nums text-foreground">{row.place}</span> },

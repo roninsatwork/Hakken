@@ -7,15 +7,17 @@ figures
   figure: Impressions
   figure: Click-through rate
   figure: Bing's share of your search clicks
-chart-card: Clicks and impressions each week
+chart-card
+  section-bar: Clicks and impressions each week
   checkbox: Clicks
   checkbox: Impressions
   checkbox: Click-through rate (%)
-table: Page | Clicks | Impressions | CTR | Position | Google clicks
+table-download
+  download: Download CSV
+table-controls
+  search: Find a page…
+  filter: Classification
+table: Page | Clicks | ImpsImpressions | CTR | Position | Google clicks
   table-bar
-    download: Download CSV
-  table-controls
-    search: Find a page…
-    filter: Classification
   table-footer
     select: Rows per page

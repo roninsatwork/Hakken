@@ -64,26 +64,27 @@ export function SiteMoves({
     const go = (href: string, label: string) => (
       <Link
         href={href}
-        className="shrink-0 rounded-[8px] border border-border-dim px-3 py-2 text-[12px] font-medium text-secondary transition-colors hover:text-foreground"
+        className="shrink-0 border border-line-control px-3 py-2 text-[12px] font-medium text-secondary transition-colors hover:text-foreground"
       >
         {label}
       </Link>
     );
 
-    let tone = "border-border-dim bg-card/40";
+    // A kind's colour is a thin line down the card's left edge, never a fill (the new look, as `Notice`'s tones).
+    let tone = "";
     let label = "";
     let title: ReactNode = null;
     let detail: ReactNode = null;
     let actions: ReactNode = null;
 
     if (move.kind === "RIVAL") {
-      tone = "border-brand/40 bg-brand/5";
+      tone = "border-l-2 border-l-brand";
       label = t("kinds.RIVAL");
       title = t("rival.title", { host: move.evidence.host, times: move.evidence.times });
       detail = t("rival.detail", { day: move.evidence.lastDay });
       actions = <>{take(t("rival.take"))}{dismiss(t("rival.dismiss"))}</>;
     } else if (move.kind === "NAME") {
-      tone = "border-warning/40 bg-warning/5";
+      tone = "border-l-2 border-l-warning";
       label = t("kinds.NAME");
       title = t("name.title", { text: move.evidence.text, times: move.evidence.times });
       detail = t("name.detail");
@@ -107,7 +108,7 @@ export function SiteMoves({
       actions = <>{take(t("gap.take"))}{dismiss(t("gap.dismiss"))}</>;
     } else {
       // A missing angle (docs/plans/active/fan-out-angles-plan.md, FA6): answered by writing its page.
-      tone = "border-info/35 bg-info/5";
+      tone = "border-l-2 border-l-info";
       label = t("kinds.MISSING_ANGLE");
       title = t("missing.title", { query: move.evidence.query });
       detail = t("missing.detail", { times: move.evidence.timesSeen, prompt: move.evidence.prompt });
@@ -117,7 +118,7 @@ export function SiteMoves({
     return (
       <div
         key={move._id}
-        className={cn("flex flex-col gap-3 rounded-[13px] border p-4 sm:flex-row sm:items-center sm:gap-4", tone)}
+        className={cn("flex flex-col gap-3 border border-line p-4 sm:flex-row sm:items-center sm:gap-4", tone)}
       >
         <TagLabel className="shrink-0">{label}</TagLabel>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -136,7 +137,7 @@ export function SiteMoves({
         <span className="text-[13px] text-secondary">{t("subtitle")}</span>
       </div>
       {data.moves.length === 0 ? (
-        <p className="rounded-[13px] border border-dashed border-border-dim px-4 py-3 text-[12px] text-muted">
+        <p className="border border-dashed border-line px-4 py-3 text-[12px] text-muted">
           {t("empty")}
         </p>
       ) : (

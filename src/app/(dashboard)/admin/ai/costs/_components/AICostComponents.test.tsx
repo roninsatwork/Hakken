@@ -1,7 +1,6 @@
 import React from "react";
 import { fireEvent, screen } from "@testing-library/react";
 import { renderWithProviders as render } from "@/src/test/renderWithProviders";
-import { Activity } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
 import { AICostLeaderboards } from "./AICostLeaderboards";
 import { AICostsHeader } from "./AICostsHeader";
@@ -38,18 +37,12 @@ const t: Translate = (key, values) => {
 };
 
 describe("AI cost reusable display components", () => {
-  it("renders metric blocks with compact and large variants", () => {
-    const { rerender } = render(
-      <MetricBlock icon={Activity} title="Usage" value="42" sub="messages" className="custom" />
-    );
+  it("renders a metric block as a figure: its name, its number in the numbers' face and its line", () => {
+    render(<MetricBlock title="Usage" value="42" sub="messages" />);
 
     expect(screen.getByText("Usage")).toBeInTheDocument();
-    expect(screen.getByText("42")).toHaveClass("text-3xl");
+    expect(screen.getByText("42")).toHaveClass("font-mono");
     expect(screen.getByText("messages")).toBeInTheDocument();
-
-    rerender(<MetricBlock icon={Activity} title="Cost" value="£1.20" sub="period" largeText />);
-
-    expect(screen.getByText("£1.20")).toHaveClass("text-5xl");
   });
 
   it("renders aggregate metrics with formatted currency and token totals", () => {
@@ -69,34 +62,25 @@ describe("AI cost reusable display components", () => {
     );
 
     expect(screen.getByText("metrics.periodCost")).toBeInTheDocument();
-    expect(screen.getByText("3,500")).toBeInTheDocument();
+    // Short enough to fit the box: cents from a dollar, two figures under one, tokens shortened.
+    expect(screen.getByText("$12.35")).toBeInTheDocument();
+    expect(screen.getByText("$0.0012")).toBeInTheDocument();
+    expect(screen.getByText("$1.50")).toBeInTheDocument();
+    expect(screen.getByText("3.5K")).toBeInTheDocument();
     expect(screen.getByText("1,000 in / 2,500 out")).toBeInTheDocument();
   });
 
-  it("renders the costs header and forwards timeframe controls", () => {
-    const setTimeframe = vi.fn();
-    const setCustomStart = vi.fn();
-    const setCustomEnd = vi.fn();
+  it("renders the costs header with the kit's Dates menu", () => {
+    const onDatesChange = vi.fn();
 
-    render(
-      <AICostsHeader
-        customEnd=""
-        customStart=""
-        setCustomEnd={setCustomEnd}
-        setCustomStart={setCustomStart}
-        setTimeframe={setTimeframe}
-        subtitle="Spend by tenant"
-        timeframe="7d"
-        title="AI Costs"
-      />
-    );
+    render(<AICostsHeader dates={{ period: "thisMonth" }} onDatesChange={onDatesChange} subtitle="Spend by tenant" title="AI Costs" />);
 
-    fireEvent.click(screen.getByRole("button", { name: /Last 7 Days/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Last 14 Days" }));
+    fireEvent.click(screen.getByRole("button", { name: /Dates:/ }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: /lastMonth|Last month/ }));
 
     expect(screen.getByRole("heading", { name: "AI Costs" })).toBeInTheDocument();
     expect(screen.getByText("Spend by tenant")).toBeInTheDocument();
-    expect(setTimeframe).toHaveBeenCalledWith("14d");
+    expect(onDatesChange).toHaveBeenCalledWith({ period: "lastMonth" });
   });
 
   it("renders leaderboard empty states and populated company, user, and agent rows", () => {
@@ -123,7 +107,7 @@ describe("AI cost reusable display components", () => {
     expect(screen.getAllByText("Acme")).toHaveLength(2);
     expect(screen.getByText("Ada")).toBeInTheDocument();
     expect(screen.getByText("Sales Agent")).toBeInTheDocument();
-    expect(screen.getByText("Autonomous Process")).toBeInTheDocument();
+    expect(screen.getByText("Runs on its own")).toBeInTheDocument();
     expect(screen.getByText("30")).toBeInTheDocument();
   });
 });

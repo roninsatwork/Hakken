@@ -38,7 +38,7 @@ export function PromptAllowance({
   const share = limit > 0 ? Math.min(1, used / limit) : 1;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-border-dim/60 pb-4">
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line-faint pb-4">
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-[13px] font-semibold text-foreground">{t("title", { host })}</span>
         <span className={cn("text-[12px]", full ? "text-warning" : "text-secondary")}>{line}</span>

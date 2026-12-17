@@ -11,6 +11,7 @@ import { CountAside, Dateline, LEAD_PANEL, LEAD_SECTION, LEAD_TITLE, LIST_HEADIN
 import { StoryKicker } from "../../news/_components/NewsStory";
 import { useTopicNames } from "../../_learn/useTopicNames";
 import { HelpfulBody, helpfulHref, helpfulStory } from "./HelpfulArticle";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** Articles read at a time; "Show more" reads the next as many. */
 export const HELPFUL_PAGE = 20;
@@ -34,7 +35,7 @@ export function HelpfulFront() {
   const week = useQuery(api.libraryArticles.listForReadersSince, { language, since: weekFrom });
   const pinned = useQuery(api.libraryArticles.getPinnedForReaders, { language, today: localDay() });
 
-  if (feed.status === "LoadingFirstPage" || pinned === undefined) return <div className="h-64 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (feed.status === "LoadingFirstPage" || pinned === undefined) return <LoadingBlock className="h-64" />;
   // An article pinned to lead the News front page leads here too (IH11).
   const lead = pinned ?? feed.results[0];
   if (!lead) return <HakkenEmptyState icon={Library} title={t("emptyTitle")} description={t("empty")} />;
@@ -100,7 +101,7 @@ export function HelpfulList({ topic, publication }: { topic?: string; publicatio
     { initialNumItems: HELPFUL_PAGE },
   );
 
-  if (feed.status === "LoadingFirstPage") return <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (feed.status === "LoadingFirstPage") return <LoadingBlock className="h-40" />;
   if (feed.results.length === 0) return <HakkenEmptyState icon={Library} title={t("emptyTitle")} description={t("emptyList")} />;
 
   return (

@@ -44,9 +44,8 @@ describe("CountFilters", () => {
     render(<CountFilters label="Show" items={items} value="all" onChange={() => {}} />);
 
     for (const button of screen.getAllByRole("button")) {
-      expect(button.className).not.toMatch(/rounded-(full|\[6px\])/);
+      expect(button.className).not.toMatch(/rounded-(full|\[)/);
       expect(button.className).not.toMatch(/\bbg-(?!transparent)/);
-      expect(button).toHaveClass("rounded-none");
     }
   });
 

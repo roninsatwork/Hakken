@@ -8,17 +8,20 @@ figures
   figure: Contact form sent
   figure: Visits that did it
   figure: Conversion rate
-chart-card: Contact form sent, day by day
+chart-card
+  section-bar: Contact form sent, day by day
   filter: Show
   filter: Compare
 conversions-over-time
-chart-card: Contact form sent a day, a line per channel
+chart-card
+  section-bar: Contact form sent a day, a line per channel
   filter: Count
   filter: Columns
   checkbox: Organic Search
   checkbox: Direct
 conversions-by-kind
-chart-card: When people convert
+chart-card
+  section-bar: When people convert
   filter: Count
   filter: Compare
   checkbox: Monday

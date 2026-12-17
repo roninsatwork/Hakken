@@ -11,7 +11,7 @@ import { visitorGroupsForEye, visitsSeesData } from "@/convex/utils/sees/eyeData
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { formatNumber } from "../../../sites/_components/siteFormat";
-import { SiteViewSwitch } from "../../../sites/_components/SiteViewSwitch";
+import { Select } from "@/src/ui/components/screens/Select";
 import { useSiteParam } from "../../../sites/_components/useSiteParam";
 import { AnalyticsListScreen, type ListPageAnswer, type VisitorList } from "../../_components/AnalyticsListScreen";
 import { AnalyticsSees } from "../../_components/AnalyticsSees";
@@ -19,7 +19,7 @@ import { useFlowKindName } from "../../_components/ConversionParts";
 import { useVisitorName } from "../../_components/useVisitorName";
 import { BeforeLine, PerVisitLine } from "../../_components/AnalyticsFigures";
 import { formatPerVisit } from "../../_components/analyticsFormat";
-import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsStatus } from "../../_components/useAnalytics";
+import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus } from "../../_components/useAnalytics";
 import { PageKindsCard, VisitsLineCard, WhoVisitsCard, useSpanWords } from "../../_components/VisitsCharts";
 import { useSeesPart } from "@/src/ui/components/screens/hakkenSeesStore";
 
@@ -48,6 +48,7 @@ export default function AnalyticsVisitsPage() {
   const [view, setView] = useSiteParam<VisitorList>("view", "visitorType", VIEWS);
   const nameOf = useVisitorName();
   const kindName = useFlowKindName([]);
+  const hrefFor = useAnalyticsHref(useAnalyticsSiteId());
   return (
     <AnalyticsListScreen
       header={{ icon: <Users className="h-5 w-5 text-brand" />, title: t("title"), description: t("description") }}
@@ -55,7 +56,16 @@ export default function AnalyticsVisitsPage() {
       list={view}
       noun={NOUNS[view]}
       searchPlaceholder={t(`find.${view}`)}
-      filters={<SiteViewSwitch label={t("showing")} options={VIEWS.map((value) => ({ value, label: t(`views.${value}`) }))} value={view} onChange={setView} />}
+      // A drop-down, never a switch (Anthony, 1 December 2026: "we dont do switches in charts or tables - we do drop downs").
+      filters={(
+        <Select chip={{ label: `${t("show")}: ${t(`views.${view}`)}` }} aria-label={t("show")} value={view} onChange={(next) => setView(next as VisitorList)}>
+          {VIEWS.map((value) => <option key={value} value={value}>{t(`views.${value}`)}</option>)}
+        </Select>
+      )}
+      barTitle={t("tableTitle")}
+      barDescription={t("tableDescription")}
+      // Each group opens its own page (Seven tables made lean, 17 December 2026).
+      rowHref={(row) => hrefFor("visits/group", { view, key: row.label })}
       opening="visits"
       emptyLabel={t("empty")}
       nameOf={(row) => nameOf(row.label)}

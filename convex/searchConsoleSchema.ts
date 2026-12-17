@@ -334,6 +334,11 @@ export const searchConsoleTables = {
     namedClicks: v.optional(v.number()),
     /** The collection that last wrote it: a day fetched again drops what that fetch did not return. */
     fetchedAt: v.number(),
+    /**
+     * When the day's lists were last fetched whole (data audit, 16 December 2026): fetched before Google finished
+     * them (`searchConsoleRunDays.ts:listsDue`), they're fetched again whatever the totals. Missing when not known.
+     */
+    listsAt: v.optional(v.number()),
   }).index("by_hold_country_type_day", ["companyWebsiteId", "country", "searchType", "day"]),
 
   /**

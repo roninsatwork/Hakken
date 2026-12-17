@@ -845,6 +845,16 @@ describe("OWASP: Broken Access Control - AI Models", () => {
     });
 
     expect(searchedPage.page.map((model) => model.modelId)).toEqual(["openai:gpt-test"]);
+
+    // Ticks add up: two providers ticked list both, through the same paging.
+    const twoProviders = await client.query(api.aiModels.getPaginatedModels, {
+      providers: ["openai", "google"],
+      statusFilter: "active",
+      searchTerm: "",
+      paginationOpts: { numItems: 15, cursor: null },
+    });
+    expect(twoProviders.page.every((model) => ["openai", "google"].includes(model.providerKey ?? ""))).toBe(true);
+    expect(twoProviders.page.map((model) => model.modelId)).toEqual(expect.arrayContaining(["openai:gpt-test", "openai:vision-test"]));
     expect(providers.map((provider) => provider.providerKey)).toEqual(["google", "openai", "anthropic", "openrouter", "typesafe", "google-decisions"]);
   });
 

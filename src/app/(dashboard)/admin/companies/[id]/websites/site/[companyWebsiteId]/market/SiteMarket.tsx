@@ -219,7 +219,7 @@ export function SiteMarket({
                 onChange={setPicked}
                 disabled={full}
                 className="w-full"
-                selectClassName="h-[46px] rounded-[12px]"
+                selectClassName="h-[46px]"
               >
                 <option value="">{t("trades.choose")}</option>
                 {choices.map((country) => (

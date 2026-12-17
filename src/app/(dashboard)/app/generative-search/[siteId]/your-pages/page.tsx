@@ -136,14 +136,14 @@ export default function GenerativeYourPagesPage() {
   const hrefOf = (row: Row) => `${generativeYourPagePath(siteId, row.page)}${sharedSiteQuery(params).replace(/^\?/, "&")}`;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Link2 className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {/* The eye reads the links as Sources cited's box did, until Your pages has rules of its own (plan F7). */}
       <SiteSees section="generativeSearch" screen="aiSources" eye="yourPages" seen={data?.seen} data={eyeData} />
 
       {data ? (
         <FigureRow>
-          <Figure emphasis label={t("boxes.linked")} value={linkedPages.length} detail={t("boxes.linkedDetail", { count: linksInAll })} />
+          <Figure label={t("boxes.linked")} value={linkedPages.length} detail={t("boxes.linkedDetail", { count: linksInAll })} />
           <Figure label={t("boxes.rate")} value={reads === 0 ? "–" : percent((readLinked / reads) * 100)} detail={reads === 0 ? t("boxes.noReads") : t("boxes.rateDetail", { count: readLinked, of: reads })} />
           <Figure named label={t("boxes.least")} value={least ? least.page : "–"} detail={!least ? undefined : least.readLinked === 0 ? t("boxes.leastNever", { read: least.read }) : t("boxes.leastSome", { read: least.read, linked: least.readLinked })} />
           <Figure named label={t("boxes.beats")} value={data.beatsYou?.host ?? "–"} detail={data.beatsYou ? t("boxes.beatsDetail", { count: data.beatsYou.answers }) : reads === 0 ? undefined : t("boxes.beatsNone")} />

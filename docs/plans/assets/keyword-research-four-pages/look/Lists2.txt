@@ -9,9 +9,8 @@ figures
   figure: Keywords in lists
   figure: Search volume
   figure: Tracked keywords
+table-controls
+  search: Find a list…
 table: List | Keywords | Volume | Website | Changed | Rename or delete
-  table-bar
-  table-controls
-    search: Find a list…
   table-footer
     select: Rows per page

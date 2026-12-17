@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { Plug } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
@@ -30,7 +30,7 @@ export default function SearchConsoleConnectionPage() {
   const t = useTranslations("searchConsole.connection");
   const status = useSearchConsoleStatus();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Plug className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {status ? <ConnectionBody status={status} /> : null}
     </div>
@@ -85,7 +85,7 @@ function ChooseProperty({ status }: { status: SearchConsoleStatus }) {
         <h2 className="text-[15px] font-medium text-foreground">{t("chooseTitle")}</h2>
         <p className="text-[13px] text-secondary">{t("chooseDescription", { account, host: status.host })}</p>
       </div>
-      <fieldset className="flex flex-col divide-y divide-border-dim/50 overflow-hidden rounded-xl border border-border-dim">
+      <fieldset className="flex flex-col divide-y divide-border-dim/50 overflow-hidden border border-border-dim">
         <legend className="sr-only">{t("chooseTitle")}</legend>
         {choices.map((choice) => (
           <label key={choice.property} className="flex cursor-pointer items-center gap-4 px-4 py-3 hover:bg-hover">
@@ -137,10 +137,15 @@ function ConnectionDetails({ status }: { status: SearchConsoleStatus }) {
   const last = lastUpdate(connection.lastCollectedAt, connection.newestDay);
   const access = connection.permission ? t(`permissions.${connection.permission as "siteOwner"}`) : "none";
   const property = connection.property;
-  const history = connection.oldestDay
-    ? connection.daysFrom && connection.daysFrom !== connection.oldestDay
-      ? [t("lines.history", { from: formatDay(connection.daysFrom), day: formatDay(connection.oldestDay) })]
-      : [t("lines.historyOne", { day: formatDay(connection.oldestDay) })]
+  // Each search and page goes back to where its lines begin, not to `oldestDay`, which never moves (data audit,
+  // 16 December 2026). Said once the read is in, so the date never changes in front of the reader.
+  const siteId = useSearchConsoleSiteId();
+  const linesFrom = useQuery(api.searchConsoleConnect.searchConsoleLinesFrom, { siteId });
+  const totalsFrom = connection.daysFrom ?? connection.oldestDay;
+  const history = totalsFrom && linesFrom !== undefined
+    ? linesFrom && linesFrom !== totalsFrom
+      ? [t("lines.history", { from: formatDay(totalsFrom), day: formatDay(linesFrom) })]
+      : [t("lines.historyOne", { day: formatDay(totalsFrom) })]
     : [];
   const lines = disconnected ? history : [
     t("lines.source"),

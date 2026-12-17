@@ -19,6 +19,7 @@ import { FactsList } from "@/src/ui/components/screens/FactsList";
 import { Field, TextAreaField } from "@/src/ui/components/screens/Field";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
+import { WikiPageDelete } from "./WikiPageDelete";
 import { SaveError, SaveFeedback } from "@/src/ui/components/screens/SaveControls";
 import { SectionLabel } from "@/src/ui/components/screens/SectionLabel";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
@@ -350,6 +351,7 @@ export function WikiPageDetailScreen({
                   {isEditing ? t("read.reading") : t("read.edit")}
                 </Button>
               ) : null}
+              <WikiPageDelete pageId={pageId} companyId={companyId} title={detail.title} basePath={basePath} />
             </div>
           ) : undefined
         }

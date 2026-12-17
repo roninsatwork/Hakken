@@ -1,6 +1,6 @@
 import React from "react";
 import { NextIntlClientProvider } from "next-intl";
-import { render as renderBase, screen, within } from "@testing-library/react";
+import { fireEvent, render as renderBase, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useQuery } from "convex/react";
 import messages from "../../../../messages/en.json";
@@ -26,6 +26,9 @@ vi.mock("@/src/context/SystemSettingsContext", () => ({
 
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn() }));
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 // Recharts needs a measured container, which jsdom does not give it. The data
 // is asserted against the query's own tests; what matters here is the copy
@@ -117,16 +120,16 @@ describe("AdminDashboardPage", () => {
     expect(screen.getByText("33% used in the last 30 days")).toBeInTheDocument();
   });
 
-  it("names its charts and every sign-in band", () => {
+  it("names its charts, with no key under them: the hover names every line and band", () => {
     render(<AdminDashboardPage />);
 
     expect(screen.getByText("Activity")).toBeInTheDocument();
     expect(screen.getByText("AI spend")).toBeInTheDocument();
     expect(screen.getByText("How often people sign in")).toBeInTheDocument();
-    expect(screen.getByText("Did not sign in")).toBeInTheDocument();
-    // The gap between these two lines is automation running unasked.
-    expect(screen.getByText("Questions people asked")).toBeInTheDocument();
-    expect(screen.getByText("All AI calls, including automation")).toBeInTheDocument();
+    // docs/design-system/README.md, "Charts": a hover, and no key under it.
+    expect(screen.queryByText("Did not sign in")).not.toBeInTheDocument();
+    expect(screen.queryByText("Questions people asked")).not.toBeInTheDocument();
+    expect(screen.queryByText("All AI calls, including automation")).not.toBeInTheDocument();
   });
 
   /**
@@ -140,8 +143,9 @@ describe("AdminDashboardPage", () => {
     expect(within(rows[0]).getByText("Ronins Website")).toBeInTheDocument();
     expect(within(rows[0]).getByText("Needs attention")).toBeInTheDocument();
     expect(within(rows[1]).getByText("Nobody added")).toBeInTheDocument();
-    expect(within(rows[0]).getByRole("link", { name: /Open/ }))
-      .toHaveAttribute("href", "/admin/companies/c_attention");
+    // The whole row opens the client, and ends in an arrow (docs/design-system/README.md).
+    fireEvent.click(within(rows[0]).getByText("Ronins Website"));
+    expect(push).toHaveBeenCalledWith("/admin/companies/c_attention");
   });
 
   it("raises what is worth doing", () => {
@@ -149,6 +153,8 @@ describe("AdminDashboardPage", () => {
 
     expect(screen.getByText("2 invitations nobody has accepted")).toBeInTheDocument();
     expect(screen.getByText("1 client is on no plan")).toBeInTheDocument();
+    // Each row opens where it's done.
+    expect(screen.getByRole("link", { name: /2 invitations nobody has accepted/ })).toHaveAttribute("href", "/admin/users/invite");
   });
 
   /** A permanent panel of zeroes is the fault this whole pass has removed. */

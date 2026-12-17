@@ -5,24 +5,28 @@ detail-header
   back: Back to Keywords
   page-header: ‹the record's name›
     checkbox: Track this keyword
-choice: Kind of result: Web | Video | News | Discover | Google News
+filter: Show
 figures
   figure: Clicks
   figure: Impressions
   figure: Click-through rate
   figure: Average position
-chart-card: Clicks each day
+chart-card
+  section-bar: Clicks each day
 filter: Show
 filter: Compare with
-chart-card: Which page Google shows, and which gets clicked
+chart-card
+  section-bar: Which page Google shows, and which gets clicked
 hundred-strips
-table: Page | Clicks | Up or down | Shown | CTR | Position
+section-bar: Pages it brought people to
+table-download
+  download: Download all (CSV)
+table-controls
+  search: Search pages…
+  filter: Tracked
+  filter: Position
+  filter: Device
+table: Page | Clicks | Up or down | ImpsImpressions | CTR | Position
   table-bar
-    download: Download all (CSV)
-  table-controls
-    search: Search pages…
-    filter: Tracked
-    filter: Position
-    filter: Device
   table-footer
     select: Rows per page

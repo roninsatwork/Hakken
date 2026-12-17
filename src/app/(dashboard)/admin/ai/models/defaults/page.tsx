@@ -13,7 +13,8 @@ import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { canProviderServeUseCase, describeUseCaseProviderLimit } from "@/convex/aiModelService";
-import { cn } from "@/src/ui/lib/utils";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
+import { Select } from "@/src/ui/components/screens/Select";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import {
   describeModelUseCase,
@@ -216,14 +217,12 @@ export default function AIModelDefaultsPage() {
 
               return (
                 <>
-                  <select
+                  <Select
                     value={selectedModelId}
                     disabled={isSaving}
-                    onChange={(event) => setPlatformDefault(row.useCase, event.target.value)}
-                    className={cn(
-                      "w-full min-w-0 rounded-[8px] border bg-card px-3 h-9 text-[13px] text-foreground outline-none transition-all focus:border-brand/50 disabled:opacity-60",
-                      isStranded ? "border-[#f59e0b]/50" : "border-border-dim"
-                    )}
+                    onChange={(next) => setPlatformDefault(row.useCase, next)}
+                    className="w-full min-w-0"
+                    selectClassName={isStranded ? "border-warning/50" : undefined}
                   >
                     <option value="">{t("noPlatformDefault")}</option>
                     {strandedModel && (
@@ -236,9 +235,9 @@ export default function AIModelDefaultsPage() {
                         {formatModelDisplayName(model)} · {getProviderDisplayName(model.providerKey, providerNameByKey) ?? tShared("legacyProvider")}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   {isStranded && (
-                    <div className="text-[11px] leading-relaxed text-[#f59e0b] mt-1">
+                    <div className="text-[11px] leading-relaxed text-warning mt-1">
                       {t("strandedWarning")}
                     </div>
                   )}
@@ -260,7 +259,7 @@ export default function AIModelDefaultsPage() {
                 // Only the exception is worth saying. A badge reading
                 // "Configured" on every row cost attention and carried no
                 // information.
-                <span className="text-[12px] text-[#f59e0b]">{t("notSet")}</span>
+                <span className="text-[12px] text-warning">{t("notSet")}</span>
               ),
           },
         ]}
@@ -269,7 +268,7 @@ export default function AIModelDefaultsPage() {
       {/* Bulk assignment lives here rather than on a catalogue row, and it names
           what it overwrites. */}
       {globalDefaults.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-[8px] border border-border-dim bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 border border-line px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="text-[13px] font-semibold text-foreground">{t("everyJobTitle")}</h3>
             <p className="mt-0.5 text-[12px] text-secondary">
@@ -277,10 +276,11 @@ export default function AIModelDefaultsPage() {
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <select
+            <Select
               value={everyJobModelId}
-              onChange={(event) => setEveryJobModelId(event.target.value)}
-              className="h-9 min-w-0 rounded-[8px] border border-border-dim bg-background/60 px-3 text-[13px] text-foreground outline-none focus:border-brand/50 sm:w-[260px]"
+              onChange={setEveryJobModelId}
+              aria-label={t("chooseModel")}
+              className="min-w-0 sm:w-[260px]"
             >
               <option value="">{t("chooseModel")}</option>
               {enabledModels.map((model) => (
@@ -288,7 +288,7 @@ export default function AIModelDefaultsPage() {
                   {formatModelDisplayName(model)} · {getProviderDisplayName(model.providerKey, providerNameByKey) ?? tShared("legacyProvider")}
                 </option>
               ))}
-            </select>
+            </Select>
             <WriteButton
               type="button"
               disabled={!everyJobModel}
@@ -296,7 +296,7 @@ export default function AIModelDefaultsPage() {
                 void loadEveryJobDialog();
                 setIsEveryJobConfirmOpen(true);
               }}
-              className="h-9 shrink-0 rounded-[8px] border border-border-dim px-4 text-[12px] font-medium text-secondary transition-colors hover:text-foreground disabled:opacity-40 disabled:pointer-events-none"
+              className={buttonClasses("outline", "shrink-0 disabled:pointer-events-none")}
             >
               {t("apply")}
             </WriteButton>

@@ -1,7 +1,7 @@
 import { v } from "convex/values";
-import { paginationOptsValidator } from "convex/server";
+import { paginationOptsValidator, type FilterBuilder } from "convex/server";
 import { internalMutation, internalQuery } from "./_generated/server";
-import type { Doc, Id } from "./_generated/dataModel";
+import type { DataModel, Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { normalizeSearchTerm } from "./adminQueryService";
 import { superAdminMutation, superAdminQuery, tenantQuery } from "./tenantFunctions";
@@ -158,13 +158,40 @@ export const getPaginatedModels = superAdminQuery({
     searchTerm: v.optional(v.string()),
     statusFilter: v.optional(v.union(v.literal("active"), v.literal("inactive"))),
     providerFilter: v.optional(v.string()),
+    // The providers ticked on the catalogue's tick list (17 December 2026). One goes through its index as
+    // `providerFilter` does; more are matched as the pages are read.
+    providers: v.optional(v.array(v.string())),
     paginationOpts: paginationOptsValidator,
   },
   returns: aiModelShapes.modelPageShape,
   handler: async (ctx, args) => {
     const term = normalizeSearchTerm(args.searchTerm);
     const statusEnabled = args.statusFilter === undefined ? undefined : args.statusFilter === "active";
-    const providerFilter = args.providerFilter && args.providerFilter !== "all" ? args.providerFilter : undefined;
+    const ticked = args.providers && args.providers.length > 1 ? args.providers : null;
+    const providerFilter = args.providers?.length === 1
+      ? args.providers[0]
+      : args.providerFilter && args.providerFilter !== "all" ? args.providerFilter : undefined;
+
+    if (ticked) {
+      const anyProvider = (q: FilterBuilder<DataModel["aiModels"]>) => q.or(...ticked.map((key) => q.eq(q.field("providerKey"), key)));
+      const page = term
+        ? await ctx.db
+          .query("aiModels")
+          .withSearchIndex("search_text", (q) => {
+            const search = q.search("searchText", term);
+            return statusEnabled === undefined ? search : search.eq("isEnabled", statusEnabled);
+          })
+          .filter(anyProvider)
+          .paginate(args.paginationOpts)
+        : statusEnabled === undefined
+          ? await ctx.db.query("aiModels").filter(anyProvider).paginate(args.paginationOpts)
+          : await ctx.db
+            .query("aiModels")
+            .withIndex("by_enabled", (q) => q.eq("isEnabled", statusEnabled))
+            .filter(anyProvider)
+            .paginate(args.paginationOpts);
+      return { ...page, page: withInferredProviders(page.page) };
+    }
 
     if (term) {
       const page = await ctx.db

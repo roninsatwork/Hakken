@@ -4,9 +4,8 @@
 page-header: Tracked websites
   filter: Your website
 select: Keyword research
+table-controls
+  search: Find a tracked website…
 table: Website | Gap | Keywords | Traffic
-  table-bar
-  table-controls
-    search: Find a tracked website…
   table-footer
     select: Rows per page

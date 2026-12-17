@@ -5,21 +5,17 @@ import { useQuery, useMutation, usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useState } from "react";
 import Image from "next/image";
-import { 
-  Users, 
-  Plus, 
-  Trash2,
-  Edit2,
-  ChevronDown,
-  RefreshCw
-} from "lucide-react";
+import { Users, Plus, Trash2, Edit2, RefreshCw, MailPlus } from "lucide-react";
 import {
   DirectoryInviteRoleLabel,
   DirectoryUserRoleLabel,
   useRoleWord,
 } from "@/src/app/(dashboard)/_features/user-directory/DirectoryTableCells";
 import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { Select } from "@/src/ui/components/screens/Select";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { FieldHint, FieldLabel } from "@/src/ui/components/screens/SettingsCard";
 import Link from "next/link";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { useParams, useRouter } from "next/navigation";
@@ -206,7 +202,7 @@ export default function CompanyUsersPage() {
               <Button
                 variant="quiet"
                 onClick={() => { setSubmitError(""); setIsAssignModalOpen(true); }}
-                className="flex items-center gap-2 rounded-[10px] text-[13px] bg-sidebar text-foreground hover:bg-foreground/5 shadow-sm"
+                className={buttonClasses("outline")}
               >
                 <Plus className="w-4 h-4" />
                 <span>{t("addSystemAdmin")}</span>
@@ -214,7 +210,7 @@ export default function CompanyUsersPage() {
             )}
             <Link
               href={`/admin/companies/${companyId}/directory/invites`}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-[10px] text-[13px] bg-foreground text-background font-medium hover:bg-foreground/90 transition-all shadow-xl shadow-foreground/10"
+              className={buttonClasses("brand")}
             >
               <Plus className="w-4 h-4" />
               <span>{t("inviteUser")}</span>
@@ -231,7 +227,7 @@ export default function CompanyUsersPage() {
         rows={status === "LoadingFirstPage" ? undefined : paged.pageRows}
         rowKey={(row) => (row.kind === "invite" ? `inv-${row.invite._id}` : `user-${row.user._id}`)}
         /* A pending invitation is not a person yet. */
-        rowClassName={(row) => (row.kind === "invite" ? "bg-brand/[0.03] hover:bg-brand/[0.05] opacity-80" : "")}
+        rowClassName={(row) => (row.kind === "invite" ? "opacity-80" : "")}
         /* Only a person's row opens; an invitation has nothing to open. */
         rowClickable={(row) => row.kind === "user"}
         onRowClick={(row) => {
@@ -239,7 +235,7 @@ export default function CompanyUsersPage() {
         }}
         empty={{
           icon: <Users className="w-8 h-8 text-muted/30" />,
-          label: "No users or pending invitations found matching your search.",
+          label: t("table.noMatch"),
         }}
         footer={{
           mode: "paged",
@@ -254,16 +250,16 @@ export default function CompanyUsersPage() {
         columns={[
           {
             key: "user",
-            header: "User",
+            header: t("table.user"),
             cell: (row) =>
               row.kind === "invite" ? (
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-black border border-brand/20 border-dashed flex items-center justify-center">
-                    <span className="text-[9px] font-mono text-brand/50 uppercase tracking-widest">PND</span>
+                  <div className="w-8 h-8 border border-dashed border-line-control flex items-center justify-center">
+                    <MailPlus className="w-3.5 h-3.5 text-muted" aria-hidden="true" />
                   </div>
                   <div>
                     <span className="font-medium text-[13px] text-foreground/70 block leading-tight">
-                      Pending Invitation
+                      {t("table.pendingInvite")}
                     </span>
                     <span className="text-[12px] text-secondary">{row.invite.email}</span>
                   </div>
@@ -272,11 +268,11 @@ export default function CompanyUsersPage() {
                 <div className="flex items-center gap-3">
                   <Image
                     src={row.user.image || `https://api.dicebear.com/7.x/notionists/svg?seed=${row.user.name}`}
-                    alt={row.user.name || "User avatar"}
+                    alt={row.user.name || t("table.avatarAlt")}
                     width={32}
                     height={32}
                     unoptimized
-                    className="w-8 h-8 rounded-full bg-card border border-border-dim"
+                    className="w-8 h-8 border border-line"
                   />
                   <div>
                     <span className="font-medium text-[13px] text-foreground group-hover:text-brand transition-colors block leading-tight">
@@ -289,7 +285,7 @@ export default function CompanyUsersPage() {
           },
           {
             key: "role",
-            header: "Role",
+            header: t("table.role"),
             cell: (row) =>
               row.kind === "invite" ? (
                 <DirectoryInviteRoleLabel>{tUsers('table.pending')} · {roleWord(row.invite.role)}</DirectoryInviteRoleLabel>
@@ -299,7 +295,7 @@ export default function CompanyUsersPage() {
           },
           {
             key: "joined",
-            header: "Joined",
+            header: t("table.joined"),
             cell: (row) => (
               <span className="text-[12px] text-secondary">
                 {row.kind === "invite" ? formatDate(row.invite.invitedAt) : formatDate(row.user.createdAt)}
@@ -308,13 +304,13 @@ export default function CompanyUsersPage() {
           },
           {
             key: "actions",
-            header: "Actions",
+            header: t("table.actions"),
             align: "right",
             cell: (row) =>
               row.kind === "invite" ? (
                 <RowActions>
-                  <span className="text-[11px] font-mono text-brand/50 uppercase tracking-widest mr-2">
-                    Awaiting Login
+                  <span className="text-[12px] text-muted mr-2">
+                    {t("table.awaitingSignIn")}
                   </span>
                   <RowIconButton onClick={() => setDeletingInvite(row.invite)} tone="danger" label={t("revokeInvitation")}>
                     <Trash2 className="w-4 h-4" />
@@ -323,7 +319,7 @@ export default function CompanyUsersPage() {
               ) : (
                 <RowActions>
                   {(row.user.role !== "SUPER_ADMIN" || isSuperAdmin) && (
-                    <RowIconButton onClick={() => handleOpenEdit(row.user)} label="Edit user">
+                    <RowIconButton onClick={() => handleOpenEdit(row.user)} label={t("editUser")}>
                       <Edit2 className="w-4 h-4" />
                     </RowIconButton>
                   )}
@@ -348,17 +344,17 @@ export default function CompanyUsersPage() {
       <HakkenModal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
-        title={editingUser ? "Edit User" : "Invite User"}
+        title={editingUser ? t("editUser") : t("inviteUser")}
       >
-        <div className="flex flex-col gap-2 mb-6">
-           <p className="text-secondary text-[15px]">{editingUser ? "Update this user's details and roles." : "Invite a new user to the platform."}</p>
-           {submitError && <p className="text-red-500 text-[13px] font-medium">{submitError}</p>}
+        <div className="flex flex-col gap-3 mb-6">
+           <p className="text-secondary text-[14px]">{editingUser ? t("editIntro") : t("inviteIntro")}</p>
+           {submitError && <Notice tone="problem">{submitError}</Notice>}
         </div>
         <form onSubmit={handleSubmit} className="flex flex-col gap-5">
           {editingUser ? (
-            <div className="flex flex-col gap-3 p-4 rounded-[10px] bg-foreground/[0.02] border border-border-dim/50 mb-2">
+            <div className="flex flex-col gap-3 border-y border-line py-3.5 mb-2">
               <div className="flex flex-col gap-1">
-                <span className="text-[11px] font-medium text-secondary uppercase tracking-widest">{t("userLabel")}</span>
+                <FieldLabel>{t("userLabel")}</FieldLabel>
                 <span className="text-[14px] text-foreground font-medium">{editingUser.name}</span>
                 <span className="text-[13px] text-secondary">{editingUser.email}</span>
               </div>
@@ -371,7 +367,7 @@ export default function CompanyUsersPage() {
                 required
                 value={formData.name}
                 onChange={e => setFormData({...formData, name: e.target.value})}
-                placeholder="e.g. Aman"
+                placeholder={t("namePlaceholder")}
               />
 
               <ModalField
@@ -380,56 +376,55 @@ export default function CompanyUsersPage() {
                 required
                 value={formData.email}
                 onChange={e => setFormData({...formData, email: e.target.value})}
-                placeholder="aman@example.com"
+                placeholder={t("emailPlaceholder")}
               />
             </>
           )}
 
-          <ModalFormField label="System Role" htmlFor="company-user-role">
-            <select
+          <ModalFormField label={t("roleLabel")} htmlFor="company-user-role">
+            <Select
               id="company-user-role"
+              className="w-full"
               value={formData.role}
-              onChange={e => setFormData({...formData, role: e.target.value as UserRole})}
-              className="px-4 py-3 bg-background border border-border-dim rounded-[10px] text-foreground focus:border-brand/50 outline-none transition-all text-sm appearance-none"
+              onChange={(value) => setFormData({...formData, role: value as UserRole})}
             >
               {ASSIGNABLE_ROLES
                 .filter(role => role !== "SUPER_ADMIN")
                 .map(role => (
                   <option key={role} value={role}>{t(`roles.${ROLE_LABEL_KEYS[role]}`)}</option>
                 ))}
-            </select>
-            <p className="text-[13px] text-secondary">
+            </Select>
+            <FieldHint>
               {t(`roles.${ROLE_DESCRIPTION_KEYS[formData.role]}`)}
-            </p>
+            </FieldHint>
           </ModalFormField>
 
           {!editingUser && (
             <ModalField
-              label="Avatar URL (Optional)"
+              label={t("avatarLabel")}
               type="url"
               value={formData.image}
               onChange={e => setFormData({...formData, image: e.target.value})}
               placeholder="https://example.com/avatar.jpg"
             >
-              <p className="text-[11px] text-muted">Leave blank to auto-generate from name.</p>
+              <FieldHint>{t("avatarHint")}</FieldHint>
             </ModalField>
           )}
 
-          <div className="flex justify-end gap-4 mt-6 pt-6 border-t border-border-dim">
+          <div className="flex justify-end gap-4 mt-6 pt-6 border-t border-line">
             <Button
               variant="ghost"
               onClick={() => setIsAddModalOpen(false)}
-              className="rounded-[10px] text-sm hover:bg-foreground/5"
             >
-              Cancel
+              {t("cancel")}
             </Button>
             <WriteButton
 
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-2.5 rounded-[10px] bg-foreground text-background font-medium hover:bg-foreground/90 transition-all shadow-xl shadow-foreground/10 text-sm disabled:opacity-50"
+              className={buttonClasses("brand")}
             >
-              {isSubmitting ? "Saving..." : (editingUser ? "Update User" : "Send Invite")}
+              {isSubmitting ? t("saving") : (editingUser ? t("updateUser") : t("sendInvite"))}
             </WriteButton>
           </div>
         </form>
@@ -439,29 +434,33 @@ export default function CompanyUsersPage() {
         isOpen={!!deletingUser}
         onClose={() => { setDeletingUser(null); setSubmitError(""); }}
         title={t("deleteUser")}
-        cancelLabel="Cancel"
+        cancelLabel={t("cancel")}
         confirmLabel={isSubmitting ? t("deleting") : t("deleteUser")}
         isSubmitting={isSubmitting}
         onConfirm={confirmDelete}
         error={submitError}
       >
-        Are you sure you want to delete{" "}
-        <strong className="text-foreground font-semibold">{deletingUser?.name}</strong>? This action cannot be undone.
+        {t.rich("deleteConfirm", {
+          name: deletingUser?.name ?? "",
+          strong: (chunks) => <strong className="text-foreground font-semibold">{chunks}</strong>,
+        })}
       </ConfirmationModal>
 
       {/* Revoke Invitation Modal */}
       <ConfirmationModal
         isOpen={!!deletingInvite}
         onClose={() => { setDeletingInvite(null); setSubmitError(""); }}
-        title="Revoke Access"
-        cancelLabel="Cancel"
-        confirmLabel={isSubmitting ? "Revoking..." : "Revoke Access"}
+        title={t("revokeInvitation")}
+        cancelLabel={t("cancel")}
+        confirmLabel={isSubmitting ? t("revoking") : t("revokeInvitation")}
         isSubmitting={isSubmitting}
         onConfirm={confirmRevoke}
         error={submitError}
       >
-        Are you sure you want to revoke the active invitation for{" "}
-        <strong className="text-foreground font-semibold">{deletingInvite?.email}</strong>? This will permanently disable their sign-on link and delete their invitation record.
+        {t.rich("revokeConfirm", {
+          email: deletingInvite?.email ?? "",
+          strong: (chunks) => <strong className="text-foreground font-semibold">{chunks}</strong>,
+        })}
       </ConfirmationModal>
 
       {/* Assign System Admin Modal */}
@@ -471,21 +470,21 @@ export default function CompanyUsersPage() {
         title={t("assignSystemAdmin")}
       >
         <div className="flex flex-col gap-2 mb-6">
-          <p className="text-secondary text-[15px] leading-relaxed">
+          <p className="text-secondary text-[14px] leading-relaxed">
             {t("attachExistingAdmin")}
           </p>
-          {submitError && <p className="text-red-500 text-[13px] font-medium">{submitError}</p>}
+          {submitError && <Notice tone="problem">{submitError}</Notice>}
         </div>
 
         <form onSubmit={handleAssignSubmit} className="flex flex-col gap-5">
           <div className="flex flex-col gap-2">
-            <label className="text-[13px] font-medium text-secondary uppercase tracking-widest">{t("selectAdministrator")}</label>
+            <FieldLabel htmlFor="company-assign-admin">{t("selectAdministrator")}</FieldLabel>
             <div className="relative">
-              <select
-                required
+              <Select
+                id="company-assign-admin"
+                className="w-full"
                 value={selectedAdminId}
-                onChange={(e) => setSelectedAdminId(e.target.value)}
-                className="w-full px-4 py-3 bg-background border border-border-dim rounded-[10px] text-foreground focus:border-brand/50 outline-none transition-all text-sm appearance-none pr-10"
+                onChange={setSelectedAdminId}
               >
                 <option value="">{t("chooseAdmin")}</option>
                 {unassignedSuperAdmins.map((admin) => (
@@ -493,27 +492,23 @@ export default function CompanyUsersPage() {
                     {admin.name} ({admin.email})
                   </option>
                 ))}
-              </select>
-              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-secondary">
-                <ChevronDown className="w-4 h-4" />
-              </div>
+              </Select>
             </div>
           </div>
 
-          <div className="flex justify-end gap-4 mt-6 pt-6 border-t border-border-dim">
+          <div className="flex justify-end gap-4 mt-6 pt-6 border-t border-line">
             <Button
               variant="ghost"
               onClick={() => setIsAssignModalOpen(false)}
-              className="rounded-[10px] text-sm hover:bg-foreground/5"
             >
-              Cancel
+              {t("cancel")}
             </Button>
             <WriteButton
               type="submit"
               disabled={isSubmitting || !selectedAdminId}
-              className="px-6 py-2.5 rounded-[10px] bg-foreground text-background font-medium hover:bg-foreground/90 transition-all shadow-xl shadow-foreground/10 text-sm disabled:opacity-50"
+              className={buttonClasses("brand")}
             >
-              {isSubmitting ? "Assigning..." : t("assignToWorkspace")}
+              {isSubmitting ? t("assigning") : t("assignToWorkspace")}
             </WriteButton>
           </div>
         </form>
@@ -523,7 +518,7 @@ export default function CompanyUsersPage() {
         isOpen={!!detachingAdmin}
         onClose={() => { setDetachingAdmin(null); setSubmitError(""); }}
         title={t("detachSystemAdmin")}
-        cancelLabel="Cancel"
+        cancelLabel={t("cancel")}
         confirmLabel={isSubmitting ? t("detaching") : t("detach")}
         isSubmitting={isSubmitting}
         onConfirm={confirmDetach}

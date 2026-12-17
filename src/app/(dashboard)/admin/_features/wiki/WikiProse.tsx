@@ -5,6 +5,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Id } from "@/convex/_generated/dataModel";
 import { LAYER } from "@/src/ui/lib/layers";
+import { MENU_PANEL } from "@/src/ui/components/screens/ControlFace";
 
 export type ResolvedWikiLink = {
   key: string;
@@ -121,7 +122,7 @@ export function WikiProse({
           strong: (props) => <strong className="font-semibold text-foreground" {...omitNode(props)} />,
           em: (props) => <em className="italic" {...omitNode(props)} />,
           code: (props) => (
-            <code className="px-1.5 py-0.5 rounded-[5px] bg-foreground/10 text-[13px]" {...omitNode(props)} />
+            <code className="px-1.5 py-0.5 bg-foreground/10 font-mono text-[13px]" {...omitNode(props)} />
           ),
           img: () => null,
           a: ({ href, children, ...rest }) => {
@@ -139,7 +140,7 @@ export function WikiProse({
                   </Link>
                   {/* The peek: read a page without leaving this one. */}
                   <span
-                    className={`pointer-events-none absolute left-0 top-[calc(100%+6px)] ${LAYER.PAGE_MENU} hidden w-[320px] group-hover/wl:block rounded-[12px] border border-border-dim bg-sidebar px-4 py-3 text-[12.5px] leading-relaxed text-secondary shadow-xl`}
+                    className={`pointer-events-none absolute left-0 top-[calc(100%+6px)] ${LAYER.PAGE_MENU} hidden w-[320px] group-hover/wl:block ${MENU_PANEL} px-4 py-3 text-[12.5px] leading-relaxed text-secondary`}
                   >
                     <span className="block text-[13px] font-semibold text-foreground mb-0.5">
                       {target.title}

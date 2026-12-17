@@ -14,6 +14,7 @@ import { liveSees } from "@/convex/utils/sees/analyticsLive";
 import AnalyticsEventScreen from "./[siteId]/events/event/page";
 import AnalyticsCampaignsPage from "./[siteId]/campaigns/page";
 import AnalyticsVisitsPage from "./[siteId]/visits/page";
+import AnalyticsVisitorGroupPage from "./[siteId]/visits/group/page";
 import AnalyticsProductsPage from "./[siteId]/products/page";
 import AnalyticsPageScreen from "./[siteId]/all-pages/page/page";
 import AnalyticsLivePage from "./[siteId]/live/page";
@@ -30,13 +31,13 @@ import { findSaid, openHakkenSees } from "@/src/test/openHakkenSees";
  * round's do (`googleAnalyticsLook.test.tsx`).
  */
 
-const nav = vi.hoisted(() => ({ pathname: "/app/analytics/site_1", search: "" }));
+const nav = vi.hoisted(() => ({ pathname: "/app/analytics/site_1", search: "", push: vi.fn() }));
 
 vi.mock("convex/react", async () => (await import("@/src/test/screenMocks")).convexReact());
 vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
   useSearchParams: () => new URLSearchParams(nav.search),
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
+  useRouter: () => ({ replace: vi.fn(), push: nav.push, back: vi.fn(), prefetch: vi.fn() }),
   useParams: () => ({ siteId: "site_1" }),
 }));
 vi.mock("next/link", async () => (await import("@/src/test/screenMocks")).nextLink());
@@ -166,7 +167,7 @@ describe("Google Analytics' second-round looks", () => {
       "googleAnalyticsPageReads:analyticsPage": {
         address: "https://www.acme-shop.test/ai-agency/", title: "AI Agency | Agent Automation Company", path: "/ai-agency/", group: "Service",
         row: { ...ROW, views: 300, people: 241, newPeople: 200, bounceRate: 0.3, pagesPerVisit: 2.1, lengthPerVisit: 95 }, viewsBefore: 320, live: false,
-        points: DAYS.map((day) => ({ day, visits: 9, engaged: 5, views: 12, conversions: 0, value: 0 })),
+        points: DAYS.map((day, at) => ({ day, visits: 9, engaged: 5, views: 12, conversions: at === 0 ? 1 : 0, value: 0, seconds: 9 * 75 })),
         before: [{ kind: "site" as const, key: "google.com", label: "Google", hosts: ["google.com"], views: 118, share: 0.35 }],
       },
       "googleAnalyticsPageReads:analyticsPageStory": { story, seen: { says: [], steps: [] } },
@@ -216,6 +217,24 @@ describe("Google Analytics' second-round looks", () => {
       expect(titles).not.toContain(gone);
     }
     await expectApprovedLook(container, "page-screen-redo", "Page", "Google Analytics → a page's own screen, redone");
+  });
+
+  // Time on page and Conversions per 100 visits came off All pages' table (Seven tables made lean, 17 December 2026), so
+  // the page's Views each day takes a Show menu for them, worked out from the same days.
+  it("21 · a page's Views each day shows its Time on page or Conversions per 100 visits", async () => {
+    at("/app/analytics/site_1/all-pages/page", "key=~0&show=time");
+    answer(pageScreenAnswers({ product: null, sale: { eventName: "generate_lead", shop: false, visits: 12, startedVisits: 593, websiteVisits: 4494, websiteEventVisits: 90 } }));
+    render(<AnalyticsPageScreen />);
+    const card = (await screen.findByText("Time on page each day")).closest("[data-part='chart-card']")!.parentElement as HTMLElement;
+    expect(within(card).getByRole("combobox", { name: "Show" })).toHaveValue("time");
+    expect(within(card).getAllByRole("option").map((option) => option.textContent)).toEqual(["Views", "Time on page", "Conversions for every 100 visits"]);
+    within(card).getByText(/Time spent on this page in a visit, each day/);
+
+    cleanup();
+    at("/app/analytics/site_1/all-pages/page", "key=~0&show=per100");
+    answer(pageScreenAnswers({ product: null, sale: { eventName: "generate_lead", shop: false, visits: 12, startedVisits: 593, websiteVisits: 4494, websiteEventVisits: 90 } }));
+    render(<AnalyticsPageScreen />);
+    await screen.findByText("Conversions for every 100 visits each day");
   });
 
   it("21 · a product's own page: its items added and bought, the box the eye lands on first", async () => {
@@ -291,6 +310,51 @@ describe("Google Analytics' second-round looks", () => {
     }
     await screen.findByText(/Google signals is switched on/);
     await expectApprovedLook(container, "visits-redo", "Visits", "Google Analytics → Visits");
+    // Each group opens its own page, keeping the dates, device and country (Seven tables made lean, 17 December 2026).
+    fireEvent.click(within(screen.getByRole("table")).getByText("New"));
+    expect(nav.push).toHaveBeenCalledWith(expect.stringMatching(/^\/app\/analytics\/site_1\/visits\/group\?(.*&)?view=visitorType&key=new/));
+  });
+
+  // A group's own page (Seven tables made lean, 17 December 2026: board "A group's own page"): the four boxes, read from
+  // the same saved list Visits' table reads, narrowed to the group.
+  it("15 · a group of visitors' own page", async () => {
+    at("/app/analytics/site_1/visits/group", "view=visitorType&key=new");
+    const group = { ...ROW, key: "new", label: "new", visits: 63, people: 63, newPeople: 63, engagementRate: 0.556, conversions: 5, conversionRate: 5 / 63, change: 63 / 95 - 1, landsMost: { kind: "brand", name: "Brand", share: 0.415 } };
+    answer({
+      "googleAnalyticsConnect:googleAnalyticsStatus": STATUS,
+      "googleAnalyticsReads:analyticsListPage": list([group, { ...group, key: "newish", label: "newish", visits: 2 }], { spanBefore: { from: "2026-09-01", to: "2026-09-30" } }),
+    });
+    const { container } = render(<AnalyticsVisitorGroupPage />);
+    await screen.findByRole("heading", { level: 1, name: "New" });
+    screen.getByText("Visits from people here for the first time.");
+    const boxes = [...container.querySelectorAll("[data-part='figure'] [data-part-title]")].map((label) => label.textContent);
+    // Each box opens its detail but Engaged, a share of the same visits (nothing hidden).
+    expect(boxes).toEqual(["Visits →", "Engaged", "Conversions →", "Lands most on →"]);
+    const opens = [...container.querySelectorAll("a[data-part='figure']")].map((link) => link.getAttribute("href") ?? "");
+    expect(opens[0]).toContain("/app/analytics/site_1/visits?");
+    expect(opens[0]).toContain("q=new");
+    expect(opens[1]).toContain("/app/analytics/site_1/conversions");
+    expect(opens[2]).toContain("classification=brand");
+    screen.getByText("63");
+    screen.getByText("▼ 33.7% fewer than September");
+    screen.getByText("55.6%");
+    screen.getByText("Brand");
+    // What came off the table is in each box's (i): the people, conversions for every 100 visits and the share.
+    expect(screen.getByRole("button", { name: "About Visits" })).toHaveAccessibleDescription("63 people made these visits.");
+    expect(screen.getByRole("button", { name: "About Conversions" })).toHaveAccessibleDescription("The conversions in these visits. That is 7.9 for every 100 visits.");
+    expect(screen.getByRole("button", { name: "About Lands most on" })).toHaveAccessibleDescription("The Classification these visits start on most. Brand pages had 41.5% of them.");
+    // The way back keeps the list it came from.
+    expect(screen.getByRole("link", { name: /^Visits$|Back to Visits/ })).toHaveAttribute("href", expect.stringContaining("/app/analytics/site_1/visits?"));
+  });
+
+  // A group Google couldn't name reads as one, never "Visits made in Unknown." (the fresh reader, 17 December 2026).
+  it("15 · a browser Google couldn't name has its own line", async () => {
+    at("/app/analytics/site_1/visits/group", "view=browser&key=(not set)");
+    const group = { ...ROW, key: "(not set)", label: "(not set)", visits: 4, people: 4, newPeople: 4, engagementRate: 0.5, conversions: 0, conversionRate: 0, change: null, landsMost: null };
+    answer({ "googleAnalyticsConnect:googleAnalyticsStatus": STATUS, "googleAnalyticsReads:analyticsListPage": list([group]) });
+    render(<AnalyticsVisitorGroupPage />);
+    await screen.findByRole("heading", { level: 1, name: "Unknown" });
+    screen.getByText("Visits made in a browser Google couldn't name.");
   });
 
   it("25 · Products, for a shop", async () => {

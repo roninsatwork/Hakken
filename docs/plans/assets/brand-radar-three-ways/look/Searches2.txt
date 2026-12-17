@@ -7,11 +7,12 @@ figures
   figure: Cites you
   figure: Top # on Google but the AI Overview cites others
   figure: Cites others
-chart-card: Where you rank for your searches
+chart-card
+  section-bar: Where you rank for your searches
+section-bar: Your searches
+table-controls
+  search: Find a search…
+  filter: AI Overview
 table: Search | Your place | AI Overview | Cites | Searched
-  table-bar: Your searches
-  table-controls
-    search: Find a search…
-    filter: AI Overview
   table-footer
     select: Rows per page

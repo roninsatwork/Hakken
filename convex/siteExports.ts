@@ -132,6 +132,9 @@ const EXPORT_SORTS: Partial<Record<ExportKind, Record<string, (row: never) => So
     keyword: (row: GapRow) => row.keyword,
     volume: (row: GapRow) => row.volume,
     kd: (row: GapRow) => row.difficulty,
+    // The lean table's two (Seven tables made lean, 17 December 2026), worked out as `siteCompetitors.ts`'s GAP_SORTS does.
+    websites: (row: GapRow) => row.rivals.length,
+    best: (row: GapRow) => (row.rivals.length > 0 ? Math.min(...row.rivals.map((rival) => rival.position)) : null),
   },
   backlinks: {
     from: (row: Doc<"siteBacklinks">) => row.domainFrom,

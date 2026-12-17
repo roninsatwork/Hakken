@@ -52,7 +52,7 @@ export default function GenerativeSearchPage() {
   return (
     <>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <PageHeader icon={<Sparkles className="h-6 w-6 text-brand" />} title={t("title")} description={t("description")} divider />
         <DataTable
           rows={paged.pageRows}

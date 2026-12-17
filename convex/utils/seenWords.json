@@ -1091,6 +1091,9 @@
       },
       "channelsPage": {
         "none": "No visits in these dates."
+      },
+      "visitorGroup": {
+        "none": "This group had no visits in these dates."
       }
     },
     "searchConsole.seen": {
@@ -2356,6 +2359,9 @@
       },
       "channelsPage": {
         "none": "Nessuna visita in queste date."
+      },
+      "visitorGroup": {
+        "none": "Questo gruppo non ha avuto visite in queste date."
       }
     },
     "searchConsole.seen": {

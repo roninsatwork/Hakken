@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { useMutation } from "convex/react";
@@ -12,7 +13,8 @@ import { describeRunStatus, type LabelRef } from "@/src/app/(dashboard)/admin/ag
 import type { ReplayMode } from "@/src/app/(dashboard)/admin/agents/_lib/runStatusRules";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { useToast } from "@/src/context/ToastContext";
-import { RunsTable, type RunFeedbackSource, type StatusFilter } from "./_components/RunsTable";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { RUN_STATUSES, RunsTable, type RunFeedbackSource, type StatusFilter } from "./_components/RunsTable";
 import { EvalHealthPanel } from "./_components/EvalHealthPanel";
 import type { FeedbackDraft } from "./_components/FeedbackModal";
 
@@ -25,7 +27,6 @@ const FeedbackModal = dynamic(() =>
 
 // Ordered by what a reader is looking for, not by the lifecycle: the things
 // that need a person come first, then the things that went wrong.
-const statusFilters: StatusFilter[] = ["ALL", "PENDING_APPROVAL", "FAILED", "SUCCESS", "RUNNING", "QUEUED", "CANCELLED"];
 
 /**
  * The Runs screen: the list, the eval health panel, and the two modals.
@@ -45,7 +46,7 @@ export default function AgentRunsPage() {
   const searchParams = useSearchParams();
   const agentId = params.id as Id<"agents">;
   const requestedRunId = searchParams.get("runId") as Id<"agentRuns"> | null;
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(RUN_STATUSES);
 
   // Seeded from the URL so a link straight to ?runId=… opens the detail on the
   // first render rather than flashing the list and then opening it.
@@ -115,35 +116,16 @@ export default function AgentRunsPage() {
     <>
       <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-2 duration-300 w-full h-full antialiased">
         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-          <div>
-            <h2 className="text-[18px] font-semibold text-foreground tracking-tight flex items-center gap-2">
-              <Timer className="w-5 h-5 text-brand" />
-              {t("title")}
-            </h2>
-            <p className="text-[13px] text-secondary mt-1">
-              {t("description")}
-            </p>
-          </div>
-          {/* The same segmented control the Overview and Raw logs screens use.
-              Seven separate orange buttons read as seven calls to action; a
-              segmented control reads as one choice with seven settings. */}
-          <div className="flex flex-wrap gap-1 bg-white/[0.02] border border-border-dim rounded-[10px] p-1 self-start">
-            {statusFilters.map((filter) => (
-              /* Raw: segmented filter — the active option swaps its colours; no kit variant is stateful. */
-              <button
-                key={filter}
-                type="button"
-                onClick={() => setStatusFilter(filter)}
-                className={`px-3 py-1.5 rounded-[7px] text-[12px] transition-all ${
-                  statusFilter === filter
-                    ? "bg-card text-foreground border border-border-dim"
-                    : "text-secondary hover:text-foreground"
-                }`}
-              >
-                {filter === "ALL" ? t("everything") : label(describeRunStatus(filter))}
-              </button>
-            ))}
-          </div>
+          <PageHeader icon={<Timer className="w-6 h-6 text-brand" />} title={t("title")} description={t("description")} />
+          {/* A tick list, as every filter is (AGENTS.md: "Filters are tick lists"); never a row of buttons. */}
+          <TickSelect
+            label={t("filterLabel")}
+            everyWord={t("everything")}
+            choices={RUN_STATUSES.map((status) => ({ key: status, label: label(describeRunStatus(status)) }))}
+            ticked={statusFilter}
+            onChange={(next) => setStatusFilter(next as StatusFilter)}
+            align="end"
+          />
         </div>
 
         <RunsTable

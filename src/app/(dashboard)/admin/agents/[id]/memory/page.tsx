@@ -26,12 +26,11 @@ import {
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
-import {
-  ModalFormActions,
-  ModalFormError,
-  ModalFormField,
-  modalTextareaClassName,
-} from "@/src/ui/components/screens/ModalForm";
+import { ModalFormActions, ModalFormError } from "@/src/ui/components/screens/ModalForm";
+import { TextAreaField } from "@/src/ui/components/screens/Field";
+import { Select } from "@/src/ui/components/screens/Select";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { SMALL_LABEL } from "@/src/app/(dashboard)/admin/agents/_lib/agentLook";
 import {
   MemoryApplyModeLabel,
   MemoryApplyModeChoice,
@@ -45,7 +44,7 @@ import { toneForStatus, type StatusTone } from "@/src/ui/components/screens/stat
 import { MAX_ALWAYS_MEMORIES } from "@/convex/utils/memoryApplication";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
 
 type AgentMemory = Doc<"agentMemories">;
 type SourceRunSummary = {
@@ -159,17 +158,17 @@ function SourceRunDetail({ sourceRun, agentId }: { sourceRun: SourceRunSummary |
   const cost = formatCostUsd(sourceRun.costUsd);
 
   return (
-    <div className="rounded-[8px] border border-border-dim bg-black/20 px-3 py-2 flex flex-col gap-1">
+    <div className="border border-line-faint px-3 py-2 flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[10px] uppercase font-mono tracking-widest text-muted">{sourceRun.triggerType}</span>
+        <span className={SMALL_LABEL}>{sourceRun.triggerType}</span>
         <StatusLabel tone={toneForStatus(sourceRun.status)}>{sourceRun.status}</StatusLabel>
         <span className="text-[10px] font-mono text-muted">{formatDateTime(sourceRun.startedAt)}</span>
       </div>
       <p className="text-[11px] text-secondary leading-relaxed">{sourceRun.objective}</p>
       {(sourceRun.error || cost) && (
-        <div className="flex flex-wrap gap-2 text-[10px] font-mono text-muted">
+        <div className="flex flex-wrap gap-2 text-[10px] text-muted">
           {sourceRun.error && <span>{sourceRun.error}</span>}
-          {cost && <span>{cost}</span>}
+          {cost && <span className="font-mono">{cost}</span>}
         </div>
       )}
       <Link
@@ -191,11 +190,11 @@ function SourceSkillDetail({ sourceSkill }: { sourceSkill?: SourceSkillSummary |
     : t("sourceSkill.pinnedVersion");
 
   return (
-    <div className="rounded-[8px] border border-info/20 bg-info/10 px-3 py-2 flex flex-col gap-1">
+    <div className="border border-line-faint px-3 py-2 flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[10px] uppercase font-mono tracking-widest text-info">{t("sourceSkill.attribution")}</span>
+        <span className={SMALL_LABEL}>{t("sourceSkill.attribution")}</span>
         <StatusLabel tone={toneForStatus(sourceSkill.riskLevel)}>{sourceSkill.riskLevel}</StatusLabel>
-        <span className="text-[10px] font-mono text-muted">{versionLabel}</span>
+        <span className="text-[10px] text-muted">{versionLabel}</span>
       </div>
       <Link
         href={`/admin/ai/skills/${sourceSkill.skillId}`}
@@ -230,12 +229,12 @@ function PatchPreview({
   const fallbackRows = getPatchRows(proposedPatchJson, t("patch.unpreviewable"));
 
   return (
-    <div className="rounded-[8px] border border-border-dim bg-black/20 overflow-hidden">
-      <div className="px-3 py-2 border-b border-border-dim text-[10px] uppercase tracking-widest font-mono text-muted">
+    <div className="border border-line overflow-hidden">
+      <div className={`px-3 py-2 border-b border-line ${SMALL_LABEL}`}>
         {t("patch.proposedChange")}
       </div>
       {patchPreview && patchPreview.length > 0 ? (
-        <div className="divide-y divide-border-dim">
+        <div className="divide-y divide-line-faint">
           {patchPreview.slice(0, 6).map((row, index) => (
             <div key={`${row.operation}:${row.target}:${index}`} className="px-3 py-2 flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -258,10 +257,10 @@ function PatchPreview({
           )}
         </div>
       ) : (
-        <div className="divide-y divide-border-dim">
+        <div className="divide-y divide-line-faint">
           {fallbackRows.slice(0, 6).map((row) => (
             <div key={row.key} className="grid grid-cols-1 sm:grid-cols-[130px_1fr] gap-1 px-3 py-2">
-              <div className="text-[10px] uppercase tracking-widest font-mono text-muted break-words">{getReviewTypeLabel(row.key)}</div>
+              <div className={`${SMALL_LABEL} break-words`}>{getReviewTypeLabel(row.key)}</div>
               <pre className="text-[11px] text-secondary whitespace-pre-wrap break-words font-mono leading-relaxed max-h-28 overflow-auto">
                 {row.value}
               </pre>
@@ -288,7 +287,7 @@ function ReviewMetadata({
   if (!reviewedAt && !reviewer && !reason && !appliedEffect) return null;
 
   return (
-    <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-3 py-2 flex flex-col gap-1 text-[11px] text-muted">
+    <div className="border border-line-faint px-3 py-2 flex flex-col gap-1 text-[11px] text-muted">
       {(reviewedAt || reviewer) && (
         <div className="flex flex-wrap gap-2">
           {reviewer && <span>{t("reviewedBy", { name: reviewer.name })}</span>}
@@ -485,7 +484,7 @@ export default function AgentMemoryPage() {
           <Button
             variant="brand"
             onClick={() => openEditor(null)}
-            className="inline-flex h-9 items-center justify-center gap-2 self-start rounded-[8px] font-semibold"
+            className="self-start"
           >
             <Plus className="h-4 w-4" />
             {t("addMemory")}
@@ -505,29 +504,19 @@ export default function AgentMemoryPage() {
           placeholder: t("searchPlaceholder"),
         }}
         filters={
-          <div className="flex items-center gap-1 rounded-[10px] border border-border-dim bg-sidebar/30 p-1">
-            {[
-              { label: t("filters.inUse"), removed: false },
-              { label: t("filters.removed"), removed: true },
-            ].map((tab) => (
-              /* Raw: segmented filter — the active option swaps its colours; no kit variant is stateful. */
-              <button
-                key={tab.label}
-                type="button"
-                onClick={() => {
-                  setShowRemoved(tab.removed);
-                  setPage(1);
-                }}
-                className={`rounded-[7px] px-3 py-1.5 text-[12px] font-semibold transition-colors ${
-                  showRemoved === tab.removed
-                    ? "bg-foreground/10 text-foreground"
-                    : "text-secondary hover:text-foreground"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+          // One list at a time, so a drop-down that shows one thing, never a row of buttons that switches the view
+          // (AGENTS.md, "No view switches").
+          <Select
+            value={showRemoved ? "removed" : "inUse"}
+            onChange={(next) => {
+              setShowRemoved(next === "removed");
+              setPage(1);
+            }}
+            chip={{ label: t("filters.label"), choice: showRemoved ? t("filters.removed") : t("filters.inUse"), changed: false }}
+          >
+            <option value="inUse">{t("filters.inUse")}</option>
+            <option value="removed">{t("filters.removed")}</option>
+          </Select>
         }
         empty={{
           icon: <Brain className="h-8 w-8 text-muted/30" />,
@@ -623,16 +612,13 @@ export default function AgentMemoryPage() {
         ]}
       />
 
-      <section className="overflow-hidden rounded-[16px] border border-border-dim/80 bg-sidebar/20">
-        <div className="flex items-center justify-between gap-3 border-b border-border-dim px-4 py-3">
-          <div>
-            <h2 className="text-[14px] font-semibold text-foreground">{t("suggestions.title")}</h2>
-            <p className="mt-0.5 text-[12px] text-secondary">
-              {t("suggestions.description")}
-            </p>
-          </div>
-          {reviewInbox === undefined && <Loader2 className="h-4 w-4 animate-spin text-brand" />}
-        </div>
+      <section className="flex flex-col gap-4">
+        <SectionBar
+          number={1}
+          title={t("suggestions.title")}
+          description={t("suggestions.description")}
+          action={reviewInbox === undefined ? <Loader2 className="h-4 w-4 animate-spin text-brand" /> : undefined}
+        />
 
         {reviewInbox === undefined ? (
           <div className="px-4 py-10 text-center">
@@ -641,11 +627,11 @@ export default function AgentMemoryPage() {
         ) : !hasSuggestions ? (
           <div className="px-4 py-10 text-center text-[13px] text-muted">{t("suggestions.nothingWaiting")}</div>
         ) : (
-          <div className="divide-y divide-border-dim">
+          <div className="divide-y divide-line-faint border border-line">
             {memoryCandidates.map((candidate) => (
               <div key={candidate.candidateId} className="flex flex-col gap-3 px-4 py-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[10px] uppercase font-mono tracking-widest text-muted">{t("suggestions.memoryTag")}</span>
+                  <span className={SMALL_LABEL}>{t("suggestions.memoryTag")}</span>
                   <StatusLabel tone={toneForStatus(candidate.riskLevel)}>{candidate.riskLevel}</StatusLabel>
                 </div>
                 <p className="whitespace-pre-wrap text-[12px] leading-relaxed text-secondary">{candidate.content}</p>
@@ -662,7 +648,7 @@ export default function AgentMemoryPage() {
                       type="button"
                       onClick={() => handleApproveCandidate(candidate.candidateId)}
                       disabled={action.isBusy(`memory:${candidate.candidateId}`)}
-                      className="inline-flex h-8 items-center gap-2 rounded-[8px] border border-success/20 bg-success/10 px-3 text-[12px] font-semibold text-success transition-colors hover:bg-success/15 disabled:opacity-50"
+                      className={buttonClasses("outline")}
                     >
                       {action.isBusy(`memory:${candidate.candidateId}`)
                         ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -676,7 +662,6 @@ export default function AgentMemoryPage() {
                         setRejectTarget(candidate.candidateId);
                       }}
                       disabled={action.isBusy(`memory:${candidate.candidateId}`)}
-                      className="inline-flex h-8 items-center gap-2 rounded-[8px] px-3 text-[12px] font-semibold disabled:opacity-50"
                     >
                       <X className="h-3.5 w-3.5" />
                       {t("suggestions.turnDown")}
@@ -689,7 +674,7 @@ export default function AgentMemoryPage() {
             {improvementSuggestions.map((suggestion) => (
               <div key={suggestion.suggestionId} className="flex flex-col gap-3 px-4 py-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[10px] uppercase font-mono tracking-widest text-muted">
+                  <span className={SMALL_LABEL}>
                     {getReviewTypeLabel(suggestion.type)}
                   </span>
                   <StatusLabel tone={toneForStatus(suggestion.riskLevel)}>{suggestion.riskLevel}</StatusLabel>
@@ -712,7 +697,7 @@ export default function AgentMemoryPage() {
                       type="button"
                       onClick={() => handleSuggestionDecision(suggestion.suggestionId, "APPROVED")}
                       disabled={action.isBusy(`suggestion:${suggestion.suggestionId}`)}
-                      className="inline-flex h-8 items-center gap-2 rounded-[8px] border border-indigo-500/20 bg-indigo-500/10 px-3 text-[12px] font-semibold text-indigo-300 transition-colors hover:bg-indigo-500/15 disabled:opacity-50"
+                      className={buttonClasses("outline")}
                     >
                       {action.isBusy(`suggestion:${suggestion.suggestionId}`)
                         ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -723,7 +708,7 @@ export default function AgentMemoryPage() {
                       type="button"
                       onClick={() => handleSuggestionDecision(suggestion.suggestionId, "REJECTED")}
                       disabled={action.isBusy(`suggestion:${suggestion.suggestionId}`)}
-                      className="inline-flex h-8 items-center gap-2 rounded-[8px] border border-border-dim px-3 text-[12px] font-semibold text-secondary transition-colors hover:text-foreground disabled:opacity-50"
+                      className={buttonClasses("ghost", "inline-flex items-center gap-2")}
                     >
                       <X className="h-3.5 w-3.5" />
                       {t("suggestions.turnDown")}
@@ -736,7 +721,7 @@ export default function AgentMemoryPage() {
             {reflections.map((reflection) => (
               <div key={reflection.reflectionId} className="flex flex-col gap-3 px-4 py-4">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[10px] uppercase font-mono tracking-widest text-muted">
+                  <span className={SMALL_LABEL}>
                     {getReviewTypeLabel(reflection.category)}
                   </span>
                   <StatusLabel tone={toneForStatus(reflection.riskLevel)}>{reflection.riskLevel}</StatusLabel>
@@ -758,7 +743,7 @@ export default function AgentMemoryPage() {
                         type="button"
                         onClick={() => handleCreateEvalFromReflection(reflection.reflectionId, reflection.sourceRun!.runId)}
                         disabled={action.isBusy(`reflection:${reflection.reflectionId}`)}
-                        className="inline-flex h-8 items-center gap-2 rounded-[8px] border border-brand/30 bg-brand/10 px-3 text-[12px] font-semibold text-brand transition-colors hover:bg-brand/15 disabled:opacity-50"
+                        className={buttonClasses("outline")}
                       >
                         {action.isBusy(`reflection:${reflection.reflectionId}`)
                           ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -770,7 +755,6 @@ export default function AgentMemoryPage() {
                       variant="outline"
                       onClick={() => handleDismissReflection(reflection.reflectionId)}
                       disabled={action.isBusy(`reflection:${reflection.reflectionId}`)}
-                      className="inline-flex h-8 items-center gap-2 rounded-[8px] px-3 text-[12px] font-semibold disabled:opacity-50"
                     >
                       <ArchiveX className="h-3.5 w-3.5" />
                       {t("suggestions.dismiss")}
@@ -824,12 +808,11 @@ export default function AgentMemoryPage() {
             {t("removeModal.body")}
           </p>
           <ModalFormError>{action.error}</ModalFormError>
-          <div className="flex justify-end gap-3 border-t border-border-dim pt-5">
+          <div className="flex justify-end gap-3 border-t border-line pt-5">
             <Button
               variant="ghost"
               onClick={() => setDeleteTarget(null)}
               disabled={action.isBusy()}
-              className="px-4 py-2 font-semibold hover:bg-foreground/5"
             >
               {t("removeModal.cancel")}
             </Button>
@@ -837,7 +820,7 @@ export default function AgentMemoryPage() {
               type="button"
               onClick={handleDelete}
               disabled={action.isBusy()}
-              className="inline-flex items-center gap-2 rounded-[8px] bg-destructive px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-destructive/90 disabled:opacity-50"
+              className={buttonClasses("destructive")}
             >
               {action.isBusy() ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
               {t("removeModal.confirm")}
@@ -853,21 +836,19 @@ export default function AgentMemoryPage() {
         size="sm"
       >
         <div className="flex flex-col gap-5">
-          <ModalFormField label={t("rejectModal.whyLabel")} hint={t("rejectModal.optional")}>
-            <textarea
-              value={rejectionReason}
-              onChange={(event) => setRejectionReason(event.target.value)}
-              className={modalTextareaClassName}
-              placeholder={t("rejectModal.placeholder")}
-            />
-          </ModalFormField>
+          <TextAreaField
+            label={t("rejectModal.whyLabel")}
+            hint={t("rejectModal.optional")}
+            value={rejectionReason}
+            onChange={(event) => setRejectionReason(event.target.value)}
+            placeholder={t("rejectModal.placeholder")}
+          />
           <ModalFormError>{action.error}</ModalFormError>
-          <div className="flex justify-end gap-3 border-t border-border-dim pt-5">
+          <div className="flex justify-end gap-3 border-t border-line pt-5">
             <Button
               variant="ghost"
               onClick={() => setRejectTarget(null)}
               disabled={action.isBusy()}
-              className="px-4 py-2 font-semibold hover:bg-foreground/5"
             >
               {t("rejectModal.cancel")}
             </Button>
@@ -875,7 +856,7 @@ export default function AgentMemoryPage() {
               type="button"
               onClick={handleRejectCandidate}
               disabled={action.isBusy()}
-              className="inline-flex items-center gap-2 rounded-[8px] bg-destructive px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-destructive/90 disabled:opacity-50"
+              className={buttonClasses("destructive")}
             >
               {action.isBusy() ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
               {t("rejectModal.confirm")}

@@ -11,6 +11,7 @@ import { bingEyeNamesFrom, type BingEyeNames } from "@/convex/utils/sees/eyeData
 import { formatDay, formatNumber, formatShortDay } from "../../sites/_components/siteFormat";
 import { formatPosition, formatRate } from "../../search-console/_components/searchConsoleFormat";
 import { useBingDates } from "./useBing";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * The parts every Bing Webmaster page shares (bing-webmaster-plan.md §5, §6):
@@ -76,7 +77,7 @@ type Totals = { clicks: number; impressions: number };
  */
 export function BingFigures({ bing, google }: { bing: Totals | null; google: Totals | null }) {
   const t = useTranslations("bingWebmaster.figures");
-  if (!bing) return <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (!bing) return <LoadingBlock className="h-24" />;
   const ctr = bing.impressions > 0 ? bing.clicks / bing.impressions : null;
   const googleCtr = google && google.impressions > 0 ? google.clicks / google.impressions : null;
   const points = ctr !== null && googleCtr !== null ? Math.round((ctr - googleCtr) * 10_000) / 100 : null;
@@ -105,7 +106,6 @@ export function BingFigures({ bing, google }: { bing: Totals | null; google: Tot
       <Figure
         label={t("share")}
         value={formatShare(share)}
-        emphasis
         detail={<span className="text-secondary">{google ? t("shareOf", { bing: formatNumber(bing.clicks), total: formatNumber(bing.clicks + google.clicks) }) : t("noGoogle")}</span>}
       />
     </FigureRow>
@@ -117,7 +117,7 @@ export function BingRecordFigures({ row }: {
   row: { clicks: number; impressions: number; ctr: number | null; position: number | null; googleClicks: number | null; googleImpressions: number | null; googlePosition: number | null } | null;
 }) {
   const t = useTranslations("bingWebmaster.figures");
-  if (!row) return <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (!row) return <LoadingBlock className="h-24" />;
   const googleCtr = row.googleImpressions && row.googleClicks !== null ? row.googleClicks / row.googleImpressions : null;
   const points = row.ctr !== null && googleCtr !== null ? Math.round((row.ctr - googleCtr) * 10_000) / 100 : null;
   const places = row.position !== null && row.googlePosition !== null ? Math.round((row.googlePosition - row.position) * 10) / 10 : null;
@@ -139,7 +139,6 @@ export function BingRecordFigures({ row }: {
       <Figure
         label={t("position")}
         value={formatPosition(row.position)}
-        emphasis
         detail={places !== null ? (
           <ChangeLine by={places}>
             {t(places >= 0 ? "positionHigher" : "positionLower", { places: Math.abs(places).toLocaleString("en-GB"), google: formatPosition(row.googlePosition) })}

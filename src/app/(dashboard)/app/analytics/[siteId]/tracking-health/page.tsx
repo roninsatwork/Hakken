@@ -44,7 +44,7 @@ export default function AnalyticsTrackingHealthPage() {
   const siteId = useAnalyticsSiteId();
   const checkedAt = status?.connection?.health?.checkedAt;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<Activity className="h-5 w-5 text-brand" />}
         title={t("title")}
@@ -98,10 +98,10 @@ function HealthBody({ status }: { status: AnalyticsStatus }) {
   if (!checks) return <Notice>{t("notYet")}</Notice>;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <HealthSees status={status} />
       <HealthNotice checks={checks} />
-      <HealthBoxes checks={checks} status={status} area={area} hrefFor={(chosenArea) => hrefFor("tracking-health", chosenArea === area ? { figure: "all" } : { figure: chosenArea })} />
+      <HealthBoxes checks={checks} status={status} hrefFor={(chosenArea) => hrefFor("tracking-health", chosenArea === area ? { figure: "all" } : { figure: chosenArea })} />
       <ListTable<Row>
         noun="checks"
         rows={pager.pageRows}
@@ -178,7 +178,7 @@ function HealthNotice({ checks }: { checks: readonly Check[] }) {
 }
 
 /** One box for each kind of figure, saying how far it can be trusted. Pressing one filters the table to its checks. */
-function HealthBoxes({ checks, status, area, hrefFor }: { checks: readonly Check[]; status: AnalyticsStatus; area: HealthArea | "all"; hrefFor: (area: HealthArea) => string }) {
+function HealthBoxes({ checks, status, hrefFor }: { checks: readonly Check[]; status: AnalyticsStatus; hrefFor: (area: HealthArea) => string }) {
   const t = useTranslations("googleAnalytics.health");
   const find = (id: string) => checks.find((check) => check.check === id);
   // Plain words under each box (Anthony, 2026-11-06: no icons or arrows on these boxes).
@@ -213,7 +213,7 @@ function HealthBoxes({ checks, status, area, hrefFor }: { checks: readonly Check
   const boxes = { visits, came, events, pages };
   return (
     <FigureRow columns={4}>
-      {HEALTH_AREAS.map((one) => <Figure key={one} label={t(`areas.${one}`)} value={boxes[one].value} detail={boxes[one].detail} href={hrefFor(one)} arrow={false} emphasis={area === one} />)}
+      {HEALTH_AREAS.map((one) => <Figure key={one} label={t(`areas.${one}`)} value={boxes[one].value} detail={boxes[one].detail} href={hrefFor(one)} arrow={false} />)}
     </FigureRow>
   );
 }

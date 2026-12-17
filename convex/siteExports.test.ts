@@ -136,6 +136,9 @@ describe("downloading a whole table", () => {
       "development website,BUYING,8100,61,2,0,17,13,2026-09-29",
       "single page app,BUYING,165000,61,,,27,1,2026-09-29",
     ]);
+    // By the lean table's Best position (17 December 2026): the best place any tracked website holds, the top first.
+    const byBest = await asRonins.action(api.siteExports.exportSiteTable, { siteId: own.holdId, kind: "gap", sort: "best", direction: "asc" });
+    expect(byBest.csv.split("\n").slice(1).map((line) => line.split(",")[0])).toEqual(["development website", "single page app"]);
   });
 
   test("the answers file walks every question's answers, one question after another", async () => {

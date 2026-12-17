@@ -7,13 +7,14 @@ figures
   figure: Clicks that broke the page
   figure: Pages that broke
   figure: Days a page broke
-chart-card: Visits where the page broke, each day
+chart-card
+  section-bar: Visits where the page broke, each day
 mirror-bars
+table-download
+  download: Download CSV
+table-controls
+  search: Search pages…
+  filter: Browser
 table: Page | Visits | Errors | Up or down | Mostly on | Actions
-  table-bar
-    download: Download CSV
-  table-controls
-    search: Search pages…
-    filter: Browser
   table-footer
     select: Rows per page

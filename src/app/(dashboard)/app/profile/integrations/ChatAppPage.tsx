@@ -16,6 +16,7 @@ import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TABLE_PAGE_SIZE, matchesSearchTerm, paginateItems } from "@/src/ui/components/screens/pagination";
 import { FINDINGS_SCREENS, SECTION_NAMES, TOP_LISTS } from "@/convex/utils/chatAppMcp";
 import { isCalendarPeriod } from "@/convex/utils/calendarPeriods";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 type ListedApp = "chatgpt" | "claude";
 
@@ -66,7 +67,7 @@ export function ChatAppPage({ app }: { app: ListedApp }) {
     return (
       <div className="flex flex-col gap-6" aria-busy="true">
         {header}
-        <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" />
+        <LoadingBlock className="h-40" />
       </div>
     );
   }

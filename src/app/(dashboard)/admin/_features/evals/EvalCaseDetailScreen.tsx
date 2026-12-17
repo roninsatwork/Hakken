@@ -14,7 +14,9 @@ import {
 } from "@/src/app/(dashboard)/admin/companies/[id]/ai/_components/CompanyAiFormPage";
 import { formatDateTime } from "@/src/lib/dates";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { Button } from "@/src/ui/components/screens/Button";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
 
 type CompanyEvalRun = Doc<"companyEvalRuns">;
 
@@ -38,12 +40,16 @@ type RunResult = {
 function describeResult(
   status: CompanyEvalRun["status"] | undefined,
   t: (key: string) => string
-) {
-  if (status === "PASSED") return { label: t("status.passing"), tone: "text-emerald-400" };
-  if (status === "FAILED") return { label: t("status.failing"), tone: "text-red-400" };
-  if (status === undefined) return { label: t("status.notRunYet"), tone: "text-muted" };
-  return { label: t("status.notTested"), tone: "text-amber-400" };
+): { label: string; tone: StatusTone } {
+  if (status === "PASSED") return { label: t("status.passing"), tone: "success" };
+  if (status === "FAILED") return { label: t("status.failing"), tone: "danger" };
+  if (status === undefined) return { label: t("status.notRunYet"), tone: "neutral" };
+  return { label: t("status.notTested"), tone: "warning" };
 }
+
+/** A part of the page: in a thin line, its name in the kit's small spaced capitals. */
+const PART = "border border-line p-5";
+const PART_NAME = "text-[11px] font-medium uppercase tracking-[0.08em] text-secondary";
 
 function parseResults(run: CompanyEvalRun | undefined): RunResult[] {
   if (!run) return [];
@@ -150,7 +156,7 @@ export function EvalCaseDetailScreen({
 
       <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-wrap items-baseline gap-3">
-          <span className={`text-[18px] font-semibold ${result.tone}`}>{result.label}</span>
+          <StatusLabel tone={result.tone} size="md">{result.label}</StatusLabel>
           {latestRun && (
             <span className="text-[12px] text-secondary">{t("lastRun", { date: formatDateTime(latestRun.completedAt) })}</span>
           )}
@@ -161,7 +167,7 @@ export function EvalCaseDetailScreen({
         <div className="flex flex-wrap gap-2">
         <Link
           href={`${evalsHref}/${evalCaseId}/edit?returnTo=${encodeURIComponent(backHref)}`}
-          className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[8px] border border-border-dim px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/5"
+          className={buttonClasses("outline", "shrink-0")}
         >
           <Pencil className="h-4 w-4" />
           {t("edit")}
@@ -170,7 +176,7 @@ export function EvalCaseDetailScreen({
           variant="brand"
           onClick={() => action.run(() => runCheck({ evalCaseId }), { fallbackMessage: t("runFailed") })}
           disabled={action.isBusy()}
-          className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[8px] font-semibold disabled:opacity-50"
+          className="shrink-0 disabled:opacity-50"
         >
           {action.isBusy() ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
           {t("runThis")}
@@ -179,20 +185,20 @@ export function EvalCaseDetailScreen({
       </div>
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="rounded-[8px] border border-border-dim bg-sidebar/30 p-5">
-          <h2 className="text-[11px] uppercase tracking-[0.1em] text-muted">{t("question")}</h2>
+        <div className={PART}>
+          <h2 className={PART_NAME}>{t("question")}</h2>
           <p className="mt-2 text-[14px] leading-relaxed text-foreground">{evalCase.prompt}</p>
         </div>
-        <div className="rounded-[8px] border border-border-dim bg-sidebar/30 p-5">
-          <h2 className="text-[11px] uppercase tracking-[0.1em] text-muted">{t("goodAnswer")}</h2>
+        <div className={PART}>
+          <h2 className={PART_NAME}>{t("goodAnswer")}</h2>
           <p className="mt-2 text-[14px] leading-relaxed text-foreground">{evalCase.expectedBehavior}</p>
         </div>
       </section>
 
       {/* The answer in full. This was a two-line clamp inside an expander, which is
           the one thing an admin needs to read when an eval fails. */}
-      <section className="rounded-[8px] border border-border-dim bg-sidebar/30 p-5">
-        <h2 className="text-[11px] uppercase tracking-[0.1em] text-muted">{t("answered")}</h2>
+      <section className={PART}>
+        <h2 className={PART_NAME}>{t("answered")}</h2>
         {runs === undefined ? (
           <Loader2 className="mt-3 h-4 w-4 animate-spin text-brand" />
         ) : !latestRun ? (
@@ -215,14 +221,14 @@ export function EvalCaseDetailScreen({
       </section>
 
       {results.length > 0 && (
-        <section className="rounded-[8px] border border-border-dim bg-sidebar/30 p-5">
-          <h2 className="text-[11px] uppercase tracking-[0.1em] text-muted">{t("marked")}</h2>
+        <section className={PART}>
+          <h2 className={PART_NAME}>{t("marked")}</h2>
           <div className="mt-3 flex flex-col gap-3">
             {results.map((entry, index) => (
               <div key={`${entry.label}-${index}`} className="flex items-start gap-3">
                 {entry.passed
-                  ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                  : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />}
+                  ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                  : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />}
                 <div>
                   <div className="text-[13px] font-semibold text-foreground">{entry.label}</div>
                   <p className="text-[12px] leading-relaxed text-secondary">{entry.detail}</p>
@@ -235,14 +241,14 @@ export function EvalCaseDetailScreen({
 
       {/* History, so a regression reads as a change rather than as one red badge. */}
       {runs !== undefined && runs.length > 1 && (
-        <section className="rounded-[8px] border border-border-dim bg-sidebar/30 p-5">
-          <h2 className="text-[11px] uppercase tracking-[0.1em] text-muted">{t("earlierRuns")}</h2>
+        <section className={PART}>
+          <h2 className={PART_NAME}>{t("earlierRuns")}</h2>
           <div className="mt-3 flex flex-col gap-2">
             {runs.slice(1).map((run) => {
               const earlier = describeResult(run.status, t);
               return (
-                <div key={run._id} className="flex items-center justify-between gap-4 border-b border-border-dim/40 pb-2 last:border-0 last:pb-0">
-                  <span className={`text-[13px] font-semibold ${earlier.tone}`}>{earlier.label}</span>
+                <div key={run._id} className="flex items-center justify-between gap-4 border-b border-line-faint pb-2 last:border-0 last:pb-0">
+                  <StatusLabel tone={earlier.tone}>{earlier.label}</StatusLabel>
                   <span className="text-[12px] text-secondary">{formatDateTime(run.completedAt)}</span>
                 </div>
               );

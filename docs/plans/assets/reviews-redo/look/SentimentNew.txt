@@ -8,11 +8,13 @@ figures
   figure: Complaints
   figure: Competitors' top topic
   figure: Reviews read
-chart-card: Topics in reviews
+chart-card
+  section-bar: Topics in reviews
+table-download
+  download: Download CSV
+table-controls
+  search: Find a topic…
 table: Topic | Praise | Complaints | Competitor | Newest
   table-bar
-    download: Download CSV
-  table-controls
-    search: Find a topic…
   table-footer
     select: Rows per page

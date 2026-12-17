@@ -188,8 +188,9 @@ describe("the country choice", () => {
     });
     render(<SearchConsoleSiteLayout><p>the page</p></SearchConsoleSiteLayout>);
     expect(screen.getByRole("combobox", { name: "searchConsole.country.label" })).toBeInTheDocument();
-    // The Dates menu's chip names itself and its choice (sees-header-and-rolling-dates-plan.md).
-    expect(screen.getByRole("button", { name: /^common\.periods\.label: common\.periods\.lastMonth/ })).toBeInTheDocument();
+    // The Dates menu's chip names itself and its choice (sees-header-and-rolling-dates-plan.md): This month, as Google has
+    // sent 26 September (Anthony, 17 December 2026).
+    expect(screen.getByRole("button", { name: /^common\.periods\.label: common\.periods\.thisMonth/ })).toBeInTheDocument();
   });
 });
 
@@ -517,10 +518,12 @@ describe("charts in the dates and step chosen (2026-10-04)", () => {
     expect(screen.getByText(/^searchConsole\.chart\.reach 16 /)).toBeInTheDocument();
   });
 
-  it("Position bands, Way 3: the country's own list, and 21 and below off at first (2026-11-19)", () => {
+  it("Position bands, Way 3: the country's own list, and 21 and below off at first where the dates reach weeks before the lines (2026-11-19)", () => {
     at("/app/search-console/site_1/position-bands", "country=gbr&period=last3Months");
     answer({
       "searchConsoleConnect:searchConsoleStatus": STATUS,
+      // Last 3 months from 27 June; the lines a month later.
+      "searchConsoleConnect:searchConsoleLinesFrom": "2026-07-28",
       "searchConsoleLists:searchConsoleListPage": LIST,
       "searchConsolePeriods:searchConsoleChartFigures": {
         periods: [{ start: "2026-09-21", lastDay: "2026-09-26", days: 6, length: 7, top3: 1, top10: 2, top20: 0, rest: 3, brandClicks: 0, otherClicks: 0 }],
@@ -534,6 +537,24 @@ describe("charts in the dates and step chosen (2026-10-04)", () => {
     expect(container.querySelector('[data-part="mirror-bars"]')).toBeNull();
     // 21 and below is off at first, and the chart says why.
     expect(screen.getByText("searchConsole.bands.restOff")).toBeInTheDocument();
+  });
+
+  it("Position bands says nothing and shows 21 and below where the lines hold every week shown (Anthony, 17 December 2026: \"Long periods only\")", () => {
+    at("/app/search-console/site_1/position-bands", "country=gbr&period=last3Months");
+    answer({
+      "searchConsoleConnect:searchConsoleStatus": STATUS,
+      // Last 3 months from 27 June, the lines from 28 June: a day short, as ronins.co.uk's 16 September.
+      "searchConsoleConnect:searchConsoleLinesFrom": "2026-06-28",
+      "searchConsoleLists:searchConsoleListPage": LIST,
+      "searchConsolePeriods:searchConsoleChartFigures": {
+        periods: [{ start: "2026-09-21", lastDay: "2026-09-26", days: 6, length: 7, top3: 1, top10: 2, top20: 0, rest: 3, brandClicks: 0, otherClicks: 0 }],
+        step: "week", byWeek: false, reach: null, chartWeeks: 16, notReady: false, preparing: false, notBuilt: false,
+      },
+    });
+    render(<SearchConsoleBandsPage />);
+    expect(screen.queryByText("searchConsole.bands.restOff")).toBeNull();
+    expect(screen.queryByText("searchConsole.bands.restOn")).toBeNull();
+    expect(screen.getByRole("checkbox", { name: "searchConsole.bands.below" })).toBeChecked();
   });
 
   it("New and lost asks for the step chosen", () => {

@@ -29,6 +29,7 @@ import { countryArg, periodArg, useSearchConsoleCountry, useSearchConsoleHref, u
 import type { IndexingBoxes as Boxes, IndexingRow, ReasonNames } from "./indexingSees";
 import { reasonNamesOf } from "@/convex/utils/sees/eyeData/searchConsoleIndexing";
 import { wordsReader } from "@/convex/utils/sees/eyeData/searchConsoleWords";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 /**
  * Search Console → Indexing's parts (search-console-indexing-v1-plan-2026-11-18.md; the canvas's V1, drawn on the
@@ -294,7 +295,7 @@ export function useReasonColumns(): { columns: DataTableColumn<IndexingRow>[]; d
       { key: "source", header: t("source"), sortable: true, cell: (row) => <span className="block truncate text-[13px] text-secondary">{row.source}</span> },
       { key: "pages", header: t("pages"), align: "right", sortable: true, cell: (row) => mono(formatNumber(row.pages), true) },
       { key: "clicks", header: heading(t("clicks"), t("clicksHover", { dates: inNow })), align: "right", sortable: true, cell: (row) => mono(formatNumber(row.clicks)) },
-      { key: "shown", header: heading(t("shown"), t("impressions")), align: "right", sortable: true, cell: (row) => mono(formatNumber(row.impressions)) },
+      { key: "shown", header: <ImpsHeading />, align: "right", sortable: true, cell: (row) => mono(formatNumber(row.impressions)) },
       { key: "crawled", header: heading(t("crawled"), t("lastCrawled")), align: "right", sortable: true, className: "whitespace-nowrap", cell: (row) => mono(day(row.crawled)) },
     ],
   };
@@ -325,7 +326,7 @@ export function ReasonBoxes({ boxes }: { boxes: readonly ReasonBox[] }) {
       }
       case "lastVisited": return { label: t("lastVisited"), value: day(box.day), detail: box.day ? t("lastVisitedDetail") : t("neverVisited") };
       case "picked": return { label: t("picked"), value: formatNumber(box.value), detail: t("pickedDetail") };
-      case "inGoogle": return { label: t("inGoogle"), value: formatNumber(box.value), detail: box.rest > 0 ? t("inGoogleRest", { count: box.rest }) : t("inGoogleAll") };
+      case "inGoogle": return { label: t("inGoogle"), value: formatNumber(box.value), detail: elsewhereLine(t, box) };
       case "linked": return { label: t("linked"), value: formatNumber(box.value), detail: t("linkedDetail") };
       case "stillShown": return {
         label: t("stillShown", { month: monthName(box.month) }),
@@ -339,6 +340,26 @@ export function ReasonBoxes({ boxes }: { boxes: readonly ReasonBox[] }) {
       {boxes.map((box) => { const shown = figure(box); return <Figure key={box.key} label={shown.label} value={shown.value} detail={note(shown.detail)} />; })}
     </FigureRow>
   );
+}
+
+/**
+ * Where a reason's other pages go, when the page Google sends them to isn't in Google: each kind by its own words, two
+ * or three kinds together in one line. It said "not checked yet" of them all, where on More Handles none were waiting
+ * for a check (data audit, 17 December 2026; Anthony's "A": say where they really go).
+ */
+function elsewhereLine(t: ReturnType<typeof useTranslations>, box: Extract<ReasonBox, { key: "inGoogle" }>): string {
+  if (box.rest === 0) return box.all ? t("inGoogleAll") : "";
+  const kinds = [box.waiting > 0 && "waiting", box.leftOut > 0 && "notIndexed", box.outside > 0 && "outside"].filter((kind): kind is string => Boolean(kind));
+  if (kinds.length > 1) {
+    const pair = kinds.length === 2 ? `${kinds[0]}${kinds[1].charAt(0).toUpperCase()}${kinds[1].slice(1)}` : "every";
+    return t("inGoogleMixed", { kinds: pair, count: formatNumber(box.rest) });
+  }
+  if (box.leftOut > 0) return t("inGoogleNotIndexed", { count: box.rest });
+  if (box.outside > 0) {
+    if (box.otherWebsites === box.outside) return t("inGoogleOtherWebsites", { count: box.rest });
+    return box.otherWebsites > 0 ? t("inGoogleOutsideSome", { count: formatNumber(box.rest), others: box.otherWebsites }) : t("inGoogleOutside", { count: box.rest });
+  }
+  return t("inGoogleRest", { count: box.rest });
 }
 
 const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
@@ -421,7 +442,7 @@ export function useExampleColumns(kind: ReasonKind, kept: { days: number; from: 
       cell: (row) => mono(row.daysShown === null ? "–" : t("daysOf", { days: formatNumber(row.daysShown), of: formatNumber(kept.days) })),
     },
     clicks: { key: "clicks", header: heading(tt("clicks"), tt("clicksHover", { dates: inNow })), align: "right", sortable: true, cell: (row) => mono(formatNumber(row.clicks), true) },
-    shown: { key: "shown", header: heading(tt("shown"), tt("impressions")), align: "right", sortable: true, cell: (row) => mono(formatNumber(row.impressions)) },
+    shown: { key: "shown", header: <ImpsHeading />, align: "right", sortable: true, cell: (row) => mono(formatNumber(row.impressions)) },
   };
   return {
     columns: (["page", ...EXAMPLE_COLUMNS[kind]] as ExampleKey[]).map((key) => columns[key]),

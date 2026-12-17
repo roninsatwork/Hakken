@@ -6,6 +6,7 @@ import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { formatNumber } from "../../sites/_components/siteFormat";
 import type { PlacesFigures } from "./placesSees";
 import { formatRate } from "./searchConsoleFormat";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * Countries and devices' four boxes, as Anthony chose them on 18 November 2026 (the canvas's Way 1, once the boxes
@@ -41,7 +42,7 @@ export function MoveLine({ now, before, against, count = false, neutral = false 
  */
 export function PlacesBoxes({ figures, country, against }: { figures: PlacesFigures | null; country: string; against: string }) {
   const t = useTranslations("searchConsole.places.boxes");
-  if (!figures) return <div className="h-[104px] animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (!figures) return <LoadingBlock className="h-[104px]" />;
   const share = Math.round(figures.outOf100);
   const shareBefore = figures.outOf100Before === null ? null : Math.round(figures.outOf100Before);
   return (

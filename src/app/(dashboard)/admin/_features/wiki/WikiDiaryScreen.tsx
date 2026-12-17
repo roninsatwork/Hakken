@@ -9,7 +9,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
-import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { useServerPagedTable } from "@/src/hooks/useServerPagedTable";
 import { formatDateTime } from "@/src/lib/dates";
@@ -43,6 +43,7 @@ const ACTION_KEY: Record<string, string> = {
   WIKI_SOURCE_REREAD: "sourceReread",
   SAVE_ANSWER_TO_WIKI: "answerSaved",
 };
+const ACTION_TYPES = Object.keys(ACTION_KEY);
 
 export function WikiDiaryScreen({
   companyId,
@@ -53,10 +54,12 @@ export function WikiDiaryScreen({
   pageBasePath: string;
 }) {
   const t = useTranslations("aiDiary");
-  const [action, setAction] = useState<string>("ALL");
+  // A tick list (AGENTS.md: "Filters are tick lists"), every kind ticked to start.
+  const [actions, setActions] = useState<string[]>(ACTION_TYPES);
+  const narrowed = actions.length !== ACTION_TYPES.length;
   const [search, setSearch] = useState("");
 
-  const filterArgs = action === "ALL" ? {} : { action };
+  const filterArgs = narrowed ? { actions } : {};
   const companyEntries = useServerPagedTable(
     api.wikiDiary.listDiaryForCompany,
     companyId ? { companyId, ...filterArgs } : "skip"
@@ -92,28 +95,22 @@ export function WikiDiaryScreen({
       </p>
 
       <DataTable
-        rows={entries.isLoading ? undefined : visibleEntries}
+        rows={actions.length === 0 ? [] : entries.isLoading ? undefined : visibleEntries}
         rowKey={(entry, ) => `${entry.at}-${entry.action}-${entry.pageId ?? ""}`}
         search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
         filters={
           // The kit's own menu, named by its job (Sonae `0e05da07`; wiki-sonae-catch-up-plan-2026-11-21.md, S4).
-          <Select
-            chip={{ label: t("filter.show"), choice: action === "ALL" ? t("filter.all") : t(`entries.${ACTION_KEY[action] ?? "pageRewrite"}`) }}
-            value={action}
-            onChange={setAction}
-            aria-label={t("filter.show")}
-          >
-            <option value="ALL">{t("filter.all")}</option>
-            {Object.entries(ACTION_KEY).map(([actionType, key]) => (
-              <option key={actionType} value={actionType}>
-                {t(`entries.${key}`)}
-              </option>
-            ))}
-          </Select>
+          <TickSelect
+            label={t("filter.show")}
+            everyWord={t("filter.all")}
+            choices={Object.entries(ACTION_KEY).map(([actionType, key]) => ({ key: actionType, label: t(`entries.${key}`) }))}
+            ticked={actions}
+            onChange={setActions}
+          />
         }
         empty={{
           icon: <NotebookPen className="w-5 h-5" />,
-          label: action === "ALL" ? t("empty") : t("emptyFiltered"),
+          label: narrowed ? t("emptyFiltered") : t("empty"),
         }}
         footer={{
           mode: "paged",

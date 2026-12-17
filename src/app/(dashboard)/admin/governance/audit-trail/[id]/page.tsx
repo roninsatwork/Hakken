@@ -9,7 +9,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 
 function AuditEntryLoading() {
   return (
-    <div className="flex items-center justify-center rounded-[16px] border border-border-dim bg-sidebar/40 p-10">
+    <div className="flex items-center justify-center border border-line p-10">
       <Loader2 className="h-5 w-5 animate-spin text-brand" aria-hidden="true" />
     </div>
   );

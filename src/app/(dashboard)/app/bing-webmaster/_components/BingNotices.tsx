@@ -10,8 +10,9 @@ import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { Button } from "@/src/ui/components/screens/Button";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { hasFigures, useBingHref, type BingStatus } from "./useBing";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
-const PANEL = "flex gap-5 rounded-2xl border border-border-dim bg-card/40 p-6";
+const PANEL = "flex gap-5 border border-line p-6";
 
 /**
  * Start connecting: the server mints the sign-in's single-use state and hands
@@ -53,7 +54,7 @@ export function BingConnectCard({ status, siteId }: { status: BingStatus; siteId
   return (
     <div className="flex flex-col gap-4">
       <div className={PANEL}>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand/15">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center bg-brand/15">
           <Plug className="h-5 w-5 text-brand" aria-hidden="true" />
         </span>
         <div className="flex max-w-2xl flex-col gap-3">
@@ -67,7 +68,7 @@ export function BingConnectCard({ status, siteId }: { status: BingStatus; siteId
               <p className="text-[12px] text-muted">{t("hint", { host: status.host })}</p>
             </div>
           ) : (
-            <p className="rounded-xl border border-border-dim px-3 py-2 text-[12.5px] text-secondary">{t("askAdmin")}</p>
+            <p className="border border-border-dim px-3 py-2 text-[12.5px] text-secondary">{t("askAdmin")}</p>
           )}
         </div>
       </div>
@@ -126,9 +127,9 @@ export function BingGate({ status, siteId, children }: { status: BingStatus; sit
           <span className="block">{t("collectingBody", { host: status.host })}</span>
         </Notice>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">
-          {[0, 1, 2, 3].map((index) => <div key={index} className="h-24 animate-pulse rounded-2xl bg-sidebar/30" />)}
+          {[0, 1, 2, 3].map((index) => <LoadingBlock key={index} className="h-24" />)}
         </div>
-        <div className="h-64 animate-pulse rounded-2xl bg-sidebar/30" />
+        <LoadingBlock className="h-64" />
       </div>
     );
   }

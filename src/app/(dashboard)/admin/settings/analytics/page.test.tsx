@@ -105,7 +105,7 @@ describe("AnalyticsPage", () => {
 
     render(<AnalyticsPage />);
 
-    expect(screen.getByText("Analytics Data Health")).toBeInTheDocument();
+    expect(screen.getByText("Analytics data health")).toBeInTheDocument();
     expect(screen.getByText("Healthy")).toBeInTheDocument();
     expect(screen.getByText("9")).toBeInTheDocument();
     expect(screen.getByText("12")).toBeInTheDocument();
@@ -158,9 +158,9 @@ describe("AnalyticsPage", () => {
     render(<AnalyticsPage />);
 
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "G-HAKKEN-NEW" } });
-    fireEvent.click(screen.getByRole("button", { name: "Commit Configuration" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save tracking" }));
 
     await waitFor(() => expect(updateAnalyticsId).toHaveBeenCalledWith({ trackingId: "G-HAKKEN-NEW" }));
-    expect(await screen.findByText("Tracking Integrated")).toBeInTheDocument();
+    expect(await screen.findByText("Tracking saved")).toBeInTheDocument();
   });
 });

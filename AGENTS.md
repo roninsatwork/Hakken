@@ -201,6 +201,7 @@ test environment when one is available; otherwise report the check as pending.
 - Report both the overall roadmap progress and the current slice/phase progress when they differ.
 - Update the estimate when scope changes, after meaningful implementation milestones, and before pausing, committing, or handing work back.
 - Use plain estimates such as "Overall: 10%. Current slice: 40%." Do not wait for the user to ask for percentages.
+- **Give the man-days left beside the percentages, every few steps while building** (Anthony, 17 December 2026: "can i have regular updates with % complete and man days left please"). For example: "Overall: 75%. This plan: 55% built, about 5 man-days left."
 
 ## Clear Communication
 
@@ -229,6 +230,24 @@ test environment when one is available; otherwise report the check as pending.
 - Feedback, criticism, and brainstorming do not authorize implementation.
 - If feedback materially changes an already approved direction, pause and agree the revised direction before continuing implementation.
 - Read-only investigation, repo-state checks, local evidence gathering, and non-mutating diagnostics may proceed without waiting, but agents must report what they are checking and ask before acting on any material change discovered.
+
+## Rules Live In The Repo
+
+**Read [docs/developer/working-with-anthony.md](docs/developer/working-with-anthony.md)
+before your first piece of work** (Anthony, 17 December 2026). He switches
+between Claude profiles and Codex. Until that day many of his rules sat only in
+one Claude profile's private memory, so a switch lost them. That file holds
+them now: how he asks for work and approves it, how to check it, and his rules
+for canvases, screens and words. It also lists the questions still waiting on him.
+
+- **A new rule he gives goes into the repo that day**: into `AGENTS.md`, that
+  file, or the guide it belongs to, with the date and his words. Never only
+  into a tool's private memory, which no other profile or tool can read.
+- **Where a piece of work stands goes in its plan** under `docs/plans/active/`:
+  what's built, what's committed and what waits on his go. Git already holds
+  the commits.
+- A tool's private memory may keep a pointer to the repo file, never the only
+  copy of a rule.
 
 ## What A Push Costs
 
@@ -740,6 +759,35 @@ drifted from the app: "We cannot go through this with every agent").
   as for a small change to a screen already drawn, draw it in full, and
   still gather no figures before he agrees the parts.
 
+- **The new look is Way 4, and its parts change in place** (Anthony, 17 December
+  2026: "im loving way 4", then "anywhere they are used they are updated
+  immediately"). Read [docs/design-system/README.md](docs/design-system/README.md)
+  before building or restyling a screen: square corners, thin lines (`border-line`,
+  `border-line-faint`, `border-line-control`) instead of filled boxes, labels in
+  small capitals, numbers in JetBrains Mono. A new look reaches every page by
+  changing the shared part, never by a copy for one page. Client pages wear it now;
+  admin pages keep their own boxes and corners until each is redone.
+  `docs/design-system/which-version-where.md` records each part.
+- **A change he asks for in one place goes everywhere at once** (Anthony,
+  17 December 2026: "i ask for things and they are not rolled out everywhere
+  only in one place", then "we need consistency which is the whole point of the
+  design system"). A mark on one board, a part or a page is the standard for
+  every board on the canvas and for the shared part in the app, in the same
+  piece of work. Write it into the part's page under `docs/design-system/`,
+  put it in the canvas's one redraw tool so every board takes it, and change
+  the app's shared part. Never fix only the board he commented on. Before
+  handing back, look at every board and name any that still lack it.
+- **Every board but today's copy is drawn in the design system** (Anthony,
+  17 December 2026, of the Seven tables made lean canvas: "you have not used
+  the design system", then "we went through an entire design system ... only
+  for you to ignore it"). Its lean and row boards were copies of today's pages
+  with columns cut, so they kept today's old layout: no numbered `SectionBar`,
+  a filled figure box, a Download CSV row over the table, words in JetBrains
+  Mono. Before any board, read `docs/design-system/README.md`, `never.md` and
+  each part's README. Only the first board, today's page, is a copy. Every
+  other board takes Way 4's layout from the parts, and is checked against
+  `never.md` by eye before he sees it. `check:drawing` and the fresh reader
+  don't check the design system, so their pass proves nothing here.
 - **The look has one record: `hakken.theme.json`**, copied from Admin →
   System Settings → Global Aesthetics by `npm run theme:pull`. Never take a
   colour or font from a drawing, an old canvas, a memory or the code's
@@ -764,10 +812,20 @@ drifted from the app: "We cannot go through this with every agent").
     the move alone, with no percent under it.
   - **Headings use the industry's own terms** (Anthony, 2026-12-15: "i fail to
     understand how we can take a industry recognised term and make it
-    unrecognisable"). Impressions, never Shown. There is no letter limit: the
+    unrecognisable"). Impressions, never Shown. A table's heading says IMPS, with
+    the whole word on hover (Anthony, 2026-12-17: "smaller gaps amd called
+    impressions IMPS"), drawn with the kit's `ImpsHeading`. A figure box, a chart,
+    a hover and a download still say Impressions. There is no letter limit: the
     ten letters once written here came from "impressions is to long a heading",
     said of the Keywords board alone ("that was one table - that's not a global
     rule"). A heading never wraps.
+  - **Never a long heading** (Anthony, 17 December 2026, of "Estimated visits a
+    month" over a keyword's table of websites: "this is far too big a heading, we
+    need a rule to never have headings this long - it's destroying the table and
+    I can't see the website names"). A heading is the industry's short name
+    (Traffic, Volume, KD, IMPS), with the whole name on hover. He set no number:
+    the longest heading on the Seven tables made lean canvas's other boards is
+    14 letters ("Top of the map", "Profile check" 13), so draw none longer.
   - **The name never squeezed or wrapped.** It keeps at least 160 pixels
     (`min-w-[160px]` beside its `CUT_COLUMN` share, as All pages) and is cut to
     one line with "…", whole on hover (RecordLinkCell's `cut`).
@@ -780,6 +838,18 @@ drifted from the app: "We cannot go through this with every agent").
     build. Every column that comes off moves to the row's own page, which the
     row opens, and that page is drawn too. Being on the frozen list is never a
     reason to keep a table wide.
+  - **No table scrolls sideways at 1,330, Content gap's included** (Anthony,
+    17 December 2026, of the Seven tables made lean canvas: "build lean tables
+    and this is our standard going forward";
+    https://claude.ai/artifact/QbLJkeXj36q6vNhJmYHWpu). Each of its seven
+    tables is drawn three times: today, lean, and the page a row opens. Copy
+    them. What comes off a table goes to the row's own page. A table whose
+    rows open nothing gets a page for its row (Visits' groups). A page's
+    screen keeps its four boxes ("we should only have 4 max", 3 November), so
+    a moved figure with no box joins its chart's Show menu (All pages' Time on
+    page). Content gap's sideways scroll, approved on 30 September, ended
+    here, and `check:drawing` lets a wide table through only on a copy of
+    today's page.
   Keywords had nine columns, and in a narrower window its keyword got 68
   pixels, a word to a line. `npm run check:drawing` fails a board's table on
   too many columns, a cell of two lines and a name that wraps. A built table's column count is enforced too:
@@ -839,20 +909,40 @@ drifted from the app: "We cannot go through this with every agent").
   changes"), or a `TickSelect` for a filter. `npm run check:drawing` refuses
   one on a board. Competitor comparison, a competitor's page and Site
   structure still use the switch: changing them waits for Anthony's word.
+- **A redraw keeps every chart** (Anthony, 17 December 2026, when All pages'
+  lean board had lost "A map of your pages" and "Views each day": "are you
+  dropping these charts, as I spend ages designing and getting these to work. We
+  cannot lose any charts on the pages"). A board that redraws a page, a lean
+  table's included, keeps every chart and figure box today's page has, each
+  under its numbered `SectionBar`. Only what the board is about changes. A
+  chart comes off only when he asks.
 - **A redrawn board loses the copied-from-app mark.** `from-app.mjs` marks
   every board it makes `<!-- copied-from-app -->`, and `check:drawing` lets
   a marked board through, as today's page is what a redraw fixes. A redone
   board built on a copy's frame must take the mark off, or none of the
   checks reads it. That's how the Competitors boards of 1 December 2026
   reached Anthony with switches on them.
-- **A table's search sits inside the table's box** (Anthony, 2026-11-26, on the
-  Brand radar canvas: "why is this not in the table FFS i keep asking", then
-  "yes im happy with this make this a rule"). The search box, the filters and
-  the view switch go inside the table's own box, under its title and count,
-  never above it where they float between the table and the part over it.
-  `DataTable` draws it there for every table (`data-part="table-controls"`),
-  and its tests fail a search outside the box. `npm run check:drawing`
-  refuses a board with the search above its table.
+- **A table's search sits in a box of its own above the table, with a gap**
+  (Anthony, 17 December 2026, on the SEO Reports canvas: inside the table's box
+  the search "looks like one table with three rows", so "split the table out
+  onto 2 boxes with the gap between them", then "that's the new style - and
+  every table should follow this style"). It replaces the rule of 26 November,
+  which put the search inside the box. The search, the filters and any view
+  switch go in `ControlsBox`: one thin line round it, the search filling it with
+  no box of its own, each drop-down a cell split off by an upright line. The
+  table's box starts 16px below, its title (if it has one), headings and rows
+  inside. `DataTable` draws it so for every table, and its tests fail a search
+  inside the table's box. `npm run check:drawing` refuses a board with the
+  search inside its table's box. Headings are small capitals on every table,
+  and a row that opens a page is opened by the whole row, which ends in an
+  arrow, its words plain. `docs/design-system/components/ControlsBox`.
+- **No count line over a table** (Anthony, 17 December 2026, of "1 website" over
+  AI search's list: "i dont want the 1 website line on the table going
+  forward"). The footer's "Showing 1-25 of 11,353" says it. `TableBar` draws no
+  count, only what else a table needs at its top (a title on a record's screen,
+  what it's compared with, its download), and isn't drawn when there's nothing
+  else. A screen reader still hears the count change. Never draw "12 keywords"
+  or "1 website" over a table, on a board or in the app.
 - **Words are Inter, numbers JetBrains Mono.**
 - **A chart never grows with the screen** (Anthony, 2026-11-05: "why is this so
   huge on full screen"). Anthony's screen is 3,200 wide. An `<svg>` with a fixed

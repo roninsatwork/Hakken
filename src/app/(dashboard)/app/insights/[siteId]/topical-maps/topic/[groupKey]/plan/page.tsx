@@ -49,7 +49,7 @@ export default function MapPlanPage() {
   const topic = model?.topics.find((each) => each.key === groupKey);
   if (!model || !topic) {
     return (
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <DetailHeader back={{ label: t("title"), href: mapsHref(siteId) }} icon={<CalendarDays className="h-6 w-6 text-brand" />} title={t("title")} />
         <Notice>{t("topic.gone")}</Notice>
       </div>
@@ -109,7 +109,7 @@ function PlanScreen({ model, groupKey, name }: { model: MapsModel; groupKey: str
     ...first.map((row) => ({ label: row.name, href: hrefOf(row) })),
   ];
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-9 pb-8">
       <TopicsSees screen="insights.mapPlan" siteId={siteId} data={eyeData} links={links} />
       <DetailHeader
         back={{ label: name, href: mapTopicHref(siteId, groupKey) }}
@@ -119,7 +119,7 @@ function PlanScreen({ model, groupKey, name }: { model: MapsModel; groupKey: str
       />
       {model.full ? null : <Notice>{t("plan.oldMap")}</Notice>}
       <FigureRow columns={4}>
-        <Figure emphasis label={t("plan.pages")} value={fmt(list.length)} href="#plan" detail={t("plan.pagesDetail", { write: toWrite(list).length, improve: toImprove(list).length })} />
+        <Figure label={t("plan.pages")} value={fmt(list.length)} href="#plan" detail={t("plan.pagesDetail", { write: toWrite(list).length, improve: toImprove(list).length })} />
         <Figure label={t("plan.months")} value={fmt(months.length)} href="#plan" detail={t("plan.monthsDetail", { pace: model.pace })} />
         <Figure named label={t("plan.first")} value={months.length ? longMonth(months[0]) : "–"} href="#plan" detail={months.length ? t("plan.firstDetail", { count: first.length, searches: fmt(searchesOf(first)) }) : model.full ? t("plan.none") : t("plan.notPlanned")} />
         <Figure label={t("plan.reaches")} value={fmt(searchesOf(list))} href="#plan" detail={t("plan.reachesDetail")} />

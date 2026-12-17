@@ -7,11 +7,13 @@ figures
   figure: Link rate
   figure: Read most, linked least
   figure: Beats you most often
-chart-card: Who gets the links
+chart-card
+  section-bar: Who gets the links
   filter: Assistants
+section-bar: Your pages in AI answers
+  table-download
+table-controls
+  search: Search pages…
 table: On the chart | Page | Linked | Assistants | Read | Link rate
-  table-bar: Your pages in AI answers
-  table-controls
-    search: Search pages…
   table-footer
     select: Rows per page

@@ -9,7 +9,7 @@ import { FileText } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
-import { Figure } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
@@ -113,7 +113,7 @@ export default function SiteAuditPagePage() {
   const whole = (value: number | null) => (value === null ? null : formatNumber(Math.round(value)));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={<FileText className="h-6 w-6 text-brand" />}
@@ -129,13 +129,13 @@ export default function SiteAuditPagePage() {
       />
       <SiteSees screen="auditPage" seen={audit && auditPageSees(audit, label, page)} data={audit && { page, audit: { ...audit, problems: audit.problems.map((problem) => ({ ...problem, name: label(problem.check) })) } }} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <FigureRow columns={5}>
         <Figure label={t("score")} value={whole(audit?.score ?? null) ?? "–"} detail={typical(whole(audit?.typical.score ?? null))} />
         <Figure label={t("speed")} value={seconds(audit?.loadMs ?? null) ?? "–"} detail={typical(seconds(audit?.typical.loadMs ?? null))} />
         <Figure label={t("size")} value={kilobytes(audit?.sizeBytes ?? null) ?? "–"} detail={typical(kilobytes(audit?.typical.sizeBytes ?? null))} />
         <Figure label={t("words")} value={whole(audit?.words ?? null) ?? "–"} detail={typical(whole(audit?.typical.words ?? null))} />
         <Figure label={t("incoming")} value={whole(audit?.inboundLinks ?? null) ?? "–"} detail={typical(whole(audit?.typical.inboundLinks ?? null))} />
-      </div>
+      </FigureRow>
 
       <YearBars
         visits

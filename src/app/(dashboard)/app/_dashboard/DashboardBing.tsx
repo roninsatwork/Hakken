@@ -14,6 +14,7 @@ import { formatShortDay } from "../_learn/learnDates";
 import { SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { useSiteParam } from "../sites/_components/useSiteParam";
 import { weekOf } from "./dashboardWeeks";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 
 /**
  * The client Dashboard's Bing Webmaster section (dashboard-way-1-plan-2026-11-21.md). The page draws it only while Bing
@@ -39,7 +40,7 @@ export function DashboardBing({ siteId, period }: { siteId: Id<"companyWebsites"
       <ChartCard title={t("title")} hint={t("hint")}>
         <Notice
           action={(
-            <Link href={`/app/bing-webmaster/${siteId}/connection`} className="rounded-[8px] border border-border-dim bg-white/[0.03] px-3 py-1.5 text-[12px] font-medium text-secondary transition-all hover:bg-white/[0.06] hover:text-foreground">
+            <Link href={`/app/bing-webmaster/${siteId}/connection`} className={buttonClasses("quiet")}>
               {t("connect")}
             </Link>
           )}

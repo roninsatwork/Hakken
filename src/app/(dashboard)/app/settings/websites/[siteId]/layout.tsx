@@ -13,6 +13,7 @@ import { TitleSwitch } from "@/src/ui/components/screens/TitleSwitch";
 import { SectionMenu, type SectionMenuGroup } from "../../../_components/SectionMenu";
 import { settingsTrackingPath } from "../../../_components/trackingPaths";
 import { SiteMark } from "../../../sites/_components/SiteMark";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** A page of a website's Settings, as its side menu names it. */
 type SettingsPage = "names" | "topics" | "countries" | "collection" | "classifications" | "classify" | "searches" | "websites" | "questions";
@@ -37,7 +38,7 @@ export default function YourWebsiteLayout({ children }: { children: React.ReactN
   const back = { label: t("back"), href: "/app/settings/websites" };
 
   if (settings === undefined) {
-    return <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" aria-label={t("loading")} />;
+    return <LoadingBlock className="h-24" label={t("loading")} />;
   }
   if (settings === null) {
     return (

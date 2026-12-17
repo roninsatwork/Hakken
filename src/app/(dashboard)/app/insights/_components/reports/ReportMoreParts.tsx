@@ -24,6 +24,7 @@ import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { formatNumber, formatShortDay } from "../../../sites/_components/siteFormat";
 import { Part, ReportChartCard, ReportList, mono, numberColumn, upOrDownColumn, type ListSpec } from "./ReportParts";
 import { NotConnected, ThanBefore, monthOf, useNotConnectedWords, useReport } from "./ReportWords";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 type RowOf<Part extends ReportRowPart> = Extract<ReportRow, { part: Part }>;
 
@@ -148,7 +149,7 @@ export function KeywordsWonAndLost() {
         cell: (row) => (row.position === null ? <span className="text-[12px] text-muted">{t("notShown")}</span> : mono(row.position.toFixed(1))),
       },
       // A lost keyword's Shown is its impressions in the last 12 months (`readNewLost`), so this table says so.
-      numberColumn("shown", tt("shown"), t("shownHover", { span: spans.scSpan }), (row) => row.shown),
+      numberColumn("shown", <ImpsHeading hover={t("shownHover", { span: spans.scSpan })} />, t("shownHover", { span: spans.scSpan }), (row) => row.shown),
     ],
   };
   return (
@@ -195,7 +196,7 @@ export function QuickWins() {
     rowKey: (row) => row.keyword,
     name: { words: tt("keyword"), hover: tt("keywordHover"), text: (row) => row.keyword },
     columns: [
-      numberColumn("shown", tt("shown"), tt("shownHover", { span: spans.scSpan }), (row) => row.shown),
+      numberColumn("shown", <ImpsHeading hover={tt("shownHover", { span: spans.scSpan })} />, tt("shownHover", { span: spans.scSpan }), (row) => row.shown),
       numberColumn("position", tt("position"), tt("positionHover"), (row) => row.position, (value) => value.toFixed(1)),
       numberColumn("clicks", tt("clicks"), tt("clicksHover", { span: spans.scSpan }), (row) => row.clicks),
     ],
@@ -515,7 +516,7 @@ export function TrackedPages() {
       numberColumn("clicks", tt("clicks"), tt("clicksHover", { span: spans.scSpan }), (row) => row.clicks),
       numberColumn("before", tt("before"), tt("clicksHover", { span: spans.scBefore }), (row) => row.before),
       upOrDownColumn(tt("upOrDown"), tt("clicksChangeHover", { before: spans.scBefore }), (row) => row.clicks, (row) => row.before),
-      numberColumn("shown", tt("shown"), tt("shownHover", { span: spans.scSpan }), (row) => row.shown),
+      numberColumn("shown", <ImpsHeading hover={tt("shownHover", { span: spans.scSpan })} />, tt("shownHover", { span: spans.scSpan }), (row) => row.shown),
     ],
   };
   return (

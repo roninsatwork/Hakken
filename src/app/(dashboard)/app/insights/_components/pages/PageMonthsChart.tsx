@@ -14,6 +14,7 @@ import { ExplorerToolbar } from "@/src/ui/components/screens/ChartExplorer";
 import { monthRow } from "../../../sites/_components/datedRows";
 import { formatMonth, formatNumber, toCsv } from "../../../sites/_components/siteFormat";
 import type { ActionRead } from "./useActionRead";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * The four figures a month can show, in the page's colours (`PagesChart`): Search Console's clicks and impressions,
@@ -106,7 +107,7 @@ export function PageMonthsChart({ read, sections, host, exportName }: {
           }}
         />
       ) : (
-        <div className="animate-pulse rounded-xl bg-sidebar/30" style={{ height: HEIGHT }} aria-busy="true" />
+        <LoadingBlock style={{ height: HEIGHT }} />
       )}
     </ChartCard>
   );

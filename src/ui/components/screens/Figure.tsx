@@ -1,8 +1,11 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { createContext, isValidElement, useContext, useId, type ReactElement, type ReactNode } from "react";
+import { ArrowRight, Info } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/src/ui/lib/utils";
+import { LAYER } from "@/src/ui/lib/layers";
+import { Button } from "./Button";
 
 /**
  * One headline figure: what it is, the number, and a line under it — the
@@ -14,48 +17,123 @@ import { cn } from "@/src/ui/lib/utils";
  * With `href` the figure opens the records behind it, and says so with an
  * arrow (docs/plans/active/sites-ux-updates-plan.md §3, "every number opens
  * the records behind it"); without one it is only read. `framed={false}` for
- * figures inside a panel that is already the card; `emphasis` for the one
- * figure the eye should land on first. `mark` goes before the label when the
+ * figures inside a panel that is already the card. `mark` goes before the label when the
  * figure is about one website — its `SiteMark` — as the competitor cards are.
  */
-export function Figure({ label, value, detail, href, arrow = true, framed = true, emphasis = false, named = false, mark, foot }: {
+/**
+ * A grey line under the number says what it means ("Of these visits", "Your competitors average 5.0"). Those lines go
+ * into the (i) beside the name, so under the number there's the change line and nothing else (Anthony, 17 December
+ * 2026: "i want to add a (i) button to each hero box which contains the text that's underneath the numbers - we can then
+ * remove the second text from the hero boxes"). A screen can say it itself with `about`.
+ */
+function meaningLine(detail: ReactNode): ReactNode | undefined {
+  // Plain words handed in as the detail are what the number means too: a change line is always drawn (`Change`,
+  // `ThanBefore`), never plain words.
+  if (typeof detail === "string") return detail;
+  if (!isValidElement(detail) || detail.type !== "span") return undefined;
+  const { className, children } = (detail as ReactElement<{ className?: string; children?: ReactNode }>).props;
+  return /\btext-(secondary|muted)\b/.test(className ?? "") ? children : undefined;
+}
+
+/**
+ * The (i) beside a figure's name and the box it opens under the name: the name in small capitals, then what it means,
+ * left-aligned, in a thin line (Anthony, 17 December 2026: "this is really hard to read - this needs better spacing,
+ * left alignment etc"). The last figure of a row opens it to the left. The name is drawn by the box's own style, so a
+ * screen reader and a figure's words hear it once. The box is hidden from a link's name and read through the (i)'s
+ * description, so a figure that opens its list is still heard as its name.
+ */
+function FigureInfo({ label, about }: { label: string; about: string }) {
+  return (
+    <Button
+      variant="ghost"
+      aria-label={`About ${label}`}
+      aria-describedby={about}
+      onClick={(event) => { event.preventDefault(); event.stopPropagation(); }}
+      className="ml-1.5 inline-flex h-auto shrink-0 p-0 align-[-2px] text-muted hover:bg-transparent hover:text-foreground focus-visible:text-foreground"
+      data-figure-info
+    >
+      <Info className="h-[13px] w-[13px]" aria-hidden="true" />
+    </Button>
+  );
+}
+
+/**
+ * What the (i) opens. It sits last in the figure, after the number and its change, so the figure's words read in order;
+ * it shows while the (i) is pointed at or focused (`group-has`), drawn just under the name.
+ */
+function FigureAbout({ id, label, about }: { id: string; label: string; about: ReactNode }) {
+  return (
+    <div
+      id={id}
+      role="tooltip"
+      aria-hidden="true"
+      data-name={label}
+      data-figure-about
+      className={`pointer-events-none invisible absolute left-5 top-[40px] ${LAYER.PAGE_MENU} w-[280px] border border-line bg-card px-4 py-3.5 text-left text-[13px] font-normal normal-case leading-[1.55] tracking-normal text-foreground opacity-0 shadow-lg transition-opacity group-has-[[data-figure-info]:hover]/figure:visible group-has-[[data-figure-info]:hover]/figure:opacity-100 group-has-[[data-figure-info]:focus-visible]/figure:visible group-has-[[data-figure-info]:focus-visible]/figure:opacity-100 group-last/figure:left-auto group-last/figure:right-5 before:mb-2 before:block before:text-[11px] before:font-medium before:uppercase before:tracking-[0.08em] before:text-secondary before:content-[attr(data-name)]`}
+    >
+      {about}
+    </div>
+  );
+}
+
+/** Set by a `FigureRow`, so its figures draw the row's inner lines rather than a box each. */
+const InRow = createContext(false);
+
+export function Figure({ label, value, detail: given, about: said, href, arrow = true, framed = true, named = false, mark, foot }: {
   label: string;
   value: ReactNode;
+  /** The change line under the number. A grey line saying what the number means goes into the (i) instead. */
   detail?: ReactNode;
+  /** What the figure means, in the (i) beside its name. */
+  about?: ReactNode;
   href?: string;
   /** Off where pressing filters the page rather than opening another (Tracking health; Anthony, 2026-11-06: no arrows on its boxes). */
   arrow?: boolean;
   framed?: boolean;
-  emphasis?: boolean;
   /** The value is a name, not a number: smaller, so "Organic Search" doesn't fill the box over two lines (Anthony, 2026-11-06). */
   named?: boolean;
   mark?: ReactNode;
   /**
-   * Something drawn at the figure's foot, such as a `Sparkline` of its days (the Dashboard's four numbers,
+   * Something drawn at the figure's foot, such as `DayBars` of its days (the Dashboard's four numbers,
    * dashboard-way-1-plan-2026-11-21.md). It sits at the bottom of the box, so in a row of figures the feet always line up
    * however many lines the words above take (Anthony, 21 November 2026: "the graphs on the hero boxes always line up").
    */
   foot?: ReactNode;
 }) {
-  const title = href && arrow ? `${label} →` : label;
+  const inRow = useContext(InRow);
+  const aboutId = useId();
+  const opens = Boolean(href && arrow);
+  const moved = said === undefined ? meaningLine(given) : undefined;
+  const about = said ?? moved;
+  const detail = moved !== undefined ? undefined : given;
+  // No figure has a wash behind it (Anthony, 17 December 2026: "this is not our hero box design please amend it"): every
+  // figure is the Dashboard's, lines between and nothing behind. `emphasis`, which drew one, is gone.
+  // The new look (docs/design-system/components/Figure, 17 December 2026): the name in small spaced capitals with an
+  // arrow on the right when the figure opens its list, the number in the numbers' face, no box but thin lines.
+  // Heard as "Clicks →", as the figure has always been named; seen as the arrow in the top corner. The (i) sits inside
+  // the name, so the name stays a direct child of the figure and a screen reads a figure's words from its name's parent.
+  const name = (
+    <div data-part-title className={cn("min-w-0 truncate text-[11px] font-medium uppercase tracking-[0.08em] text-secondary", opens && "pr-5")}>
+      {label}{opens ? <>{" "}<span className="sr-only">→</span></> : null}
+      {about !== undefined ? <FigureInfo label={label} about={aboutId} /> : null}
+    </div>
+  );
   const body = (
     <>
-      {mark !== undefined ? (
-        // The mark sits beside the title, not in it: the title stays the figure's words alone.
-        <div className="flex min-w-0 items-center gap-2">
-          {mark}
-          <div data-part-title className="truncate text-[12px] text-secondary">{title}</div>
-        </div>
-      ) : (
-        <div data-part-title className="text-[12px] text-secondary">{title}</div>
-      )}
-      <div className={cn("mt-1 font-semibold text-foreground", named ? "text-[16px]" : "text-[24px] tabular-nums")}>{value}</div>
-      {detail !== undefined ? <div className="mt-1 text-[12px]">{detail}</div> : null}
-      {foot !== undefined ? <div data-part="figure-foot" className="mt-auto pt-3">{foot}</div> : null}
+      {mark !== undefined ? <div className="flex min-w-0 items-center gap-2">{mark}{name}</div> : name}
+      {opens ? <ArrowRight className={cn("absolute h-[13px] w-[13px] text-muted", framed ? "right-5 top-[20px]" : "right-0 top-[2px]")} aria-hidden="true" /> : null}
+      <div className={cn("mt-2 text-foreground", named ? "text-[16px] font-semibold" : "font-mono text-[32px] font-medium leading-[1.15] tracking-[-0.03em] tabular-nums")}>{value}</div>
+      {detail !== undefined ? <div className="mt-2 text-[12.5px]">{detail}</div> : null}
+      {foot !== undefined ? <div data-part="figure-foot" className="mt-auto pt-4">{foot}</div> : null}
+      {about !== undefined ? <FigureAbout id={aboutId} label={label} about={about} /> : null}
     </>
   );
   const frame = cn(
-    framed ? cn("rounded-2xl border px-5 py-4", emphasis ? "border-brand/40 bg-brand/5" : "border-border-dim bg-card/40") : "rounded-lg",
+    "relative min-w-0",
+    framed
+      ? cn(inRow ? "border-b border-r border-line" : "border border-line", "px-5 pt-[18px] pb-4")
+      : "",
+    "group/figure",
     foot !== undefined && "flex flex-col",
   );
   if (!href) return <div data-part="figure" className={frame}>{body}</div>;
@@ -66,7 +144,7 @@ export function Figure({ label, value, detail, href, arrow = true, framed = true
       className={cn(
         frame,
         "transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand",
-        framed ? "hover:border-brand/40" : "hover:opacity-90",
+        framed ? "hover:bg-foreground/[0.03]" : "hover:opacity-90",
       )}
     >
       {body}
@@ -75,15 +153,18 @@ export function Figure({ label, value, detail, href, arrow = true, framed = true
 }
 
 /**
- * A row of figures: four across on a wide screen, two on a tablet, one on a phone. `columns={1}` stands them one under
- * another at every width, for boxes down the side of a part: the SEO Report's summary, its four boxes down the right of
- * Ask Hakken's words (Anthony, 7 December 2026: "move the hero boxes to a second column in that summary down the right
- * hand side").
+ * A row of figures: four across on a wide screen, two on a tablet, one on a phone, inside one thin box split by lines
+ * (the new look, docs/design-system/components/Figure). `columns={1}` stands them one under another at every width, for
+ * boxes down the side of a part: the SEO Report's summary, its four boxes down the right of Ask Hakken's words (Anthony,
+ * 7 December 2026: "move the hero boxes to a second column in that summary down the right hand side"). `columns={5}` for
+ * the site audit's five boxes.
  */
-export function FigureRow({ children, columns = 4 }: { children: ReactNode; columns?: 1 | 2 | 3 | 4 }) {
+export function FigureRow({ children, columns = 4 }: { children: ReactNode; columns?: 1 | 2 | 3 | 4 | 5 }) {
   return (
-    <div data-part="figures" className={cn("grid grid-cols-1 gap-3", columns !== 1 && "sm:grid-cols-2", columns === 4 ? "xl:grid-cols-4" : columns === 3 ? "xl:grid-cols-3" : "")}>
-      {children}
-    </div>
+    <InRow.Provider value>
+      <div data-part="figures" className={cn("grid grid-cols-1 border-l border-t border-line", columns !== 1 && "sm:grid-cols-2", columns === 5 ? "xl:grid-cols-5" : columns === 4 ? "xl:grid-cols-4" : columns === 3 ? "xl:grid-cols-3" : "")}>
+        {children}
+      </div>
+    </InRow.Provider>
   );
 }

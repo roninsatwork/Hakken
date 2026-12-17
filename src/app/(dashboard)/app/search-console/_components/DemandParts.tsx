@@ -21,6 +21,7 @@ import type { DemandPart } from "./demandSees";
 import { formatPosition, formatRate } from "./searchConsoleFormat";
 import { useLiveAsk } from "./searchConsoleRecords";
 import { countryArg, periodArg, useSearchConsoleCountry, useSearchConsoleRange, useSearchConsoleSiteId, useSearchConsoleStatus } from "./useSearchConsole";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * Demand by Classification, as Anthony chose it on 18 November 2026 (the canvas's Way 2: "I want way 2 for demand by
@@ -77,7 +78,7 @@ export function DemandBoxes({ figures }: { figures: Pick<SiteFigures, "totals" |
   const tf = useTranslations("searchConsole.figures");
   const status = useSearchConsoleStatus();
   const { range, inBefore } = usePerformanceDates();
-  if (!figures) return <div className="h-[104px] animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (!figures) return <LoadingBlock className="h-[104px]" />;
   const { totals, previous } = figures;
   const tooOld = Boolean(status && range.before.from < status.historyFrom);
   const none = <ChangeLine by={null}>{tooOld ? t("tooOld") : t("nothingBefore", { before: inBefore })}</ChangeLine>;

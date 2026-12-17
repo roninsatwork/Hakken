@@ -161,7 +161,11 @@ and "product feed". A low score doesn't make a line easy to understand.
 One word is the exception: **impressions** stays, in sentences too, as the
 redone Performance and Services screens use it ("The top row is where 100
 impressions went"). Anthony chose this on 18 November 2026 ("Keep
-impressions"). A table heading still says "Shown", with Impressions on hover.
+impressions"). A table heading says "Impressions" too, never "Shown" (Anthony,
+15 December 2026). A table's heading is short: IMPS, with Impressions on hover
+and said in full to a screen reader (17 December 2026: "called impressions
+IMPS"). It's the kit's `ImpsHeading`. A figure box, a chart, a hover and a
+download still say Impressions.
 
 | Bad | Good |
 |---|---|

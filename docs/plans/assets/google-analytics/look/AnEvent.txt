@@ -9,13 +9,16 @@ figures
   figure: People
   figure: Visits with one
   figure: People who converted after it
-chart-card: Times a day
-chart-card: Links clicked
+chart-card
+  section-bar: Times a day
+chart-card
+  section-bar: Links clicked
+table-download
+  download: Download CSV
+table-controls
+  search: Find a link…
+  filter: Show
 table: Link clicked | Times | People | Change
   table-bar
-    download: Download CSV
-  table-controls
-    search: Find a link…
-    choice: Showing: Links clicked | Pages it happened on
   table-footer
     select: Rows per page

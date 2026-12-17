@@ -215,7 +215,7 @@ const PARTS: Part[] = [
       <FigureRow>
         <Figure label="Searches a month" value="3,600" detail={<span className="text-secondary">United Kingdom · CPC $6.20</span>} />
         <Figure label="Keywords" value="793" detail={<Change by={-3} />} href="#" />
-        <Figure label="That you don't" value="2,310" detail={<span className="text-secondary">Listed below</span>} emphasis />
+        <Figure label="That you don't" value="2,310" detail={<span className="text-secondary">Listed below</span>} />
         <Figure label="Difficulty" value="64" detail={<Meter value={0.64} size="md" />} />
       </FigureRow>
     ),

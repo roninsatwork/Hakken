@@ -7,25 +7,29 @@ figures
   figure: Events →
   figure: Biggest change →
   figure: Best for events →
-chart-card: Visits each day
+chart-card
+  section-bar: Visits each day
 filter: Show
 filter: Compare with
-chart-card: Out of every # visits
+chart-card
+  section-bar: Out of every # visits
 filter: Came from
 filter: Started on
 filter: Device
 filter: Show
 filter: Compare with
 hundred-grid
-chart-card: Who visits, and who gets in touch
+chart-card
+  section-bar: Who visits, and who gets in touch
 filter: Split by
 filter: Compare with
 hundred-strips
-table: Page | Visits | Up or down | Left straight away | Events
-  table-bar: Top pages
+section-bar: Top pages
+  table-download
     download: Download CSV
-  table-controls
-    search: Find a page
-    filter: Classification
+table-controls
+  search: Find a page
+  filter: Classification
+table: Page | Visits | Up or down | Left straight away | Events
   table-footer
     select: Rows per page

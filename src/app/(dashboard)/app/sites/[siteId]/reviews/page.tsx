@@ -112,7 +112,7 @@ export default function ReviewsPage() {
         : t("figures.mostReplied", { name: theirs.mostReplied.name, share: percent(theirs.mostReplied.share) ?? 0 });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<MessageSquareText className="h-6 w-6 text-brand" />}
         title={t("title")}
@@ -127,7 +127,6 @@ export default function ReviewsPage() {
           <Figure label={t("figures.rating")} value={ratingText(figures.googleRating)} detail={ratingDetail ? <span className="text-secondary">{ratingDetail}</span> : undefined} />
           <Figure
             label={t("figures.new")}
-            emphasis
             value={formatNumber(figures.newIn)}
             detail={<span className="text-secondary">{theirs.count > 0 && theirMonths && theirMonths.newIn !== null ? t("figures.newDetail", { count: formatNumber(theirMonths.newIn) }) : t("figures.newDetailAlone")}</span>}
           />

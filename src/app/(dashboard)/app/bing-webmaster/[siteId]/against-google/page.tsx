@@ -13,6 +13,7 @@ import { eyeWords, listSeen, performanceSeen } from "@/convex/utils/sees/eyeData
 import { BingShareChart } from "../../_components/BingCharts";
 import { BingListScreen, useWholeListLinks } from "../../_components/BingListTable";
 import { useBingHref, useBingSiteId, useBingStatus, useBingDates } from "../../_components/useBing";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * Bing against Google (bing-webmaster-plan.md §5, board 6, §4.4): What Hakken
@@ -67,14 +68,13 @@ export default function BingVersusPage() {
                 <Figure
                   label={tf("share")}
                   value={formatShare(share)}
-                  emphasis
                   detail={<span className="text-secondary">{bing && google ? tf("shareOf", { bing: formatNumber(bing.clicks), total: formatNumber(bing.clicks + google.clicks) }) : tf("noGoogle")}</span>}
                 />
                 <Figure label={t("bingHigher")} value={formatNumber(summary.bingHigher)} detail={<span className="text-secondary">{t("ofBoth", { count: formatNumber(summary.onBoth) })}</span>} />
                 <Figure label={t("googleHigher")} value={formatNumber(summary.googleHigher)} detail={<span className="text-secondary">{t("ofBoth", { count: formatNumber(summary.onBoth) })}</span>} />
                 <Figure label={t("onlyBing")} value={formatNumber(summary.onlyBing)} detail={<span className="text-secondary">{t("ofBing", { count: formatNumber(summary.rows) })}</span>} />
               </FigureRow>
-            ) : <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />}
+            ) : <LoadingBlock className="h-24" />}
             {google ? <BingShareChart weeks={figures?.weeks ?? []} host={status?.host ?? ""} from={figures?.from ?? null} to={figures?.to ?? null} /> : null}
           </>
         );

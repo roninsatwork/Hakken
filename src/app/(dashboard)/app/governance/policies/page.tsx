@@ -63,7 +63,7 @@ export default function GovernancePoliciesPage() {
   const filtering = search.trim() !== "" || priority !== "ALL" || scope !== "ALL";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<ScrollText className="w-6 h-6 text-brand" />}
         title={t("title")}
@@ -118,7 +118,7 @@ export default function GovernancePoliciesPage() {
                     setScope("ALL");
                   })
                 }
-                className="h-[38px] rounded-[10px] px-3 text-[13px] text-secondary transition-colors hover:text-foreground"
+                className="h-[38px] px-3 text-[13px] text-secondary transition-colors hover:text-foreground"
               >
                 {t("filters.clear")}
               </button>

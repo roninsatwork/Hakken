@@ -30,7 +30,12 @@ type WidgetPreviewPanelProps = {
  *
  * The usual reason for the shared field — that it ties a label to a box so a
  * screen reader can name it — does not apply either. These are disabled
- * placeholders in a picture, not controls.
+ * placeholders in a picture, not controls. *
+ * The new look (docs/design-system, 17 December 2026) stays out of it for the
+ * same reason a chart keeps its own marks: the round corners, white fills,
+ * shadows and greys below are the widget's own (public/embed.js and
+ * src/app/w/[widgetId]), so squaring them would show a widget that doesn't
+ * exist. Every old-look mark in this file is left on purpose.
  */
 export function WidgetPreviewPanel({
   activeColor,

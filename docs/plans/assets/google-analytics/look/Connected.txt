@@ -3,17 +3,18 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Connection
 compact-list
-table: Counts | Event | Kind | Last # days | Value each | Worth knowing
-  table-bar: Your events
+section-bar: Your events
+  table-download
     download: Download CSV
-  table-controls
-    search: Find an event
-    filter: Kind
+table-controls
+  search: Find an event
+  filter: Kind
+table: Event | Counts | Kind | Last # days | Value each
   table-footer
     select: Rows per page
+section-bar: Your addresses
+table-controls
+  search: Find an address
 table: Counts | Address | What it is | Last # days
-  table-bar: Your addresses
-  table-controls
-    search: Find an address
   table-footer
     select: Rows per page

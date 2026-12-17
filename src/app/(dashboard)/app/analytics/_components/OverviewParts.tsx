@@ -28,6 +28,7 @@ import { useAnalyticsArgs, useAnalyticsHref, useStep, type AnalyticsStatus } fro
 import { useEventName } from "./useEventName";
 import { useVisitorName } from "./useVisitorName";
 import { spansOfList, useSpanInWords, useSpanWords } from "./VisitsCharts";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * What Overview reads and says (docs/plans/active/overview-new-page-plan-2026-11-06.md; boards "The new page so far" and "For a
@@ -101,7 +102,7 @@ export function OverviewBoxes({ reads }: { reads: OverviewReads }) {
   const { spans, inWords } = useDates(reads);
   const { shop, overview, splits } = reads;
   const now = overview?.now;
-  if (!now) return <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (!now) return <LoadingBlock className="h-24" />;
   const before = overview?.before ?? null;
   const rows = splits.channel?.rows ?? [];
   const wins = (row: SplitRow) => (shop ? row.bought : row.conversions);

@@ -7,10 +7,12 @@ figures
   figure: Most bought
   figure: Sells best
   figure: Biggest change
-chart-card: Visits each day, by channel
+chart-card
+  section-bar: Visits each day, by channel
 filter: Channels
 filter: Events
-chart-card: Where each channel's visits started
+chart-card
+  section-bar: Where each channel's visits started
   filter: Channels
   filter: Classifications
   filter: Split by
@@ -18,14 +20,16 @@ chart-card: Where each channel's visits started
   filter: Compare with
 conversions-map
   channel-map
-chart-card: How far people got
+chart-card
+  section-bar: How far people got
 filter: Came from
 step-flow
   page-flow
+table-download
+  download: Download CSV
+table-controls
+  search: Find a channel…
 table: Came from | Visits | Left straight away | Added to basket | Started checkout | Bought
   table-bar
-    download: Download CSV
-  table-controls
-    search: Find a channel…
   table-footer
     select: Rows per page

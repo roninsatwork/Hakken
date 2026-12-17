@@ -31,6 +31,7 @@ import { BeforeLine } from "../../../_components/AnalyticsFigures";
 import { useEventFunnel } from "../../../_components/AnalyticsListScreen";
 import { formatPercent, pathOf } from "../../../_components/analyticsFormat";
 import { useEventName } from "../../../_components/useEventName";
+import { useEventNoteFor } from "../../../_components/useEventNote";
 import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, useDevice, usePageHref, usePeriod, type AnalyticsStatus, periodWord } from "../../../_components/useAnalytics";
 
 type Answer = NonNullable<FunctionReturnType<typeof api.googleAnalyticsEventReads.analyticsEvent>>;
@@ -108,6 +109,7 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
   const showing: Showing = detail && chosen === "about" ? detail : "pages";
   const [search, setSearch, term] = useSiteSearch();
   const currency = status.connection?.currency ?? null;
+  const note = useEventNoteFor(status, event);
   // The rest past its 20 biggest is one row (ga-stored-figures-plan.md SF14).
   // A page by its address since 16 December 2026, as every screen names a page; a search still finds it by its title.
   const labelOf = (row: AboutRow) => (row.key === OTHER_ROWS ? t("theRest") : showing === "percentScrolled" ? t("scrolled", { percent: row.label }) : showing === "pages" ? pathOf(row.label) : row.label);
@@ -125,7 +127,7 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
   const opening: Showing = detail ?? "pages";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         // Every event is listed on Conversions (ga-conversions-visitors-plan.md CV1).
         back={{ label: t("back"), href: hrefFor("conversions") }}
@@ -135,6 +137,8 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
         pills={answer?.counted ? <StatusLabel tone="success">{t("countsAsConversion")}</StatusLabel> : undefined}
       />
       <AnalyticsSees screen="event" seen={answer?.seen} currency={currency} data={eventEyeData(answer)} />
+      {/* What's worth knowing about the event, from Connection's table (Seven tables made lean, 17 December 2026). */}
+      {note ? <Notice>{note}</Notice> : null}
 
       {figures ? (
         <FigureRow columns={4}>

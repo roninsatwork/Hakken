@@ -11,6 +11,7 @@ import { Select } from "@/src/ui/components/screens/Select";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { FieldLabel } from "@/src/ui/components/screens/SettingsCard";
+import { ContentRecordDelete } from "../_components/ContentRecordDelete";
 import { ContentEditPage, TranslationStatus } from "../_components/ContentEditPage";
 import { useContentForm } from "../_components/useContentForm";
 import { TopicSelect, topicNameIn, useTopicChoices } from "../_components/TopicSelect";
@@ -37,6 +38,7 @@ export function ArticleEditor({ articleId }: { articleId?: Id<"knowledgeArticles
   const article = useQuery(api.knowledgeArticles.getArticle, articleId ? { articleId } : "skip");
   const createArticle = useMutation(api.knowledgeArticles.createArticle);
   const updateArticle = useMutation(api.knowledgeArticles.updateArticle);
+  const deleteArticle = useMutation(api.knowledgeArticles.deleteArticle);
   const topicChoices = useTopicChoices();
   const row = articleId ? article : null;
   const editor = useContentForm({
@@ -66,7 +68,22 @@ export function ArticleEditor({ articleId }: { articleId?: Id<"knowledgeArticles
           <LeadUntilLabel leadUntil={row.leadUntil} />
         </>
       ) : undefined}
-      headerAction={row ? <LeadPinButton storyId={row._id} leadUntil={row.leadUntil} canLead={row.status === "PUBLISHED"} /> : undefined}
+      headerAction={row ? (
+        <div className="flex items-center gap-2">
+          <LeadPinButton storyId={row._id} leadUntil={row.leadUntil} canLead={row.status === "PUBLISHED"} />
+          <ContentRecordDelete
+            scope="admin-knowledge-article-delete"
+            remove={() => { return deleteArticle({ articleId: row._id }); }}
+            deleteFailed={t("errors.deleteFailed")}
+            backHref={BACK_HREF}
+            label={t("delete")}
+            title={t("deleteTitle")}
+            warning={t("deleteWarning")}
+          >
+            {t.rich("deleteConfirm", { title: row.titleEn, highlight: (chunks) => <strong className="font-semibold text-foreground">{chunks}</strong> })}
+          </ContentRecordDelete>
+        </div>
+      ) : undefined}
       notice={row ? <LeadStoryNotice here="KNOWLEDGE" storyId={row._id} /> : undefined}
       error={editor.error}
       isSaving={editor.isSaving}
@@ -92,7 +109,7 @@ export function ArticleEditor({ articleId }: { articleId?: Id<"knowledgeArticles
         hint={t("bodyHint")}
         value={editor.form.bodyEn}
         onChange={(event) => editor.update({ bodyEn: event.target.value })}
-        className="min-h-[420px] resize-y font-mono text-[13px]"
+        className="min-h-[420px] resize-y text-[13px]"
       />
       {row ? <TranslationStatus progress={row.translations} /> : null}
       <TeachesAgentsTick

@@ -60,7 +60,7 @@ export function PlanDistributionChart({
                 <ChartTooltip seriesLabel={(entry) => unitLabel(Number(entry.value ?? 0))} />
               }
             />
-            <Bar dataKey="companies" radius={[0, 4, 4, 0]} isAnimationActive={false} activeBar={CHART_ACTIVE_BAR}>
+            <Bar dataKey="companies" isAnimationActive={false} activeBar={CHART_ACTIVE_BAR}>
               {/* Unpriced workspaces are revenue not collected, so they read as
                   absence rather than as another plan. */}
               {bars.map((plan) => (

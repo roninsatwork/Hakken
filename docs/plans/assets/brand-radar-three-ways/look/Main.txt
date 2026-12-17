@@ -7,11 +7,12 @@ figures
   figure: Your share
   figure: Named only your tracked websites
   figure: Your pages cited →
-chart-card: Who AI Overviews name most
+chart-card
+  section-bar: Who AI Overviews name most
+section-bar: Who AI Overviews named for each question
+table-controls
+  search: Search questions…
+  filter: Show
 table: Question | Searched | You | Tracked | Track
-  table-bar: Who AI Overviews named for each question
-  table-controls
-    search: Search questions…
-    filter: Show
   table-footer
     select: Rows per page

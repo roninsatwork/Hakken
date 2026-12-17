@@ -20,6 +20,7 @@ import { readPeriod } from "./searchConsolePeriodReads";
 import { DEVICE_CURVES, DEVICE_PAIRS_CUT, curveOfRows, devicesValidator } from "./searchConsoleBreakdowns";
 import { BookNames } from "./searchConsolePeriodBooks";
 import { seenDaysBetween } from "./searchConsoleSeenDays";
+import { newestFinishedDay } from "./searchConsoleRunDays";
 import { checkedLongest, consoleLimitsOf, type ConsoleLimits } from "./searchConsoleLimits";
 import { periodOf } from "./searchConsoleLists";
 import { holdBrandNames } from "./holdProfiles";
@@ -233,8 +234,10 @@ export async function readNewLost(ctx: SiteReader, args: ObjectType<typeof readN
   const newest = held.newestDay;
   const oldest = held.oldestDay;
   const watched = watchedFrom(oldest, limits);
-  // The last day a keyword can have been shown and count as lost by now.
-  const lastLost = shiftDay(newest, -lostAfter);
+  // The last day a keyword can have been shown and count as lost by now: counted from the newest day Google has finished,
+  // as the register notes only those (Anthony's "A", 17 December 2026), so a search shown again on a day still settling
+  // isn't lost for a day.
+  const lastLost = shiftDay(await newestFinishedDay(ctx.db, holdId, country, newest), -lostAfter);
   const newFrom = args.from > watched ? args.from : watched;
   const lostFrom = shiftDay(args.from, -lostAfter);
   const lostTo = shiftDay(args.to, -lostAfter) < lastLost ? shiftDay(args.to, -lostAfter) : lastLost;

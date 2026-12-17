@@ -319,7 +319,7 @@ describe("Usage's pages", () => {
     at("/app/usage/statement");
     render(<UsageStatementPage />);
     await screen.findByText("Opening balance", { selector: "span" });
-    expect(screen.getByText("so far: more on the pages after")).toBeTruthy();
+    expect(screen.getByText("There are more lines on the pages after this one.")).toBeTruthy();
     // The month closes only on its last page.
     expect(screen.queryByText("Balance now", { selector: "span.font-medium" })).toBeNull();
     fireEvent.change(screen.getByLabelText("User"), { target: { value: "user_priya" } });

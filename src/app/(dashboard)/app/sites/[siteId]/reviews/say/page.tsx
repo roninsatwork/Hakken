@@ -77,7 +77,7 @@ export default function ReviewSentimentPage() {
   const head = (key: string) => <span className="whitespace-nowrap" title={t(`columns.${key}Hint`)}>{t(`columns.${key}`)}</span>;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<MessagesSquare className="h-6 w-6 text-brand" />}
         title={t("title")}
@@ -97,7 +97,6 @@ export default function ReviewSentimentPage() {
           />
           <Figure
             label={t("figures.complaints")}
-            emphasis
             value={formatNumber(complaints)}
             detail={<span className="text-secondary">{complaints === 0 || !complained ? t("figures.complaintsNone", { total: data.reviews }) : t("figures.complaintsTop", { topic: complained.topic })}</span>}
           />

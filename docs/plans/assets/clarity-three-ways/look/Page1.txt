@@ -9,6 +9,8 @@ figures
   figure: How far down people read
   figure: Left in seconds
   figure: Clicks that did nothing
-chart-card: This page beside your whole website
+chart-card
+  section-bar: This page beside your whole website
 against-bars
-chart-card: How far down people read, each day
+chart-card
+  section-bar: How far down people read, each day

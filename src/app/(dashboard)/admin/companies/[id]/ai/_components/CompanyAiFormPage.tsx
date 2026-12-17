@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
@@ -45,26 +45,9 @@ export function CompanyAiFormPageHeader({
   icon,
 }: CompanyAiFormPageHeaderProps) {
   const t = useTranslations("common");
-  return (
-    <header className="flex flex-col gap-4">
-      <Link
-        href={backHref}
-        className="inline-flex h-8 w-fit items-center gap-2 rounded-[8px] border border-border-dim bg-background/50 px-3 text-[12px] font-semibold text-secondary transition-colors hover:border-brand/30 hover:bg-brand/5 hover:text-brand"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        {t("back")}
-      </Link>
-      <div>
-        <h1 className="flex items-center gap-3 text-2xl font-bold tracking-tight text-foreground">
-          {icon}
-          {title}
-        </h1>
-        <p className="mt-1 max-w-3xl text-[13px] leading-relaxed text-secondary">
-          {description}
-        </p>
-      </div>
-    </header>
-  );
+  // The kit's record header: the quiet way back on its own row, then the title block (the new look; it was a rounded
+  // back button over a hand-written title).
+  return <DetailHeader back={{ label: t("back"), href: backHref }} icon={icon} title={title} description={description} />;
 }
 
 type CompanyAiFormActionsProps = {
@@ -80,19 +63,11 @@ export function CompanyAiFormActions({
 }: CompanyAiFormActionsProps) {
   const t = useTranslations("common");
   return (
-    <div className="flex flex-col-reverse gap-3 border-t border-border-dim pt-5 sm:flex-row sm:justify-end">
-      <Link
-        href={backHref}
-        className="inline-flex h-9 items-center justify-center rounded-[8px] px-4 text-[13px] font-semibold text-secondary transition-colors hover:bg-foreground/5 hover:text-foreground"
-      >
+    <div className="flex flex-col-reverse gap-3 border-t border-line pt-5 sm:flex-row sm:justify-end">
+      <Link href={backHref} className={buttonClasses("outline")}>
         {t("cancel")}
       </Link>
-      <Button
-        variant="brand"
-        type="submit"
-        disabled={isSubmitting}
-        className="inline-flex h-9 items-center justify-center rounded-[8px] font-semibold disabled:opacity-50"
-      >
+      <Button variant="brand" type="submit" disabled={isSubmitting}>
         {submitLabel}
       </Button>
     </div>

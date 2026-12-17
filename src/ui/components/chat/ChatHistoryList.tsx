@@ -13,6 +13,7 @@ import { Id } from "@/convex/_generated/dataModel";
 import { formatThreadStamp, groupThreadsByDay } from "@/src/lib/threadGrouping";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
+import { MENU_PANEL } from "@/src/ui/components/screens/ControlFace";
 
 /** One sidebar page. Small enough to load instantly, big enough to scroll. */
 export const THREAD_PAGE_SIZE = 25;
@@ -72,13 +73,13 @@ export default function ChatHistoryList() {
           <span className="text-[11px] font-medium text-secondary tracking-[0.2em] uppercase">History</span>
           <Link 
             href="/app/assistant"
-            className="group relative w-7 h-7 flex items-center justify-center rounded-full bg-foreground text-background hover:scale-105 hover:shadow-brand/20 transition-all shadow-md active:scale-95"
+            className="group relative w-7 h-7 flex items-center justify-center bg-foreground text-background hover:scale-105 hover:shadow-brand/20 transition-all shadow-md active:scale-95"
           >
             <Plus className="w-4 h-4" />
             
             {/* Tooltip */}
             <div className="absolute top-full mt-2 right-0 opacity-0 group-hover:opacity-100 transition-all duration-200 pointer-events-none z-[100] translate-y-2 group-hover:translate-y-0">
-              <div className="bg-card dark:bg-[#1a1a1c] border border-border-dim text-[11px] font-medium text-foreground px-3 py-1.5 rounded-[8px] whitespace-nowrap shadow-xl">
+              <div className={`${MENU_PANEL} text-[11px] font-medium text-foreground px-3 py-1.5 whitespace-nowrap`}>
                 New Conversation
               </div>
             </div>
@@ -97,7 +98,7 @@ export default function ChatHistoryList() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search conversations..."
-              className="w-full bg-transparent border-0 border-b border-border-dim rounded-none pl-6 pr-1 pb-2 text-[13px] text-foreground focus:outline-none focus:border-brand/50 focus:ring-0 transition-colors placeholder:text-muted/60"
+              className="w-full bg-transparent border-0 border-b border-border-dim pl-6 pr-1 pb-2 text-[13px] text-foreground focus:outline-none focus:border-brand/50 focus:ring-0 transition-colors placeholder:text-muted/60"
             />
           </div>
         )}
@@ -164,7 +165,7 @@ export default function ChatHistoryList() {
                       <button
                         onClick={() => handleRenameSubmit(thread._id)}
                         disabled={renameAction.isBusy()}
-                        className="w-6 h-6 rounded bg-brand flex items-center justify-center text-on-brand active:scale-95 transition-all shadow-sm"
+                        className="w-6 h-6 bg-brand flex items-center justify-center text-on-brand active:scale-95 transition-all shadow-sm"
                       >
                         {renameAction.isBusy() ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-[14px] h-[14px]" />}
                       </button>
@@ -202,7 +203,7 @@ export default function ChatHistoryList() {
                             setEditingId(thread._id);
                             setEditTitle(displayTitle);
                           }}
-                          className="w-7 h-7 rounded-[8px] bg-background/95 backdrop-blur-xl flex items-center justify-center border border-border-dim hover:bg-foreground/5 text-muted hover:text-foreground shadow-sm hover:scale-105 active:scale-95 transition-all"
+                          className="w-7 h-7 bg-background flex items-center justify-center border border-border-dim hover:bg-foreground/5 text-muted hover:text-foreground shadow-sm hover:scale-105 active:scale-95 transition-all"
                           title="Rename conversation"
                         >
                           <PencilLine className="w-3.5 h-3.5" />
@@ -213,7 +214,7 @@ export default function ChatHistoryList() {
                             e.stopPropagation();
                             setThreadToDelete(thread._id);
                           }}
-                          className="w-7 h-7 rounded-[8px] bg-background/95 backdrop-blur-xl flex items-center justify-center border border-border-dim hover:bg-red-500/10 text-muted hover:text-red-400 shadow-sm hover:scale-105 active:scale-95 transition-all"
+                          className="w-7 h-7 bg-background flex items-center justify-center border border-border-dim hover:bg-destructive/10 text-muted hover:text-destructive shadow-sm hover:scale-105 active:scale-95 transition-all"
                           title="Delete conversation"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -261,14 +262,12 @@ export default function ChatHistoryList() {
                 initial={{ opacity: 0, scale: 0.95, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                className="relative overflow-hidden w-full max-w-[420px] bg-sidebar/40 border border-white/5 rounded-[32px] p-8 shadow-[0_20px_100px_rgba(0,0,0,0.8)] flex flex-col gap-6"
+                className={`relative overflow-hidden w-full max-w-[420px] ${MENU_PANEL} p-8 flex flex-col gap-6`}
               >
-                {/* Seamless Inner Ambient Glow */}
-                <div className="absolute inset-0 w-full h-full bg-[radial-gradient(ellipse_at_top_left,rgba(255,255,255,0.06),transparent_60%)] pointer-events-none"></div>
                 
                 <div className="flex flex-col gap-3 z-10 relative mt-2 text-center items-center">
-                  <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center mb-2">
-                    <Trash2 className="w-5 h-5 text-red-400" />
+                  <div className="w-12 h-12 bg-destructive/10 flex items-center justify-center mb-2">
+                    <Trash2 className="w-5 h-5 text-destructive" />
                   </div>
                   <h3 className="text-[22px] font-light tracking-[0.12em] text-foreground">Confirm Deletion</h3>
                   <p className="text-[14px] font-light text-muted leading-relaxed max-w-[300px]">
@@ -278,12 +277,12 @@ export default function ChatHistoryList() {
 
                 <div className="flex items-center justify-center gap-3 z-10 relative mt-4 w-full">
                   {/* Both raw on purpose: this dialog's own full-width
-                      rounded-[16px] pair — the kit's `ghost`/`destructive`
+ pair — the kit's `ghost`/`destructive`
                       recipes are different shapes and shades. */}
                   <button
                     onClick={() => setThreadToDelete(null)}
                     disabled={deleteAction.isBusy()}
-                    className="flex-1 py-3.5 rounded-[16px] bg-white/5 hover:bg-white/10 text-[14px] font-medium text-foreground transition-all"
+                    className="flex-1 py-3.5 border border-line-control hover:bg-hover text-[14px] font-medium text-foreground transition-colors"
                   >
                     Cancel
                   </button>
@@ -303,7 +302,7 @@ export default function ChatHistoryList() {
                       );
                     }}
                     disabled={deleteAction.isBusy()}
-                    className="flex-1 py-3.5 rounded-[16px] bg-red-500/10 hover:bg-red-500/20 border border-red-500/20 text-[14px] font-medium text-red-400 transition-all flex items-center justify-center gap-2"
+                    className="flex-1 py-3.5 bg-destructive/10 hover:bg-destructive/20 border border-destructive/20 text-[14px] font-medium text-destructive transition-all flex items-center justify-center gap-2"
                   >
                     {deleteAction.isBusy() ? <Loader2 className="w-4 h-4 animate-spin" /> : <span>Erase</span>}
                   </button>

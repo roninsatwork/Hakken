@@ -11,9 +11,10 @@ import { Button } from "@/src/ui/components/screens/Button";
 import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
-import { cn } from "@/src/ui/lib/utils";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
+import { WriteButton, useCanWriteHere } from "@/src/ui/components/screens/AccessLevel";
+import { Switch } from "@/src/ui/components/screens/SettingsCard";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import {
   describeProviderStatus,
   describeProviderStatusTone,
@@ -32,6 +33,9 @@ export default function AIModelProvidersPage() {
   const t = useTranslations("ai.models.providers");
   const tShared = useTranslations("ai.models.shared");
   const locale = useLocale();
+  // The switch is the control, not a badge beside a button saying the same thing. Gone for a read-only viewer, as
+  // every write button is.
+  const canWriteHere = useCanWriteHere();
   const providersResult = useQuery(api.aiModels.getProviders);
   const syncGoogleModels = useAction(api.aiModelsActions.syncGoogleModels);
   const syncOpenAIModels = useAction(api.aiModelsActions.syncOpenAIModels);
@@ -223,9 +227,9 @@ export default function AIModelProvidersPage() {
             header: t("columnStatus"),
             className: "w-[16%]",
             cell: (provider) => (
-              <span className={`text-[12px] ${describeProviderStatusTone(provider.isEnabled, provider.status)}`}>
+              <StatusLabel tone={describeProviderStatusTone(provider.isEnabled, provider.status)}>
                 {tShared(describeProviderStatus(provider.isEnabled, provider.status))}
-              </span>
+              </StatusLabel>
             ),
           },
           {
@@ -256,7 +260,7 @@ export default function AIModelProvidersPage() {
                     type="button"
                     onClick={() => syncProviderKey && syncProvider(syncProviderKey)}
                     disabled={!syncProviderKey || isSyncing}
-                    className="flex h-8 items-center gap-1.5 rounded-[6px] border border-border-dim px-3 text-[12px] font-medium text-secondary transition-colors hover:text-foreground disabled:opacity-40"
+                    className="flex h-8 items-center gap-1.5 border border-line-control px-3 text-[12px] font-medium text-secondary transition-colors hover:text-foreground disabled:opacity-40"
                   >
                     {isSyncing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
                     {t("sync")}
@@ -265,35 +269,21 @@ export default function AIModelProvidersPage() {
                     variant="quiet"
                     onClick={() => testProvider(provider.providerKey)}
                     disabled={isTesting}
-                    className="flex h-8 items-center gap-1.5 rounded-[6px] px-3 bg-transparent hover:bg-transparent disabled:opacity-40"
+                    className="flex h-8 items-center gap-1.5 px-3 disabled:opacity-40"
                   >
                     {isTesting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                     {t("test")}
                   </Button>
                   {/* The switch is the control, not a badge beside a button
                       saying the same thing. */}
-                  <WriteButton
-                    type="button"
-                    role="switch"
-                    aria-checked={provider.isEnabled}
-                    aria-label={provider.isEnabled ? t("ariaDisable", { name: provider.displayName }) : t("ariaEnable", { name: provider.displayName })}
-                    onClick={() => toggleProvider(provider.providerKey, provider.isEnabled)}
-                    className="ml-1"
-                  >
-                    <span
-                      className={cn(
-                        "relative block h-5 w-9 rounded-full transition-colors",
-                        provider.isEnabled ? "bg-brand" : "bg-foreground/15"
-                      )}
-                    >
-                      <span
-                        className={cn(
-                          "absolute top-0.5 h-4 w-4 rounded-full shadow-sm transition-all",
-                          provider.isEnabled ? "left-[18px] bg-on-brand" : "left-0.5 bg-white"
-                        )}
-                      />
-                    </span>
-                  </WriteButton>
+                  {canWriteHere ? (
+                    <Switch
+                      label={provider.isEnabled ? t("ariaDisable", { name: provider.displayName }) : t("ariaEnable", { name: provider.displayName })}
+                      checked={provider.isEnabled}
+                      onChange={() => toggleProvider(provider.providerKey, provider.isEnabled)}
+                      className="ml-1"
+                    />
+                  ) : null}
                 </div>
               );
             },

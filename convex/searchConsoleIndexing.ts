@@ -20,7 +20,7 @@ import { DAYS_KEPT, dayAfter } from "./utils/pageIndexChecks";
 import { isTrackedHold } from "./utils/websitePairing";
 import { normalisePage } from "./utils/pageClassification";
 import { calendarPeriodValidator, ukDay, type CalendarPeriod } from "./utils/calendarPeriods";
-import { byOwnPage, foldPages, reasonBoxes, reasonPages, reasonRows, type FoldedFigures, type ProblemPage } from "./utils/indexingFigures";
+import { byOwnPage, foldPages, mainPageOf, reasonBoxes, reasonPages, reasonRows, siteHostOf, type FoldedFigures, type MainState, type ProblemPage } from "./utils/indexingFigures";
 import { INDEXING_REASONS, kindOf, reasonSlug } from "./utils/indexingReasons";
 
 /**
@@ -214,6 +214,8 @@ const reasonPageValidator = v.object({
   linkedOwn: v.boolean(),
   /** The page Google shows in its place is one the checks found in Google. */
   mainIndexed: v.boolean(),
+  /** Where that page is (`MainState`); null where Google chose no other page. */
+  mainState: v.union(v.literal("IN_GOOGLE"), v.literal("LEFT_OUT"), v.literal("WAITING"), v.literal("OUTSIDE"), v.literal("OTHER_WEBSITE"), v.null()),
 });
 const pageFiguresValidator = v.object({ page: v.string(), clicks: v.number(), impressions: v.number() });
 
@@ -230,6 +232,26 @@ export type ReasonAnswer = Infer<typeof reasonAnswer>;
 const byPageOf = (problems: readonly ProblemPage[], folded: FoldedFigures) =>
   problems.flatMap((page) => { const own = folded.byPage.get(page.page); return own ? [{ page: page.page, clicks: own.clicks, impressions: own.impressions }] : []; });
 
+/** Checks read for a page Google sends elsewhere: its own and an http, bare or no-slash twin's are on the same page. */
+const TWIN_CHECKS = 4;
+
+/**
+ * Where Google sends a page, as the checks found it (`MainState`): only for a page Google shows another in place of
+ * (`mainPageOf`). The page it goes to is looked up by its address on the website's checks, then on the website's list
+ * of pages; one on another website is never checked.
+ */
+async function mainStateOf(ctx: { db: QueryCtx["db"] }, holdId: Id<"companyWebsites">, page: ProblemPage): Promise<MainState | null> {
+  const main = mainPageOf(page);
+  if (main === null) return null;
+  if (siteHostOf(main) !== siteHostOf(page.address)) return "OTHER_WEBSITE";
+  const path = normalisePage(main);
+  const checks = await ctx.db.query("pageIndexChecks").withIndex("by_hold_page", (q) => q.eq("companyWebsiteId", holdId).eq("page", path)).take(TWIN_CHECKS);
+  const target = checks.find((check) => check.address === main) ?? checks.find((check) => check.address !== page.address);
+  if (target) return target.indexed ? "IN_GOOGLE" : "LEFT_OUT";
+  const listed = await ctx.db.query("holdPages").withIndex("by_hold_page", (q) => q.eq("companyWebsiteId", holdId).eq("page", path)).first();
+  return listed ? "WAITING" : "OUTSIDE";
+}
+
 /** One reason's page, read once for the screen and Ask Hakken. */
 export async function readReason(ctx: { db: QueryCtx["db"] }, holdId: Id<"companyWebsites">, reason: string, args: IndexingAsk): Promise<ReasonAnswer> {
   const connection = await connectionOf(ctx, holdId);
@@ -237,12 +259,8 @@ export async function readReason(ctx: { db: QueryCtx["db"] }, holdId: Id<"compan
   const kept = problems.length > 0 ? await keptFigures(ctx, holdId, args) : null;
   const pages = [];
   for (const page of problems) {
-    // Where Google sends a page, and whether that one is in Google: only for a page Google shows another in place of.
-    const main = page.googleCanonical ? normalisePage(page.googleCanonical) : null;
-    const target = main && main !== page.page
-      ? await ctx.db.query("pageIndexChecks").withIndex("by_hold_page", (q) => q.eq("companyWebsiteId", holdId).eq("page", main)).first()
-      : null;
-    pages.push({ ...page, mainIndexed: target?.indexed === true });
+    const mainState = await mainStateOf(ctx, holdId, page);
+    pages.push({ ...page, mainIndexed: mainState === "IN_GOOGLE", mainState });
   }
   return {
     reason,

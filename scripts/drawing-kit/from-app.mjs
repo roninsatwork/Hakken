@@ -121,6 +121,7 @@ export function board(page, { name, title, height, width = 1440, kit, links = {}
 <link href="${FONTS}" rel="stylesheet">
 <style>
 body{margin:0;background:#222224}
+.dark{--color-background:var(--bg-main);--color-foreground:var(--text-primary);--color-sidebar:var(--bg-sidebar);--color-card:var(--bg-card);--color-border-dim:var(--border-subtle);--color-secondary:var(--text-secondary);--color-muted:var(--text-muted);--color-hover:var(--bg-hover);--color-line-faint:var(--line-faint);--color-line:var(--line);--color-line-control:var(--line-control)}
 </style>
 </helmet>
 <div class="dark">

@@ -63,8 +63,9 @@ export type StandardTableScreenConfig = {
 };
 
 /** The house row and cell styling, taken from the two reference screens. */
-const ROW_CLASS = "border-border-dim/50";
-const CELL_CLASSES = ["px-4", "py-3"];
+const ROW_CLASS = "border-line-faint";
+// 12 pixels each side of a cell since 17 December 2026 (Anthony: "smaller gaps").
+const CELL_CLASSES = ["px-3", "py-3"];
 
 function tableOf(config: StandardTableScreenConfig, container: HTMLElement): HTMLTableElement {
   const expected = config.tableCount ?? 1;

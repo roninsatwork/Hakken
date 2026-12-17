@@ -113,7 +113,6 @@ export function PageBoxes({ answer, page }: { answer: PageAnswer; page: string }
         <Figure
           label={t("bought")}
           value={formatNumber(product.itemsBought)}
-          emphasis
           detail={line(ofAll === null ? t("noneSold") : "oneIn" in ofAll ? t("oneInSold", { count: ofAll.oneIn }) : t("shareSold", { share: ofAll.percent }))}
         />
         {startedHere}
@@ -130,7 +129,6 @@ export function PageBoxes({ answer, page }: { answer: PageAnswer; page: string }
       <Figure
         label={sale && !sale.shop ? t("converted") : t("whoBought")}
         value={sale ? formatNumber(sale.visits) : boxes === undefined ? "…" : "–"}
-        emphasis
         detail={sale ? <>
           {line(t("ofThem", { share: formatPercent(share) }))}
           {quiet(t("wholeWebsite", { share: formatPercent(websiteShare) }))}

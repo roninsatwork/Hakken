@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useAdminDates } from "../../_components/useAdminDates";
 import { useQuery } from "convex/react";
 import { motion } from "framer-motion";
 import { Loader2 } from "lucide-react";
@@ -11,7 +11,7 @@ import { api } from "@/convex/_generated/api";
 import { AICostLeaderboards } from "./_components/AICostLeaderboards";
 import { AICostsHeader } from "./_components/AICostsHeader";
 import { AICostsMetricGrid } from "./_components/AICostsMetricGrid";
-import type { AICostsData, TimeframeOption } from "./_components/types";
+import type { AICostsData } from "./_components/types";
 import { IncompleteFiguresNotice } from "@/src/ui/components/screens/IncompleteFiguresNotice";
 
 const AICostDistributionCharts = dynamic(() =>
@@ -22,18 +22,12 @@ const AICostTimelineChart = dynamic(() =>
 );
 
 export default function AICostsDashboard() {
-  const [timeframe, setTimeframe] = useState<TimeframeOption>("30d");
-  const [customStart, setCustomStart] = useState("");
-  const [customEnd, setCustomEnd] = useState("");
+  const dates = useAdminDates();
 
   const t = useTranslations("ai.costs");
   const adminOverview = useTranslations("admin.overview");
 
-  const data = useQuery(api.analytics.getGlobalAnalytics, {
-    timeframe,
-    customStart: timeframe === "custom" && customStart ? new Date(customStart).getTime() : undefined,
-    customEnd: timeframe === "custom" && customEnd ? new Date(customEnd).getTime() + 86399999 : undefined,
-  }) as AICostsData | undefined;
+  const data = useQuery(api.analytics.getGlobalAnalytics, dates.range) as AICostsData | undefined;
 
   const getAggregationLabel = (aggregationType: string) => {
     if (aggregationType === "month") return adminOverview("charts.monthly") || t("aggregation.month");
@@ -45,13 +39,9 @@ export default function AICostsDashboard() {
     <div className="flex flex-col gap-8 w-full pb-12 antialiased">
       <IncompleteFiguresNotice coverage={data?.coverage} />
       <AICostsHeader
-        customEnd={customEnd}
-        customStart={customStart}
-        setCustomEnd={setCustomEnd}
-        setCustomStart={setCustomStart}
-        setTimeframe={setTimeframe}
+        dates={dates.choice}
+        onDatesChange={dates.setChoice}
         subtitle={t("subtitle")}
-        timeframe={timeframe}
         title={t("title")}
       />
       {data === undefined ? (

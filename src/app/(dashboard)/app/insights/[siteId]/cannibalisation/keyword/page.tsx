@@ -31,9 +31,10 @@ import { PagePart } from "../../../_components/pages/PageParts";
 import { useListLinks, usePartHref } from "../../../_components/pages/pagesHrefs";
 import { useInsightsHost } from "../../../_components/pages/PagesWords";
 import { useActionRead } from "../../../_components/pages/useActionRead";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** The page's parts, one under the next, spaced as every Insights page spaces them. */
-const SCREEN = "flex flex-col gap-6 pb-8";
+const SCREEN = "flex flex-col gap-9 pb-8";
 
 type Detail = FunctionReturnType<typeof api.insightsCannibalisation.keywordDetail>;
 type Result = NonNullable<Detail["results"]>["results"][number];
@@ -92,7 +93,7 @@ export default function CannibalisationKeywordPage() {
       action={<DatesMenu value={{ period }} newest={detail?.newest ?? null} custom={false} onChange={(choice) => setPeriod(choice.period)} />}
     />
   );
-  if (detail === undefined || !host) return <div className={SCREEN}>{header()}<div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" /></div>;
+  if (detail === undefined || !host) return <div className={SCREEN}>{header()}<LoadingBlock className="h-40" /></div>;
   if (detail.state === "OFF") return <div className={SCREEN}>{header()}<Notice>{tc("off", { host })}</Notice></div>;
   if (detail.state === "PREPARING") return <div className={SCREEN}>{header()}<Notice>{tc("preparing", { host })}</Notice></div>;
   if (detail.state === "WAITING") return <div className={SCREEN}>{header()}<Notice>{waiting(period, detail.newest)}</Notice></div>;
@@ -114,7 +115,7 @@ export default function CannibalisationKeywordPage() {
       {row ? (
         <>
           <FigureRow>
-            <Figure emphasis label={t("boxes.impressions")} value={formatNumber(row.impressions)} detail={t("boxes.bothPages")} href={partHref("google")} />
+            <Figure label={t("boxes.impressions")} value={formatNumber(row.impressions)} detail={t("boxes.bothPages")} href={partHref("google")} />
             <Figure label={t("boxes.clicks")} value={formatNumber(row.clicks)} detail={tc("figures.clicksDetail", { impressions: formatNumber(row.impressions) })} href={showHref("clicks")} />
             <Figure
               label={t("boxes.swapped")}

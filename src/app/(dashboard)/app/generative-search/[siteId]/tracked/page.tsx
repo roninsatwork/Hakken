@@ -100,7 +100,7 @@ export default function GenerativeTrackedPage() {
     : undefined), [eyeRows, eyeSeries, data, engineLabel, te]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<ListChecks className="h-5 w-5 text-brand" />}
         title={t("title")}
@@ -109,7 +109,7 @@ export default function GenerativeTrackedPage() {
       />
       {paths.inSettings ? null : <SiteSees section="generativeSearch" screen="aiMentions" eye="tracked" seen={eyeRows && mentionsSees(eyeRows)} data={seen} />}
       <FigureRow columns={3}>
-        <Figure emphasis label={t("boxes.tracked")} value={data ? String(all.length) : "–"} detail={data ? t("boxes.trackedDetail", { limit: data.limit }) : undefined} />
+        <Figure label={t("boxes.tracked")} value={data ? String(all.length) : "–"} detail={data ? t("boxes.trackedDetail", { limit: data.limit }) : undefined} />
         <Figure label={t("boxes.credits")} value={data ? credits.toLocaleString() : "–"} detail={data ? t("boxes.creditsDetail", { each: data.perCheck }) : undefined} />
         <Figure label={t("boxes.named")} value={data ? String(namedSome) : "–"} detail={data ? t("boxes.namedDetail", { count: all.length }) : undefined} />
       </FigureRow>

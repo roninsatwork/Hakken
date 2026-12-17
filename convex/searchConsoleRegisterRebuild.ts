@@ -8,6 +8,7 @@ import { shiftDay } from "./searchConsoleDays";
 import { fromGoogle } from "./utils/searchConsolePacks";
 import { SEEN_CHUNK } from "./searchConsoleSync";
 import { buildSeenDays } from "./searchConsoleSeenDays";
+import { listsSettled } from "./searchConsoleRunDays";
 
 /**
  * New and lost's register rebuilt from Google, once (search-console-new-and-lost-audit-2026-11-19.md, Anthony's "Yes,
@@ -220,6 +221,8 @@ async function rebuildStep(ctx: ActionCtx, args: StepArgs): Promise<void> {
       }
       counts.requests += answer.requests;
       counts.rows += answer.rows.length;
+      // Only a day Google has finished (`listsSettled`, 17 December 2026): a newer one is noted once it settles.
+      if (!listsSettled(day, Date.now())) continue;
       for (const row of fromGoogle(answer.rows, true)) {
         note(seen.query, row.key, day);
         if (row.page) note(seen.page, row.page, day);

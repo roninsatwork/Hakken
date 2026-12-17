@@ -1,24 +1,20 @@
 "use client";
 
-import { useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Puzzle } from "lucide-react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
-import { DataTable, type DataTableColumn, type DataTableHeaderGroup } from "@/src/ui/components/screens/DataTable";
+import { DataTable, type DataTableColumn } from "@/src/ui/components/screens/DataTable";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
-import { IntentLabel, RecordLinkCell } from "../../../_components/SiteCells";
-import { heldIcon } from "../../../_components/siteGroups";
-import { MarkedHost } from "../../../_components/SiteMark";
+import { CUT_COLUMN, RecordLinkCell } from "../../../_components/SiteCells";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
-import { formatNumber, formatVisits } from "../../../_components/siteFormat";
-import { useSiteListHref, useSiteRecordHref } from "../../../_components/siteRecordLinks";
+import { formatNumber } from "../../../_components/siteFormat";
+import { useSiteRecordHref } from "../../../_components/siteRecordLinks";
 import { useSite, useSiteId } from "../../../_components/useSite";
 import { SiteSees } from "../../../_components/SiteSees";
 import { useSiteParam, useSiteSearch } from "../../../_components/useSiteParam";
@@ -30,19 +26,12 @@ const INTENTS = ["BUYING", "RESEARCHING", "BRANDED", "IRRELEVANT", "OTHER", "UNJ
 type Intent = (typeof INTENTS)[number];
 
 type GapRow = FunctionReturnType<typeof api.siteCompetitors.listContentGap>["rows"][number];
-type RivalColumn = "position" | "traffic";
 
 /**
- * The columns that sort, over every gap (docs/plans/active/
- * sites-table-sorting-plan.md): the search A to Z, the most searched and the
- * easiest first; and each competitor's Position, the top first, and Traffic,
- * the most first, a search it does not rank for last either way.
+ * The columns that sort, over every gap (docs/plans/active/sites-table-sorting-plan.md): the search A to Z, the most
+ * searched and the easiest first, the most tracked websites ranking and the best position first.
  */
-const SEARCH_SORTS = { keyword: "asc", volume: "desc", kd: "asc" } as const;
-const RIVAL_FIRSTS: Record<RivalColumn, "asc" | "desc"> = { position: "asc", traffic: "desc" };
-
-/** A competitor's column: which one, and whose — by its Sites page, as the address keeps it. */
-const rivalKey = (column: RivalColumn, siteId: string) => `${column}:${siteId}`;
+const GAP_SORTS = { keyword: "asc", volume: "desc", kd: "asc", websites: "desc", best: "asc" } as const;
 
 const numberCell = (value: string, strong = false) => (
   <span className={`font-mono text-[12px] ${strong ? "text-foreground" : "text-secondary"}`}>{value}</span>
@@ -50,19 +39,14 @@ const numberCell = (value: string, strong = false) => (
 const blank = <NoFigure />;
 
 /**
- * Content gap: searches the other websites in the group rank for and this one
- * does not, most searched first unless a heading asks otherwise — laid out as
- * Ahrefs lays out its content gap, organic search only (Anthony, 2026-09-30:
- * "I prefer the layout of ahrefs … only organic search"; drawn, then "yes
- * please build it"; docs/plans/active/content-gap-ahrefs-layout-plan.md).
- * The search, what it is for, its volume and difficulty — its cost per click
- * and its page's features were taken off the same day — then a Position and
- * Traffic pair per competitor,
- * the keyword kept in place as the table scrolls sideways. Worked out when
- * read from the keyword lists kept for the website and its competitors, then
- * searched, filtered, sorted and paged on the server. For the company's own
- * websites only (Anthony, 2026-10-06): on a competitor the page says so and
- * leads to the website it is measured against, as Your pages does.
+ * Content gap: searches the other websites in the group rank for and this one does not, most searched first unless a
+ * heading asks otherwise (Anthony, 2026-09-30, docs/plans/active/content-gap-ahrefs-layout-plan.md). Lean since
+ * 17 December 2026 (Seven tables made lean, https://claude.ai/artifact/QbLJkeXj36q6vNhJmYHWpu): the keyword, its volume
+ * and difficulty, how many tracked websites rank for it and the best place any of them holds. Each website's own
+ * position and traffic is on the keyword's page, which the row opens; Ahrefs' pair of columns per competitor and the
+ * sideways scroll are gone. Worked out when read from the keyword lists kept for the website and its competitors, then
+ * searched, filtered, sorted and paged on the server. For the company's own websites only (Anthony, 2026-10-06): on a
+ * competitor the page says so and leads to the website it is measured against, as Your pages does.
  */
 export default function SiteContentGapPage() {
   const router = useRouter();
@@ -70,28 +54,18 @@ export default function SiteContentGapPage() {
   const tc = useTranslations("sites.common");
   const siteId = useSiteId();
   const recordHref = useSiteRecordHref(siteId);
-  const listHref = useSiteListHref(siteId);
   const site = useSite();
   const [search, setSearch, settled] = useSiteSearch();
   const [intent, setIntent] = useSiteParam<Intent | "">("intent", "", INTENTS);
   const [rivalsText, setRivalsText] = useSiteParam<string>("rivals", "1");
   const minRivals = Math.max(1, Number(rivalsText) || 1);
-  // Every competitor's pair sorts, named from the site's own list of them, so
-  // an address sorted by one opens in that order at once.
-  const firsts = useMemo<Record<string, "asc" | "desc">>(() => ({
-    ...SEARCH_SORTS,
-    ...Object.fromEntries((site?.rivals ?? []).flatMap((rival) =>
-      (Object.keys(RIVAL_FIRSTS) as RivalColumn[]).map((column) => [rivalKey(column, rival.siteId), RIVAL_FIRSTS[column]]))),
-  }), [site?.rivals]);
-  const order = useSiteSort<string>(firsts, "volume");
-  const [column, rivalId] = order.key.split(":");
+  const order = useSiteSort<keyof typeof GAP_SORTS>(GAP_SORTS, "volume");
   const table = useSiteListPage(api.siteCompetitors.listContentGap, {
     siteId,
     ...(settled ? { search: settled } : {}),
     ...(intent ? { intent } : {}),
     ...(minRivals > 1 ? { minRivals } : {}),
-    sort: column as keyof typeof SEARCH_SORTS | RivalColumn,
-    ...(rivalId ? { rivalId: rivalId as Id<"companyWebsites"> } : {}),
+    sort: order.key,
     direction: order.direction,
   }, [{ siteId, list: "gap" }]);
   const competitors = table.result?.competitors ?? [];
@@ -114,68 +88,36 @@ export default function SiteContentGapPage() {
     );
   }
 
-  const hinted = (key: "volume" | "kd" | "position" | "traffic") => (
+  const hinted = (key: "volume" | "kd" | "websites" | "best") => (
     <span title={t(`hints.${key}`)}>{t(`columns.${key}`)}</span>
   );
+  // The lean table (Anthony, 17 December 2026: "build lean tables and this is our standard going forward"): the keyword
+  // and four more, one line a row. Each tracked website's position and traffic for it moved to the keyword's own page,
+  // which the row opens; what the searcher wants is still the Intent filter.
   const columns: DataTableColumn<GapRow>[] = [
-    // A set width, cut short with "…": a share of the width (`CUT_COLUMN`) is
-    // nothing in a table wider than the screen, which this one is by design.
-    { key: "keyword", header: t("columns.keyword"), sortable: true, className: "w-[220px] min-w-[220px] max-w-[220px]", cell: (row) => <RecordLinkCell cut href={recordHref({ kind: "keyword", keyword: row.keyword })}>{row.keyword}</RecordLinkCell> },
-    { key: "intent", header: t("columns.intent"), className: "whitespace-nowrap", cell: (row) => <IntentLabel intent={row.intent} /> },
-    { key: "volume", header: hinted("volume"), align: "right", sortable: true, className: "whitespace-nowrap", cell: (row) => numberCell(formatNumber(row.volume), true) },
-    { key: "kd", header: hinted("kd"), align: "right", sortable: true, className: "whitespace-nowrap", cell: (row) => numberCell(formatNumber(row.difficulty)) },
-    ...competitors.flatMap((rival): DataTableColumn<GapRow>[] => {
-      const ranking = (row: GapRow) => row.rivals.find((entry) => entry.websiteId === rival.websiteId);
-      return [
-        {
-          key: rivalKey("position", rival.siteId),
-          header: hinted("position"),
-          align: "right",
-          sortable: true,
-          className: "whitespace-nowrap border-l border-border-dim",
-          // Tinted where the competitor ranks, as Ahrefs tints it: the rows it is in stand out down its column.
-          cellClassName: (row) => (ranking(row) ? "bg-info/10" : ""),
-          cell: (row) => {
-            const found = ranking(row);
-            return found ? <span className="font-mono text-[13px] text-foreground">{found.position}</span> : blank;
-          },
-        },
-        {
-          key: rivalKey("traffic", rival.siteId),
-          header: hinted("traffic"),
-          align: "right",
-          sortable: true,
-          className: "whitespace-nowrap",
-          cell: (row) => {
-            const found = ranking(row);
-            return found ? numberCell(formatVisits(found.traffic), true) : blank;
-          },
-        },
-      ];
-    }),
+    { key: "keyword", header: t("columns.keyword"), sortable: true, className: CUT_COLUMN.first, cell: (row) => <RecordLinkCell cut href={recordHref({ kind: "keyword", keyword: row.keyword })}>{row.keyword}</RecordLinkCell> },
+    { key: "volume", header: hinted("volume"), align: "right", sortable: true, className: "w-px whitespace-nowrap", cell: (row) => numberCell(formatNumber(row.volume), true) },
+    { key: "kd", header: hinted("kd"), align: "right", sortable: true, className: "w-px whitespace-nowrap", cell: (row) => numberCell(formatNumber(row.difficulty)) },
+    {
+      key: "websites",
+      header: hinted("websites"),
+      align: "right",
+      sortable: true,
+      className: "w-px whitespace-nowrap",
+      cell: (row) => numberCell(t("websitesOf", { count: row.rivalsRanking, total: competitors.length }), true),
+    },
+    {
+      key: "best",
+      header: hinted("best"),
+      align: "right",
+      sortable: true,
+      className: "w-px whitespace-nowrap",
+      cell: (row) => (row.rivals.length > 0 ? numberCell(String(Math.min(...row.rivals.map((rival) => rival.position))), true) : blank),
+    },
   ];
-  // The website each pair is for, over its two headings, opening its own pages.
-  const headerGroups: DataTableHeaderGroup[] | undefined = competitors.length > 0
-    ? [
-      { key: "keyword", span: 1 },
-      { key: "search", span: 3 },
-      ...competitors.map((rival) => ({
-        key: rival.siteId,
-        span: 2,
-        className: "border-l border-border-dim",
-        label: (
-          <span title={t("hints.competitor", { host: rival.host })}>
-            <MarkedHost host={rival.host} iconUrl={heldIcon(site?.holds, { siteId: rival.siteId })} owned={false}>
-              <RecordLinkCell href={listHref("", {}, rival.siteId)} className="text-[13px] font-medium text-foreground">{rival.host}</RecordLinkCell>
-            </MarkedHost>
-          </span>
-        ),
-      })),
-    ]
-    : undefined;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<Puzzle className="h-5 w-5 text-brand" />}
         title={t("title")}
@@ -187,9 +129,6 @@ export default function SiteContentGapPage() {
         rows={table.pageRows}
         rowKey={(row) => row.keyword}
         onRowClick={(row) => router.push(recordHref({ kind: "keyword", keyword: row.keyword }))}
-        minWidthClassName="min-w-[1100px]"
-        stickyFirstColumn
-        headerGroups={headerGroups}
         search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
         filters={
           <>
@@ -205,7 +144,7 @@ export default function SiteContentGapPage() {
             </Select>
           </>
         }
-        cardHeader={<TableBar footer={table.footer} noun="keywords" actions={<TableDownload siteId={siteId} kind="gap" sort={order.tableSort} />} />}
+        cardHeader={<TableBar footer={table.footer} noun="keywords" title={t("tableTitle")} description={t("tableDescription")} actions={<TableDownload siteId={siteId} kind="gap" sort={order.tableSort} />} />}
         empty={{ icon: <Puzzle className="h-8 w-8 text-muted/30" />, label: settled || intent || minRivals > 1 ? t("noMatch") : t("empty") }}
         footer={table.footer}
         sort={order.tableSort}

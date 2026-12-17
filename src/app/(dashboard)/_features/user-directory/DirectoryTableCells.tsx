@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Trash2 } from "lucide-react";
+import { Mail, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
@@ -31,8 +31,8 @@ export function DirectoryInviteIdentityCell({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <div className="w-8 h-8 rounded-full bg-black border border-brand/20 border-dashed flex items-center justify-center">
-        <span className="text-[9px] font-mono text-brand/50 uppercase tracking-widest">PND</span>
+      <div className="w-8 h-8 border border-dashed border-line-control flex items-center justify-center" aria-hidden="true">
+        <Mail className="w-3.5 h-3.5 text-secondary" />
       </div>
       <div>
         <span className="font-medium text-[13px] text-foreground/70 block leading-tight">
@@ -62,7 +62,7 @@ export function DirectoryUserIdentityCell({
         width={32}
         height={32}
         unoptimized
-        className="w-8 h-8 rounded-full bg-card border border-border-dim"
+        className="w-8 h-8 border border-line"
       />
       <div>
         {href ? (

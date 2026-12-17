@@ -128,6 +128,7 @@ describe("AgentSkillsCatalogPage", () => {
   const importSkillMarkdown = vi.fn();
   const seedStarterSkills = vi.fn();
   const updateSkill = vi.fn();
+  const deleteSkill = vi.fn();
   const loadMore = vi.fn();
 
   beforeEach(() => {
@@ -147,6 +148,9 @@ describe("AgentSkillsCatalogPage", () => {
     });
     vi.mocked(useMutation).mockImplementation((mutationFn) => {
       const functionName = getFunctionName(mutationFn);
+      if (functionName === "agentSkills:deleteSkill") {
+        return deleteSkill as unknown as ReturnType<typeof useMutation>;
+      }
       if (functionName === "agentSkills:updateSkill") {
         return updateSkill as unknown as ReturnType<typeof useMutation>;
       }
@@ -188,6 +192,21 @@ describe("AgentSkillsCatalogPage", () => {
     // The standard admin table with the standard numbered pager.
     expect(screen.getByRole("button", { name: /Next/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Previous/ })).toBeInTheDocument();
+  });
+
+  it("opens a skill from its row, with no buttons beside it, and deletes it from its pop-up after a yes", async () => {
+    deleteSkill.mockResolvedValue({ detachedFrom: 0 });
+    render(<AgentSkillsCatalog />);
+
+    // A row opens its page or carries buttons, never both (docs/design-system/components/RowActions).
+    const row = screen.getByText("Research Briefing").closest("tr") as HTMLElement;
+    expect(row.querySelector("button")).toBeNull();
+    fireEvent.click(screen.getByText("Research Briefing"));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete skill" }));
+    expect(deleteSkill).not.toHaveBeenCalled();
+    expect(await screen.findByText(/This deletes the file/)).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Delete skill" }).at(-1) as HTMLButtonElement);
+    await waitFor(() => expect(deleteSkill).toHaveBeenCalledWith({ skillId: "skill_research" }));
   });
 
   it("hides the health panel until it has something to measure", () => {

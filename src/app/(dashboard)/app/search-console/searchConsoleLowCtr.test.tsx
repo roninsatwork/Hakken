@@ -90,7 +90,7 @@ describe("Shown but not clicked", () => {
     render(<SearchConsoleLowCtrPage />);
     const row = (await screen.findByText("/door-locks/")).closest("tr") as HTMLElement;
     const headings = screen.getAllByRole("columnheader").map((heading) => heading.textContent?.trim());
-    expect(headings).toEqual(expect.arrayContaining(["Page", "Shown", "Position", "Clicks", "Usually"]));
+    expect(headings).toEqual(expect.arrayContaining(["Page", "ImpsImpressions", "Position", "Clicks", "Usually"]));
     expect(headings).not.toContain("CTR");
     expect(headings).not.toContain("Missed");
     expect(within(row).getByText("2")).toBeInTheDocument();

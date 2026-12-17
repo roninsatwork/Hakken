@@ -19,8 +19,10 @@ import { LatestGoogleUpdates, NewsLead } from "../../../news/_components/NewsFro
 import { MarkedHost } from "../../../sites/_components/SiteMark";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
 import { formatDayInWords, formatNumber, formatShortDay } from "../../../sites/_components/siteFormat";
-import { PART_HEADING, Part, ReportChartCard } from "./ReportParts";
+import { Part, ReportChartCard } from "./ReportParts";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
 import { monthOf, ThanBefore, useNotConnectedWords, useReport } from "./ReportWords";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 // ── Executive summary ────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -37,28 +39,27 @@ export function ExecutiveSummary() {
   const ai = useTranslations("insights.reports.ai");
   const previousCheck = body.aiAnswers.checks.at(-2);
   const named = fairNamedInAi(body);
-  const box = (label: string, figure: NowBefore | null, on: boolean, offWords: string, before: string, emphasis = false, none?: string) => (
+  const box = (label: string, figure: NowBefore | null, on: boolean, offWords: string, before: string, none?: string) => (
     <Figure
-      emphasis={emphasis}
       label={label}
       value={on && figure ? formatNumber(figure.now) : <NoFigure className="text-[24px]" />}
       detail={on ? <ThanBefore figure={figure} before={before} {...(none ? { none } : {})} /> : <StatusLabel tone="neutral">{offWords}</StatusLabel>}
     />
   );
   return (
-    <section data-part="executive-summary" aria-label={t("title")} className="grid grid-cols-1 gap-8 border-b border-border-dim pb-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <section data-part="executive-summary" aria-label={t("title")} className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="flex min-w-0 flex-col gap-4">
-        <h2 data-part-title className={PART_HEADING}>{t("title")}</h2>
+        <SectionBar title={t("title")} />
         {summary.paragraphs.map((words, at) => (
           <p key={at} className="max-w-3xl text-[16.5px] leading-relaxed text-foreground/85">{words}</p>
         ))}
       </div>
       <FigureRow columns={1}>
-        {box(t("organicVisits"), summary.organicVisits, connected.analytics, off.analytics, spans.before, true)}
+        {box(t("organicVisits"), summary.organicVisits, connected.analytics, off.analytics, spans.before)}
         {box(t("conversions"), summary.conversions, connected.analytics, off.analytics, spans.before)}
         {box(t("clicks"), summary.clicks, connected.searchConsole, off.searchConsole, spans.scBefore)}
         {/* Set against the AI check before the newest, as the AI answers part is, never the 30 days before. */}
-        {box(t("namedInAi"), named.figure, connected.aiSearches, off.aiSearches, previousCheck ? t("aiBefore", { month: monthOf(previousCheck.day) }) : "", false, named.thin === "now" ? ai("thin") : !previousCheck ? ai("noEarlierCheck") : named.thin ? ai("thinBefore", { month: monthOf(previousCheck.day) }) : undefined)}
+        {box(t("namedInAi"), named.figure, connected.aiSearches, off.aiSearches, previousCheck ? t("aiBefore", { month: monthOf(previousCheck.day) }) : "", named.thin === "now" ? ai("thin") : !previousCheck ? ai("noEarlierCheck") : named.thin ? ai("thinBefore", { month: monthOf(previousCheck.day) }) : undefined)}
       </FigureRow>
     </section>
   );
@@ -115,7 +116,7 @@ export function CoreUpdates() {
           links={false}
         />
       ) : (
-        <div className="h-64 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+        <LoadingBlock className="h-64" />
       )}
       {list(rest, true)}
     </section>
@@ -253,11 +254,7 @@ export function Leaderboards() {
   const onlyYou = !body.leaderboards.some((row) => !row.isYou);
   return (
     <section data-part="leaderboards" aria-label={t("title")} className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 data-part-title className={PART_HEADING}>{t("title")}</h2>
-        <p className="text-[13px] text-secondary">{t("line")}</p>
-        {onlyYou ? <p className="text-[13px] text-secondary">{t("empty", { host })}</p> : null}
-      </div>
+      <SectionBar title={t("title")} description={onlyYou ? <>{t("line")} {t("empty", { host })}</> : t("line")} />
       <div className="grid grid-cols-1 gap-x-12 gap-y-8 xl:grid-cols-2">
         {MEASURES.map((measure) => <LeaderTable key={measure} measure={measure} />)}
       </div>

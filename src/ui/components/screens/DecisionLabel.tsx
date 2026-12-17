@@ -7,6 +7,7 @@ import { StatusLabel } from "./StatusLabel";
 import type { StatusTone } from "./statusTone";
 import { LAYER } from "@/src/ui/lib/layers";
 import { cn } from "@/src/ui/lib/utils";
+import { MENU_PANEL } from "@/src/ui/components/screens/ControlFace";
 
 export type DecisionCertainty = "SURE" | "FAIRLY_SURE" | "NOT_SURE";
 
@@ -86,7 +87,7 @@ export function DecisionLabel({
         aria-haspopup="dialog"
         aria-label={t("pill.showSpread", { name })}
         onClick={() => setIsOpen((current) => !current)}
-        className="inline-flex h-auto max-w-full rounded-full p-0"
+        className="inline-flex h-auto max-w-full p-0"
       >
         {marker}
       </Button>
@@ -94,7 +95,7 @@ export function DecisionLabel({
         <span
           role="dialog"
           aria-label={t("pill.spreadTitle", { name })}
-          className={cn("absolute left-0 top-full mt-2 flex w-[260px] flex-col gap-2 rounded-[10px] border border-border-dim bg-card p-3 shadow-2xl", LAYER.PAGE_MENU)}
+          className={cn("absolute left-0 top-full mt-2 flex w-[260px] flex-col gap-2 p-3", MENU_PANEL, LAYER.PAGE_MENU)}
         >
           <span className="text-[11px] uppercase tracking-widest text-muted">{t("pill.spreadTitle", { name })}</span>
           {entries.map(([answer, probability]) => {
@@ -108,9 +109,9 @@ export function DecisionLabel({
                   </span>
                   <span className="shrink-0 tabular-nums text-muted">{width}%</span>
                 </span>
-                <span className="block h-1.5 w-full overflow-hidden rounded-full bg-foreground/10">
+                <span className="block h-1.5 w-full overflow-hidden bg-foreground/10">
                   <span
-                    className={cn("block h-full rounded-full", isChosen ? "bg-brand" : "bg-muted/60")}
+                    className={cn("block h-full ", isChosen ? "bg-brand" : "bg-muted/60")}
                     style={{ width: `${width}%` }}
                   />
                 </span>

@@ -8,13 +8,15 @@ figures
   figure: Reviews, every office
   figure: In the local pack
   figure: To fix
-section: Your offices
-table: Office | Rating | Reviews | Answered | Photos | Local pack | Profile check
-  table-bar
+section
+  section-bar: Your offices
+  table-download
     download: Download CSV
-section: Where each office sits on the map
-table: Search | Volume | Guildford | London | Top of the map
-  table-bar
+  table: Office | Rating | Reviews | Local pack | Profile check
+section
+  section-bar: Where each office sits on the map
+  table-download
     download: Download CSV
-  table-footer
-    select: Rows per page
+  table: Search | Volume | Guildford | London | Top of the map
+    table-footer
+      select: Rows per page

@@ -205,7 +205,7 @@ describe("AgentSkillsPage", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "Add from Skill Center" })[0]);
 
-    expect(screen.getByText("Every skill in the Skill Center is already attached to this agent.")).toBeInTheDocument();
+    expect(screen.getByText("This agent already has each skill in the Skill Center.")).toBeInTheDocument();
     // The way out of an empty picker is the Skill Center link in the header.
     expect(screen.getAllByRole("link", { name: /Skill Center/ })[0]).toHaveAttribute("href", "/admin/ai/skills");
   });

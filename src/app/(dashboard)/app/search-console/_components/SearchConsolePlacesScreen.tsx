@@ -20,6 +20,7 @@ import { filePercent, formatRate, readerLanguage } from "./searchConsoleFormat";
 import { pageLabel, useLiveAsk, useRecordBack } from "./searchConsoleRecords";
 import { countryArg, useResultKind, useSearchConsoleCountry, useSearchConsoleRange, useSearchConsoleSiteId, useSearchConsoleStatus } from "./useSearchConsole";
 import { SearchConsoleSees } from "./SearchConsoleSees";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 type Place = { key: string; name: string; clicks: number; impressions: number; share: number };
 
@@ -81,7 +82,7 @@ export function SearchConsolePlacesScreen({ dimension }: { dimension: "query" | 
   const columns = (heading: string) => [
     { key: "name", header: heading, sortable: true, cell: (row: Place) => <span className="text-[13px] text-foreground">{row.name}</span> },
     { key: "clicks", header: t("table.clicks"), align: "right" as const, sortable: true, cell: (row: Place) => <span className="font-mono text-[12px] text-foreground">{formatNumber(row.clicks)}</span> },
-    { key: "impressions", header: t("table.impressions"), align: "right" as const, sortable: true, cell: (row: Place) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.impressions)}</span> },
+    { key: "impressions", header: <ImpsHeading hover={t("table.shownTitle")} />, align: "right" as const, sortable: true, cell: (row: Place) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.impressions)}</span> },
     { key: "share", header: t("record.share"), align: "right" as const, sortable: true, cell: (row: Place) => <span className="font-mono text-[12px] text-secondary">{formatRate(row.share)}</span> },
   ];
   // A table's download: the rows it lists, in its order, under its headings.
@@ -100,7 +101,7 @@ export function SearchConsolePlacesScreen({ dimension }: { dimension: "query" | 
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={<Globe2 className="h-5 w-5 text-brand" />}

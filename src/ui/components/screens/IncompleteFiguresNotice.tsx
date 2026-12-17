@@ -24,7 +24,7 @@ export function IncompleteFiguresNotice({ coverage }: { coverage?: ReadCoverage 
   if (!coverage || coverage.complete) return null;
 
   return (
-    <div className="flex items-start gap-3 rounded-[10px] border border-border-dim bg-card/40 px-4 py-3">
+    <div className="flex items-start gap-3 border border-line px-4 py-3">
       <AlertTriangle className="mt-[2px] h-[18px] w-[18px] shrink-0 text-secondary" />
       <div>
         <div className="text-[13px] font-semibold text-foreground">{t("title")}</div>

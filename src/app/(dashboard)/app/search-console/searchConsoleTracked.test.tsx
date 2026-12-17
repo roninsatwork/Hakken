@@ -209,7 +209,7 @@ describe("Tracked keywords", () => {
     const headings = screen.getAllByRole("columnheader").map((heading) => heading.textContent ?? "");
     expect(headings.slice(1).map((heading) => heading.replace(/\s+/g, ""))).toEqual([
       "searchConsole.table.keyword", "searchConsole.table.clicks",
-      "searchConsole.table.change", "searchConsole.table.shown", "searchConsole.table.position", "searchConsole.track.column",
+      "searchConsole.table.change", "common.table.impscommon.table.impressions", "searchConsole.table.position", "searchConsole.track.column",
     ]);
     const first = screen.getByText("ai agency").closest("tr")!;
     expect(first).toHaveTextContent("▲ 6");

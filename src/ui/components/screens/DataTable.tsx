@@ -1,12 +1,15 @@
 "use client";
 
-import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, cloneElement, isValidElement, useContext, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, ChevronDown, ChevronRight } from "lucide-react";
 
 import { LAYER } from "@/src/ui/lib/layers";
 import { cn } from "@/src/ui/lib/utils";
 import { Button } from "./Button";
+import { ControlsBox } from "./ControlsBox";
+import { InSection, SectionBar } from "./SectionBar";
+import { TableBar } from "./TableBar";
 import { tellTableDrawn } from "./tableRule";
 
 import {
@@ -215,7 +218,10 @@ type DataTableProps<Row> = {
   minWidthClassName?: string;
   /** Layout the surrounding page needs from the whole block. */
   className?: string;
-  /** A bar inside the card, above the header row — a title, usually. */
+  /**
+   * A bar inside the card, above the header row: a title, usually (`TableBar`). Its download is drawn above the
+   * search and filters instead, outside the table's box.
+   */
   cardHeader?: ReactNode;
   /** The list's order, which the `sortable` columns' headings show and change. */
   sort?: DataTableSort;
@@ -229,29 +235,10 @@ type DataTableProps<Row> = {
   stickyFirstColumn?: boolean;
 };
 
-/**
- * The search row: the search box, the filters and the view switch, inside the
- * table's own box under its title and count, with a hairline under it (Anthony,
- * 2026-11-26: "why is this not in the table", then "yes im happy with this make
- * this a rule"). Above the box it floated between the table and the part over
- * it. A bare table has no box, so its row keeps only the space under it.
- */
-const CONTROLS_ROW: Record<"default" | "panel" | "bare", string> = {
-  default: "border-b border-border-dim/50 px-4 py-3",
-  panel: "border-b border-border-dim/50 px-4 py-3",
-  bare: "pb-3",
-};
-
-/**
- * A box with a search row lets a tick list's panel spill out of it while the
- * panel is open, as the box otherwise clips what goes past its rounded edge. Its
- * first and last parts take the box's rounding so nothing squares off meanwhile.
- */
-const OPEN_MENU_SPILLS = "has-[[aria-expanded=true]]:overflow-visible [&>:first-child]:rounded-t-[inherit] [&>:last-child]:rounded-b-[inherit]";
-
 /** Both reference screens agree on these, character for character. */
-const ROW_CLASSES = "border-b border-border-dim/50 hover:bg-foreground/[0.02] transition-colors";
-const CELL_CLASSES = "px-4 py-3";
+const ROW_CLASSES = "border-b border-line-faint hover:bg-foreground/[0.02] transition-colors";
+// 12 pixels each side of a cell (Anthony, 17 December 2026: "smaller gaps"), so a busy table fits a laptop's width.
+const CELL_CLASSES = "px-3 py-3";
 
 /**
  * The kept first column. It needs a solid ground, or the columns scrolling
@@ -293,6 +280,24 @@ export function DataTable<Row>({
   const t = useTranslations("ui.table");
   const isLoading = rows === undefined;
   const hasControls = Boolean(search || filters || views);
+  // A table bar's download sits above the search and filters, outside the table's box (Anthony, 17 December 2026: "lets
+  // put download CSV above the search and filter bar", then "this is not where i asked them to be on our table
+  // component"). The title, and what the list is compared with, stay at the top of the table's own box.
+  const bar = isValidElement<ComponentProps<typeof TableBar>>(cardHeader) && cardHeader.type === TableBar ? cardHeader : null;
+  const download = bar?.props.actions ?? null;
+  // A table with a title opens with its numbered bar, the title on it and its download on the bar's right, as every
+  // chart does (Anthony, 17 December 2026: "these section headings need to go into the pages to make a visual separation
+  // between the rows"). Inside a part that has its bar already (the Dashboard's sections), the title stays in the box.
+  const inSection = useContext(InSection);
+  const titled = bar && bar.props.title && !inSection ? bar : null;
+  const header = titled
+    ? cloneElement(titled, { title: undefined, description: undefined, actions: undefined })
+    : bar && download ? cloneElement(bar, { actions: undefined }) : cardHeader;
+  const downloadOnBar = Boolean(titled && download);
+  // A row that opens a page ends in an arrow, and the whole row is the way in (Anthony, 17 December 2026, "i dont want
+  // that text clickable only the row"). A row that opens under itself keeps its own arrow at the start instead.
+  const opens = Boolean(onRowClick) && !rowDetail;
+  const span = columns.length + (opens ? 1 : 0);
   const box = useRef<HTMLDivElement>(null);
   const height = useRef(0);
   const [opened, setOpened] = useState<ReadonlySet<string>>(() => new Set());
@@ -318,47 +323,46 @@ export function DataTable<Row>({
   });
 
   return (
-    <div ref={box} className={`flex flex-col w-full ${className}`.trim()}>
+    <div ref={box} className={cn("flex w-full flex-col", (hasControls || download || titled) && "gap-4", className)}>
+      {titled ? (
+        <SectionBar
+          title={titled.props.title}
+          description={titled.props.description}
+          action={download ? <div data-part="table-download" className="flex items-center gap-2">{download}</div> : undefined}
+        />
+      ) : null}
+      {download && !downloadOnBar ? <div data-part="table-download" className="flex flex-wrap items-center justify-end gap-2">{download}</div> : null}
+      {/* The search and filters in a box of their own, above the table's (`ControlsBox`). */}
+      {hasControls ? (
+        <ControlsBox
+          views={views}
+          search={search ? <SearchBar bare value={search.value} onChange={search.onChange} placeholder={search.placeholder} /> : undefined}
+        >
+          {filters}
+        </ControlsBox>
+      ) : null}
       <TableShell
         variant={variant}
-        className={hasControls ? OPEN_MENU_SPILLS : ""}
-        header={
-          hasControls ? (
-            <>
-              {cardHeader}
-              <div data-part="table-controls" className={cn("flex items-center gap-3 flex-wrap", CONTROLS_ROW[variant])}>
-                {views}
-                {search && (
-                  <div className="flex-1 min-w-[240px]">
-                    <SearchBar
-                      value={search.value}
-                      onChange={search.onChange}
-                      placeholder={search.placeholder}
-                    />
-                  </div>
-                )}
-                {filters}
-              </div>
-            </>
-          ) : cardHeader
-        }
+        header={header}
         footer={footer ? renderFooter(footer) : undefined}
         {...(minWidthClassName === undefined ? {} : { minWidthClassName })}
       >
         <thead>
           {headerGroups ? (
-            <tr className="border-b border-border-dim/50">
+            <tr className="border-b border-line-faint">
               {headerGroups.map((group, index) => {
                 // Kept in place with the first column only when it heads that column alone.
                 const kept = stickyFirstColumn && index === 0 && group.span === 1 ? STICKY_CELL : "";
                 return group.label ? (
-                  <th key={group.key} colSpan={group.span} scope="colgroup" className={cn("px-4 pt-3 pb-2 text-left text-[13px] font-medium text-foreground", kept, group.className)}>
+                  <th key={group.key} colSpan={group.span} scope="colgroup" className={cn("px-3 pt-3 pb-2 text-left text-[13px] font-medium text-foreground", kept, group.className)}>
                     {group.label}
                   </th>
                 ) : (
                   <td key={group.key} colSpan={group.span} className={cn(kept, group.className)} />
                 );
               })}
+              {/* Over the arrow column, so the line under the groups runs the table's whole width. */}
+              {opens ? <td aria-hidden="true" /> : null}
             </tr>
           ) : null}
           <TableHeaderRow variant={headerVariant}>
@@ -387,14 +391,16 @@ export function DataTable<Row>({
                 </TableHeaderCell>
               );
             })}
+            {/* The arrow's room. Only a picture, so out of what a screen reader reads: the row's name is its way in. */}
+            {opens ? <th aria-hidden="true" className="w-12" /> : null}
           </TableHeaderRow>
         </thead>
         <tbody>
           {isLoading ? (
-            <TableLoadingRow colSpan={columns.length} />
+            <TableLoadingRow colSpan={span} />
           ) : rows.length === 0 ? (
             <TableEmptyRow
-              colSpan={columns.length}
+              colSpan={span}
               icon={empty.icon}
               label={empty.label}
               action={empty.action}
@@ -419,7 +425,7 @@ export function DataTable<Row>({
                       event.stopPropagation();
                       toggle(key);
                     }}
-                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm p-0 text-muted hover:bg-transparent hover:text-foreground"
+                    className="flex h-5 w-5 shrink-0 items-center justify-center p-0 text-muted hover:bg-transparent hover:text-foreground"
                   >
                     {isOpen ? <ChevronDown className="h-4 w-4" aria-hidden="true" /> : <ChevronRight className="h-4 w-4" aria-hidden="true" />}
                   </Button>
@@ -430,15 +436,27 @@ export function DataTable<Row>({
               <Fragment key={key}>
               <tr
                 onClick={onClick}
+                // A row that opens a page is reached from the keyboard too: Tab to it, then Enter, since its words are
+                // plain and hold no link of their own.
+                tabIndex={opens && clickable ? 0 : undefined}
+                onKeyDown={opens && clickable && onClick ? (event) => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    onClick();
+                  }
+                } : undefined}
                 // An open row's line moves below what opens under it.
-                className={cn(ROW_CLASSES, "group", clickable && "cursor-pointer", isOpen && "border-b-0", rowClassName?.(row))}
+                className={cn(ROW_CLASSES, "group", clickable && "cursor-pointer", opens && clickable && "focus-visible:outline focus-visible:outline-1 focus-visible:-outline-offset-1 focus-visible:outline-brand", isOpen && "border-b-0", rowClassName?.(row))}
               >
                 {columns.map((column, index) => (
                   <td
                     key={column.key}
                     className={[
                       CELL_CLASSES,
-                      column.align === "right" ? "text-right" : "",
+                      // A figure never breaks onto a second line: one line a row (Anthony, 17 December 2026: "we have a
+                      // rule one line per row"). Words are cut with "…" by the column that holds them.
+                      column.align === "right" ? "text-right whitespace-nowrap" : "",
                       column.className ?? "",
                       column.cellClassName?.(row) ?? "",
                       stickyFirstColumn && index === 0 ? STICKY_CELL : "",
@@ -454,11 +472,16 @@ export function DataTable<Row>({
                     ) : column.cell(row)}
                   </td>
                 ))}
+                {opens ? (
+                  <td aria-hidden="true" className={cn(CELL_CLASSES, "w-12 text-muted transition-colors group-hover:text-foreground")}>
+                    {clickable ? <ArrowRight className="ml-auto h-3.5 w-3.5" aria-hidden="true" /> : null}
+                  </td>
+                ) : null}
               </tr>
               {isOpen ? (
-                <tr id={detailId} className="border-b border-border-dim/50">
+                <tr id={detailId} className="border-b border-line-faint">
                   {/* Under the first column's words, past the arrow. */}
-                  <td colSpan={columns.length} className="px-4 pb-4 pl-11 pt-0">
+                  <td colSpan={columns.length} className="px-3 pb-4 pl-11 pt-0">
                     {detail}
                   </td>
                 </tr>
@@ -495,10 +518,10 @@ function SortHeading({
     <Button
       variant="ghost"
       onClick={onSort}
-      // The heading's own size, colour and capitals rather than a button's:
-      // the variant sets the first two, and a button resets the third.
+      // The heading's own size, weight, spacing, colour and capitals rather than a button's:
+      // the row sets them, and a button resets them.
       className={cn(
-        "inline-flex items-center gap-1 rounded-sm p-0 text-[length:inherit] [text-transform:inherit] hover:bg-transparent",
+        "inline-flex items-center gap-1.5 p-0 text-[length:inherit] font-[number:inherit] [letter-spacing:inherit] [text-transform:inherit] hover:bg-transparent",
         active ? "text-foreground" : "text-inherit",
       )}
     >

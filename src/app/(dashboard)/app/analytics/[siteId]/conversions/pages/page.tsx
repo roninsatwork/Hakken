@@ -89,7 +89,7 @@ function Body({ status }: { status: AnalyticsStatus }) {
   const pager = useSitePager(sorted, { isLoading: rows === undefined });
   const periodName = tf(`periods.${periodWord(period)}`).toLowerCase();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back ? { label: tm("conversions"), href: `/app/analytics/${args.siteId}/${back.path}` } : { label: tm("conversions"), href: hrefFor("conversions") }}
         icon={<FileText className="h-5 w-5 text-brand" />}

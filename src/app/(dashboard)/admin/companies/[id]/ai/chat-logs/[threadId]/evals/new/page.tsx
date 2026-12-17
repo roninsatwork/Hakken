@@ -6,6 +6,8 @@ import { useQuery } from "convex/react";
 import { Loader2, X } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { FieldHint } from "@/src/ui/components/screens/SettingsCard";
 import { getSafeCompanyAiReturnTo } from "@/src/app/(dashboard)/admin/companies/[id]/ai/_components/CompanyAiFormPage";
 import type {
   BlockerCheckboxProps,
@@ -24,12 +26,12 @@ function NewChatEvalLoading() {
 
 function RemovePhraseButton({ label, onClick }: RemovePhraseButtonProps) {
   return (
-    // Stays raw: a bare in-chip dismiss glyph that turns red — matches no variant.
+    // Stays raw: a bare dismiss glyph inside a phrase. No Button variant is that small.
     <button
       type="button"
       aria-label={label}
       onClick={onClick}
-      className="text-muted transition-colors hover:text-red-400"
+      className="text-muted transition-colors hover:text-destructive"
     >
       <X className="h-3 w-3" />
     </button>
@@ -38,18 +40,10 @@ function RemovePhraseButton({ label, onClick }: RemovePhraseButtonProps) {
 
 function BlockerCheckbox({ checked, onChange, title, hint }: BlockerCheckboxProps) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-[8px] border border-border-dim px-3 py-2.5 transition-colors hover:bg-foreground/5">
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="mt-0.5 accent-brand"
-      />
-      <span>
-        <span className="block text-[13px] font-semibold text-foreground">{title}</span>
-        <span className="block text-[12px] text-secondary">{hint}</span>
-      </span>
-    </label>
+    <div className="flex flex-col gap-1 border border-line-control px-3 py-2.5">
+      <Checkbox label={title} checked={checked} onChange={onChange} className="font-semibold" />
+      <span className="pl-[26px]"><FieldHint>{hint}</FieldHint></span>
+    </div>
   );
 }
 

@@ -9,25 +9,32 @@ figures
   figure: Started on this page
   figure: Visitors who converted
   figure: Scrolled to the bottom
-chart-card: Views each day
-chart-card: Visitors each day
+chart-card
+  section-bar: Views each day
+  filter: Show: Views
+chart-card
+  section-bar: Visitors each day
 filter: Show
 filter: Conversions
 filter: Channels
 filter: Lines
 filter: Compare with
-chart-card: Websites that sent visitors
+chart-card
+  section-bar: Websites that sent visitors
 filter: By
 filter: Show
 filter: Showing
 filter: Split by
-chart-card: Who looks at this page, by country
+chart-card
+  section-bar: Who looks at this page, by country
 filter: By
-chart-card: Busiest days of the week
-table: Source | Type | Visits | Pages seen | Time spent | Scrolled to bottom | Came back | Conversions
-  table-bar: Where visitors came from
+chart-card
+  section-bar: Busiest days of the week
+section-bar: Where visitors came from
+  table-download
     download: Download CSV
-  table-controls
-    search: Find a source…
+table-controls
+  search: Find a source…
+table: Source | Type | Visits | Pages seen | Time spent | Scrolled to bottom | Came back | Conversions
   table-footer
     select: Rows per page

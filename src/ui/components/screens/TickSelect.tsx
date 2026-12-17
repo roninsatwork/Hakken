@@ -5,6 +5,7 @@ import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/src/ui/lib/utils";
+import { ControlWords, MENU_PANEL, controlFrame } from "./ControlFace";
 import { LAYER } from "@/src/ui/lib/layers";
 import { Button } from "./Button";
 import { Checkbox } from "./Checkbox";
@@ -90,21 +91,18 @@ export function TickSelect({ label, choices, ticked, onChange, everyWord, change
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((before) => !before)}
-        className={cn(
-          "inline-flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-[10px] border px-3 py-0 text-[13px] font-normal text-foreground hover:text-foreground",
-          narrowed ? "border-secondary/40 bg-hover" : "border-border-dim bg-background hover:bg-hover/40",
-        )}
+        className={controlFrame(narrowed, "min-h-0 hover:text-foreground")}
       >
         {/* Empty "every" words show the label alone when every choice is ticked: "Tracked websites" (Anthony, 27 November 2026,
             "Just - Tracked Websites"). Anything narrower shows the label alone too, the chip grey: the panel says what's ticked. */}
-        <span className="min-w-0 truncate">{words ? <><span className="text-secondary">{label}:</span> {words}</> : label}</span>
-        <ChevronDown className={cn("pointer-events-none h-4 w-4", narrowed ? "text-foreground" : "text-muted")} aria-hidden="true" />
+        <ControlWords label={label} value={words || undefined} />
+        <ChevronDown className="pointer-events-none h-3.5 w-3.5 text-secondary" aria-hidden="true" />
       </Button>
       {open ? (
-        <div id={panelId} role="group" aria-label={label} className={cn("absolute top-full mt-1", align === "end" ? "right-0" : "left-0", "flex w-max min-w-[220px] flex-col gap-2 rounded-[10px] border border-border-dim bg-card p-3 shadow-lg", LAYER.PAGE_MENU)}>
-          <div className="-mx-1 -mt-1 flex items-center gap-1 border-b border-border-dim pb-2">
-            <Button variant="ghost" className="rounded-[8px] px-2 py-1 text-[13px]" disabled={every} onClick={() => onChange(choices.map((choice) => choice.key))}>{t("selectAll")}</Button>
-            <Button variant="ghost" className="rounded-[8px] px-2 py-1 text-[13px]" disabled={ticked.length === 0} onClick={() => onChange([])}>{t("deselectAll")}</Button>
+        <div id={panelId} role="group" aria-label={label} className={cn("absolute top-full mt-1", align === "end" ? "right-0" : "left-0", "flex w-max min-w-[220px] flex-col gap-2 p-3", MENU_PANEL, LAYER.PAGE_MENU)}>
+          <div className="-mx-1 -mt-1 flex items-center gap-1 border-b border-line pb-2">
+            <Button variant="ghost" className="px-2 py-1 text-[13px]" disabled={every} onClick={() => onChange(choices.map((choice) => choice.key))}>{t("selectAll")}</Button>
+            <Button variant="ghost" className="px-2 py-1 text-[13px]" disabled={ticked.length === 0} onClick={() => onChange([])}>{t("deselectAll")}</Button>
           </div>
           {choices.map((choice) => (
             <Checkbox key={choice.key} label={choice.label} checked={ticked.includes(choice.key)} onChange={(on) => toggle(choice.key, on)} />

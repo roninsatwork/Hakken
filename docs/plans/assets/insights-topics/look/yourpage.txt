@@ -9,10 +9,11 @@ figures
   figure: Words →
   figure: Clicks from home →
   figure: Links in →
-chart-card: Its places and the tracked websites' best
+chart-card
+  section-bar: Its places and the tracked websites' best
+section-bar: Its keywords
+table-controls
+  search: Search keywords…
 table: Keyword | Volume | You | Their best | Who | Their page
-  table-bar: Its keywords
-  table-controls
-    search: Search keywords…
   table-footer
     select: Rows per page

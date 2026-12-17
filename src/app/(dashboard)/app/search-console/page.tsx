@@ -16,12 +16,12 @@ import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { formatNumber } from "../sites/_components/siteFormat";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
-import { ListDownload } from "../sites/_components/SiteDownloads";
 import { useSitePager } from "../sites/_components/useSitePagedTable";
 import { sharedSiteQuery, useSiteSearch } from "../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../sites/_components/useSiteSort";
 import { SiteMark } from "../sites/_components/SiteMark";
 import { formatPosition, formatRate } from "./_components/searchConsoleFormat";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 type SiteRow = FunctionReturnType<typeof api.searchConsoleReads.listSearchConsoleSites>[number];
 
@@ -69,7 +69,7 @@ export default function SearchConsolePage() {
   return (
     <>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <PageHeader icon={<SearchCheck className="h-6 w-6 text-brand" />} title={t("title")} description={t("description")} divider />
 
         <DataTable
@@ -77,28 +77,9 @@ export default function SearchConsolePage() {
           rowKey={(row) => row.siteId}
           onRowClick={(row) => router.push(`/app/search-console/${row.siteId}${range}`)}
           search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
-          cardHeader={
-            <TableBar
-              footer={paged.footer}
-              noun="websites"
-              actions={
-                <ListDownload
-                  fileName="search-console"
-                  rows={sorted}
-                  columns={[
-                    { header: t("columns.website"), value: (row) => row.host },
-                    { header: t("columns.status"), value: (row) => ts(row.status) },
-                    { header: t("columns.clicks"), value: (row) => row.figures?.clicks ?? null },
-                    { header: t("columns.impressions"), value: (row) => row.figures?.impressions ?? null },
-                    { header: t("columns.ctr"), value: (row) => (row.figures ? Math.round(row.figures.ctr * 1000) / 10 : null) },
-                    { header: t("columns.position"), value: (row) => (row.figures ? Math.round(row.figures.position * 10) / 10 : null) },
-                  ]}
-                />
-              }
-            >
-              <span className="text-[12px] text-secondary">{t("period")}</span>
-            </TableBar>
-          }
+          // No download and no bar over the list (Anthony, 17 December 2026: "remove the CSV from this table and lose the
+          // row", then "All four"). The count is still said to a screen reader as the list narrows.
+          cardHeader={<TableBar footer={paged.footer} noun="websites" />}
           empty={{ icon: <SearchCheck className="h-8 w-8 text-muted/30" />, label: settled ? t("noMatch") : t("empty") }}
           footer={paged.footer}
           sort={tableSort}
@@ -117,7 +98,7 @@ export default function SearchConsolePage() {
             },
             { key: "status", header: t("columns.status"), cell: (row) => <StatusLabel tone={TONES[row.status]}>{ts(row.status)}</StatusLabel> },
             { key: "clicks", header: t("columns.clicks"), align: "right", sortable: true, cell: (row) => (row.figures ? <span className="font-mono text-[12px] text-foreground">{formatNumber(row.figures.clicks)}</span> : dash) },
-            { key: "impressions", header: t("columns.impressions"), align: "right", sortable: true, cell: (row) => (row.figures ? <span className="font-mono text-[12px] text-secondary">{formatNumber(row.figures.impressions)}</span> : dash) },
+            { key: "impressions", header: <ImpsHeading />, align: "right", sortable: true, cell: (row) => (row.figures ? <span className="font-mono text-[12px] text-secondary">{formatNumber(row.figures.impressions)}</span> : dash) },
             { key: "ctr", header: t("columns.ctr"), align: "right", sortable: true, cell: (row) => (row.figures ? <span className="font-mono text-[12px] text-secondary">{formatRate(row.figures.ctr)}</span> : dash) },
             { key: "position", header: t("columns.position"), align: "right", sortable: true, cell: (row) => (row.figures ? <span className="font-mono text-[12px] text-secondary">{formatPosition(row.figures.position)}</span> : dash) },
             { key: "updated", header: t("columns.updated"), sortable: true, cell: (row) => (row.lastCollectedAt ? <span className="whitespace-nowrap text-[12px] text-secondary">{formatDateTime(row.lastCollectedAt)}</span> : dash) },

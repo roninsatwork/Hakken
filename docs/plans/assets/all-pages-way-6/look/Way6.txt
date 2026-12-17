@@ -7,20 +7,24 @@ figures
   figure: Pages a visit
   figure: Busy pages, fewer views
   figure: Quiet pages, more views
-chart-card: A map of your pages
+chart-card
+  section-bar: A map of your pages
 filter: Count
 filter: Classification
 filter: Colour shows
 page-map
-chart-card: Views each day
+chart-card
+  section-bar: Views each day
 filter: Show
 filter: Your whole website
-table: On the chart | Page | Visits | Views | Up or down | Time on page | Conversions | Up or down
-  table-bar
+section-bar: Every page
+  table-download
     download: Download CSV
-  table-controls
-    search: Find a page…
-    filter: Classification
-    filter: Show
+table-controls
+  search: Find a page…
+  filter: Classification
+  filter: Show
+table: On the chart | Page | Visits | Views | Conversions | Up or down
+  table-bar
   table-footer
     select: Rows per page

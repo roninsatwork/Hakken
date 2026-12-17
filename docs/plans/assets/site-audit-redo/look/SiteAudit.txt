@@ -2,17 +2,19 @@
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Site audit
-figure: Site health
-figure: Crawled pages
-figure: Errors
-figure: Warnings
-figure: Notices
-chart-card: Problems found
+figures
+  figure: Site health
+  figure: Crawled pages
+  figure: Errors
+  figure: Warnings
+  figure: Notices
+chart-card
+  section-bar: Problems found
+table-download
+  download: Download CSV
+table-controls
+  search: Find a problem…
+  filter: How serious
 table: Problem | How serious | Pages
-  table-bar
-    download: Download CSV
-  table-controls
-    search: Find a problem…
-    filter: How serious
   table-footer
     select: Rows per page

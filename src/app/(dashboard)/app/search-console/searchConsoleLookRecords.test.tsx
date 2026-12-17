@@ -169,3 +169,43 @@ describe("Search Console's approved looks: pages and keywords", () => {
     await expectApprovedLook(container, PLAN, "Keywords", "Search Console → Keywords");
   });
 });
+
+describe("the boxes' click-through rate", () => {
+  /** The rate box, by its label: the words name a chart's Show choice too. */
+  const rateBox = () => screen.getAllByText("Click-through rate").map((one) => one.closest("[data-part='figure']")).find(Boolean) as HTMLElement;
+
+  it("reads a move under 0.05 points as no change, never \"▼ 0.0 points\" (ronins.co.uk's November, data audit 16 December 2026)", async () => {
+    // 296 clicks of 311,268 impressions against 341 of 279,239: 0.095% against 0.122%, 0.027 points lower.
+    const now = { clicks: 296, impressions: 311268, ctr: 296 / 311268, position: 22.5 };
+    const before = { clicks: 341, impressions: 279239, ctr: 341 / 279239, position: 20.7 };
+    at("/app/search-console/site_1/keywords");
+    answer({
+      "searchConsoleConnect:searchConsoleStatus": STATUS,
+      "searchConsoleReads:searchConsolePerformance": { ...PERFORMANCE, totals: now, previous: before },
+      "searchConsoleLists:searchConsoleListPage": list([ROW]),
+      "searchConsoleTracking:searchConsoleTracking": TRACKING,
+    });
+    render(<SearchConsoleKeywordsPage />);
+    await screen.findByText("ai agency");
+    expect(rateBox().textContent).toMatch(/No change since July$/);
+    expect(rateBox().textContent).not.toMatch(/points/);
+  });
+
+  it("still says a move of 0.05 points or more", async () => {
+    at("/app/search-console/site_1/keywords");
+    answer({
+      "searchConsoleConnect:searchConsoleStatus": STATUS,
+      "searchConsoleReads:searchConsolePerformance": PERFORMANCE,
+      "searchConsoleLists:searchConsoleListPage": list([ROW]),
+      "searchConsoleTracking:searchConsoleTracking": TRACKING,
+    });
+    render(<SearchConsoleKeywordsPage />);
+    await screen.findByText("ai agency");
+    // 1.55% against 1.43%: 0.12 points higher. The month set against by its name, as Classifications and Tracked pages
+    // say it, never "on the month before" (data audit, 16 December 2026).
+    expect(rateBox().textContent).toMatch(/▲ 0\.1 points higher than July$/);
+    const clicksBox = screen.getAllByText("Clicks").map((one) => one.closest("[data-part='figure']")).find(Boolean) as HTMLElement;
+    expect(clicksBox.textContent).toMatch(/(more|fewer) than July$/);
+    expect(document.body.textContent).not.toMatch(/the month before/);
+  });
+});

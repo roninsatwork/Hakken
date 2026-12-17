@@ -9,10 +9,11 @@ figures
   figure: More keywords than you →
   figure: More in the top # than you →
   figure: Keywords for each of your pages that rank, on average →
-chart-card: Where each website ranks
+chart-card
+  section-bar: Where each website ranks
+section-bar: Websites
+table-controls
+  search: Search websites…
 table: Website | Keywords | Top # | Pages | Topics | Volume
-  table-bar: Websites
-  table-controls
-    search: Search websites…
   table-footer
     select: Rows per page

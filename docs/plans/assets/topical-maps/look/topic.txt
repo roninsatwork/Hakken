@@ -9,14 +9,16 @@ figures
   figure: You have →
   figure: To write →
   figure: Changed by you →
-chart-card: How much of Mobile apps you cover
+chart-card
+  section-bar: How much of Mobile apps you cover
 map-pages
-chart-card: The map
+chart-card
+  section-bar: The map
+section-bar: Every page on the map
+table-controls
+  search: Find a page…
+  filter: Show
+  filter: Kind
 table: Page | Kind | Status | Searches | Your plan
-  table-bar: Every page on the map
-  table-controls
-    search: Find a page…
-    filter: Show
-    filter: Kind
   table-footer
     select: Rows per page

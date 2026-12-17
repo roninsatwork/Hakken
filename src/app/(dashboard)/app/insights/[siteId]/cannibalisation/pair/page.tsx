@@ -39,9 +39,11 @@ import { PagePart } from "../../../_components/pages/PageParts";
 import { useListLinks, usePartHref } from "../../../_components/pages/pagesHrefs";
 import { scrolledWords, useInsightsHost, useSpanWords } from "../../../_components/pages/PagesWords";
 import { useActionRead } from "../../../_components/pages/useActionRead";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 /** The page's parts, one under the next, spaced as every Insights page spaces them. */
-const SCREEN = "flex flex-col gap-6 pb-8";
+const SCREEN = "flex flex-col gap-9 pb-8";
 /** The page's key in the eye's screen list (`convex/utils/sees/screenEntries/insights.ts`). */
 const EYE_SCREEN = "insights.cannibalisationPair";
 
@@ -113,7 +115,7 @@ export default function CannibalisationPairPage() {
       action={<DatesMenu value={{ period }} newest={detail?.newest ?? null} custom={false} onChange={(choice) => setPeriod(choice.period)} />}
     />
   );
-  if (detail === undefined || !host) return <div className={SCREEN}>{header()}<div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" /></div>;
+  if (detail === undefined || !host) return <div className={SCREEN}>{header()}<LoadingBlock className="h-40" /></div>;
   if (detail.state === "OFF") return <div className={SCREEN}>{header()}<Notice>{tc("off", { host })}</Notice></div>;
   if (detail.state === "PREPARING") return <div className={SCREEN}>{header()}<Notice>{tc("preparing", { host })}</Notice></div>;
   if (detail.state === "WAITING") return <div className={SCREEN}>{header()}<Notice>{waiting(period, detail.newest)}</Notice></div>;
@@ -133,7 +135,7 @@ export default function CannibalisationPairPage() {
       {eyeData ? <HakkenSees says={[]} steps={[]} advice={EYE_SCREEN} page={{ screen: EYE_SCREEN, siteId: id, data: eyeData, period, from: span?.from ?? null, to: span?.to ?? null, links: eyeLinks }} /> : null}
       {header(t("description", { host, when }))}
       <FigureRow>
-        <Figure emphasis label={t("boxes.keywords")} value={formatNumber(row.keywords)} detail={t("boxes.keywordsDetail")} href={partHref("keywords")} />
+        <Figure label={t("boxes.keywords")} value={formatNumber(row.keywords)} detail={t("boxes.keywordsDetail")} href={partHref("keywords")} />
         <Figure
           label={t("boxes.swapped")}
           value={row.swaps === null ? "–" : formatNumber(row.swaps)}
@@ -245,7 +247,7 @@ function PairSays({ says, siteId, pages, host }: { says: Says | "FAILED" | undef
   const hint = !read ? undefined : !read.mapped ? t("noMap", { host }) : read.a || read.b ? t("hint") : undefined;
   return (
     <ChartCard title={t("title")} hint={hint} enoughData={says !== "FAILED"} emptyText={tp("loadFailed")}>
-      {says === undefined ? <div className="h-24 animate-pulse rounded-xl bg-sidebar/30" aria-busy="true" /> : read && read.mapped ? (
+      {says === undefined ? <LoadingBlock className="h-24" /> : read && read.mapped ? (
         <div className="flex flex-col gap-6">
           {pages.map((page, at) => {
             const one = at === 0 ? read.a : read.b;
@@ -336,7 +338,7 @@ function KeywordsTable({ keywords, cut, counted, checked, a, b, ticks, siteId, o
       columns={[
         tickColumn<Keyword>(ticks, { rowKey: (row) => row.keyword, label: (row) => t("tickLabel", { keyword: row.keyword }), heading: t("tickHeading") }),
         { key: "keyword", header: t("keyword"), sortable: true, className: "w-full max-w-0 min-w-[160px]", cell: (row) => <RecordLinkCell href={keywordHref(row.keyword)} cut className="text-[13px] text-info" hover={row.keyword}>{row.keyword}</RecordLinkCell> },
-        { key: "impressions", header: head(t("impressions"), t("impressionsHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(formatNumber(row.impressions)) },
+        { key: "impressions", header: <ImpsHeading hover={t("impressionsHover")} />, sortable: true, align: "right", className: NARROW, cell: (row) => mono(formatNumber(row.impressions)) },
         { key: "clicks", header: head(t("clicks"), t("clicksHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(formatNumber(row.clicks)) },
         ...(counted ? [{ key: "swaps", header: head(t("swaps"), t("swapsHover")), sortable: true, align: "right" as const, className: NARROW, cell: (row: Keyword) => mono(formatNumber(row.swaps ?? 0)) }] : []),
         { key: "position", header: head(t("position"), t("positionHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(positionWords(row.position)) },

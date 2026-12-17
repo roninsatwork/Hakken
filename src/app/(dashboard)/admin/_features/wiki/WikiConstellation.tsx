@@ -11,6 +11,7 @@ import { useReducedMotion } from "@/src/hooks/useReducedMotion";
 import { LAYER } from "@/src/ui/lib/layers";
 import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
 import { TableSearchInput } from "@/src/ui/components/screens/TableControls";
+import { MENU_PANEL } from "@/src/ui/components/screens/ControlFace";
 import { WIKI_KIND_RGB } from "@/src/ui/components/charts/chartPalette";
 import {
   DOTS_GROUND,
@@ -35,6 +36,9 @@ import {
 } from "./constellationGeometry";
 
 /** How long Watch it grow takes to bring every page in. */
+/** The map's own small buttons: square, in a control's line, on a faint wash so they read over the dots. */
+const MAP_BUTTON = "border border-line-control bg-background/60";
+
 const GROW_MS = 7000;
 /** How slowly it turns on its own, in radians a frame. */
 const TURN_SPEED = 0.0016;
@@ -478,7 +482,7 @@ export function WikiConstellation({ constellation, basePath }: { constellation: 
       data-filling={filling || undefined}
       className={cn(
         "overflow-hidden",
-        filling ? cn("fixed inset-0", LAYER.OVERLAY) : "relative h-[440px] rounded-[4px] border border-border-dim lg:h-[600px]",
+        filling ? cn("fixed inset-0", LAYER.OVERLAY) : "relative h-[440px] border border-line lg:h-[600px]",
       )}
       style={{ backgroundColor: DOTS_GROUND }}
     >
@@ -501,13 +505,13 @@ export function WikiConstellation({ constellation, basePath }: { constellation: 
       />
 
       <div className={cn("absolute right-3 top-3 flex gap-1", LAYER.RAISED)}>
-        <Button variant="icon" aria-label={t("map.zoomIn")} title={t("map.zoomIn")} onClick={() => flyBy(0.78)} className="rounded-[6px] border border-border-dim bg-background/60">
+        <Button variant="icon" aria-label={t("map.zoomIn")} title={t("map.zoomIn")} onClick={() => flyBy(0.78)} className={MAP_BUTTON}>
           <Plus className="h-4 w-4" />
         </Button>
-        <Button variant="icon" aria-label={t("map.zoomOut")} title={t("map.zoomOut")} onClick={() => flyBy(1.28)} className="rounded-[6px] border border-border-dim bg-background/60">
+        <Button variant="icon" aria-label={t("map.zoomOut")} title={t("map.zoomOut")} onClick={() => flyBy(1.28)} className={MAP_BUTTON}>
           <Minus className="h-4 w-4" />
         </Button>
-        <Button variant="icon" aria-label={t("map.zoomReset")} title={t("map.zoomReset")} onClick={reset} className="rounded-[6px] border border-border-dim bg-background/60">
+        <Button variant="icon" aria-label={t("map.zoomReset")} title={t("map.zoomReset")} onClick={reset} className={MAP_BUTTON}>
           <RotateCcw className="h-4 w-4" />
         </Button>
         <Button
@@ -516,7 +520,7 @@ export function WikiConstellation({ constellation, basePath }: { constellation: 
           title={filling ? t("map.fillLeave") : t("map.fillWindow")}
           aria-pressed={filling}
           onClick={() => setFilling((current) => !current)}
-          className="rounded-[6px] border border-border-dim bg-background/60"
+          className={MAP_BUTTON}
         >
           {filling ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
         </Button>
@@ -525,7 +529,7 @@ export function WikiConstellation({ constellation, basePath }: { constellation: 
       {hovered && pointing ? (
         <div
           role="status"
-          className={cn("pointer-events-none absolute max-w-[220px] rounded-[4px] border border-border-dim bg-card/95 px-2.5 py-1.5 text-center", LAYER.RAISED)}
+          className={cn("pointer-events-none absolute max-w-[220px] px-2.5 py-1.5 text-center", MENU_PANEL, LAYER.RAISED)}
           style={{
             left: pointing.x,
             top: pointing.y,
@@ -542,11 +546,12 @@ export function WikiConstellation({ constellation, basePath }: { constellation: 
       {card && selected !== null ? (
         <aside
           aria-label={t("map.cardLabel")}
-          className={cn("absolute right-3 top-14 flex max-h-[calc(100%-68px)] w-[min(300px,calc(100%-24px))] flex-col gap-2.5 overflow-y-auto rounded-[4px] border border-border-dim bg-card/95 p-4", LAYER.RAISED)}
+          className={cn("absolute right-3 top-14 flex max-h-[calc(100%-68px)] w-[min(300px,calc(100%-24px))] flex-col gap-2.5 overflow-y-auto p-4", MENU_PANEL, LAYER.RAISED)}
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <span className="flex items-center gap-1.5 text-[13px] text-secondary">
+                {/* Round on purpose: the dot the map draws for this kind of page, the chart's own mark. */}
                 <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ backgroundColor: rgb(card.kind) }} />
                 {t(`kinds.${card.kind}`)}
               </span>
@@ -570,6 +575,7 @@ export function WikiConstellation({ constellation, basePath }: { constellation: 
                       onClick={() => goTo(index)}
                       className="flex w-full items-center gap-2 px-1.5 py-1 text-left text-[13px] text-foreground"
                     >
+                      {/* Round on purpose: the map's own dot for the page. */}
                       <span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: rgb(nodes[index].kind) }} />
                       <span className="min-w-0 flex-1 break-words">{nodes[index].title}</span>
                       <span className="shrink-0 text-[13px] text-muted">{t(`kinds.${nodes[index].kind}`)}</span>
@@ -580,7 +586,7 @@ export function WikiConstellation({ constellation, basePath }: { constellation: 
             </div>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <Link href={`${basePath}/${card.pageId}`} className={buttonClasses("primary", "px-4 py-2 text-[13px] shadow-none")}>
+            <Link href={`${basePath}/${card.pageId}`} className={buttonClasses("primary")}>
               {t("map.openPage")}
             </Link>
             <Button variant="outline" onClick={() => setOnlyNeighbours((current) => !current)}>
@@ -591,13 +597,13 @@ export function WikiConstellation({ constellation, basePath }: { constellation: 
       ) : null}
 
       {nudge ? (
-        <p role="status" className={cn("pointer-events-none absolute left-1/2 top-1/2 max-w-[calc(100%-24px)] -translate-x-1/2 -translate-y-1/2 rounded-[4px] bg-background/85 px-3 py-2 text-center text-[13px] text-foreground", LAYER.RAISED)}>
+        <p role="status" className={cn("pointer-events-none absolute left-1/2 top-1/2 max-w-[calc(100%-24px)] -translate-x-1/2 -translate-y-1/2 bg-background/85 px-3 py-2 text-center text-[13px] text-foreground", LAYER.RAISED)}>
           {t("map.scrollNudge")}
         </p>
       ) : null}
 
       {growShown !== null ? (
-        <p className={cn("absolute bottom-3 left-3 rounded-[4px] bg-background/80 px-2.5 py-1.5 text-[13px] tabular-nums text-secondary", LAYER.RAISED)}>
+        <p className={cn("absolute bottom-3 left-3 bg-background/80 px-2.5 py-1.5 text-[13px] tabular-nums text-secondary", LAYER.RAISED)}>
           {t("map.growLine", { shown: growShown, total: nodes.length })}
         </p>
       ) : null}
@@ -627,6 +633,7 @@ export function WikiConstellation({ constellation, basePath }: { constellation: 
       <ul aria-label={t("map.legend")} className="flex flex-wrap gap-x-[18px] gap-y-1.5">
         {KIND_ORDER.filter((kind) => counts.has(kind)).map((kind) => (
           <li key={kind} className="flex items-center gap-1.5 text-[13px] text-secondary">
+            {/* Round on purpose: the map's own dot for this kind of page. */}
             <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ backgroundColor: rgb(kind) }} />
             {t(`kinds.${kind}`)}
             <span className="tabular-nums text-muted">{counts.get(kind)}</span>

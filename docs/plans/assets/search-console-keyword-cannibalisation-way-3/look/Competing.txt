@@ -2,19 +2,21 @@
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Keyword cannibalisation
-choice: Kind of result: Web | Video | News | Discover | Google News
+filter: Show
 figures
   figure: Keywords two pages share
   figure: Pages competing
   figure: Times Google showed them
   figure: Clicks they got
-chart-card: Which page Google showed for ai agency each day
-table: On the chart | Keyword | Pages | Swaps | Shown | Clicks | Position
+chart-card
+  section-bar: Which page Google showed for ai agency each day
+table-download
+  download: Download all (CSV)
+table-controls
+  search: Search keywords…
+  filter: Intent
+  filter: Position
+table: On the chart | Keyword | Pages | Swaps | ImpsImpressions | Clicks | Position
   table-bar
-    download: Download all (CSV)
-  table-controls
-    search: Search keywords…
-    filter: Intent
-    filter: Position
   table-footer
     select: Rows per page

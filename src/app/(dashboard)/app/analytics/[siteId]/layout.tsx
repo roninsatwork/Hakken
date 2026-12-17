@@ -24,6 +24,7 @@ import { AnalyticsMenu } from "../_components/AnalyticsMenu";
 import { AnalyticsConnectionBanner } from "../_components/AnalyticsNotices";
 import { OpeningPeriodContext } from "../../sites/_components/useCalendarPeriod";
 import { analyticsQuery, pageForPath, useAnalyticsDates, useAnalyticsSiteId, usePeriod, useAnalyticsStatus, type AnalyticsPageId } from "../_components/useAnalytics";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * One website in the Google Analytics section (docs/plans/active/google-analytics-plan.md
@@ -59,7 +60,7 @@ export default function AnalyticsSiteLayout({ children }: { children: React.Reac
     return (
       <>
         <Header />
-        <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+        <LoadingBlock className="h-24" />
       </>
     );
   }
@@ -84,11 +85,11 @@ export default function AnalyticsSiteLayout({ children }: { children: React.Reac
   const state = !connection || connection.status === "CONNECTING" ? "NOT_CONNECTED" : connection.status;
   const firstComing = state === "CONNECTED" && !connection?.historyDone;
 
-  // A website whose days begin this month opens on This month until the 1st (agreed 2026-10-20).
+  // This month once Google has sent a day of it, else Last month (Anthony, 17 December 2026; `openingPeriod`).
   return (
-    <OpeningPeriodContext.Provider value={openingPeriod(connection?.oldestDay, ukDay())}>
+    <OpeningPeriodContext.Provider value={openingPeriod(connection?.newestDay, connection?.oldestDay, ukDay())}>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <DetailHeader
           layout="compact"
           back={{ label: t("back"), href: `/app/analytics${analyticsQuery(params)}` }}

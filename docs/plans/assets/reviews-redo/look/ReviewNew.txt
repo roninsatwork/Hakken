@@ -8,4 +8,5 @@ figures
   figure: Stars
   figure: Waiting for a reply
   figure: Topic
-section: The review
+section
+  section-bar: The review

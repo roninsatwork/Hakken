@@ -142,7 +142,7 @@ describe("Demand by Classification, Way 2", () => {
   it("the table is lean: Category and five figures, one line a row, opening Pages for each Classification", async () => {
     render(<SearchConsoleDemandPage />);
     const table = await screen.findByRole("table");
-    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent?.trim())).toEqual(["Category", "Shown", "Up or down", "Clicks", "Up or down", "Pages"]);
+    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent?.trim())).toEqual(["Category", "ImpsImpressions", "Up or down", "Clicks", "Up or down", "Pages"]);
     expect(within(table).getByText("Category")).toHaveAttribute("title", "Classification");
     expect(screen.getByText("13 classifications")).toBeInTheDocument();
     // The most impressions first, a move that didn't move said so.

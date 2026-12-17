@@ -106,7 +106,7 @@ export default function GoogleBusinessProfilePage() {
   const searchBox = { value: search, onChange: setSearch, placeholder: t(`searchPlaceholder.${view}`) };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<Store className="h-6 w-6 text-brand" />}
         title={t("title")}
@@ -135,7 +135,6 @@ export default function GoogleBusinessProfilePage() {
             <Figure
               label={t("figures.localPack")}
               href={listHref("local/maps", { office: office.row.listingId })}
-              emphasis
               value={t("figures.of", { count: office.figures.mapBox.inBox, of: office.figures.mapBox.of })}
               detail={<span className="text-secondary">{t("figures.localPackDetail")}</span>}
             />

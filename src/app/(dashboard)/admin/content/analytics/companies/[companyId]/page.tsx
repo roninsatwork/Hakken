@@ -26,6 +26,7 @@ import { ReadingChart } from "../../_components/ReadingChart";
 import { MEASURE_COLOURS, count } from "../../_components/measures";
 import { ViewsChange } from "../../_components/ViewsChange";
 import { usePeriod, withPeriod } from "../../_components/usePeriod";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * One company in Analytics (content-people-knowledge-plan.md, board 12): how
@@ -52,7 +53,7 @@ function CompanyScreen() {
   const back = { label: t("back.companies"), page: t("back.companies"), href: withPeriod(`${ANALYTICS_BASE}/companies`, period) };
   const icon = <Building2 className="h-6 w-6 text-brand" />;
 
-  if (company === undefined) return <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (company === undefined) return <LoadingBlock className="h-40" />;
   if (company === null) {
     return (
       <div className="flex flex-col gap-5">

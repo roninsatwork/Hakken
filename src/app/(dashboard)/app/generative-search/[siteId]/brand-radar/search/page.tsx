@@ -95,7 +95,6 @@ export default function BrandRadarSearchPage() {
       {data ? (
         <FigureRow>
           <Figure
-            emphasis
             label={t("figures.place")}
             value={place(data.place)}
             detail={<span className="text-secondary">{dayBefore ? t(data.placeBefore === data.place ? "figures.placeSame" : "figures.placeBefore", { place: place(data.placeBefore), day: dayBefore }) : t("figures.firstCheck")}</span>}

@@ -62,7 +62,7 @@ export function KeywordOpener({ keyword, canLookUp, opener, wrap = false }: {
       title={opener.cents === null ? keyword : t("openTitle", { keyword, cents: opener.cents })}
       disabled={opener.busy(keyword)}
       onClick={() => void opener.open(keyword)}
-      className={cn("block max-w-full rounded-none p-0 text-left text-[13px] font-normal text-foreground hover:bg-transparent hover:text-foreground hover:underline", fit)}
+      className={cn("block max-w-full p-0 text-left text-[13px] font-normal text-foreground hover:bg-transparent hover:text-foreground hover:underline", fit)}
     >
       {keyword}
     </Button>

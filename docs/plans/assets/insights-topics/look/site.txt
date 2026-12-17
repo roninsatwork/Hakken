@@ -9,13 +9,14 @@ figures
   figure: Its pages that rank →
   figure: In the top # →
   figure: Keywords you're missing →
-chart-card: Its places and yours
+chart-card
+  section-bar: Its places and yours
+section-bar: Its keywords
+table-controls
+  search: Search keywords…
+  filter: Show: Keywords
+  filter: Its place
+  filter: You
 table: Keyword | Topic | Its place | You | Volume | Its page
-  table-bar: Its keywords
-  table-controls
-    search: Search keywords…
-    filter: Show: Keywords
-    filter: Its place
-    filter: You
   table-footer
     select: Rows per page

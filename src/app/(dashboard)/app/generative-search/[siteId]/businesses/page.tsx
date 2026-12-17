@@ -250,13 +250,13 @@ export default function GenerativeBusinessesPage() {
   const seen = useMemo(() => (voice && cards ? businessesSeen(voice, { answers: cards.answers, rows: cards.rows.map((row) => ({ name: row.name, shownIn: row.shownIn, you: row.you })) }, engineLabel) : undefined), [voice, cards, engineLabel]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Store className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       <SiteSees section="generativeSearch" screen="aiShare" eye="businesses" seen={voice && shareSees(voice)} data={seen} />
 
       {loaded && mine ? (
         <FigureRow>
-          <Figure emphasis label={ts("boxes.share")} value={percent(mine.share ?? 0)} detail={shareLine()} />
+          <Figure label={ts("boxes.share")} value={percent(mine.share ?? 0)} detail={shareLine()} />
           <Figure label={ts("boxes.place")} value={ts("boxes.placeValue", { place })} detail={ts("boxes.outOf", { count: watched.length })} />
           <Figure label={t("boxes.cards")} value={cards.answers === 0 ? "–" : cards.showingYou} detail={cards.answers === 0 ? t("boxes.noCards") : t("boxes.cardsDetail", { count: cards.showingBusinesses })} />
           <Figure label={t("boxes.mapBox")} value={cards.answers === 0 ? "–" : cards.inBoxSkipped} detail={cards.answers === 0 ? t("boxes.mapBoxNoCards") : t("boxes.mapBoxDetail", { count: cards.inBoxYou })} />

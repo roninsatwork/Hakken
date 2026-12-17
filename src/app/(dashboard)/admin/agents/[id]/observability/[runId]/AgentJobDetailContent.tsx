@@ -1,12 +1,12 @@
 "use client";
 
+import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { useMemo, useState, type ButtonHTMLAttributes, type ComponentType } from "react";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
-  ArrowLeft,
   ChevronDown,
   ClipboardCheck,
   Loader2,
@@ -35,7 +35,13 @@ import {
 } from "@/src/app/(dashboard)/admin/agents/_lib/jobWaterfall";
 import { useNow } from "@/src/hooks/useNow";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { CodeBlock } from "@/src/ui/components/screens/CodeBlock";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
+import { SMALL_LABEL } from "@/src/app/(dashboard)/admin/agents/_lib/agentLook";
 import { FAILED_HATCH } from "@/src/app/(dashboard)/admin/agents/_lib/observabilityStyles";
 
 const TONE_CLASS: Record<WaterfallRow["tone"], string> = {
@@ -183,11 +189,10 @@ export function AgentJobDetailContent({
       <div className="w-full py-20 flex flex-col items-center justify-center gap-4 text-center">
         <p className="text-[15px] font-semibold text-foreground">{t("notFoundTitle")}</p>
         <p className="text-[13px] text-secondary max-w-md">{t("notFoundBody")}</p>
-        {/* Raw: quiet's shape but deliberately no hover fill — one token short of the variant. */}
         <RawButton
           type="button"
           onClick={() => router.push(`/admin/agents/${agentId}/observability`)}
-          className="px-4 py-2 rounded-[8px] border border-border-dim bg-white/[0.03] text-[12px] font-medium text-secondary hover:text-foreground transition-all"
+          className={buttonClasses("outline")}
         >
           {t("backToOverview")}
         </RawButton>
@@ -202,20 +207,11 @@ export function AgentJobDetailContent({
 
   return (
     <div className="flex flex-col gap-5 w-full pb-12 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div className="min-w-0">
-          {/* Raw: an inline back link, not a button shape — no kit variant is a bare link. */}
-          <RawButton
-            type="button"
-            onClick={() => router.push(`/admin/agents/${agentId}/observability`)}
-            className="text-[12px] text-secondary hover:text-foreground transition-colors flex items-center gap-1.5 mb-2"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            {t("backToOverview")}
-          </RawButton>
-          <h2 className="text-[19px] font-semibold text-foreground tracking-tight">{runTitle}</h2>
-          <p className="text-[13px] text-secondary mt-1.5">
-            {label(describeTrigger(run.triggerType))} {label(formatRelativeTime(run.startedAt, now))}
+      {/* A record's page: the kit's header, its way back on a quiet row above the title (never a raw button). */}
+      <DetailHeader
+        back={{ label: t("backToOverview"), href: `/admin/agents/${agentId}/observability` }}
+        title={runTitle}
+        description={<>            {label(describeTrigger(run.triggerType))} {label(formatRelativeTime(run.startedAt, now))}
             {durationMs === undefined ? ` ${t("stillRunning")}` : ` ${t("took", { duration: formatDuration(durationMs) })}`}
             {run.costUsd !== undefined ? ` ${t("cost", { amount: formatMoney(run.costUsd) })}` : ""}
             {run.status === "FAILED"
@@ -227,9 +223,8 @@ export function AgentJobDetailContent({
                 : run.status === "SUCCESS"
                   ? ` ${t("finishedCleanly")}`
                   : ""}
-          </p>
-        </div>
-
+          </>}
+        action={
         <div className="flex flex-wrap gap-2 shrink-0">
           {canReplay && (
             <Action
@@ -260,10 +255,11 @@ export function AgentJobDetailContent({
             />
           )}
         </div>
-      </div>
+        }
+      />
 
       {rating && (
-        <div className="rounded-[12px] border border-border-dim bg-card px-4 py-3 flex flex-wrap items-center gap-3">
+        <div className="border border-line px-4 py-3 flex flex-wrap items-center gap-3">
           <span className="text-[12.5px] text-secondary">{t("ratingQuestion")}</span>
           <div className="flex gap-2">
             <Action
@@ -287,12 +283,7 @@ export function AgentJobDetailContent({
       )}
 
       {notice && (
-        <p
-          className={`text-[12.5px] ${notice.tone === "good" ? "text-success" : "text-destructive"}`}
-          role="status"
-        >
-          {notice.text}
-        </p>
+        <Notice tone={notice.tone === "good" ? "done" : "problem"}>{notice.text}</Notice>
       )}
 
       <RepeatHistory
@@ -301,10 +292,12 @@ export function AgentJobDetailContent({
       />
 
       {run.error && (
-        <div className="rounded-[12px] border border-destructive/20 bg-destructive/[0.06] px-4 py-3">
-          <div className="text-[11.5px] text-muted mb-1">{t("whyStopped")}</div>
-          <p className="text-[13px] leading-relaxed whitespace-pre-wrap text-destructive">{run.error}</p>
-        </div>
+        <Notice tone="problem">
+          <span className="flex flex-col gap-1">
+            <span className={SMALL_LABEL}>{t("whyStopped")}</span>
+            <span className="whitespace-pre-wrap">{run.error}</span>
+          </span>
+        </Notice>
       )}
 
 
@@ -314,15 +307,12 @@ export function AgentJobDetailContent({
 
       <section
         aria-label={t("timeTitle")}
-        className="border border-border-dim rounded-[14px] bg-card px-5 py-4 flex flex-col gap-4"
+        className="flex flex-col gap-4"
       >
-        <div>
-          <h3 className="text-[14px] font-semibold text-foreground tracking-tight">{t("timeTitle")}</h3>
-          <p className="text-[12px] text-secondary mt-1">{t("timeHint")}</p>
-        </div>
+        <SectionBar number={1} title={t("timeTitle")} description={t("timeHint")} />
 
         {rows.length === 0 ? (
-          <div className="rounded-[10px] border border-border-dim bg-white/[0.02] px-4 py-8 text-center">
+          <div className="border border-line px-4 py-8 text-center">
             <p className="text-[13px] text-foreground font-medium">{t("noSteps")}</p>
             <p className="text-[12px] text-muted mt-1">{t("noStepsHint")}</p>
           </div>
@@ -333,10 +323,10 @@ export function AgentJobDetailContent({
                 <span className={`text-[12.5px] truncate ${row.isLongest ? "text-foreground font-medium" : "text-secondary"}`}>
                   {label(row.label)}
                 </span>
-                <span className="h-[22px] rounded-[6px] bg-white/[0.03] border border-border-dim/60 relative">
+                <span className="h-[22px] border border-line-faint relative">
                   <span
                     title={t(TONE_KEY[row.tone])}
-                    className={`absolute top-[3px] bottom-[3px] rounded-[4px] ${TONE_CLASS[row.tone]}`}
+                    className={`absolute top-[3px] bottom-[3px] ${TONE_CLASS[row.tone]}`}
                     style={{
                       left: `${row.offsetPercent}%`,
                       width: `${row.widthPercent}%`,
@@ -346,7 +336,7 @@ export function AgentJobDetailContent({
                     <span className="sr-only">{t(TONE_KEY[row.tone])}</span>
                   </span>
                 </span>
-                <span className="text-[11.5px] text-muted tabular-nums text-right">
+                <span className="font-mono text-[11.5px] text-muted tabular-nums text-right">
                   {formatDuration(row.durationMs)}
                 </span>
               </div>
@@ -377,7 +367,7 @@ function CollapsedAccount({
   const t = useTranslations("admin.agents.details.observability.run.account");
   const [open, setOpen] = useState(false);
   return (
-    <div className="rounded-[12px] border border-border-dim bg-white/[0.02]">
+    <div className="border border-line">
       {/* Raw: a full-width fold header is the hit target — a layout, not a button recipe. */}
       <RawButton
         type="button"
@@ -415,16 +405,13 @@ function Action({
   active?: boolean;
 }) {
   return (
-    // Raw: swaps whole colour schemes with its active state; no kit variant is stateful.
+    // The second button's look; open, its line and words take the cream, as a chosen row in a menu does.
     <RawButton
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`px-3.5 py-2 rounded-[10px] border text-[12.5px] font-medium transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 ${
-        active
-          ? "border-brand/40 bg-brand/10 text-brand"
-          : "border-border-dim bg-white/[0.03] text-secondary hover:text-foreground hover:bg-white/[0.06]"
-      }`}
+      aria-pressed={active === undefined ? undefined : active}
+      className={buttonClasses("outline", active ? "border-brand/60 text-brand" : "")}
     >
       {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : icon}
       {label}
@@ -448,9 +435,9 @@ function RepeatHistory({
   const worked = related.filter((other) => other.status === "SUCCESS").length;
 
   return (
-    <div className="rounded-[14px] border border-border-dim bg-card px-5 py-4 flex flex-wrap items-center justify-between gap-4">
+    <div className="border border-line px-5 py-4 flex flex-wrap items-center justify-between gap-4">
       <div className="min-w-0">
-        <div className="text-[12px] text-muted">{t("timesRun", { count: total })}</div>
+        <div className={SMALL_LABEL}>{t("timesRun", { count: total })}</div>
         <div className="text-[13.5px] text-foreground mt-1">
           {worked === related.length
             ? t("allWorked", { count: related.length })
@@ -460,9 +447,9 @@ function RepeatHistory({
         </div>
       </div>
       <Button
-        variant="quiet"
+        variant="outline"
         onClick={() => onOpenRun((sourceRun ?? related[0]).runId as Id<"agentRuns">)}
-        className="px-3.5 py-2 text-[12.5px] shrink-0"
+        className="shrink-0"
       >
         {sourceRun ? t("seeSource") : t("seeAnother")}
       </Button>
@@ -484,19 +471,16 @@ function RawExchange({
   return (
     <section
       aria-label={t("exchange.title")}
-      className="border border-border-dim rounded-[14px] bg-card px-5 py-4 flex flex-col gap-4"
+      className="flex flex-col gap-4"
     >
-      <div>
-        <h3 className="text-[14px] font-semibold text-foreground tracking-tight">{t("exchange.title")}</h3>
-        <p className="text-[12px] text-secondary mt-1">{t("exchange.hint")}</p>
-      </div>
+      <SectionBar number={2} title={t("exchange.title")} description={t("exchange.hint")} />
 
       {logs === undefined ? (
         <div className="py-8 flex items-center justify-center text-muted">
           <Loader2 className="w-5 h-5 animate-spin" />
         </div>
       ) : logs.length === 0 ? (
-        <div className="rounded-[10px] border border-border-dim bg-white/[0.02] px-4 py-8 text-center">
+        <div className="border border-line px-4 py-8 text-center">
           <p className="text-[13px] text-foreground font-medium">{t("exchange.nothingRecorded")}</p>
           <p className="text-[12px] text-muted mt-1">{t("exchange.nothingHint")}</p>
         </div>
@@ -505,20 +489,20 @@ function RawExchange({
           {logs.map((log) => {
             const isOpen = openId === log._id;
             return (
-              <div key={log._id} className="border-t border-border-dim/40 first:border-t-0">
+              <div key={log._id} className="border-t border-line-faint first:border-t-0">
                 {/* Raw: a whole list row is the hit target — a layout, not a button recipe. */}
                 <RawButton
                   type="button"
                   onClick={() => setOpenId(isOpen ? null : log._id)}
                   className="w-full flex items-center gap-3 py-2.5 text-left min-w-0"
                 >
-                  <span className={`text-[10.5px] px-2 py-1 rounded-[6px] whitespace-nowrap shrink-0 w-[86px] text-center ${outcomeTone(log.outcome)}`}>
+                  <StatusLabel tone={outcomeTone(log.outcome)} className="w-[86px] shrink-0">
                     {t(outcomeKey(log.outcome))}
-                  </span>
+                  </StatusLabel>
                   <span className="flex-1 min-w-0 text-[12.5px] text-foreground truncate">
                     {tLabels(describeInteractionType(log.interactionType).key, describeInteractionType(log.interactionType).params)}
                   </span>
-                  <span className="text-[11px] text-muted tabular-nums whitespace-nowrap shrink-0">
+                  <span className="font-mono text-[11px] text-muted tabular-nums whitespace-nowrap shrink-0">
                     {log.durationMs !== undefined ? formatDuration(log.durationMs) : ""}
                   </span>
                   <ChevronDown className={`w-3.5 h-3.5 text-muted shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`} />
@@ -526,12 +510,8 @@ function RawExchange({
 
                 {isOpen && (
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pb-4 pt-1">
-                    <Pane title={t("exchange.whatWeSent")} body={log.promptContent} />
-                    <Pane
-                      title={t("exchange.whatCameBack")}
-                      body={log.responseContent}
-                      isError={log.outcome === "FAILED"}
-                    />
+                    <CodeBlock label={t("exchange.whatWeSent")} value={log.promptContent} className="min-w-0 max-h-[320px]" />
+                    <CodeBlock label={t("exchange.whatCameBack")} value={log.responseContent} className="min-w-0 max-h-[320px]" />
                   </div>
                 )}
               </div>
@@ -543,29 +523,15 @@ function RawExchange({
   );
 }
 
-function Pane({ title, body, isError }: { title: string; body: string; isError?: boolean }) {
-  return (
-    <div className="min-w-0">
-      <div className="text-[11px] text-muted mb-1.5">{title}</div>
-      <pre
-        className={`text-[11.5px] leading-relaxed font-mono m-0 px-3 py-2.5 rounded-[10px] border border-border-dim bg-sidebar/60 overflow-x-auto whitespace-pre-wrap break-words max-h-[280px] ${
-          isError ? "text-destructive" : "text-secondary"
-        }`}
-      >
-        {body}
-      </pre>
-    </div>
-  );
-}
-
 function outcomeKey(outcome: string | undefined) {
   if (outcome === "SUCCESS") return "outcome.worked";
   if (outcome === "FAILED") return "outcome.failed";
   return "outcome.notRecorded";
 }
 
-function outcomeTone(outcome: string | undefined) {
-  if (outcome === "SUCCESS") return "bg-success/10 text-success";
-  if (outcome === "FAILED") return "bg-destructive/10 text-destructive";
-  return "bg-foreground/5 text-muted";
+/** A call's outcome as a state: an icon and words, never a coloured chip. */
+function outcomeTone(outcome: string | undefined): StatusTone {
+  if (outcome === "SUCCESS") return "success";
+  if (outcome === "FAILED") return "danger";
+  return "neutral";
 }

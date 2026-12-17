@@ -11,7 +11,7 @@ import { checkedSpan, type CheckDays } from "../group/groupData";
 
 /** Each detail screen's frame: the page's parts in the app's column, as the section's layout wraps it. */
 export function DetailColumn({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-6 pb-8">{children}</div>;
+  return <div className="flex flex-col gap-9 pb-8">{children}</div>;
 }
 
 /** A part of the address, as `topicHrefs.ts` wrote it. */
