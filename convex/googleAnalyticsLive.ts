@@ -1,32 +1,23 @@
 import { v } from "convex/values";
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
-import { moduleAction } from "./tenantFunctions";
-import { MENU_FEATURES } from "./utils/coreModules";
-import { getActiveCompanyId } from "./authz";
 import { isTrackedHold } from "./utils/websitePairing";
 import { mainConsoleCountry } from "./searchConsoleCountries";
-import { appError } from "./utils/appError";
-import { askFunnel, collectPeriod, conversionTargetOf, countryIdOf, openSession, siteOrigin, slotKey, type CollectTarget } from "./googleAnalyticsCollect";
+import { collectPeriod, conversionTargetOf, countryIdOf, openSession, siteOrigin, slotKey, type CollectTarget } from "./googleAnalyticsCollect";
 import { perVisitOf } from "./googleAnalyticsRows";
-import { FINISHED, PAGE_LISTS, dueJobs, fetchedKey } from "./googleAnalyticsJobs";
-import { LIVE_PARTS, emptyRow, packList } from "./googleAnalyticsLists";
-import { analyticsListValidator, analyticsPackedRows, analyticsPeriodValidator, customPeriodKey, customRangeOf } from "./googleAnalyticsSchema";
-import { CUSTOM_LISTS_KEPT_MS, keptCountry } from "./googleAnalyticsCountries";
+import { FINISHED, dueJobs, fetchedKey } from "./googleAnalyticsJobs";
+import { LIVE_PARTS } from "./googleAnalyticsLists";
+import { analyticsListValidator, analyticsPackedRows, analyticsPeriodValidator } from "./googleAnalyticsSchema";
+import { keptCountry } from "./googleAnalyticsCountries";
 
 /**
- * The one figure a Google Analytics screen still asks Google for
- * (docs/plans/active/ga-stored-figures-plan.md SF1, SF8): an event's people
- * who did it and converted after it, a funnel Google works out for each pair
- * of events. Asked when the event's screen opens, held a week
- * (`googleAnalyticsLive`, kept by `googleAnalyticsCollect.dropLive`). Every
- * other figure is read from what each collection stores; Live, the realtime
- * page, asks Google itself (`googleAnalyticsRealtime.ts`). Only the caller's
- * own website.
+ * The figures kept apart from the ready-made lists (docs/plans/active/ga-stored-figures-plan.md SF8): the people who did an
+ * event and converted after it, a funnel Google works out for each event. The night's run asks them all since 18 December 2026
+ * (`googleAnalyticsActionFunnels.ts`; Anthony: "move to overnight"), where an event's screen asked when it opened. No screen
+ * asks Google but Live (`googleAnalyticsRealtime.ts`). Custom dates' lists, asked while someone waited, went the same day.
  */
 
-/** What a live ask needs: the website, its connection, and the dates of the ready-made period it stands beside. */
+/** What Live's ask needs (`googleAnalyticsRealtime.ts`): the website, its connection, and the dates of the ready-made period it stands beside. */
 export const liveTarget = internalQuery({
   args: { companyId: v.id("companies"), siteId: v.id("companyWebsites"), period: analyticsPeriodValidator, country: v.optional(v.string()) },
   handler: async (ctx, args) => {
@@ -118,100 +109,6 @@ export const putLive = internalMutation({
 export function funnelAsk(event: string, period: string, device: string, country = ""): string {
   return `funnel:${event}|${period}|${device}${country ? `|${country}` : ""}`;
 }
-
-/**
- * Ask Google for an event's funnel (Anthony, 2026-10-11): the people who did
- * it, and of them who converted after it, when anything else counts. Google's
- * funnel report is still in its alpha: a refusal is held too, so the screen
- * says Google could not answer rather than asking again and again. Answers
- * whether it was asked, or why not.
- */
-export const askEventFunnel = moduleAction({
-  module: MENU_FEATURES.googleAnalytics,
-  args: {
-    siteId: v.id("companyWebsites"),
-    period: analyticsPeriodValidator,
-    device: v.string(),
-    /** A home country other than the main one (`fra`); left out for the main one (§18.6.1). */
-    country: v.optional(v.string()),
-    event: v.string(),
-  },
-  returns: v.object({ ok: v.boolean(), problem: v.union(v.null(), v.literal("NOT_CONNECTED"), v.literal("GOOGLE_BUSY"), v.literal("GOOGLE_REFUSED")) }),
-  handler: async (ctx, args): Promise<{ ok: boolean; problem: null | "NOT_CONNECTED" | "GOOGLE_BUSY" | "GOOGLE_REFUSED" }> => {
-    const companyId = getActiveCompanyId(ctx.user);
-    if (!companyId) throw appError("NOT_FOUND", "That website is not one your company holds.");
-    const found = await ctx.runQuery(internal.googleAnalyticsLive.liveTarget, { companyId: companyId as Id<"companies">, siteId: args.siteId, period: args.period, country: args.country });
-    if (!found) return { ok: false, problem: "NOT_CONNECTED" };
-    const conversions = found.counted.filter((name) => name !== args.event);
-    if (conversions.length === 0) return { ok: true, problem: null };
-    const opened = await openSession(ctx, found.connectionId);
-    if (!opened.ok) return { ok: false, problem: opened.problem === "GOOGLE_BUSY" ? "GOOGLE_BUSY" : "NOT_CONNECTED" };
-    const funnel = await askFunnel(opened.session, found.target.property!, {
-      startDate: found.from, endDate: found.to, first: args.event, then: conversions,
-      hostNames: found.target.addresses, countries: [found.target.country], ...(args.device ? { device: args.device } : {}),
-      // The conversion on the shop too (conversion-addresses-plan.md), the event itself on the website's own address.
-      ...(found.target.alsoConverting.length > 0 ? { thenHostNames: [...found.target.addresses, ...found.target.alsoConverting] } : {}),
-    });
-    const rows = funnel.ok ? [{ ...emptyRow("did"), people: funnel.did }, { ...emptyRow("then"), people: funnel.then }] : [emptyRow("refused")];
-    await ctx.runMutation(internal.googleAnalyticsLive.putLive, {
-      companyWebsiteId: found.target.companyWebsiteId,
-      ask: funnelAsk(args.event, args.period, args.device, found.country),
-      parts: packList("event", rows, found.target.events),
-      folded: false,
-      thresholded: false,
-      cut: false,
-    });
-    return { ok: true, problem: null };
-  },
-});
-
-/** The website a custom build is for, when the caller's company holds it and Google Analytics is connected: its connection, newest whole day, and when its custom lists were last asked. */
-export const customTarget = internalQuery({
-  args: { companyId: v.id("companies"), siteId: v.id("companyWebsites"), period: analyticsPeriodValidator },
-  returns: v.union(v.null(), v.object({ connectionId: v.id("googleAnalyticsConnections"), newestDay: v.string(), askedAt: v.union(v.number(), v.null()) })),
-  handler: async (ctx, args) => {
-    const hold = await ctx.db.get(args.siteId);
-    if (!hold || hold.companyId !== args.companyId || isTrackedHold(hold)) return null;
-    const connection = await ctx.db.query("googleAnalyticsConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", hold._id)).first();
-    if (!connection || connection.status !== "CONNECTED" || !connection.property || connection.clearing || !connection.newestDay) return null;
-    const slot = await ctx.db.query("googleAnalyticsPeriodSlots").withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", hold._id).eq("key", slotKey("total", args.period, "NOW", ""))).first();
-    return { connectionId: connection._id, newestDay: connection.newestDay, askedAt: slot?.builtAt ?? null };
-  },
-});
-
-/**
- * Custom dates' lists (sees-header-and-rolling-dates-plan.md, part two, rule 4): every list a run asks — Google's own
- * answers, people included — for the dates and the same number of days before them, asked of Google when a screen
- * first asks for them and once a day after (the nightly clean-up drops them a day old). About a twentieth of a
- * night's asks, inside the website's allowance (openSession); a refusal stops the build and is said, never retried.
- * The lists land under the custom key, so every screen reads them as it reads a period's.
- */
-export const prepareAnalyticsCustom = moduleAction({
-  module: MENU_FEATURES.googleAnalytics,
-  args: { siteId: v.id("companyWebsites"), from: v.string(), to: v.string() },
-  returns: v.object({ building: v.boolean(), problem: v.union(v.null(), v.literal("NOT_CONNECTED"), v.literal("GOOGLE_BUSY"), v.literal("GOOGLE_REFUSED")) }),
-  handler: async (ctx, args): Promise<{ building: boolean; problem: null | "NOT_CONNECTED" | "GOOGLE_BUSY" | "GOOGLE_REFUSED" }> => {
-    const companyId = getActiveCompanyId(ctx.user);
-    if (!companyId) throw appError("NOT_FOUND", "That website is not one your company holds.");
-    const period = customPeriodKey({ from: args.from, to: args.to });
-    if (!customRangeOf(period)) throw appError("INVALID_INPUT", "Custom dates need a first and a last day, in order.");
-    const found = await ctx.runQuery(internal.googleAnalyticsLive.customTarget, { companyId: companyId as Id<"companies">, siteId: args.siteId, period });
-    if (!found) return { building: false, problem: "NOT_CONNECTED" };
-    if (found.askedAt !== null && Date.now() - found.askedAt < CUSTOM_LISTS_KEPT_MS) return { building: false, problem: null };
-    const target = await ctx.runQuery(internal.googleAnalyticsCollect.collectTarget, { connectionId: found.connectionId });
-    if (!target?.property) return { building: false, problem: "NOT_CONNECTED" };
-    const opened = await openSession(ctx, found.connectionId);
-    if (!opened.ok) return { building: false, problem: opened.problem === "GOOGLE_BUSY" ? "GOOGLE_BUSY" : "NOT_CONNECTED" };
-    const lists = target.shop ? [...PAGE_LISTS, "product" as const] : PAGE_LISTS;
-    for (const which of ["NOW", "BEFORE"] as const) {
-      for (const list of lists) {
-        const step = await collectPeriod(ctx, opened.session, found.connectionId, target, { list, period, which }, found.newestDay);
-        if (!step.ok) return { building: true, problem: step.busy ? "GOOGLE_BUSY" : "GOOGLE_REFUSED" };
-      }
-    }
-    return { building: true, problem: null };
-  },
-});
 
 /**
  * One list filled now for one website, for every period the screens offer, from the command line (Anthony,

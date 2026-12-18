@@ -1,3 +1,4 @@
+import { isPicked, picksValidator } from "./utils/picks";
 import { v, type ObjectType } from "convex/values";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
@@ -35,7 +36,7 @@ const flowArgs = {
   pages: v.optional(v.array(v.string())),
   /** What the table's menu says: which pages the page opens with ticked. */
   leaveOut: v.optional(v.boolean()),
-  group: v.optional(v.string()),
+  group: picksValidator,
 };
 
 const routeValidator = v.object({ from: v.string(), to: v.string(), visits: v.number(), conversions: v.number() });
@@ -160,9 +161,8 @@ export async function readLandingFlow(ctx: SiteReader, args: ObjectType<typeof f
 
   // The pages the page opens with: the busiest the table's menu leaves in.
   const inMenu = (row: { key: string; label: string }) => {
-    if (args.group === SHOP_PAGES_KIND) return row.key !== NOT_SET && isShopPage(row.label);
     if (args.leaveOut && row.key !== NOT_SET && isShopPage(row.label)) return false;
-    return args.group === undefined || kindOfRow(row) === args.group;
+    return isPicked(args.group, kindOfRow(row));
   };
   const starts = rows.filter(inMenu).slice(0, FLOW_NODES).map((row) => row.key);
   const wanted = (args.pages ?? starts).slice(0, MOST_TICKED);

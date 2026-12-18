@@ -896,18 +896,25 @@ export const finishCollection = internalMutation({
 });
 
 
-/** How long an event's funnel, asked when its screen opens, is kept (ga-stored-figures-plan.md SF8). */
-export const FUNNEL_KEPT_MS = 7 * 86_400_000;
+/** How long an event's funnel is kept (ga-stored-figures-plan.md SF8): past the month a finished month's goes without being asked again. */
+export const FUNNEL_KEPT_MS = 40 * 86_400_000;
+
+/** The funnels looked through at a time for the old ones: 40 events, 8 periods and 4 devices are 1,280 for each home country. */
+const FUNNELS_READ = 500;
 
 /** The start of every funnel's name (`googleAnalyticsLive.eventAsk`), and the first name past them. */
 const FUNNEL_ASKS = { from: "funnel:", past: "funnel;" } as const;
 
 /**
  * Lists a screen asked of Google live, held until the next collection (GA23),
- * a few hundred at a time — but an event's funnel, kept a week (SF8).
+ * a few hundred at a time — but an event's funnel, kept 40 days (SF8).
  */
 export const dropLive = internalMutation({
-  args: { companyWebsiteId: v.id("companyWebsites") },
+  args: {
+    companyWebsiteId: v.id("companyWebsites"),
+    /** The last funnel the step before looked at: the rest are looked through from there. */
+    after: v.optional(v.string()),
+  },
   returns: v.null(),
   handler: async (ctx, args) => {
     const live = () => ctx.db.query("googleAnalyticsLive");
@@ -916,11 +923,12 @@ export const dropLive = internalMutation({
       ...await live().withIndex("by_hold_ask_part", (q) => q.eq("companyWebsiteId", args.companyWebsiteId).gte("ask", FUNNEL_ASKS.past)).take(LIVE_PER_DELETE),
     ].slice(0, LIVE_PER_DELETE);
     const funnels = await live()
-      .withIndex("by_hold_ask_part", (q) => q.eq("companyWebsiteId", args.companyWebsiteId).gte("ask", FUNNEL_ASKS.from).lt("ask", FUNNEL_ASKS.past))
-      .take(LIVE_PER_DELETE);
+      .withIndex("by_hold_ask_part", (q) => q.eq("companyWebsiteId", args.companyWebsiteId).gt("ask", args.after ?? FUNNEL_ASKS.from).lt("ask", FUNNEL_ASKS.past))
+      .take(FUNNELS_READ);
     const old = funnels.filter((row) => row.askedAt < Date.now() - FUNNEL_KEPT_MS);
     for (const row of [...held, ...old]) await ctx.db.delete(row._id);
-    if (held.length === LIVE_PER_DELETE) await ctx.scheduler.runAfter(0, internal.googleAnalyticsCollect.dropLive, args);
+    const last = funnels.length === FUNNELS_READ ? funnels[funnels.length - 1].ask : undefined;
+    if (held.length === LIVE_PER_DELETE || last) await ctx.scheduler.runAfter(0, internal.googleAnalyticsCollect.dropLive, { companyWebsiteId: args.companyWebsiteId, ...(last ? { after: last } : {}) });
     return null;
   },
 });

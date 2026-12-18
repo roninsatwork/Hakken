@@ -1094,6 +1094,12 @@
       },
       "visitorGroup": {
         "none": "This group had no visits in these dates."
+      },
+      "campaign": {
+        "none": "No visits came from this campaign in these dates."
+      },
+      "pageSource": {
+        "none": "This source sent no visits to this page in these dates."
       }
     },
     "searchConsole.seen": {
@@ -2362,6 +2368,12 @@
       },
       "visitorGroup": {
         "none": "Questo gruppo non ha avuto visite in queste date."
+      },
+      "campaign": {
+        "none": "Nessuna visita è arrivata da questa campagna in queste date."
+      },
+      "pageSource": {
+        "none": "Questa fonte non ha portato visite a questa pagina in queste date."
       }
     },
     "searchConsole.seen": {

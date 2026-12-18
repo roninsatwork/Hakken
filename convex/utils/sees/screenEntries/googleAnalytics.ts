@@ -128,6 +128,33 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
       "a step asking the reader to look at one campaign on another screen: Funnel, All pages, Products and Conversions show the whole website and can't be split by campaign. For one campaign, a step says what to check in the ad account, or what to change about its link, and names the screen only for what that screen really shows",
     ],
   },
+  // One campaign's own page, opened from Campaigns' table (Anthony, 18 December 2026: "yes").
+  "googleAnalytics.campaign": {
+    about: "one campaign's own page, opened from Campaigns' table, in the dates, device and country chosen. Its name is what its link was tagged with, and the page says where the link was. A website that sells nothing shows its events in place of what was bought",
+    parts: [
+      "the title: the campaign's name, and where its link was",
+      "the four boxes: its visits, the share of them that left straight away, what was bought and its conversions, each against the span before. A website that sells nothing has its events, and those for every 100 visits, in place of the last two",
+      "its visits each day, or what was bought, its conversions or those who left straight away, against the same days of the span before",
+      "what people did after they arrived: each counted thing, as the times it happened, those for every 100 visits, or the share of its visits that did it. Only that share is a percentage",
+    ],
+    never: [
+      ...NO_MONEY,
+      "what a campaign cost or earned: no ad spend is held",
+      CONVERSIONS_AS_TIMES,
+      "how this campaign compares with another campaign: this page shows no other",
+      "a step asking the reader to look at this campaign on another screen: Funnel, All pages, Products and Conversions show the whole website and can't be split by campaign. A step says what to check in the ad account, or what to change about its link",
+    ],
+  },
+  // One source of a page's visits, opened from the page's own table (Anthony, 18 December 2026: "yes").
+  "googleAnalytics.pageSource": {
+    about: "one source of one page's visits, opened from that page's own screen: the visits that came from it and started on the page, in the dates, device and country chosen. A source is a website, an app or an email that sent people, or an address typed in",
+    parts: [
+      "the title: the source's name, and the page the visits started on",
+      "the four boxes: its visits, the pages each visit saw, the time each spent on the website, and the conversions they went on to make anywhere on the website",
+      "the page's busiest sources beside this one: their visits, pages seen, time spent, conversions, how often people read any page to the bottom, or how many had been before",
+    ],
+    never: [...NO_MONEY, CONVERSIONS_AS_TIMES, "the span before, or anything going up or down: this page holds only the dates chosen"],
+  },
   // Services (services-new-page-plan-2026-11-07.md, step 6): a service business's own Products.
   "googleAnalytics.services": {
     about: "Services: for a website that sells services, each service page's visits and events against the dates before. A service is a page in a Classification whose type is Service. Events are the times something the website counts happened on that page, such as a contact form or a phone number clicked. A visit that looks at two services counts once on each, and an event counts on the page where it happened, so events on other pages, such as the home page, belong to no service",

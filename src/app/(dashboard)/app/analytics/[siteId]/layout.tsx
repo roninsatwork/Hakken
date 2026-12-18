@@ -1,10 +1,7 @@
 "use client";
 
 import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
-import { useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useAction } from "convex/react";
-import { api } from "@/convex/_generated/api";
 import { CalendarClock, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Header from "@/src/ui/components/layout/Header";
@@ -23,7 +20,7 @@ import { AnalyticsFilters } from "../_components/AnalyticsFilters";
 import { AnalyticsMenu } from "../_components/AnalyticsMenu";
 import { AnalyticsConnectionBanner } from "../_components/AnalyticsNotices";
 import { OpeningPeriodContext } from "../../sites/_components/useCalendarPeriod";
-import { analyticsQuery, pageForPath, useAnalyticsDates, useAnalyticsSiteId, usePeriod, useAnalyticsStatus, type AnalyticsPageId } from "../_components/useAnalytics";
+import { analyticsQuery, pageForPath, useAnalyticsSiteId, usePeriod, useAnalyticsStatus, type AnalyticsPageId } from "../_components/useAnalytics";
 import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
@@ -48,13 +45,6 @@ export default function AnalyticsSiteLayout({ children }: { children: React.Reac
   const status = useAnalyticsStatus();
   const wasOpen = useWebsiteWasOpen(siteId, Boolean(status));
   const page = pageForPath(usePathname(), siteId);
-  // Custom dates' lists are asked of Google when first asked for (googleAnalyticsLive.ts, prepareAnalyticsCustom): once a day.
-  const [choice] = useAnalyticsDates();
-  const prepare = useAction(api.googleAnalyticsLive.prepareAnalyticsCustom);
-  const custom = choice.period === "custom" ? choice : null;
-  useEffect(() => {
-    if (custom) prepare({ siteId, from: custom.from, to: custom.to }).catch(() => undefined);
-  }, [prepare, siteId, custom?.from, custom?.to]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (status === undefined) {
     return (
@@ -159,7 +149,6 @@ function PeriodDays({ siteId, newestDay, children }: { siteId: string; newestDay
   const source = useTranslations("sidebar")("googleAnalytics");
   const page = pageForPath(usePathname(), siteId);
   const [period] = usePeriod();
-  // Custom dates are never past the newest day (useAnalyticsDates), so always have days.
   if (!newestDay || OWN_DAYS.has(page) || !isCalendarPeriod(period) || periodSpan(period, shiftDay(newestDay, 1), newestDay)) return <>{children}</>;
   return (
     <>

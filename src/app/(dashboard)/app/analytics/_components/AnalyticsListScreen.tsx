@@ -1,9 +1,9 @@
 "use client";
 
 import { useSeesPart } from "@/src/ui/components/screens/hakkenSeesStore";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useAction, useConvex } from "convex/react";
+import { useConvex } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
 import { SearchX } from "lucide-react";
@@ -186,8 +186,8 @@ export type ChannelTable = {
 };
 
 export function AnalyticsTable({ list, channel, filed, kindName, group, leaveOut = false, move, plot = false, ticks, noun, searchPlaceholder, rowHref, filters, columnsShown, barTitle, barDescription, headings, opening = "visits", emptyLabel, head, nameOf, ofChannel, seesPart, cameFrom, sourceName, nameHover, leaveOutColumns }: {
-  /** Campaigns: only the links that were in this place (`utils/campaignNames.ts`). */
-  cameFrom?: string;
+  /** Campaigns: only the links that were in these places (`utils/campaignNames.ts`). */
+  cameFrom?: readonly string[];
   /** Campaigns: where a link was, in the reader's words. */
   sourceName?: (row: ShownRow) => string;
   /** A row's name as it's kept, on hover, where `nameOf` says it another way. */
@@ -209,8 +209,8 @@ export function AnalyticsTable({ list, channel, filed, kindName, group, leaveOut
    * each classification with its share of the channel's visits.
    */
   ofChannel?: ChannelTable;
-  /** AI assistants' sources (CH8): only the visits Google filed under this channel. */
-  filed?: string;
+  /** AI assistants' sources (CH8): only the visits Google filed under these channels. */
+  filed?: readonly string[];
   /** A page group's words, for Channels' "Lands most on" (CH9). */
   kindName?: (kind: string) => string;
   /**
@@ -219,8 +219,8 @@ export function AnalyticsTable({ list, channel, filed, kindName, group, leaveOut
    * and on All pages, its chart of the pages ticked (AP3).
    */
   head?: (answer: ListPageAnswer | undefined, plotted: readonly string[], shown: ListPageAnswer | undefined) => ReactNode;
-  /** All pages' filter (AP5): the pages that gained, dropped, stayed static or had no visits. */
-  move?: PageMove | "all";
+  /** All pages' filter (AP5), as ticked: the pages that gained, dropped, stayed static or had no visits. */
+  move?: readonly PageMove[];
   /** All pages: a tick box on each page to draw it on the chart above (AP3). */
   plot?: boolean;
   /** Tick boxes the page keeps itself: Funnel's, which choose the pages its route chart shows. */
@@ -229,7 +229,7 @@ export function AnalyticsTable({ list, channel, filed, kindName, group, leaveOut
   leaveOut?: boolean;
   list: ListKind;
   channel?: string;
-  group?: string;
+  group?: readonly string[];
   noun: TableNoun;
   searchPlaceholder: string;
   rowHref?: (row: ShownRow) => string | null;
@@ -255,15 +255,17 @@ export function AnalyticsTable({ list, channel, filed, kindName, group, leaveOut
     ...args,
     list,
     ...(channel !== undefined ? { channel } : {}),
-    ...(group !== undefined ? { group } : {}),
-    ...(cameFrom !== undefined ? { cameFrom } : {}),
+    ...(group !== undefined ? { group: [...group] } : {}),
+    ...(cameFrom !== undefined ? { cameFrom: [...cameFrom] } : {}),
     ...(leaveOut ? { leaveOut: true } : {}),
-    ...(filed !== undefined ? { filed } : {}),
+    ...(filed !== undefined ? { filed: [...filed] } : {}),
     ...(settled ? { q: settled } : {}),
-    ...(move !== undefined ? { move } : {}),
+    ...(move !== undefined ? { move: [...move] } : {}),
     sort: order.key,
     direction: order.direction,
   };
+  // An empty list is the ticks' doing, not the dates', when they leave something out. All pages words its own for one move ticked.
+  const byTicks = [cameFrom, group, filed].some((one) => one !== undefined) || move?.length === 0;
   const paged = useSiteListPage(api.googleAnalyticsReads.analyticsListPage, status?.connection?.newestDay ? base : "skip");
   // A device's list the next collection builds (ga-stored-figures-plan.md SF3): every device's is shown meanwhile.
   const live = paged.result?.live === true;
@@ -322,7 +324,7 @@ export function AnalyticsTable({ list, channel, filed, kindName, group, leaveOut
         } : undefined}
         search={{ value: search, onChange: setSearch, placeholder: searchPlaceholder }}
         filters={typeof filters === "function" ? filters(paged.result) : filters}
-        empty={{ icon: <SearchX className="h-8 w-8 text-muted/30" />, label: settled ? t("noMatch") : typeof emptyLabel === "string" ? emptyLabel : emptyLabel(spans[1] ? inWords.before : null) }}
+        empty={{ icon: <SearchX className="h-8 w-8 text-muted/30" />, label: settled ? t("noMatch") : byTicks ? t("noTicked") : typeof emptyLabel === "string" ? emptyLabel : emptyLabel(spans[1] ? inWords.before : null) }}
         footer={shown.footer}
         sort={order.tableSort}
         columns={columns}
@@ -472,33 +474,6 @@ function columnOf(
     case "next":
       return { key: "next", header: <span title={t("columns.nextTitle")}>{t("columns.next")}</span>, className: CUT_COLUMN.second, sortable: true, cell: (row) => <NextPageCell next={row.next} /> };
   }
-}
-
-/**
- * Ask Google once for an event's funnel (ga-stored-figures-plan.md SF8), the
- * one figure a screen still asks for: started when the screen first needs
- * it, never again for the same ask. "FAILED" when Google could not answer;
- * the screen keeps what it has.
- */
-export function useEventFunnel(ask: { siteId: string; period: string; device: string; country?: string; event: string } | null): "ASKING" | "FAILED" | "IDLE" {
-  const t = useTranslations("googleAnalytics.eventScreen");
-  const askLive = useAction(api.googleAnalyticsLive.askEventFunnel);
-  const { run } = useAdminAction({ scope: "google-analytics-live" });
-  const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
-  const asked = useRef(new Set<string>());
-  const key = ask ? JSON.stringify(ask) : null;
-  useEffect(() => {
-    if (!key || asked.current.has(key)) return;
-    asked.current.add(key);
-    // The screen says when Google could not answer: a notice, not a toast.
-    const asking = async () => {
-      const outcome = await run(() => askLive(JSON.parse(key) as Parameters<typeof askLive>[0]), { key, suppressErrorToast: true, fallbackMessage: t("askFailed") });
-      if (!outcome.ok || !outcome.data.ok) setFailed((before) => new Set([...before, key]));
-    };
-    void asking();
-  }, [key, askLive, run, t]);
-  if (!key) return "IDLE";
-  return failed.has(key) ? "FAILED" : "ASKING";
 }
 
 /** The whole list, in the order on screen, as CSV: read a part at a time when pressed. */

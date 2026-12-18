@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
 import { ArrowUpRight, FileText } from "lucide-react";
 import type { PageStory } from "@/convex/googleAnalyticsPageStory";
@@ -26,7 +26,7 @@ import { AnalyticsGate } from "../../../_components/AnalyticsNotices";
 import { AnalyticsSees } from "../../../_components/AnalyticsSees";
 import { PageViewsChart } from "../../../_components/AnalyticsChart";
 import { formatPercent, formatPerVisit, formatTime, pathOf } from "../../../_components/analyticsFormat";
-import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, usePeriod, type AnalyticsStatus, periodWord } from "../../../_components/useAnalytics";
+import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, useFromHere, usePeriod, type AnalyticsStatus, periodWord } from "../../../_components/useAnalytics";
 import { useBackTo } from "../../../_components/useBackTo";
 import { useEyeNames } from "../../../_components/useEyeFigures";
 import { PageStoryCharts, useSourceName } from "../../../_components/PageStory";
@@ -136,7 +136,7 @@ function PageBody({ status }: { status: AnalyticsStatus }) {
       {answer ? <ConversionExplorerCard page={page} opening="visits" /> : null}
       {answer ? <PageVisitorsCard story={answer.story} before={answer.before} /> : null}
       {answer ? <PageStoryCharts story={answer.story} host={status.host} /> : null}
-      {answer ? <PageSourcesTable story={answer.story} host={status.host} /> : null}
+      {answer ? <PageSourcesTable story={answer.story} host={status.host} page={page} /> : null}
     </div>
   );
 }
@@ -158,10 +158,13 @@ type SourceRow = Source & { label: string };
  * of them (PS2) — with the different pages its visits saw, the time they
  * gave and the conversions they went on to make, under its own top bar.
  * Lean since 18 December 2026: how far they read and how many came back are
- * in the download. With them a laptop left the source 24 pixels, and
+ * on the source's own page, which its row opens, and in the download. With them a laptop left the source 24 pixels, and
  * "Google" and "Paid Search" sat on top of one another.
  */
-function PageSourcesTable({ story, host }: { story: PageStory | undefined; host: string }) {
+function PageSourcesTable({ story, host, page }: { story: PageStory | undefined; host: string; page: string }) {
+  const router = useRouter();
+  const hrefFor = useAnalyticsHref(useAnalyticsSiteId());
+  const from = useFromHere();
   const t = useTranslations("googleAnalytics.page.story");
   const sourceName = useSourceName();
   const [search, setSearch, term] = useSiteSearch("qs", "sources");
@@ -175,6 +178,8 @@ function PageSourcesTable({ story, host }: { story: PageStory | undefined; host:
     <ListTable<SourceRow>
       rows={pager.pageRows}
       rowKey={(row) => row.key}
+      // Each source opens its own page (Anthony, 18 December 2026), and comes back to this one as it was.
+      onRowClick={(row) => router.push(hrefFor("all-pages/page/source", { key: page, source: row.key, from }))}
       search={{ value: search, onChange: setSearch, placeholder: t("findSource") }}
       noun="results"
       title={t("sourcesTable")}

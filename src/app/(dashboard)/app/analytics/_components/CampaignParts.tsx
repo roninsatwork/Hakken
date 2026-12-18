@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
@@ -15,15 +16,15 @@ import { ExplorerToolbar } from "@/src/ui/components/screens/ChartExplorer";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { MapCard } from "@/src/ui/components/screens/MapCard";
 import { PageMap, arrowMove, type PageMapBox } from "@/src/ui/components/screens/PageMap";
-import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { useSeesPart } from "@/src/ui/components/screens/hakkenSeesStore";
 import { formatNumber, toCsv } from "../../sites/_components/siteFormat";
-import { useSiteParam } from "../../sites/_components/useSiteParam";
+import { useSiteParam, useTickFilter } from "../../sites/_components/useSiteParam";
 import { BeforeLine } from "./AnalyticsFigures";
 import { formatPercent } from "./analyticsFormat";
 import { shiftDays } from "./stepScale";
 import { useIsShop } from "./useIsShop";
-import { useAnalyticsArgs, useAnalyticsStatus, useStep } from "./useAnalytics";
+import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, useFromHere, useStep } from "./useAnalytics";
 import { useThingDone } from "./useEventName";
 import { spansOfList, useSpanInWords, useSpanWords } from "./VisitsCharts";
 
@@ -36,7 +37,6 @@ import { spansOfList, useSpanInWords, useSpanWords } from "./VisitsCharts";
 /** The map's rule, shared with a chat app's question (`eyeData/googleAnalyticsCampaigns.ts`), kept here for the screen's tests. */
 export { boxedCampaigns } from "@/convex/utils/sees/eyeData/googleAnalyticsCampaigns";
 
-const EVERYWHERE = "everywhere";
 const pct = (share: number) => `${(share * 100).toFixed(1)}%`;
 
 /** A campaign and where its link was, in the reader's words: the table's, the map's, the squares' and the eye's. */
@@ -45,31 +45,28 @@ export function useCampaignNames() {
   return useMemo(() => campaignNamesFrom(t as unknown as Parameters<typeof campaignNamesFrom>[0]), [t]);
 }
 
-export type CameFromChoice = { value: string; set: (next: string) => void; cameFrom: string | undefined };
+/** A campaign's own page, by its key, which comes back to the screen it was opened from (18 December 2026). */
+export function useCampaignHref(): (key: string) => string {
+  const hrefFor = useAnalyticsHref(useAnalyticsSiteId());
+  const from = useFromHere();
+  return (key) => hrefFor("campaigns/campaign", { key, from });
+}
 
-/** One choice, kept in the address: the boxes, charts, table and download all follow it. */
+/** The places ticked, or undefined for everywhere: the boxes, charts, table and download all follow them. */
+export type CameFromChoice = { cameFrom: string[] | undefined };
+
+/** Kept in the address. The places themselves come with the list, so the menu reads the same address beside them (`CameFromSelect`). */
 export function useCameFromChoice(): CameFromChoice {
-  const [value, set] = useSiteParam<string>("cameFrom", EVERYWHERE);
-  return { value, set, cameFrom: value === EVERYWHERE ? undefined : value };
+  return { cameFrom: useTickFilter<string>("cameFrom", []).picked };
 }
 
 /** The menu on the table's search row. A place that's no longer in these dates still says what it is. */
-export function CameFromSelect({ choice, choices }: { choice: CameFromChoice; choices: ReadonlyArray<{ cameFrom: string }> | null | undefined }) {
+export function CameFromSelect({ choices }: { choices: ReadonlyArray<{ cameFrom: string }> | null | undefined }) {
   const t = useTranslations("googleAnalytics.campaigns");
   const { place } = useCampaignNames();
   const places = choices?.map((one) => one.cameFrom) ?? [];
-  const all = choice.cameFrom && !places.includes(choice.cameFrom) ? [...places, choice.cameFrom] : places;
-  return (
-    <Select
-      aria-label={t("cameFromLabel")}
-      value={choice.value}
-      onChange={choice.set}
-      chip={{ label: t("cameFromLabel"), choice: choice.cameFrom ? place(choice.cameFrom) : t("everywhere"), changed: false }}
-    >
-      <option value={EVERYWHERE}>{t("everywhere")}</option>
-      {all.map((one) => <option key={one} value={one}>{place(one)}</option>)}
-    </Select>
-  );
+  const filter = useTickFilter<string>("cameFrom", places);
+  return <TickSelect align="end" label={t("cameFromLabel")} everyWord={t("everywhere")} choices={filter.all.map((one) => ({ key: one, label: place(one) }))} ticked={filter.ticked} onChange={filter.set} changed={false} />;
 }
 
 /**
@@ -134,17 +131,24 @@ const figureOf = campaignDayFigure;
  * Visits from campaigns each day, against the same days of the dates before where those are held day by day (weeks and months, as on
  * Visits and Funnel), with Up or down under it: in weeks on a daily chart, as a day against the day before says little.
  */
-export function CampaignDaysCard({ choice, campaigns }: { choice: CameFromChoice; campaigns: Campaigns }) {
+export function CampaignDaysCard({ choice, campaign, sells, dates }: {
+  choice?: CameFromChoice;
+  /** One campaign by its key, for its own page (18 December 2026): only its visits, and the titles say so. */
+  campaign?: string;
+  sells: boolean;
+  /** The list's dates and the dates it's set against (`spansOfList`). */
+  dates: ReturnType<typeof spansOfList>;
+}) {
   const t = useTranslations("googleAnalytics.campaigns.daily");
+  const to = useTranslations("googleAnalytics.campaignPage");
+  const tm = useTranslations("googleAnalytics.campaigns.map");
   const args = useAnalyticsArgs();
   const status = useAnalyticsStatus();
   const [step] = useStep();
-  const { sells, every } = campaigns;
   const [chosen, setShow] = useSiteParam<Show>("show", "visits", SHOWS);
   const show: Show = chosen === "bought" && !sells ? "visits" : chosen;
   const [against, setAgainst] = useState<"before" | "none">("before");
-  const chart = useQuery(api.googleAnalyticsChartReads.analyticsCampaignChart, status?.connection?.newestDay ? { ...args, ...(choice.cameFrom ? { cameFrom: choice.cameFrom } : {}) } : "skip");
-  const dates = spansOfList(every);
+  const chart = useQuery(api.googleAnalyticsChartReads.analyticsCampaignChart, status?.connection?.newestDay ? { ...args, ...(choice?.cameFrom ? { cameFrom: choice.cameFrom } : {}), ...(campaign !== undefined ? { campaign } : {}) } : "skip");
   const spans = useSpanWords(...dates);
   const inWords = useSpanInWords(...dates);
   const before = chart?.before ?? null;
@@ -152,7 +156,7 @@ export function CampaignDaysCard({ choice, campaigns }: { choice: CameFromChoice
   const comparing = against === "before" && drawn;
   // Built by the same function a chat app's question builds it with (chatAppEyes/googleAnalytics.ts).
   const seen = useMemo(() => campaignsByDayForEye(chart), [chart]);
-  useSeesPart("campaignsByDay", seen);
+  useSeesPart(campaign !== undefined ? "campaignByDay" : "campaignsByDay", seen);
   const valued = (points: readonly DayPoint[], which: Show) => points.map((point) => ({ day: point.day, ...(point.lastDay ? { lastDay: point.lastDay } : {}), value: figureOf(point, which) }));
   const last = chart?.points[chart.points.length - 1]?.day ?? "";
   // A day September didn't have, like 31 October's, has no figure rather than none. October's 31st has no day in November to sit on.
@@ -165,9 +169,9 @@ export function CampaignDaysCard({ choice, campaigns }: { choice: CameFromChoice
   ];
   return (
     <DaysChart
-      title={t(`title.${said(show, sells)}.${step}`)}
+      title={campaign !== undefined && show !== "left" ? to(`daily.${said(show, sells) as "visits"}.${step}`) : t(`title.${said(show, sells)}.${step}`)}
       hint={comparing ? t("hintAgainst", { now: spans.now, before: inWords.before }) : t("hint", { now: spans.now })}
-      exportName="google-analytics-campaigns-each-day"
+      exportName={campaign !== undefined ? "google-analytics-campaign-each-day" : "google-analytics-campaigns-each-day"}
       csvDay={t("csvDay")}
       host={status?.host ?? ""}
       step={step}
@@ -183,7 +187,8 @@ export function CampaignDaysCard({ choice, campaigns }: { choice: CameFromChoice
       lines={lines}
       figure={t(`show.${said(show, sells)}`)}
       anything={(rows) => rows.some((row) => Number(row.now) > 0)}
-      empty={t("empty")}
+      // Visits with nothing bought are still visits, so only the visits chart may say nobody came.
+      empty={show !== "visits" ? tm("empty") : campaign !== undefined ? to("none") : t("empty")}
       height={240}
     />
   );
@@ -195,7 +200,7 @@ const COUNTS: readonly Count[] = ["visits", "bought", "conversions"];
 /**
  * All your campaigns (Anthony, 2026-11-05: "let keep this control on our new page design"): each a box, the bigger the more it had,
  * orange if it went up and grey if it went down. A campaign with next to nothing is left out, and the line under the map says so.
- * Pressing a box does nothing, as a campaign has no page of its own.
+ * Pressing a box opens the campaign's own page (18 December 2026).
  */
 export function CampaignMapCard({ choice, campaigns }: { choice: CameFromChoice; campaigns: Campaigns }) {
   const t = useTranslations("googleAnalytics.campaigns.map");
@@ -204,6 +209,9 @@ export function CampaignMapCard({ choice, campaigns }: { choice: CameFromChoice;
   const { sells, every } = campaigns;
   const { name, place } = useCampaignNames();
   const [chosen, setCount] = useSiteParam<Count>("count", "visits", COUNTS);
+  const router = useRouter();
+  const campaignHref = useCampaignHref();
+  const openCampaign = (key: string) => router.push(campaignHref(key));
   const count: Count = chosen === "bought" && !sells ? "visits" : chosen;
   const inWords = useSpanInWords(...spansOfList(every));
   const ready = Boolean(status?.connection?.newestDay);
@@ -254,7 +262,7 @@ export function CampaignMapCard({ choice, campaigns }: { choice: CameFromChoice;
       message={boxes.length === 0 ? t("empty") : null}
       under={under ? <p className="text-[12px] text-muted">{under}</p> : null}
     >
-      <PageMap boxes={boxes} height={380} />
+      <PageMap boxes={boxes} height={380} onOpen={openCampaign} />
     </MapCard>
   );
 }
@@ -278,6 +286,7 @@ export function CampaignSquaresCard({ choice }: { choice: CameFromChoice }) {
   const status = useAnalyticsStatus();
   const thing = useThingDone();
   const { name, short } = useCampaignNames();
+  const campaignHref = useCampaignHref();
   const [chosen, setCount] = useSiteParam<SquareCount>("squares", "times", SQUARE_COUNTS);
   const answer = useQuery(api.googleAnalyticsCampaignReads.analyticsCampaignActions, status?.connection?.newestDay ? { ...args, ...(choice.cameFrom ? { cameFrom: choice.cameFrom } : {}) } : "skip");
   const events = useMemo(() => answer?.events ?? [], [answer?.events]);
@@ -319,6 +328,7 @@ export function CampaignSquaresCard({ choice }: { choice: CameFromChoice }) {
       controls={<ExplorerToolbar controls={[{ kind: "select", key: "squares", label: t("count"), value: count, options: SQUARE_COUNTS.filter((one) => one !== "rate" || hasRates).map((one) => ({ value: one, label: t(`counts.${one === "rate" && !shop ? "rateEvents" : one}`) })), onChange: (next) => setCount(next as SquareCount) }]} />}
       columns={columns}
       rows={rows}
+      rowHref={(row) => campaignHref(row.eventName)}
       count="events"
       compare={false}
       words={words}

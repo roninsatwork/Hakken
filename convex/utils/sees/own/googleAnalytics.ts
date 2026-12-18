@@ -5,7 +5,9 @@ import { couldBeChance } from "../../insightEditor";
 import { pathOfAddress } from "../analytics";
 import { apartFrom, firstOfEachList, isNumber, isRow, moved, named, partOf, round1, rowsOf, type OwnFound, type Row } from "./shared";
 import { GROUP_LEAST, GROUP_MOVE, RATE_APART, LEFT_APART_POINTS, CONVERSIONS_LEAST, SHARE_APART_POINTS, HOUSEKEEPING, namesOf, nameIn, changeOf, perHundred, rowNameOf, beside, headline, visitMovers, perHundredApart, conversionsApartFromVisits, explainsFall, websiteOf } from "./googleAnalyticsShared";
+import { campaignPageFindings } from "./googleAnalyticsCampaignPage";
 import { campaignsFindings } from "./googleAnalyticsCampaigns";
+import { pageSourceFindings } from "./googleAnalyticsPageSource";
 import { overviewFindings } from "./googleAnalyticsOverview";
 import { channelsFindings } from "./googleAnalyticsChannels";
 import { servicesFindings } from "./googleAnalyticsServices";
@@ -698,6 +700,9 @@ export const GOOGLE_ANALYTICS_OWN: Readonly<Record<string, { general: boolean; f
   "googleAnalytics.services": { general: false, find: fewEach(servicesFindings) },
   // A group of visitors' own page (Seven tables made lean, 17 December 2026).
   "googleAnalytics.visitorGroup": { general: false, find: visitorGroupFindings },
+  // One campaign's own page, and one source of a page's visits (18 December 2026).
+  "googleAnalytics.campaign": { general: false, find: campaignPageFindings },
+  "googleAnalytics.pageSource": { general: false, find: pageSourceFindings },
   "googleAnalytics.landing": { general: false, find: fewEach(funnelFindings) },
   "googleAnalytics.allPages": { general: false, find: fewEach(allPagesFindings) },
   "googleAnalytics.page": { general: false, find: fewEach(pageFindingsOwn) },

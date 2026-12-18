@@ -1,3 +1,4 @@
+import { isPicked, picksValidator, type Picks } from "./utils/picks";
 import { v, type ObjectType } from "convex/values";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
@@ -196,7 +197,7 @@ const campaignPointValidator = v.object({ day: v.string(), lastDay: v.optional(v
  */
 export const analyticsCampaignChart = moduleQuery({
   module: MENU_FEATURES.googleAnalytics,
-  args: { siteId: v.id("companyWebsites"), period: analyticsPeriodValidator, device: v.string(), country: v.optional(v.string()), cameFrom: v.optional(v.string()) },
+  args: { siteId: v.id("companyWebsites"), period: analyticsPeriodValidator, device: v.string(), country: v.optional(v.string()), cameFrom: picksValidator, campaign: v.optional(v.string()) },
   returns: v.object({
     live: v.boolean(),
     points: v.array(campaignPointValidator),
@@ -205,8 +206,8 @@ export const analyticsCampaignChart = moduleQuery({
   handler: async (ctx, args) => await readCampaignChart(ctx, args),
 });
 
-/** Its read, for the screen and Ask Hakken alike: the caller's own website only. Never money. */
-export async function readCampaignChart(ctx: SiteReader, args: { siteId: Id<"companyWebsites">; period: AnalyticsPeriod; device: string; country?: string; cameFrom?: string }) {
+/** Its read, for the screen and Ask Hakken alike: the caller's own website only. Never money. `campaign` is one campaign by its key, for its own page. */
+export async function readCampaignChart(ctx: SiteReader, args: { siteId: Id<"companyWebsites">; period: AnalyticsPeriod; device: string; country?: string; cameFrom?: Picks; campaign?: string }) {
   const site = await requireMySite(ctx, args.siteId);
   const holdId = site.hold._id;
   const country = await keptCountry(ctx, site.hold, args.country);
@@ -220,7 +221,8 @@ export async function readCampaignChart(ctx: SiteReader, args: { siteId: Id<"com
     const figures = { visits: 0, engaged: 0, conversions: 0, bought: 0 };
     for (const row of one.rows) {
       if (row.key === UNTAGGED) continue;
-      if (args.cameFrom && cameFromOf(splitChannelKey(row.key).source) !== args.cameFrom) continue;
+      if (args.campaign !== undefined && row.key !== args.campaign) continue;
+      if (!isPicked(args.cameFrom, cameFromOf(splitChannelKey(row.key).source))) continue;
       figures.visits += row.visits;
       figures.engaged += row.engaged;
       figures.conversions += conversionsOf(row, counted).conversions;

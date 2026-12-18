@@ -28,7 +28,7 @@ import { ChangeCell, PageLink } from "../../../_components/AnalyticsCells";
 import { ChannelsChart, TopBars } from "../../../_components/AnalyticsChart";
 import { ConversionScreen } from "../../../_components/ConversionScreen";
 import { BeforeLine } from "../../../_components/AnalyticsFigures";
-import { useEventFunnel } from "../../../_components/AnalyticsListScreen";
+import {} from "../../../_components/AnalyticsListScreen";
 import { formatPercent, pathOf } from "../../../_components/analyticsFormat";
 import { useEventName } from "../../../_components/useEventName";
 import { useEventNoteFor } from "../../../_components/useEventNote";
@@ -103,8 +103,6 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
   const nameOf = useEventName();
   const event = useSearchParams().get("key") ?? "";
   const answer = useQuery(api.googleAnalyticsEventReads.analyticsEvent, event ? { ...args, event } : "skip");
-  // Its funnel, kept a week, whenever it is not held: the one figure asked of Google (ga-stored-figures-plan.md SF8).
-  const asking = useEventFunnel(answer?.afterLive ? { ...args, event } : null);
   const detail = answer?.detail ?? null;
   // Opened on what it was about, when Google records that for the event; else, and when switched, its pages.
   const [chosen, setChosen] = useSiteParam<"about" | "pages">("show", "about", ["about", "pages"]);
@@ -154,14 +152,13 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
             value={answer?.after ? formatNumber(answer.after.converted) : "–"}
             detail={(
               <span className="text-secondary">
-                {!answer?.counting ? t("afterNothingCounts") : answer.after ? t("afterOf", { did: answer.after.did }) : answer.afterLive ? t("asking") : t("afterUnknown")}
+                {!answer?.counting ? t("afterNothingCounts") : answer.after ? t("afterOf", { did: answer.after.did }) : answer.afterLive ? t("collecting") : t("afterUnknown")}
               </span>
             )}
           />
         </FigureRow>
       ) : null}
 
-      {answer?.afterLive && asking === "FAILED" ? <Notice tone="warning">{t("askFailed")}</Notice> : null}
       <ChannelsChart
         channels={[t("times")]}
         rest={false}

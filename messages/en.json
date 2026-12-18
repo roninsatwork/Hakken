@@ -18097,6 +18097,7 @@
       "collectingTitle": "The {device} figures are still being collected",
       "collectingBody": "{platformName} keeps every page list for each device, and this one comes with the next collection. The pages are listed for every device meanwhile.",
       "noMatch": "Nothing matches that search.",
+      "noTicked": "Nothing to show for what's ticked. Tick more above the table.",
       "columns": {
         "channel": "Channel",
         "source": "Source",
@@ -19355,7 +19356,7 @@
         "upOrDown": "Up or down",
         "same": "The same",
         "share": "{count, plural, =1 {This page} other {These # pages}} got {share} of all your views.",
-        "shareOfClassification": "{count, plural, =1 {This page} other {These # pages}} got {share} of this classification's views.",
+        "shareOfClassification": "{count, plural, =1 {This page} other {These # pages}} got {share} of {kinds, plural, =1 {this classification's} other {these classifications'}} views.",
         "cantAdd": "One visit can look at many pages, so you can't add these boxes up.",
         "leftOut": "Search, basket and account pages aren't on the map.",
         "csv": {
@@ -19495,7 +19496,7 @@
         "back": "Came back",
         "backTitle": "Visits from people who had been before",
         "conversions": "Conversions",
-        "conversionsTitle": "Conversions these visits went on to make. Google counts each one, so one visit can make several.",
+        "conversionsTitle": "Conversions these visits went on to make. One visit can make several.",
         "noSources": "No visit started on this page in these dates.",
         "clicksTitle": "What its readers clicked",
         "clicksDescription": "Links out of the website clicked on this page, and its downloads.",
@@ -19683,8 +19684,6 @@
       "scrolled": "{percent}% of the page",
       "showing": "Showing",
       "download": "Download CSV",
-      "asking": "Asking Google…",
-      "askFailed": "Google couldn't say just now who converted after it. Open the page again in a moment.",
       "empty": "Nothing in these dates.",
       "noMatch": "Nothing matches that search.",
       "after": "People who converted after it",
@@ -19868,10 +19867,12 @@
         "show": {
           "all": "Every product",
           "selling": "Selling",
-          "notBought": "Added but not bought"
+          "notBought": "Added but not bought",
+          "looked": "Only looked at"
         },
         "categoryLabel": "Category",
         "everyCategory": "Every category",
+        "noCategory": "No category",
         "columns": {
           "product": "Product",
           "category": "Category",
@@ -20249,6 +20250,71 @@
       "tableDescription": "Each group of visitors, the most visits first.",
       "show": "Show"
     },
+    "campaignPage": {
+      "description": "People who came from a link you tagged for this campaign.",
+      "none": "No visits came from this campaign in these dates.",
+      "visits": "Visits",
+      "visitsAbout": "{share} of all your campaign visits.",
+      "left": "Left straight away",
+      "leftShort": "Left at once",
+      "leftAbout": "The share of these visits that left in under 10 seconds and did nothing else.",
+      "bought": "Bought",
+      "boughtAbout": "How many times people bought in these visits.",
+      "conversions": "Conversions",
+      "events": "Events",
+      "conversionsAbout": "The conversions in these visits. One visit can make several.",
+      "eventsAbout": "The events in these visits. One visit can have several.",
+      "per100": "Per 100 visits",
+      "per100About": "How many events there were for every 100 of these visits.",
+      "daily": {
+        "visits": {
+          "day": "Visits from this campaign each day",
+          "week": "Visits from this campaign each week",
+          "month": "Visits from this campaign each month"
+        },
+        "bought": {
+          "day": "Bought from this campaign each day",
+          "week": "Bought from this campaign each week",
+          "month": "Bought from this campaign each month"
+        },
+        "conversions": {
+          "day": "Conversions from this campaign each day",
+          "week": "Conversions from this campaign each week",
+          "month": "Conversions from this campaign each month"
+        },
+        "events": {
+          "day": "Events from this campaign each day",
+          "week": "Events from this campaign each week",
+          "month": "Events from this campaign each month"
+        }
+      },
+      "did": {
+        "hint": "What was counted from this campaign in {when}.",
+        "what": "What people did",
+        "none": "Nobody did anything counted from this campaign in these dates."
+      }
+    },
+    "pageSource": {
+      "description": "These visits started on {page} and came from this source.",
+      "none": "This source sent no visits to this page in these dates.",
+      "visits": "Visits",
+      "visitsAbout": "{share} of all the visits that started on this page.",
+      "pages": "Pages seen",
+      "pagesAbout": "How many pages each visit saw.",
+      "time": "Time spent",
+      "timeAbout": "How long each visit spent on the website.",
+      "others": "It was {others} for this page's other sources.",
+      "conversions": "Conversions",
+      "conversionsAbout": "The conversions these visits went on to make. One visit can make several.",
+      "allVisits": "All visits that started on this page",
+      "allConversions": "All conversions from visits that started on this page",
+      "chart": {
+        "title": "This page's sources",
+        "hint": "{count, plural, =1 {This page's only source.} other {The page's busiest sources, with this one in orange.}}",
+        "show": "Show",
+        "otherSources": "This page's other sources"
+      }
+    },
     "visitorGroup": {
       "none": "This group had no visits in these dates.",
       "about": {
@@ -20385,6 +20451,11 @@
       "startsAtOnce": "When you save, your last 92 days start coming in, newest week first.",
       "addresses": {
         "title": "Your addresses",
+        "see": "See which addresses count towards your figures.",
+        "saveFirst": "Save your events first, then choose which addresses count.",
+        "changing": "When you save, your past months change too.",
+        "notYet": "Your addresses show here once Google Analytics is connected.",
+        "failed": "Couldn't save your addresses. Try again.",
         "description": "Tick an address if it's part of your website, like a shop on its own address. Its events then count too.",
         "search": "Find an address",
         "address": "Address",
@@ -20468,6 +20539,7 @@
           "search": "Find an event",
           "show": "Show",
           "all": "All",
+          "others": "Others that count",
           "choose": "Choose your events",
           "empty": "No event matches this.",
           "named": {
@@ -21005,6 +21077,12 @@
       },
       "visitorGroup": {
         "none": "This group had no visits in these dates."
+      },
+      "campaign": {
+        "none": "No visits came from this campaign in these dates."
+      },
+      "pageSource": {
+        "none": "This source sent no visits to this page in these dates."
       }
     },
     "pageVisitors": {
@@ -22581,7 +22659,9 @@
       "visibility_backlinksLink": "A backlink",
       "visibility_competitorsWebsite": "An organic competitor",
       "visibility_review": "A review",
-      "googleAnalytics_visitorGroup": "A group of visitors"
+      "googleAnalytics_visitorGroup": "A group of visitors",
+      "googleAnalytics_campaign": "A campaign",
+      "googleAnalytics_pageSource": "A page's source"
     },
     "month": {
       "label": "Month",

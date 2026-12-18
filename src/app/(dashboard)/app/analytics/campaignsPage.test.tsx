@@ -248,13 +248,15 @@ describe("what people did after they arrived", () => {
 });
 
 describe("Came from", () => {
-  it("holds the whole page to one place: the boxes, the chart, the map, the squares and the table all ask for it", () => {
+  it("holds the whole page to the places ticked: the boxes, the chart, the map, the squares and the table all ask for them", () => {
+    // An address saved while the menu picked one place still opens on it.
     open("cameFrom=googleAds");
+    const googleAds = (one: { args: Record<string, unknown> }) => JSON.stringify(one.args.cameFrom) === '["googleAds"]';
     const of = (name: string) => asked.filter((one) => one.path.endsWith(name));
     expect(of("analyticsListPage").length).toBeGreaterThanOrEqual(3);
-    expect(of("analyticsListPage").every((one) => one.args.cameFrom === "googleAds")).toBe(true);
-    expect(of("analyticsCampaignChart").every((one) => one.args.cameFrom === "googleAds")).toBe(true);
-    expect(of("analyticsCampaignActions").every((one) => one.args.cameFrom === "googleAds")).toBe(true);
+    expect(of("analyticsListPage").every(googleAds)).toBe(true);
+    expect(of("analyticsCampaignChart").every(googleAds)).toBe(true);
+    expect(of("analyticsCampaignActions").every(googleAds)).toBe(true);
     // The whole website's own figures stay the whole website's, for the share.
     expect(of("analyticsOverview").every((one) => !("cameFrom" in one.args))).toBe(true);
   });
@@ -262,8 +264,10 @@ describe("Came from", () => {
   it("asks for everywhere when nothing's chosen, and its menu lists the places in plain words", () => {
     open();
     expect(asked.filter((one) => one.path.endsWith("analyticsListPage")).every((one) => !("cameFrom" in one.args))).toBe(true);
-    const menu = screen.getByLabelText("Came from");
-    expect(within(menu).getAllByRole("option").map((option) => option.textContent)).toEqual(["Everywhere", "Google Ads", "Facebook ad"]);
+    // A tick list, every place ticked to start (18 December 2026).
+    fireEvent.click(screen.getByRole("button", { name: /Came from/ }));
+    const menu = screen.getByRole("group", { name: "Came from" });
+    expect(within(menu).getAllByRole("checkbox").map((box) => [(box as HTMLInputElement).labels?.[0]?.textContent, (box as HTMLInputElement).checked])).toEqual([["Google Ads", true], ["Facebook ad", true]]);
   });
 });
 

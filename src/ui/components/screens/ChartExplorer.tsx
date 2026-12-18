@@ -11,7 +11,7 @@ import type { ExplorerStep } from "./chartExplorerRule";
 /** A dropdown on the toolbar: one choice (what to show, what each line is, what to set it against), or tick boxes. */
 export type ExplorerControl =
   | { kind: "select"; key: string; label: string; value: string; options: ReadonlyArray<{ value: string; label: string }>; onChange: (value: string) => void }
-  | { kind: "ticks"; key: string; label: string; everyWord: string; choices: ReadonlyArray<{ key: string; label: string }>; ticked: readonly string[]; onChange: (next: string[]) => void };
+  | { kind: "ticks"; key: string; label: string; everyWord: string; said?: string | null; choices: ReadonlyArray<{ key: string; label: string }>; ticked: readonly string[]; onChange: (next: string[]) => void };
 
 /** The toolbar of dropdowns, in a chart's card: every chip the same, the words saying the choice. `PageMap`'s card uses it too. */
 export function ExplorerToolbar({ controls }: { controls: readonly ExplorerControl[] }) {
@@ -28,7 +28,7 @@ export function ExplorerToolbar({ controls }: { controls: readonly ExplorerContr
           {control.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </Select>
       ) : (
-        <TickSelect key={control.key} label={control.label} everyWord={control.everyWord} choices={control.choices} ticked={control.ticked} onChange={control.onChange} changed={false} />
+        <TickSelect key={control.key} label={control.label} everyWord={control.everyWord} said={control.said} choices={control.choices} ticked={control.ticked} onChange={control.onChange} changed={false} />
       )))}
     </div>
   );
@@ -82,7 +82,7 @@ export function ChartExplorer({ title, hint, exportName, csv, host, from, to, st
    * rows along the bottom, for a count each day: Indexing's pages not indexed each day, as Google's own chart draws them
    * (18 November 2026). Along is the default every other card draws.
    */
-  bars?: { labels: (value: number, key: string, row: Record<string, unknown>) => string | null; stacked?: boolean; upright?: boolean; keyless?: boolean; formatScale?: (value: number) => string };
+  bars?: { labels: (value: number, key: string, row: Record<string, unknown>) => string | null; stacked?: boolean; upright?: boolean; keyless?: boolean; formatScale?: (value: number) => string; highlight?: { colour: string; rows: (row: Record<string, unknown>) => boolean } };
   /** The lines' height, where the chart sits over a long table and should stay short: All pages' Views each day. */
   height?: number;
 }) {
@@ -94,7 +94,7 @@ export function ChartExplorer({ title, hint, exportName, csv, host, from, to, st
           <ExplorerToolbar controls={controls} />
           {nothingTicked !== null ? <p className="py-10 text-center text-[13px] text-muted">{nothingTicked}</p>
             : !anything ? <p className="py-10 text-center text-[12px] text-muted">{empty}</p>
-              : bars ? <SiteBarChart horizontal={!bars.upright} data={data} series={series} stacked={bars.stacked} labels={bars.labels} readout={table} keyless={bars.keyless} formatScale={bars.formatScale} height={height} />
+              : bars ? <SiteBarChart horizontal={!bars.upright} data={data} series={series} stacked={bars.stacked} labels={bars.labels} readout={table} keyless={bars.keyless} formatScale={bars.formatScale} highlight={bars.highlight} height={height} />
                 : <SiteLineChart data={data} series={series} height={height} sharedScale readout={table} keepEmptyRows breakGaps />}
         </div>
       )}

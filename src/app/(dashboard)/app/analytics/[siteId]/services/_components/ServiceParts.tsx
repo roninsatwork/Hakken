@@ -22,7 +22,7 @@ import { MapCard } from "@/src/ui/components/screens/MapCard";
 import { PageMap, arrowMove, type PageMapBox } from "@/src/ui/components/screens/PageMap";
 import { useSeesPart } from "@/src/ui/components/screens/hakkenSeesStore";
 import { formatNumber, toCsv } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
-import { TABLE_PAGE_KEY, useSiteParam, useSiteTicks } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { TABLE_PAGE_KEY, useSiteParam, useSiteTicks, useTickFilter } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
 import { CHANNEL_LINE_COLOURS } from "@/src/app/(dashboard)/app/analytics/_components/AnalyticsChart";
 import { useAnalyticsArgs, useAnalyticsStatus, usePageHref, useStep } from "@/src/app/(dashboard)/app/analytics/_components/useAnalytics";
 import { useSpanInWords, useSpanWords } from "@/src/app/(dashboard)/app/analytics/_components/VisitsCharts";
@@ -62,16 +62,19 @@ export { throughChannels } from "@/convex/utils/sees/eyeData/googleAnalyticsServ
 
 /**
  * The dots' menus and the groups they make, shared by the boxes, the dots, the map and the table: change one and the others
- * follow. Every menu lives in the address, so a link opens what was showing. The Classification chip holds the whole page to one.
+ * follow. Every menu lives in the address, so a link opens what was showing. The Classification menu holds the whole page to those ticked.
  */
 export function useServiceGroups(answer: ServicesAnswer | undefined) {
   const t = useTranslations("googleAnalytics.services");
-  const [classification, setClassification] = useSiteParam<string>("classification", "");
+  const classes = useTickFilter<string>("classification", (answer?.classifications ?? []).map((one) => one.id));
   const [across, setAcross] = useSiteParam<Across>("dots", "visits", ACROSS);
   const [doing, setDoing] = useSiteParam<Doing>("doing", "events", DOINGS);
   const [acrossPick, setAcrossPick] = useSiteParam<SplitPick>("across", "middle", SPLIT_PICKS);
   const [upPick, setUpPick] = useSiteParam<SplitPick>("up", "middle", SPLIT_PICKS);
-  const [group, setGroup] = useSiteParam<ServiceGroup | "">("group", "", ["", ...SERVICE_GROUPS]);
+  const picks = useTickFilter<ServiceGroup>("group", SERVICE_GROUPS, { fixed: true });
+  // New arrays each draw: the groups are worked out again only when what is ticked changes.
+  const classesKey = classes.picked?.join(",");
+  const picksKey = picks.picked?.join(",");
   const [tickedChannels, setTickedChannels] = useSiteTicks("dotChannels");
   return useMemo(() => {
     const unit = t(`groups.units.${across}`);
@@ -84,13 +87,14 @@ export function useServiceGroups(answer: ServicesAnswer | undefined) {
       up: upWords(key === "rightHigh" || key === "leftHigh", split),
     });
     // Built by the same function a chat app's question builds the groups with (chatAppEyes/googleAnalytics.ts).
-    const figures = serviceGroupsFrom(answer, { classification, across, doing, acrossPick, upPick, group, tickedChannels }, nameOf);
+    const figures = serviceGroupsFrom(answer, { classifications: classes.picked ?? null, across, doing, acrossPick, upPick, picked: picks.picked ?? null, tickedChannels }, nameOf);
     return {
       ...figures, unit,
-      across, doing, acrossPick, upPick, group,
-      setAcross, setDoing, setAcrossPick, setUpPick, setGroup, setTickedChannels, setClassification,
+      across, doing, acrossPick, upPick, picks, classes,
+      setAcross, setDoing, setAcrossPick, setUpPick, setTickedChannels,
     };
-  }, [answer, classification, across, doing, acrossPick, upPick, group, tickedChannels, t, setAcross, setDoing, setAcrossPick, setUpPick, setGroup, setTickedChannels, setClassification]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the two filters are new each draw; their ticks decide, by their keys.
+  }, [answer, classesKey, across, doing, acrossPick, upPick, picksKey, tickedChannels, t, setAcross, setDoing, setAcrossPick, setUpPick, setTickedChannels]);
 }
 export type ServiceGroups = ReturnType<typeof useServiceGroups>;
 
@@ -134,7 +138,7 @@ export function ServiceBoxes({ groups }: { groups: ServiceGroups }) {
           <Figure
             key={key}
             arrow={false}
-            href={hrefWith("group", groups.group === key ? null : key)}
+            href={hrefWith("group", groups.picks.ticked.length === 1 && groups.picks.ticked[0] === key ? null : key)}
             label={heading}
             value={formatNumber(list.length)}
             detail={<span className="text-secondary">{t("description", { name: groups.names[key] })}</span>}
@@ -325,7 +329,6 @@ export function ServiceMapCard({ answer, groups, host, onOpen }: { answer: Servi
   }));
   const seen = useMemo(() => servicesMapForEye(boxed, count, colour, answer.hasBefore), [boxed, count, colour, answer.hasBefore]);
   useSeesPart("servicesMap", seen);
-  const groupOptions = [{ value: "", label: t("everyService") }, ...SERVICE_GROUPS.map((key) => ({ value: key, label: groups.names[key] }))];
   return (
     <MapCard
       title={t("title")}
@@ -336,7 +339,7 @@ export function ServiceMapCard({ answer, groups, host, onOpen }: { answer: Servi
       controls={[
         { kind: "select", key: "count", label: t("count"), value: count, options: COUNTS.map((one) => ({ value: one, label: t(`measure.${one}`) })), onChange: (next) => setCount(next as Count) },
         { kind: "select", key: "colour", label: t("colour"), value: colour, options: COUNTS.map((one) => ({ value: one, label: t(`measure.${one}`) })), onChange: (next) => setColour(next as Count) },
-        { kind: "select", key: "group", label: t("show"), value: groups.group, options: groupOptions, onChange: (next) => groups.setGroup(next as ServiceGroup | "") },
+        { kind: "ticks", key: "group", label: t("show"), everyWord: t("everyService"), choices: SERVICE_GROUPS.map((key) => ({ key, label: groups.names[key] })), ticked: groups.picks.ticked, onChange: groups.picks.set },
       ]}
       message={boxes.length === 0 ? t("empty") : null}
       under={all.length > boxed.length ? <p className="text-[12px] text-muted">{t("leftOut", { count: all.length - boxed.length })}</p> : null}

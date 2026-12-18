@@ -4,10 +4,11 @@ Part of the data audit and test document. [README](README.md) says how to run it
 Written from the code on 16 December 2026, at commit f36115e3 plus work not yet committed. Before trusting a line about a
 screen, read the code behind it again: screens change.
 
-Eighteen screens: GA1 the website list, GA2 Overview, GA3 Live, GA4 Channels, GA5 a channel's own screen, GA6 Campaigns,
+Twenty-two screens: GA1 the website list, GA2 Overview, GA3 Live, GA4 Channels, GA5 a channel's own screen, GA6 Campaigns,
 GA7 Funnel, GA8 All pages, GA9 a page's own screen, GA10 Conversions, GA11 the pages behind a square, GA12 an event's or
-a conversion's own screen, GA13 Products, GA14 Services, GA15 Visits, GA16 Tracking health, GA17 a check's own screen
-and GA18 Connection. Four old addresses only forward (see Forwards).
+a conversion's own screen, GA13 Products, GA14 Services, GA15 Visits, GA16 Tracking health, GA17 a check's own screen,
+GA18 Connection, GA19 a group of visitors, GA20 a campaign, GA21 a page's source and GA22 the website's addresses. Four
+old addresses only forward (see Forwards).
 
 In this sheet `A` stands for `src/app/(dashboard)/app/analytics`. Backend paths start `convex/`.
 
@@ -134,10 +135,11 @@ still change, which is why Hakken asks the newest 3 days again each night.
 - **Shared page lists** (`googleAnalyticsSchema.ts:PAGE_FACT_LISTS`, built in `googleAnalyticsPageLists.ts`): each
   page's top 20 rows and the rest as one "(other)" row (`utils/analyticsSharedLists.ts:PAGE_TOP_ROWS = 20`). They feed
   GA7's route chart, GA9's story and GA12's pages.
-- **Custom dates' lists** (`googleAnalyticsLive`, key `custom_from_to`): asked of Google when chosen, reused for about a
-  day.
-- **Funnel answers** (`googleAnalyticsLive`, key `funnel:<event>|<period>|<device>`): 7 days
-  (`googleAnalyticsCollect.ts:FUNNEL_KEPT_MS`).
+- **Funnel answers** (`googleAnalyticsLive`, key `funnel:<event>|<period>|<device>`): asked by the nightly run since 18
+  December 2026 (`googleAnalyticsActionFunnels.ts:collectEventFunnels`), for every period, device and home country. This
+  week, Last 2 weeks and This month come every night, the long ones with the weekly lists and a finished one as it ends and
+  settles. The 40 busiest events that don't count (`EVENT_FUNNELS`). Kept 40 days (`FUNNEL_KEPT_MS`). Google counts them in
+  an allowance of their own, and a fifth of it is kept back.
 
 **How a chart picks its points** (`googleAnalyticsHistory.ts:readDayPoints`). A point a day inside the 92 days, a week
 inside a year and a month inside two years (`analyticsHistory.ts:pointsBetween`). A point with no record is drawn as
@@ -209,12 +211,8 @@ Each screen's own limits are listed under it.
 - **GA3 Live.** Opening it asks Google's Realtime API at once and every minute after: 6 to 8 asks a minute, up to 4
   rounds a minute for each website. It reads no allowance. It pauses after 30 idle minutes and while the tab is hidden.
   Open it only with Anthony's yes, and close it when done.
-- **Custom dates, on any GA screen.** Choosing custom dates runs `googleAnalyticsLive.prepareAnalyticsCustom` from the
-  layout. It asks Google for each list in `googleAnalyticsJobs.ts:PAGE_LISTS` (18 lists, 19 on a shop) for the dates
-  and the dates before. It runs on any GA screen whose address holds custom dates, Live and the settings screens too.
-  Lists already held are reused for about a day. Only with Anthony's yes.
-- **GA12, an event that isn't counted.** Opening it asks Google for one funnel report (`googleAnalyticsLive.ts:askEventFunnel`)
-  when other events are counted and no answer is saved for those dates. It isn't budgeted. The answer is kept 7 days.
+- **Custom dates and GA12 ask nothing now** (18 December 2026). Custom dates went from the section, and an event's funnel
+  comes with the nightly run. Both can be opened freely in a test.
 - **GA18 Connection.** Opening `?change=1` as an admin asks Google about 5 times (`changeWhatCounts`). "Use this
   property" asks Google several times. Save starts a collection, and on a changed property clears every figure.
   Disconnect stops collecting. Never press Save, Use this property or Disconnect in a test.
@@ -260,9 +258,8 @@ Reading Google Analytics' own reports to check a figure costs Hakken nothing.
 11. **Three "does it sell" rules.** GA2, GA6, GA7 and GA8 call a website a shop when the connection says so or anything
     was bought now or before (`conversionSteps.ts:isShop`). GA4 uses purchases only. GA13 shows only when
     `connection.shop` is true. Spot it: Bought on one screen and Events on another for the same dates.
-12. **Custom dates ask Google and never get the flow.** Custom dates build only the period lists. GA7's Left, Stayed,
-    Most went to and route chart stay "still being collected" for ever. So does GA9's story. A page link from any table
-    drops custom dates (`useAnalytics.ts:usePageHref` writes over `from`).
+12. **An old address with custom dates opens on the website's opening period.** Custom dates went on 18 December 2026
+    (`useAnalytics.ts:useAnalyticsDates`). Spot it: `period=custom` in the address and This month in the menu.
 13. **A device's list not built yet shows Every device.** A missing one-device list answers "LIVE". Most tables show
     Every device's rows with a notice. Some parts show nought or nothing instead: GA5's boxes, GA6's chart and GA13's
     boxes. Spot it: choose Tablet on a website connected this week. Until 18 December 2026 a device nobody used kept
@@ -307,15 +304,13 @@ only. GA16, GA17 and GA18 have none.
   device not built yet shows Every device's (Trap 13).
 - **Dates** (`period`, `DatesMenu`): This week, Last week, Last 2 weeks, This month, Last month, Last 3 months, Last 6
   months, Last 12 months (`calendarPeriods.ts:CALENDAR_PERIODS`), each with the days its figures cover, up to the newest
-  day held, then Custom dates… (`from`, `to`). It opens on Last
+  day held. No custom dates since 18 December 2026. It opens on Last
   month (`OPENING_PERIOD`), or This month when the first day held is after last month began (`openingPeriod`). Rolling
   periods run back from the newest day held (`periodSpan`). Choosing dates drops `step`. Hidden on GA3.
 - **Chart step** (`step`, a Select): Daily, Weekly, Monthly. It opens by the dates (`calendarPeriods.ts:stepOf`): Daily
-  for the weeks and months, Weekly for 3 and 6 months, Monthly for 12 months. Custom dates go by length (`stepForDays`:
-  up to 45 days Daily, up to 215 Weekly, then Monthly). It changes only the charts.
+  for the weeks and months, Weekly for 3 and 6 months, Monthly for 12 months. It changes only the charts.
 - **The dates before**, where a screen offers Compare with: the week, fortnight or month before; for a rolling period
-  the same number of months before (`spanBefore`); for custom dates the same number of days just before
-  (`customSpans`). Some screens name it by its dates (`beforeNamed`), others in words such as "the month before"
+  the same number of months before (`spanBefore`). Some screens name it by its dates (`beforeNamed`), others in words such as "the month before"
   (Trap 14). Only GA9 offers the same dates last year (`sameDatesYearBefore`: 364 days back for the weeks).
 - **No days yet**: when the dates hold no day yet (`PeriodDays` in the layout), the notice "Google Analytics hasn't sent
   any of … days yet; its newest is {day}."
@@ -325,6 +320,13 @@ What each must change: Country and Device change every figure on the screen, exc
 (every country), GA10's map when its columns are Device or Country (they ignore the header) and GA14's month chart (one
 device, no fallback). Dates change every figure except on GA3, GA16, GA17 and GA18. A screen's own tick lists and
 menus are under each screen.
+
+**A filter is a tick list** (18 December 2026; `useTickFilter` in `sites/_components/useSiteParam.ts`, the server's
+`utils/picks.ts`). Test each one ticked whole, one tick off, two ticked, and none: none ticked shows no rows and "Nothing
+to show for what's ticked. Tick more above the table.", never every row. A tick that isn't in these dates stays in the
+menu. On GA7 and GA8 the shop's search, basket and account pages are a choice of their own: Unclassified never brings them. Several ticks sit in the address with commas between, `every` is every one
+on a list that opens on some, and an old address with one value still opens on it. The boxes, charts and download that
+followed the old menu follow every tick.
 
 ## Screens
 
@@ -398,7 +400,7 @@ menus are under each screen.
   - Bands: Split by (`split`): Where from, Classification, Device, New or returning. Compare with (`bands`): Bought,
     Added to basket, Started checkout or Conversions on a shop; Events or a busy event on any other; Page views; "Visits
     in {the dates before}" when held. Pressing a band lights it up.
-  - Top pages: search "Find a page" (inside the box), Classification (a one-choice Select), sort headings, 25 to 100
+  - Top pages: search "Find a page" (inside the box), Classification (a tick list since 18 December 2026), sort headings, 25 to 100
     rows, Download.
 - **Automated tests:** `A/overviewPage.test.tsx` (boxes, day chart, squares, bands); `A/googleAnalyticsLook.test.tsx`
   "2 · Overview, a shop" and "2 · Overview, a service business"; `A/googleAnalyticsHeaderLook.test.tsx`;
@@ -585,10 +587,10 @@ menus are under each screen.
   - Measure (`measure`, a `SiteViewSwitch`): visits, dwell time or conversions on the day chart. Not on AI assistants.
   - Table view (`view`, a `SiteViewSwitch`, "Show:"): Landing pages, Classifications, Key events, Sources (Assistants
     on AI assistants, which opens there). Sources shows only with more than one source or a rest, and always on AI assistants.
-  - Classification (`group`, a one-choice Select, "Every classification"): narrows Landing pages.
-  - Filed as (`filed`, a one-choice Select, "Every channel", AI assistants only): All, AI Assistant, then each
+  - Classification (`group`, a tick list since 18 December 2026, "Every classification"): narrows Landing pages.
+  - Filed as (`filed`, a tick list since 18 December 2026, "Every channel", AI assistants only): All, AI Assistant, then each
     channel Google filed an assistant under in the dates chosen.
-  - Key events (`counted`, a one-choice Select): all, counted, not counted.
+  - Key events (`counted`, a tick list since 18 December 2026): all, counted, not counted.
   - Each table: search inside its box, sort headings, pager, Download.
 - **Automated tests:** `A/channelPagesLook.test.tsx`; `convex/googleAnalyticsChannelReads.test.ts`,
   `convex/googleAnalyticsReads.test.ts`, `convex/googleAnalyticsSecondRoundLoad.test.ts`,
@@ -651,7 +653,7 @@ menus are under each screen.
   - writes: `hakkenAdvice.noteAdvice` once a day on viewing (`keep` on)
 - **Controls:**
   - Showing (`view`, a `SiteViewSwitch`): Campaigns or Ad keywords.
-  - Came from (`cameFrom`, a one-choice Select, "Everywhere"): narrows the table, boxes and charts to one group of
+  - Came from (`cameFrom`, a tick list since 18 December 2026, "Everywhere"): narrows the table, boxes and charts to one group of
     sources (`utils/campaignNames.ts:cameFromOf`). Campaigns only.
   - Day chart Show (`show`): Visits, Bought (a shop), Conversions, Left straight away.
   - Day chart Compare with (no address key, kept only while the page is open): the dates before or No comparison.
@@ -674,13 +676,13 @@ menus are under each screen.
 | GA6.7 | Squares | The top 10 campaigns by visits against what visits did | Source: Google Analytics website · Report: Explore → Free form, Session campaign by Event name, values Sessions and Event count · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions with each event, Event count | Fetched: as GA6.1 (with each event's Sessions) · Saved: `googleAnalyticsPeriods` `eventVisits`, `eventTimes` · Read: `googleAnalyticsCampaignReads.ts:analyticsCampaignActions` · Worked out: `CAMPAIGN_ACTION_ROWS = 10`; two events are one thing, and one column, only when they match campaign by campaign, or match exactly in both of two campaigns with 20 or more (`campaignActions.ts:chosenActions`); share needs `eventVisits` | GA6.8 |
 | GA6.8 | Table | Campaigns: Campaign, Came from, Visits, Up or down, Bought, Conversions (Events off a shop; Bought only on a shop). Ad keywords: Ad keyword, Visits, Up or down, Bought, Conversions. Lean since 18 December 2026: the dates before's own visits are in the download, and a name is cut to one line, whole on hover | Source: Google Analytics website · Report: Traffic acquisition, Session campaign with Session source / medium as a second dimension (Ad keywords: Session manual term) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen, compare to the preceding period · Figure: Sessions, Ecommerce purchases, Event count | Fetched: `collectPeriod` (lists campaign, adKeyword: Session manual term) · Saved: `googleAnalyticsPeriods` · Read: `readListPage` → `readAnalyticsList` · Worked out: a row is one campaign and one source and medium; a name of 6 digits or more shows as "{place} with no name" | GA6.1, GA6.3 |
 
-- **The table:** opens on the dates' visits, most first. Every heading sorts on the server. Rows open nothing. Download:
+- **The table:** opens on the dates' visits, most first. Every heading sorts on the server. A campaign's row opens GA20; an ad keyword's opens nothing. Download:
   Campaign, Came from, Source, Visits now, before, Up or down, Bought, Conversions. Empty: "No visits came from a
   campaign in {when}." or "No visits had an ad keyword in {when}."
 - **Every chart:** the day chart (240 high) has a hover readout; its before line is drawn only on the 5 short periods;
-  no last year. The map (380 high) has a hover; its boxes open nothing. The squares have a hover and a CSV; rows open
-  nothing.
-- **Links:** only the eye's, to GA4, GA7, GA10 and GA16.
+  no last year. The map (380 high) has a hover; a box opens GA20. The squares have a hover and a CSV; a campaign's name
+  opens GA20.
+- **Links:** rows, boxes and squares → GA20; the eye's to GA4, GA7, GA10 and GA16.
 - **States:** nothing tagged hides the charts and the eye's writer. No overview figures leaves the boxes empty. A chart
   with no `total` slot answers "not live" with no points and reads as "no campaigns", not "being collected". A device
   not built shows the shared notice. A failed read shows the dashboard's error screen.
@@ -709,7 +711,7 @@ menus are under each screen.
   - `analyticsOverview` for the four boxes; `analyticsChart` and `analyticsPeriodBeforeChart`
   - `googleAnalyticsOverviewReads.ts:analyticsOverviewPagePanels` for the eye
 - **Controls:**
-  - Classification (`classification`, a one-choice Select): "All but search and basket" (opening on a shop), "Every
+  - Classification (`classification`, a tick list since 18 December 2026): "All but search and basket" (opening on a shop), "Every
     classification", each classification, "Unclassified". Changes the table, its totals and the route chart's first
     column. Never the four boxes or the day chart.
   - Tick boxes (`plot`, up to 10, `none` for nothing): the route chart's first column. With none in the address, the 10
@@ -747,7 +749,7 @@ menus are under each screen.
   GA16. Route chart boxes open nothing.
 - **States:** "Reading where people went…" while loading. Empty: "No pages in these dates." and "No visits in these
   dates." Nothing ticked shows a message and a button to tick the top ones. Flow not held: "Still being collected. The
-  next collection keeps where people went on these dates." Custom dates never get past it (Trap 12). A device not built
+  next collection keeps where people went on these dates." A device not built
   shows Every device's rows with a notice. A failed read shows the dashboard's error screen.
 - **Against the source:** Google Analytics → Reports → Engagement → Landing page, standard filters: Sessions is Visits.
   Left and Stayed need Explore (a Path exploration, or Landing page by Page referrer with Sessions). Known gaps: the
@@ -779,8 +781,8 @@ menus are under each screen.
     `googleAnalyticsPageReads.ts:analyticsPagesDaily` (pages ticked) → slot `total`, then `readPageSeries` (list page)
     from `googleAnalyticsPageSeries`, then titles
 - **Controls:**
-  - Classification (`classification`, a one-choice Select): the table, the boxes' page views and the map. Not the lines.
-  - Show (`move`, a one-choice Select): All, Gains, Dropped, Static, No visits, each with a count. The table and its
+  - Classification (`classification`, a tick list since 18 December 2026): the table, the boxes' page views and the map. Not the lines.
+  - Show (`move`, a tick list since 18 December 2026): All, Gains, Dropped, Static, No visits, each with a count. The table and its
     empty words.
   - Tick boxes (`plot`): up to 5 pages with a `~` number and views.
   - Map: Count (`count`: views or visits), Colour shows (`colour`: follow, views, visits, conversions).
@@ -865,16 +867,16 @@ menus are under each screen.
 | GA9.8 | Chart: Visitors | Bars by source, new or returning, page before or page next. Visits Google folded together draw as a grey "not known" in New or returning (18 December 2026) | Source: Google Analytics website · Report: Explore → Free form, Landing page by Session source, New vs returning, Page referrer · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions | Fetched: the page-list steps (landingSource, pageReferrer, pageNext) · Saved: shared page rows, top 20 and "(other)" · Read: `analyticsPageStory` · Worked out: where people went next adds up to the page's views (`analyticsPageStory.ts:nextOf`): pages gone to, this page again and Left the website. Where the repeats don't fit in what's left, those two are one bar, "Left, or saw this page again" | none |
 | GA9.9 | Chart: Who looks | Bars by device (Smart TV too), country, age or gender, against the whole website | Source: Google Analytics website · Report: Explore, Page path by Device category, Country, Age, Gender · Filters: Country = home country (none for the Country bars), Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Views | Fetched: the page-list steps (pageDevice, pageCountry, pageWho) · Saved: shared page rows · Read: `analyticsPageStory` · Worked out: shares; countries are every country | none |
 | GA9.10 | Chart: Busiest days of the week | Views each weekday | Source: Google Analytics website · Report: Explore, Page path by Day of week · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Views | Fetched: the page-list steps (pageWeekday) · Saved: shared page rows · Read: `analyticsPageStory` · Worked out: as kept | none |
-| GA9.11 | Table: Sources | Source, Type, Visits, Pages seen, Time spent, Conversions. Lean since 18 December 2026. In the download only: Read any page (how often any page was read to the end in those visits, at most 100%, so never GA9.4's share) and Came back (a dash where Google folded sources together, as it isn't known) | Source: Google Analytics website · Report: Explore → Free form, Landing page = the page, by Session source · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions, Views ÷ Sessions, engagement ÷ Sessions, scroll Event count, returning Sessions, Event count | Fetched: the page-list steps (landingSource, landingPagesSeen) · Saved: shared page rows · Read: `analyticsPageStory` · Worked out: as kept | GA9.8 |
+| GA9.11 | Table: Sources | Source, Type, Visits, Pages seen, Time spent, Conversions. Lean since 18 December 2026. On GA21 and in the download: Read any page (how often any page was read to the end in those visits, at most 100%, so never GA9.4's share) and Came back (a dash where Google folded sources together, as it isn't known) | Source: Google Analytics website · Report: Explore → Free form, Landing page = the page, by Session source · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions, Views ÷ Sessions, engagement ÷ Sessions, scroll Event count, returning Sessions, Event count | Fetched: the page-list steps (landingSource, landingPagesSeen) · Saved: shared page rows · Read: `analyticsPageStory` · Worked out: as kept | GA9.8 |
 
-- **The table:** opens on Visits, most first. Search inside the box. Rows open nothing. The download has the same eight
-  columns.
+- **The table:** opens on Visits, most first. Each row opens GA21. The download has eight columns, Read any page
+  and Came back among them.
 - **Every chart:** each has a hover. The views chart has no comparison. The explorer is the only chart in the section
   that offers last year; when last year is held only as weeks or months, or the page isn't tracked, it says so and
   draws no line. The weekday bars also print their values on the bars.
 - **Links:** back; "Open the page" (the real page, in a new tab); the eye's links to GA13 (a shop), GA4, GA10 and GA8.
 - **States:** "not found" and "no views" notices. While a story list isn't built, the story says "Still being
-  collected…" and the eye gets no `seen`. Custom dates never build the story (Trap 12). A failed read shows the
+  collected…" and the eye gets no `seen`. A failed read shows the
   dashboard's error screen.
 - **Against the source:** Pages and screens filtered to the page path for Views; Landing page for Started; Explore for
   the rest. Known gaps: `scroll` fires at 90% depth; Page referrer is the browser's referrer, not Google's previous page
@@ -998,11 +1000,8 @@ menus are under each screen.
     `googleAnalyticsConversionsMap.ts:analyticsConversionsByKindChart` (Classification: `readDayPoints` landingKind,
     days only; Channel: channel; Device and Country: total). It also reads `googleAnalyticsEventReads.ts:analyticsEventHours`
     (slots `eventHour` and `totalHour`, hours in the property's time zone)
-  - the action `googleAnalyticsLive.ts:askEventFunnel` through `useEventFunnel`: an event not counted, when
-    `afterLive` is true (others counted, no saved answer). One `runFunnelReport` (did the event, then indirectly any
-    counted event; active users; one country, the device, the website's and conversion addresses), not budgeted.
-    Saved in `googleAnalyticsLive` as `funnel:<event>|<period>|<device>` for 7 days; a failure is saved as "refused"
-    for 7 days
+  - its funnel, kept by the nightly run, for an event not counted when others are (`afterLive` until it has come: "Still being
+    collected…"). Nobody doing the event in the dates reads 0 of 0, with nothing asked for
 - **Controls:** an event: `show` (About or Pages, a `SiteViewSwitch` inside the table's box, only for events with a
   detail), search, sort, pager, Download. A conversion: the over-time chart's Show (`timeShow`, opening on rate) and
   Compare (`timeCompare`); the lines card's Count (`linesCount`: visits, times, rate) and By (`linesBy`: Channel
@@ -1010,7 +1009,7 @@ menus are under each screen.
   (`hourCompare`). No last year anywhere.
 - **Automated tests:** `A/googleAnalyticsLook.test.tsx` "7 · a conversion's own screen…";
   `A/googleAnalyticsSecondRoundLook.test.tsx` (an event's screen, line 235); `convex/googleAnalyticsReads.test.ts`
-  (event figures; `askEventFunnel` makes exactly one funnel report); `convex/googleAnalyticsCollect.test.ts` (hours);
+  (event figures; opening an event asks Google nothing); `convex/googleAnalyticsCollect.test.ts` (hours);
   `src/analytics-asks-drift.test.ts` (only Live and the funnel may ask Google)
 - **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Form sent passes, fault 10. Fault 2 was fixed the same day. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
@@ -1072,8 +1071,8 @@ menus are under each screen.
     recorded. The sale (a Select, opening on purchase).
   - Chart Show (`chartShow`): Left in basket, Products sold, Selling more, Selling less. Chart Category
     (`chartCategory`): Every category, then each named category.
-  - Table view (`table`, a `SiteViewSwitch`): Products or Categories. Show (`show`, a one-choice Select): Every product,
-    Selling, Added but not bought. Category (`category`, a one-choice Select, only when there are categories).
+  - Table view (`table`, a `SiteViewSwitch`): Products or Categories. Show (`show`, a tick list since 18 December 2026): Every product,
+    Selling, Added but not bought. Category (`category`, a tick list since 18 December 2026, only when there are categories).
   - Search (`q`, word starts, on the server), sort, pager, Download. The header's Chart step does nothing here.
 - **Automated tests:** `A/productsClickThrough.test.tsx`; `A/googleAnalyticsSecondRoundLook.test.tsx` "25 · Products";
   `convex/googleAnalyticsProducts.test.ts`, `convex/googleAnalyticsProductPage.test.ts`,
@@ -1132,7 +1131,7 @@ menus are under each screen.
     while, Scrolling to the bottom), Channels (`dotChannels`), Visits from (`across`) and Events from (`up`): half, the
     middle, twice. These move the group lines, so the boxes, the table's group, the map and the eye change too.
   - Map: Count (`count`), Colour shows (`colour`), Show (`group`).
-  - Table: search (in the browser), Show (`group`, a one-choice Select), Classification (`classification`, only with
+  - Table: search (in the browser), Show (`group`, a tick list since 18 December 2026), Classification (`classification`, only with
     more than one Service classification, narrows the whole page), sort, pager, Download.
 - **Automated tests:** `A/servicesPage.test.tsx`; `convex/googleAnalyticsServiceReads.test.ts`,
   `convex/utils/serviceGroups.test.ts`; fixture `convex/utils/sees/servicesPeriods.test.ts`
@@ -1206,8 +1205,7 @@ menus are under each screen.
 - **Every chart:** each has a hover. Compare with offers the dates before or Nothing only.
 - **Links:** only the eye's, to GA4, GA7, GA8 and GA10.
 - **States:** the shared gate with no `newestDay`. visitorType not built: the "preparing" notice. A list answering
-  "LIVE": the bars wait. No day points: the chart's empty words. Every age and gender unknown: the "signals off" notice.
-  Custom dates ask Google for these lists (Trap 12). A failed read shows the dashboard's error screen.
+  "LIVE": the bars wait. No day points: the chart's empty words. Every age and gender unknown: the "signals off" notice. A failed read shows the dashboard's error screen.
 - **Against the source:** Google Analytics → Reports → User → Demographic details and Tech details, standard filters,
   Sessions. New and returning need Explore (New / returning). Known gaps: Google withholds groups under its thresholds,
   above all age, gender and interests, and the screen never says so; unknowns are folded; people don't add up across
@@ -1227,8 +1225,8 @@ menus are under each screen.
   at the end of a first run and of every whole nightly run, after a fill first adds the event list or after Save on GA18. They ask Google
   nothing and fetch nothing from the website. Only the weekly run's `hostVisits` and `hostConversions` asks
   (`googleAnalyticsAgentRun.ts`) reach Google.
-- **Controls:** Figure (`figure`, a one-choice Select, "Every figure"): visits, came, events, pages. Result (`result`, a
-  one-choice Select, "Every result"): off, none, good. Search (`q`), sort (Check, Result opening by rank, Affects),
+- **Controls:** Figure (`figure`, a tick list since 18 December 2026, "Every figure"): visits, came, events, pages. Result (`result`, a
+  tick list since 18 December 2026, "Every result"): off, none, good. Search (`q`), sort (Check, Result opening by rank, Affects),
   pager in the browser, Download. No header menus.
 - **Automated tests:** `A/googleAnalyticsLook.test.tsx` "9 · Tracking health" (three tests);
   `convex/googleAnalyticsHealth.test.ts`; `convex/googleAnalyticsCollect.test.ts` (other addresses, counted again);
@@ -1274,7 +1272,7 @@ menus are under each screen.
 - **Address:** `/app/analytics/<siteId>/tracking-health/check?key=<CHECK>&show` · **Opened from:** a row on GA16, the
   eye's links
 - **Reads:** `googleAnalyticsStatus` → `health.checks`, `events`, `hostVisits`, `hostConversions`
-- **Controls:** Show (`show`, a one-choice Select): the events named, or all. An admin sees "Choose your events" → GA18
+- **Controls:** Show (`show`, a tick list since 18 December 2026): the events named, or all. An admin sees "Choose your events" → GA18
   `?change=1`.
 - **Automated tests:** `A/googleAnalyticsLook.test.tsx` "9 · a tracking health check's own screen…"
 - **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Fault 3, fixed in code the same day, on screen after the next nightly run. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
@@ -1294,7 +1292,7 @@ menus are under each screen.
 
 ### GA18. Google Analytics → Connection
 
-- **Address:** `/app/analytics/<siteId>/connection?change&kind&q&sort&dir&page&addresses.page` · **Opened from:** the
+- **Address:** `/app/analytics/<siteId>/connection?change&kind&q&sort&dir&page` · **Opened from:** the
   section menu "Connection", the gate panels ("Go to Connection"), `NothingCounted`'s "Choose what counts", GA16's and
   GA17's links, the reconnect banner
 - **Reads:** `googleAnalyticsConnect.ts:googleAnalyticsStatus` (`canManage`, `configured`, `owned`, `host`, the
@@ -1310,8 +1308,8 @@ menus are under each screen.
     checks.
   - Cancel (admin). Disconnect, then a yes or no (`disconnectGoogleAnalytics`, admin): keeps the figures, stops
     collecting.
-  - Events table: Kind (`kind`, a one-choice Select, "Every kind"), search (`q`), sort, Download. Addresses table:
-    search (also `q`), pager (`addresses.page`).
+  - Events table: Kind (`kind`, a tick list since 18 December 2026, "Every kind"), search (`q`), sort, Download. Its Save leaves
+    the addresses as they are.
   - A failed read tries again by itself at 5 minutes, 30 minutes, 2 hours and 6 hours (`READ_AGAIN_MS`).
 - **Automated tests:** `A/googleAnalyticsLook.test.tsx` "11 · not connected yet…", "12 · choose the property…", "13 ·
   choose what counts" (five tests), "14 · Connection", "17 · the first 92 days coming in";
@@ -1322,14 +1320,14 @@ menus are under each screen.
 |---|---|---|---|---|---|
 | GA18.1 | How it works lines | Status, last update, history held, the account and property, what's counted, what's left out | Source: Google Analytics website · Report: Admin → Property details and Data streams · Filters: none · Dates: fixed (now) · Figure: Property name and ID, stream addresses | Fetched: the sign-in callback and `readWhatCounts` · Saved: `googleAnalyticsConnections` (status, property, addresses, `lastCollectedAt`, `historyFrom`) · Read: `googleAnalyticsStatus` · Worked out: as saved | GA1.1, GA1.4 |
 | GA18.2 | Table: events | Event, Tick (Counts), Kind, Last 30 days (with a meter), Value each. Since 17 December 2026 the Worth knowing note is on the name's hover and on the event's own page (`useEventNote`), and in the CSV | Source: Google Analytics website · Report: Admin → Key events and Reports → Engagement → Events · Filters: Country = the main country, Hostname = the website plus its ticked addresses · Dates: the 30 days before the events were read · Figure: Event count; the key event's counting method | Fetched: `readWhatCounts` / `changeWhatCounts` (Admin API key events, then runReport by address) · Saved: `googleAnalyticsConnections.events[]` (`lastThirtyDays`, `keyEvent`, `perVisit`, `analyticsValue`, `hakkenValue`) · Read: `googleAnalyticsStatus` · Worked out: as saved; values 0 to 1,000,000 | GA17.2, GA16.4 |
-| GA18.3 | Table: addresses | Tick, Address, What it is, Times | Source: Google Analytics website · Report: Explore, Hostname by Event count · Filters: Country = the main country · Dates: last 30 days · Figure: Event count | Fetched: `readWhatCounts` (`googleAnalyticsAddressReads.ts`) · Saved: `googleAnalyticsConnections` addresses and conversion addresses · Read: `googleAnalyticsStatus` · Worked out: as saved | GA17.3 |
+| GA18.3 | Row: Your addresses | Opens GA22, where the addresses are since 18 December 2026 | Source: none, Hakken's own | none | GA22.1 |
 
 - **The tables:** events sort on name, kind (opening) and times; a row opens the event's own page (not while ticking); CSV: event, google, kind, times,
-  note. Addresses: rows open nothing. Both search boxes use the key `q`.
+  note.
 - **Links:** Connect → Google's sign-in; "Choose your events" opens edit mode.
 - **States:** no connection or connecting: an attempt note (declined, missing scope, no property, failed) and the
   connect card. Choosing: one match ("Use this property", "Not this one? See them all") or a list; disabled for anyone
-  but an admin. Counting: the first notice and both tables to edit. Connected: the lines, both tables read-only and
+  but an admin. Counting: the first notice and the events to edit. Connected: the lines, the events read-only and
   Disconnect. Needs reconnecting and Disconnected: the layout's banner, "kept to {day}".
 - **Against the source:** Google Analytics → Admin → Key events and Data streams; Reports → Engagement → Events for the
   last 30 days, with Country and Hostname set. Known gaps: the 30-day counts are fixed when the events were last read,
@@ -1366,6 +1364,72 @@ menus are under each screen.
 - **States:** the shared gate. Loading: the four boxes with dashes. List not built: Visits' "preparing" notice. A
   device's list not built: the collecting notice, every device's figures. A key not in the list: the "none" words, and
   the eye is handed the group with no visits.
+
+### GA20. Google Analytics → Campaigns → a campaign
+
+- **Address:** `/app/analytics/<siteId>/campaigns/campaign?key=<campaign, U+001F, source / medium>&from&show&did` ·
+  **Opened from:** a GA6 row, map box or square. Built on 18 December 2026.
+- **Reads:** `googleAnalyticsCampaignReads.ts:analyticsCampaignPage` → slots `campaign|<period>|NOW` and `BEFORE`, the
+  slots GA6 reads; `analyticsCampaignChart` with `campaign`. Nothing asks Google.
+- **Controls:** the header's Dates, Device, Country and Chart step. Day chart: Show (`show`) and Compare with, as GA6.5.
+  What people did: Count (`did`: times, for every 100 visits, or the share of visits that did it) and Compare with (the
+  dates before or No comparison; none for the share, as the visits that did a thing aren't held for the dates before). No
+  last year.
+- **Automated tests:** `A/rowPages.test.tsx`; `convex/googleAnalyticsReads.test.ts` "a campaign's own page reads what its
+  row in the table reads"; `convex/utils/sees/own/googleAnalyticsCampaignPage.test.ts` on eight periods.
+- **Checked against the source:** not yet. Its row on GA6 was, on 18 Dec 2026.
+
+| Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
+|---|---|---|---|---|---|
+| GA20.1 | Box: Visits | The campaign's visits and their move; the (i) has its share of all campaign visits. Opens GA6 searched for it | As GA6.8, Sessions | Read: `figures.visits`, `allVisits` | GA6.8 |
+| GA20.2 | Box: Left at once | Visits not engaged ÷ visits, and what it was before | Source: Google Analytics website · Report: Traffic acquisition, Session campaign · Filters: as GA6.8 · Dates: as chosen · Figure: 1 − Engagement rate | Read: `figures.engaged` | GA6.6's hover |
+| GA20.3 | Boxes: Bought and Conversions (a shop), or Events and Per 100 visits | Counted as GA6.8 counts them | As GA6.8 | Read: `figures.bought`, `figures.conversions` | GA6.8 |
+| GA20.4 | Chart: its visits each day | GA6.5 for this campaign alone | As GA6.5, filter Session campaign = the campaign | Read: `analyticsCampaignChart` with `campaign`. Its days add up to within 1% of GA20.1, as Google estimates each | GA20.1 |
+| GA20.5 | Chart: What people did | A bar for each counted event, now and before, the most done first. One thing counted twice, as a sale sent under two names is, has one bar, as on GA6.7 | As GA6.7, this campaign's row | Read: `did`; a shop's purchases are the list's own count. The times add up to GA20.3's Conversions less any thing counted twice | GA6.7 |
+
+- **The eye:** entry `googleAnalytics.campaign`; data `eyeData/googleAnalyticsCampaignPage.ts`; own findings
+  `own/googleAnalyticsCampaignPage.ts`; chat app key: the campaign's name. `keep` is off. Not yet pressed for real.
+- **States:** loading, four boxes with dashes. No visits now or before: "No visits came from this campaign in these
+  dates." A device's list not built: the collecting notice and every device's figures.
+
+### GA21. Google Analytics → All pages → a page → a source
+
+- **Address:** `/app/analytics/<siteId>/all-pages/page/source?key=<the page's ~number>&source=<channel, U+001F,
+  source>&from&show` · **Opened from:** a GA9.11 row. Built on 18 December 2026.
+- **Reads:** `analyticsPage` for the address, `analyticsPageStory` for the sources: the read GA9.11 reads. Nothing asks
+  Google.
+- **Controls:** the header's Dates, Device and Country. Show (`show`): Visits, Pages seen, Time spent, Read any page, Came
+  back, Conversions. No dates before are kept for a source, so there's no comparison.
+- **Automated tests:** `A/rowPages.test.tsx`; `convex/utils/sees/own/googleAnalyticsPageSource.test.ts` on eight periods.
+- **Checked against the source:** not yet. Its row on GA9.11 was, on 18 Dec 2026.
+
+| Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
+|---|---|---|---|---|---|
+| GA21.1 | Boxes: Visits, Pages seen, Time spent, Conversions | The source's row on GA9.11. The (i) has its share of the page's visits, and what the page's other sources had, each by its visits | As GA9.11 | Read: `story.sources` · Worked out: `eyeData/googleAnalyticsPageSource.ts:othersAverage` | GA9.11 |
+| GA21.2 | Chart: This page's sources | The page's ten busiest sources (`SOURCES_DRAWN`), this one always among them and in orange. A name said twice has its channel beside it | As GA9.11 | Read: `story.sources` · Worked out: `sourcesDrawn` | GA9.11 |
+
+- **The eye:** entry `googleAnalytics.pageSource`; data `eyeData/googleAnalyticsPageSource.ts`; own findings
+  `own/googleAnalyticsPageSource.ts`; chat app key `<page>|<source>`. `keep` is off. Not yet pressed for real.
+- **States:** loading, four boxes with dashes. The story not built: "Still being collected…". A source with no visits: the
+  "none" words.
+
+### GA22. Google Analytics → Connection → Your addresses
+
+- **Address:** `/app/analytics/<siteId>/connection/addresses?change&q&page` · **Opened from:** the row under GA18's events.
+  Split off GA18 on 18 December 2026.
+- **Reads:** `googleAnalyticsStatus`. Opening it with `?change=1` asks Google nothing, unlike GA18.
+- **Controls and who may press them:** search (`q`), pager. Change, Save and Cancel (admin). Save
+  (`saveWhatCounts` with `addressesOnly`) leaves the events as they are and never connects a website still choosing them.
+  On a connected website a moved tick collects every figure again. **Never press Save in a test.**
+- **Automated tests:** `A/googleAnalyticsLook.test.tsx` "13 · choose what counts: a shop on its own address ticked…";
+  `convex/googleAnalyticsConnect.test.ts`.
+- **Checked against the source:** as GA18's addresses, 18 Dec 2026.
+
+| Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
+|---|---|---|---|---|---|
+| GA22.1 | Table: addresses | Tick, Address, What it is, Times | Source: Google Analytics website · Report: Explore, Hostname by Event count · Filters: Country = the main country · Dates: last 30 days · Figure: Event count | Fetched: `readWhatCounts` (`googleAnalyticsAddressReads.ts`) · Saved: `googleAnalyticsConnections` addresses and conversion addresses · Read: `googleAnalyticsStatus` · Worked out: as saved | GA17.3 |
+
+- **The eye:** none, as on GA18.
 
 ## Forwards
 

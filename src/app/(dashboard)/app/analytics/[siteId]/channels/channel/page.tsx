@@ -14,14 +14,14 @@ import { Change } from "@/src/ui/components/screens/Change";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { DownloadButton, saveTextFile } from "@/src/ui/components/screens/DownloadButton";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
-import { Select } from "@/src/ui/components/screens/Select";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { CUT_COLUMN, PageLinkCell } from "../../../../sites/_components/SiteCells";
 import { SiteViewSwitch } from "../../../../sites/_components/SiteViewSwitch";
 import { formatNumber, toCsv } from "../../../../sites/_components/siteFormat";
 import { useSitePager } from "../../../../sites/_components/useSitePagedTable";
-import { useSiteParam, useSiteSearch } from "../../../../sites/_components/useSiteParam";
+import { useSiteParam, useSiteSearch, useTickFilter } from "../../../../sites/_components/useSiteParam";
 import { useSiteSortedList } from "../../../../sites/_components/useSiteSort";
 import { FigureCell } from "../../../_components/AnalyticsCells";
 import { pathOf } from "../../../_components/analyticsFormat";
@@ -31,6 +31,7 @@ import { AnalyticsGate } from "../../../_components/AnalyticsNotices";
 import { AnalyticsSees } from "../../../_components/AnalyticsSees";
 import { useEyeNames } from "../../../_components/useEyeFigures";
 import { AnalyticsTable } from "../../../_components/AnalyticsListScreen";
+import { usePageKinds } from "../../../../_components/usePageKinds";
 import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, usePageHref, usePeriod, periodWord } from "../../../_components/useAnalytics";
 import { ChannelDayChart, ChannelFigures, ChannelKindBars, ChannelMovers, useKindName, type ChannelDays, type ChannelTop } from "../_components/ChannelParts";
 import { KeyEventsDailyChart, SourcesDailyChart } from "../_components/ChannelTableCharts";
@@ -107,8 +108,7 @@ const VIEWS = ["pages", "groups", "events", "sources"] as const;
 type View = (typeof VIEWS)[number];
 /** AI assistants open on their assistants (CH8). */
 const ASSISTANT_VIEWS: readonly View[] = ["sources", "pages", "groups", "events"];
-const EVERY = "all";
-const COUNTED = ["all", "counted", "uncounted"] as const;
+const COUNTED = ["counted", "uncounted"] as const;
 type Counted = (typeof COUNTED)[number];
 
 /**
@@ -132,12 +132,15 @@ function ChannelTableViews({ channel, top, days, kindName }: {
   const views = (assistants ? ASSISTANT_VIEWS : VIEWS).filter((view) => view !== "sources" || manySources);
   const [chosen, setView] = useSiteParam<View>("view", views[0], VIEWS);
   const view: View = views.includes(chosen) ? chosen : "pages";
-  const [group, setGroup] = useSiteParam<string>("group", EVERY);
-  const [filed, setFiled] = useSiteParam<string>("filed", EVERY);
+  const topKinds = top?.kinds ?? [];
+  const groups = useTickFilter<string>("group", topKinds.map((kind) => kind.kind));
   // The channels Google filed these visits under, Google's own AI Assistant first: whichever they are in these dates.
-  const filedAs = [...new Set([GOOGLE_AI_CHANNEL, ...(top?.assistants ?? []).flatMap((one) => one.filed.map((under) => under.channel)), ...(filed === EVERY ? [] : [filed])])];
-  const [counted, setCounted] = useSiteParam<Counted>("counted", EVERY, COUNTED);
-  const kinds = top?.kinds ?? [];
+  const filedUnder = [...new Set([GOOGLE_AI_CHANNEL, ...(top?.assistants ?? []).flatMap((one) => one.filed.map((under) => under.channel))])];
+  const filed = useTickFilter<string>("filed", filedUnder);
+  const counted = useTickFilter<Counted>("counted", COUNTED, { fixed: true });
+  // A classification ticked on other dates still says what it is.
+  const pageKinds = usePageKinds(useAnalyticsSiteId());
+  const kinds = topKinds;
   const switcher = (
     <SiteViewSwitch
       label={t("viewLabel")}
@@ -147,7 +150,7 @@ function ChannelTableViews({ channel, top, days, kindName }: {
     />
   );
   const filters = (chips: ReactNode) => <div className="flex flex-wrap items-center gap-3">{chips}{switcher}</div>;
-  if (view === "events") return <KeyEventsTable channel={channel} counted={counted} setCounted={setCounted} filters={filters} days={days} />;
+  if (view === "events") return <KeyEventsTable channel={channel} counted={counted.ticked} setCounted={counted.set} filters={filters} days={days} />;
   if (view === "sources") {
     return (
       <div className="flex flex-col gap-4">
@@ -158,14 +161,11 @@ function ChannelTableViews({ channel, top, days, kindName }: {
           seesPart="channelTable"
           list="source"
           channel={channel}
-          {...(assistants && filed !== EVERY ? { filed } : {})}
+          {...(assistants && filed.picked ? { filed: filed.picked } : {})}
           noun={assistants ? "assistants" : "sources"}
           searchPlaceholder={assistants ? t("findAssistant") : t("findSource")}
           filters={filters(assistants ? (
-            <Select aria-label={t("filedAs")} value={filed} onChange={setFiled} chip={{ label: t("filedAs"), choice: filed === EVERY ? null : filed }}>
-              <option value={EVERY}>{t("everyChannel")}</option>
-              {filedAs.map((one) => <option key={one} value={one}>{one}</option>)}
-            </Select>
+            <TickSelect align="end" label={t("filedAs")} everyWord={t("everyChannel")} choices={filed.all.map((one) => ({ key: one, label: one }))} ticked={filed.ticked} onChange={filed.set} />
           ) : null)}
           emptyLabel={t("empty")}
         />
@@ -189,7 +189,6 @@ function ChannelTableViews({ channel, top, days, kindName }: {
       />
     );
   }
-  const chosenGroup = group !== EVERY && kinds.some((kind) => kind.kind === group) ? group : null;
   return (
     <AnalyticsTable
       key="pages"
@@ -197,16 +196,13 @@ function ChannelTableViews({ channel, top, days, kindName }: {
       list="landing"
       channel={channel}
       ofChannel={ofChannel}
-      {...(chosenGroup ? { group: chosenGroup } : {})}
+      {...(groups.picked ? { group: groups.picked } : {})}
       noun="landingPages"
       opening="visits"
       searchPlaceholder={t("findPage")}
       rowHref={(row) => (row.key.startsWith("~") ? pageHref(row.key) : null)}
-      filters={filters(kinds.length > 0 ? (
-        <Select aria-label={t("classification")} value={chosenGroup ?? EVERY} onChange={setGroup} chip={{ label: t("classification"), choice: chosenGroup ? kindName(chosenGroup) : null }}>
-          <option value={EVERY}>{t("everyClassification")}</option>
-          {kinds.map((kind) => <option key={kind.kind} value={kind.kind}>{kindName(kind.kind)}</option>)}
-        </Select>
+      filters={filters(groups.all.length > 0 ? (
+        <TickSelect align="end" label={t("classification")} everyWord={t("everyClassification")} choices={groups.all.map((kind) => ({ key: kind, label: kinds.some((one) => one.kind === kind) ? kindName(kind) : pageKinds.label(kind) }))} ticked={groups.ticked} onChange={groups.set} />
       ) : null)}
       emptyLabel={t("empty")}
     />
@@ -241,8 +237,8 @@ const EVENT_SORTS = {
  */
 function KeyEventsTable({ channel, counted, setCounted, filters, days }: {
   channel: string;
-  counted: Counted;
-  setCounted: (next: Counted) => void;
+  counted: readonly Counted[];
+  setCounted: (next: string[]) => void;
   filters: (chips: ReactNode) => ReactNode;
   days: ChannelDays | undefined;
 }) {
@@ -256,14 +252,12 @@ function KeyEventsTable({ channel, counted, setCounted, filters, days }: {
   const query = settled.trim().toLowerCase();
   const rows = all
     ?.map((row) => ({ ...row, name: nameOf(row.eventName) }))
-    .filter((row) => counted === "all" || (counted === "counted") === row.counted)
+    .filter((row) => counted.includes(row.counted ? "counted" : "uncounted"))
     .filter((row) => !query || row.name.toLowerCase().includes(query) || row.eventName.toLowerCase().includes(query));
   const sorted = useSiteSortedList(rows, EVENT_SORTS, { opening: "times", name: (row) => row.name });
   const paged = useSitePager(sorted.rows);
   const chip = (
-    <Select aria-label={t("keyEvents")} value={counted} chip={{ label: t("keyEvents"), choice: counted === "all" ? null : t(`counted.${counted}`) }} onChange={(next) => setCounted(next as Counted)}>
-      {COUNTED.map((value) => <option key={value} value={value}>{t(`counted.${value}`)}</option>)}
-    </Select>
+    <TickSelect align="end" label={t("keyEvents")} everyWord={t("counted.all")} choices={COUNTED.map((value) => ({ key: value, label: t(`counted.${value}`) }))} ticked={counted} onChange={setCounted} />
   );
   const csv = () => toCsv(
     [t("columns.event"), t("columns.conversion"), t("columns.times"), t("columns.before")],

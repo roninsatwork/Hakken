@@ -18097,6 +18097,7 @@
       "collectingTitle": "I dati da {device} sono ancora in raccolta",
       "collectingBody": "{platformName} conserva ogni elenco di pagine per ciascun dispositivo, e questo arriva con la prossima raccolta. Intanto le pagine sono elencate per tutti i dispositivi.",
       "noMatch": "Niente corrisponde alla ricerca.",
+      "noTicked": "Niente da mostrare per ciò che è selezionato. Seleziona altro sopra la tabella.",
       "columns": {
         "channel": "Canale",
         "source": "Fonte",
@@ -19355,7 +19356,7 @@
         "upOrDown": "Su o giù",
         "same": "Uguale",
         "share": "{count, plural, =1 {Questa pagina ha avuto} other {Queste # pagine hanno avuto}} {share} di tutte le tue visualizzazioni.",
-        "shareOfClassification": "{count, plural, =1 {Questa pagina ha avuto} other {Queste # pagine hanno avuto}} {share} delle visualizzazioni di questa classificazione.",
+        "shareOfClassification": "{count, plural, =1 {Questa pagina ha avuto} other {Queste # pagine hanno avuto}} {share} delle visualizzazioni di {kinds, plural, =1 {questa classificazione} other {queste classificazioni}}.",
         "cantAdd": "Una visita può aprire molte pagine, quindi questi riquadri non si possono sommare.",
         "leftOut": "Le pagine di ricerca, carrello e account non sono sulla mappa.",
         "csv": {
@@ -19495,7 +19496,7 @@
         "back": "Tornati",
         "backTitle": "Visite di persone già venute prima",
         "conversions": "Conversioni",
-        "conversionsTitle": "Conversioni fatte poi da queste visite. Google le conta tutte, quindi una visita può farne più di una.",
+        "conversionsTitle": "Conversioni fatte poi da queste visite. Una visita può farne più di una.",
         "noSources": "Nessuna visita è iniziata su questa pagina in queste date.",
         "clicksTitle": "Cosa hanno cliccato i suoi lettori",
         "clicksDescription": "I link verso altri siti cliccati su questa pagina, e i suoi download.",
@@ -19683,8 +19684,6 @@
       "scrolled": "{percent}% della pagina",
       "showing": "Mostra",
       "download": "Scarica CSV",
-      "asking": "Chiediamo a Google…",
-      "askFailed": "Google non ha potuto dire ora chi ha convertito dopo. Riapri la pagina tra un momento.",
       "empty": "Niente in queste date.",
       "noMatch": "Nessun risultato per questa ricerca.",
       "after": "Persone che hanno convertito dopo",
@@ -19868,10 +19867,12 @@
         "show": {
           "all": "Ogni prodotto",
           "selling": "In vendita",
-          "notBought": "Nel carrello ma mai comprati"
+          "notBought": "Nel carrello ma mai comprati",
+          "looked": "Solo guardati"
         },
         "categoryLabel": "Categoria",
         "everyCategory": "Ogni categoria",
+        "noCategory": "Nessuna categoria",
         "columns": {
           "product": "Prodotto",
           "category": "Categoria",
@@ -20249,6 +20250,71 @@
       "tableDescription": "Ogni gruppo di visitatori, prima quello con più visite.",
       "show": "Mostra"
     },
+    "campaignPage": {
+      "description": "Persone arrivate da un link che hai contrassegnato per questa campagna.",
+      "none": "Nessuna visita è arrivata da questa campagna in queste date.",
+      "visits": "Visite",
+      "visitsAbout": "{share} di tutte le visite dalle tue campagne.",
+      "left": "Uscite subito",
+      "leftShort": "Uscite subito",
+      "leftAbout": "La quota di queste visite uscite in meno di 10 secondi senza fare altro.",
+      "bought": "Acquisti",
+      "boughtAbout": "Quante volte le persone hanno acquistato in queste visite.",
+      "conversions": "Conversioni",
+      "events": "Eventi",
+      "conversionsAbout": "Le conversioni in queste visite. Una visita può farne più di una.",
+      "eventsAbout": "Gli eventi in queste visite. Una visita può averne più di uno.",
+      "per100": "Ogni 100 visite",
+      "per100About": "Quanti eventi ci sono stati ogni 100 di queste visite.",
+      "daily": {
+        "visits": {
+          "day": "Visite da questa campagna ogni giorno",
+          "week": "Visite da questa campagna ogni settimana",
+          "month": "Visite da questa campagna ogni mese"
+        },
+        "bought": {
+          "day": "Acquisti da questa campagna ogni giorno",
+          "week": "Acquisti da questa campagna ogni settimana",
+          "month": "Acquisti da questa campagna ogni mese"
+        },
+        "conversions": {
+          "day": "Conversioni da questa campagna ogni giorno",
+          "week": "Conversioni da questa campagna ogni settimana",
+          "month": "Conversioni da questa campagna ogni mese"
+        },
+        "events": {
+          "day": "Eventi da questa campagna ogni giorno",
+          "week": "Eventi da questa campagna ogni settimana",
+          "month": "Eventi da questa campagna ogni mese"
+        }
+      },
+      "did": {
+        "hint": "Ciò che è stato contato da questa campagna in {when}.",
+        "what": "Cosa hanno fatto le persone",
+        "none": "Nessuno ha fatto nulla di contato da questa campagna in queste date."
+      }
+    },
+    "pageSource": {
+      "description": "Queste visite sono iniziate su {page} e sono arrivate da questa fonte.",
+      "none": "Questa fonte non ha portato visite a questa pagina in queste date.",
+      "visits": "Visite",
+      "visitsAbout": "{share} di tutte le visite iniziate su questa pagina.",
+      "pages": "Pagine viste",
+      "pagesAbout": "Quante pagine ha visto ogni visita.",
+      "time": "Tempo trascorso",
+      "timeAbout": "Quanto tempo ogni visita ha trascorso sul sito.",
+      "others": "Era {others} per le altre fonti di questa pagina.",
+      "conversions": "Conversioni",
+      "conversionsAbout": "Le conversioni fatte poi da queste visite. Una visita può farne più di una.",
+      "allVisits": "Tutte le visite iniziate su questa pagina",
+      "allConversions": "Tutte le conversioni delle visite iniziate su questa pagina",
+      "chart": {
+        "title": "Le fonti di questa pagina",
+        "hint": "{count, plural, =1 {L'unica fonte di questa pagina.} other {Le fonti più attive della pagina, con questa in arancione.}}",
+        "show": "Mostra",
+        "otherSources": "Le altre fonti di questa pagina"
+      }
+    },
     "visitorGroup": {
       "none": "Questo gruppo non ha avuto visite in queste date.",
       "about": {
@@ -20385,6 +20451,11 @@
       "startsAtOnce": "Quando salvi, iniziano ad arrivare gli ultimi 92 giorni, dalla settimana più recente.",
       "addresses": {
         "title": "I tuoi indirizzi",
+        "see": "Vedi quali indirizzi contano per i tuoi dati.",
+        "saveFirst": "Prima salva i tuoi eventi, poi scegli quali indirizzi contano.",
+        "changing": "Quando salvi, cambiano anche i mesi passati.",
+        "notYet": "I tuoi indirizzi compaiono qui quando Google Analytics è collegato.",
+        "failed": "Non è stato possibile salvare i tuoi indirizzi. Riprova.",
         "description": "Spunta un indirizzo se fa parte del tuo sito, come un negozio su un proprio indirizzo. Così contano anche i suoi eventi.",
         "search": "Trova un indirizzo",
         "address": "Indirizzo",
@@ -20468,6 +20539,7 @@
           "search": "Trova un evento",
           "show": "Mostra",
           "all": "Tutti",
+          "others": "Altri che contano",
           "choose": "Scegli i tuoi eventi",
           "empty": "Nessun evento corrisponde.",
           "named": {
@@ -21005,6 +21077,12 @@
       },
       "visitorGroup": {
         "none": "Questo gruppo non ha avuto visite in queste date."
+      },
+      "campaign": {
+        "none": "Nessuna visita è arrivata da questa campagna in queste date."
+      },
+      "pageSource": {
+        "none": "Questa fonte non ha portato visite a questa pagina in queste date."
       }
     },
     "pageVisitors": {
@@ -22581,7 +22659,9 @@
       "visibility_backlinksLink": "Un backlink",
       "visibility_competitorsWebsite": "Un concorrente organico",
       "visibility_review": "Una recensione",
-      "googleAnalytics_visitorGroup": "Un gruppo di visitatori"
+      "googleAnalytics_visitorGroup": "Un gruppo di visitatori",
+      "googleAnalytics_campaign": "Una campagna",
+      "googleAnalytics_pageSource": "Una fonte di una pagina"
     },
     "month": {
       "label": "Mese",

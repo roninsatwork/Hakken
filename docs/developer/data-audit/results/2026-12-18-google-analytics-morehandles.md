@@ -345,9 +345,33 @@ Not faults in Hakken. Each is in Google's own report.
 - Coverage, the smoke tests and the production build weren't run.
 - The helper that found 23 to 31 hasn't seen their fixes. They were looked at again here, by the one who made them.
 
+## Built after the test, on Anthony's word (18 December 2026)
+
+- **A page for each campaign** (GA20) and **for each source of a page's visits** (GA21). On this website's November, the
+  campaign with most visits reads 2,013 visits, 87 bought and 1,767 conversions on its page and in its row. Its bars add up
+  to 1,681, and the 86 left over are the second name each sale is sent under, which has no bar. Both pages load on all
+  eight periods.
+- **Filters are tick lists** on All pages, Funnel, Overview, Campaigns, a channel, Products, Services, Tracking health, a
+  check and Connection. Two categories ticked on Products gave those two alone.
+- **The website's addresses have a page of their own** (GA22), so Connection holds one table.
+- **An empty list says it's the ticks,** where it blamed the search.
+- **A fresh audit found nine faults in this round, and eight were fixed the same evening.** The worst: opening the addresses
+  lost events ticked and not saved; Unclassified alone brought in the basket and search pages; nothing ticked showed every
+  page on a website with no classifications; and a campaign's page drew one sale as two bars. On November's pages,
+  Unclassified is 6,062, the shop's own 409 and both together 6,471. The ninth is last year, below.
+- **A group's conversions are all hidden** when Google gives under half the website's, as Ronins' Gender did.
+
+- **Only Live asks Google as a page opens.** Custom dates went from the section. Who converted after an event comes
+  overnight: 22 events over a year took 85 seconds one at a time and 5,000 of the 200,000 a day Google allows for funnels.
+
 ## Left to do
 
-- **A page for a campaign and one for a page's source,** which their rows could open, on Anthony's word.
+- **Changing which addresses count** collects the last 92 days and each period's totals again. The weeks and months kept from
+  before that may still use the old addresses, so Last 12 months' chart and its box could differ. Read in the code by the
+  fresh reader, not checked on a website. Connection worked the same way before.
+
 - **After the next nightly run,** check that 9 and 10 December match Google and that 11 to 17 December came in.
 - **Products' Steps and The sale** weren't changed, as both save a choice for the whole shop.
+- **Last year isn't coming to the six screens' comparisons.** Holding the same dates a year back would ask Google for about
+  30% more lists every night, and Anthony dropped it on 18 December ("if it costs more we can remove it").
 - **The eye,** on Anthony's word.

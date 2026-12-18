@@ -1014,6 +1014,10 @@ drifted from the app: "We cannot go through this with every agent").
   doesn't keep the figures a year back, that section is strengthened to
   keep them, agreed with him first, with its Google catch-up waiting for
   his go.
+  Google Analytics' Overview, Channels, Funnel, Conversions, Services and Visits are the exception (Anthony, 18 December
+  2026: "Don't worry about last years dates if it costs more we can remove it"). Holding the same dates a year back for
+  every period would ask Google for about 30% more lists every night, so they offer the dates before only. A page's own
+  "Visits by channel" keeps last year, from figures already held.
 - **A part not in the kit** is new to the screen kit: name it to Anthony
   before drawing it.
 
@@ -1160,6 +1164,10 @@ drifted from the app: "We cannot go through this with every agent").
   stop, and start again when the allowance comes back. A fill or backfill
   goes in pieces spread over hours, never all at once. Search Console and
   every other Google API follow the same rule with their own limits.
+- **Google Analytics' figures come in overnight, and only Live asks while someone's on the page** (Anthony, 18 December
+  2026: "everything would come in overnight not on demand"; of Live, "we need to keep this"). Custom dates came off the
+  section's Dates menu ("lets remove this from this section for now"), and who converted after an event moved to the nightly
+  run ("move to overnight"). `src/analytics-asks-drift.test.ts` fails a screen that asks for anything else.
 - **No queue waits on a person to press a button** (Anthony, 2026-10-05:
   "this is not a SaaS if we have to babysit this each time"). Work that stops
   at a time limit hands itself on — the DataForSEO Collector's run is one

@@ -2,7 +2,7 @@ import { collectPageDays } from "./googleAnalyticsPageSeries";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { companyHasFeature, featureOffCheck } from "./utils/featureSwitchReads";
 import { collectPageLists, pageListJobs, type PageListsJob } from "./googleAnalyticsPageLists";
-import { collectActionFunnels, type FunnelsJob } from "./googleAnalyticsActionFunnels";
+import { collectActionFunnels, collectEventFunnels, eventFunnelJobs, type EventFunnelsJob, type FunnelsJob } from "./googleAnalyticsActionFunnels";
 import { v, type ObjectType } from "convex/values";
 import { internal } from "./_generated/api";
 import { STEP_MEMORY_MB, memoryMb, memoryNow } from "./utils/stepMemory";
@@ -412,6 +412,7 @@ function placeOf(args: Pick<CollectSiteStepArgs, "to" | "jobAt" | "late">, jobs:
 function jobName(job: Job): string {
   const of = "country" in job && job.country ? `, ${job.country.toUpperCase()}` : "";
   if ("days" in job) return `${job.country.toUpperCase()} days ${job.from} to ${job.to}`;
+  if ("eventFunnels" in job) return `who converted after each event, ${job.period}, ${job.device || "every device"}${of}`;
   if ("funnels" in job) return "what people did before converting, 12 months";
   if ("pages" in job) return `the page lists, ${job.period} days, ${job.device || "every device"}${of}`;
   return `${job.list}, ${job.period} days, ${job.which === "NOW" ? "now" : job.which === "BEFORE" ? "the span before" : "a year before"}${of}`;
@@ -709,6 +710,8 @@ export async function collectSiteStepHandler(ctx: ActionCtx, args: CollectSiteSt
       }
       const result = "funnels" in job
         ? await collectActionFunnels(ctx, open, target, args.top)
+        : "eventFunnels" in job
+          ? await collectEventFunnels(ctx, open, target, job)
         : "pages" in job
           ? await collectPageLists(ctx, open, args.connectionId, target, job, args.top, { careful, slots: pageSlots, groups: pageGroups })
           : await collectPeriod(ctx, open, args.connectionId, target, job, args.top, { careful });
@@ -737,7 +740,7 @@ const LONG_FLOW_PERIODS: ReadonlySet<string> = new Set(["last6Months", "last12Mo
 
 /** Another home country's days, a step's worth (ga-stored-figures-plan.md SF7). */
 type CountryDaysJob = { days: true; country: string; from: string; to: string };
-type Job = PeriodJob | PageListsJob | CountryDaysJob | FunnelsJob;
+type Job = PeriodJob | PageListsJob | CountryDaysJob | FunnelsJob | EventFunnelsJob;
 
 /** Each other home country's days, newest first, a week at a time: from the run's start, so the same every step. */
 function countryDayJobs(countryFrom: ReadonlyArray<{ country: string; from: string }>, top: string): CountryDaysJob[] {
@@ -778,6 +781,9 @@ function jobsFor(
     ...(weekly ? [{ funnels: true } as const] : []),
     // Insights' 12 months, after everything else (calendar-periods-plan.md, phase 6, option C).
     ...(weekly ? insightsYearJobs() : []),
+    // Who converted after each event, for every period an event's own screen offers (Anthony, 18 December 2026: "move to overnight").
+    // Last of all: they're the most asks for one figure, so an hour's allowance running out keeps no other list waiting.
+    ...eventFunnelJobs(weekly, others, finished, top),
   ];
   return [...countryDays, ...startingAt(lists, listsFrom)];
 }

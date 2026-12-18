@@ -9,7 +9,7 @@ import { eventFigures, productsChartForEye, type ProductChartView, type ShopChoi
 import { BarsCard } from "@/src/ui/components/screens/BarsCard";
 import { useSeesPart } from "@/src/ui/components/screens/hakkenSeesStore";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
-import { useSiteParam } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { useSiteParam, useTickFilter } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
 import { useEventName } from "@/src/app/(dashboard)/app/analytics/_components/useEventName";
 import { capitalFirst } from "@/src/app/(dashboard)/app/analytics/_components/analyticsFormat";
 import { periodWord, useAnalyticsArgs, usePeriod } from "@/src/app/(dashboard)/app/analytics/_components/useAnalytics";
@@ -82,20 +82,23 @@ export function BoughtOrLeftChart({ answer, choice, onPick, host }: {
 const VIEWS = ["left", "sold", "more", "less"] as const satisfies readonly ProductChartView[];
 type View = (typeof VIEWS)[number];
 
+/** A category to tick: its own name, and the products without one together. */
+export type CategoryChoice = { key: string; label: string };
+
 /**
  * The products chart: ten products for whichever view Show picks — left in baskets, sold, selling more or selling less
  * than the period before — for one category or all (Anthony, 2026-11-02: "Add control for Products Sold, left in basket
  * is lovely and selling more or less ... make this core standard component that we can reuse").
  */
-export function ProductsChart({ categories, host }: { categories: readonly string[]; host: string }) {
+export function ProductsChart({ categories, host }: { categories: readonly CategoryChoice[]; host: string }) {
   const t = useTranslations("googleAnalytics.products.chart");
   const tf = useTranslations("googleAnalytics.filters");
   const locale = useLocale();
   const args = useAnalyticsArgs();
   const [period] = usePeriod();
   const [view, setView] = useSiteParam<View>("chartShow", "left", VIEWS);
-  const [category, setCategory] = useSiteParam<string>("chartCategory", "");
-  const answer = useQuery(api.googleAnalyticsProductReads.analyticsProductChart, { ...args, ...(category ? { category } : {}) });
+  const picks = useTickFilter<string>("chartCategory", categories.map((one) => one.key));
+  const answer = useQuery(api.googleAnalyticsProductReads.analyticsProductChart, { ...args, ...(picks.picked ? { category: picks.picked } : {}) });
   const before = tf(`before.${periodWord(period)}`);
   // The eye is handed Selling more and Selling less, whichever view is on screen, and the view on screen: built as a chat
   // app's question builds it (`googleAnalyticsProducts.ts`), so the two can't disagree.
@@ -121,11 +124,7 @@ export function ProductsChart({ categories, host }: { categories: readonly strin
       waiting={answer === undefined ? undefined : null}
       controls={[
         { kind: "select", key: "show", label: t("showLabel"), value: view, options: VIEWS.map((value) => ({ value, label: t(`views.${value}`) })), onChange: (value) => setView(value as View) },
-        {
-          kind: "select", key: "category", label: t("categoryLabel"), value: category,
-          options: [{ value: "", label: t("everyCategory") }, ...categories.map((name) => ({ value: name, label: name }))],
-          onChange: setCategory,
-        },
+        ...(categories.length > 1 || picks.picked ? [{ kind: "ticks" as const, key: "category", label: t("categoryLabel"), everyWord: t("everyCategory"), choices: picks.all.map((key) => categories.find((one) => one.key === key) ?? { key, label: key }), ticked: picks.ticked, onChange: picks.set }] : []),
       ]}
       rows={data}
       series={series}

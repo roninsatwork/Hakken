@@ -13,6 +13,8 @@ export const BACK_SCREENS = {
   channels: "channels",
   "channels/channel": "channel",
   campaigns: "campaigns",
+  // One campaign's own page, and one source of a page's visits (18 December 2026): an event opened from a campaign comes back to it.
+  "campaigns/campaign": "campaign",
   // Landing pages is Funnel now; an address from before still comes back to it.
   funnel: "landingPages",
   "landing-pages": "landingPages",
@@ -47,6 +49,8 @@ export function backTarget(from: string | null | undefined): { path: string; scr
   const query = at < 0 ? "" : from.slice(at + 1);
   if (!Object.prototype.hasOwnProperty.call(BACK_SCREENS, segment)) return null;
   const screen = BACK_SCREENS[segment as keyof typeof BACK_SCREENS];
+  // A campaign's key is its name and where its link was: `useBackTo` makes its page's title of it.
+  if (screen === "campaign") return { path: query ? `${segment}?${query}` : segment, screen, name: new URLSearchParams(query).get("key") };
   const name = screen === "channel" || screen === "event" ? new URLSearchParams(query).get("key") : null;
   return { path: query ? `${segment}?${query}` : segment, screen, name };
 }

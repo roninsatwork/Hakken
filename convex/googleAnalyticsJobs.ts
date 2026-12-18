@@ -118,6 +118,21 @@ const HOURS_PERIOD = "lastMonth" satisfies CalendarPeriod;
 export const HOURS_DUE = `${HOURS_PERIOD}|hours`;
 
 /**
+ * A period's event funnels on the connection's record (Anthony, 18 December 2026: "move to overnight"): apart from its lists, so a
+ * website whose last month was fetched before funnels were collected at night still gets them on its next run.
+ */
+export function funnelsKey(period: CalendarPeriod, country?: string): string {
+  return country ? `${period}|funnels|${country}` : `${period}|funnels`;
+}
+/** Whether a record is a period's funnels: they go when what counts changes, as "converted after it" then means something else. */
+export const isFunnelsKey = (key: string) => key.split("|")[1] === "funnels";
+/** The periods whose funnels a run asks: those of every day, the long ones with the weekly lists or when they have none, and a finished one due. One Google has sent none of yet isn't. */
+export function funnelPeriods(weekly: boolean, finished: readonly string[], top: string, country?: string): CalendarPeriod[] {
+  return CALENDAR_PERIODS.filter((period) => periodRange(period, "NOW", top) !== null
+    && (DAILY_PERIODS.includes(period) || (weekly && RUNNING.includes(period)) || finished.includes(funnelsKey(period, country))));
+}
+
+/**
  * The finished periods a run asks (calendar-periods-plan.md, phase 6), each home country's, as `fetchedKey`s: one not
  * fetched since it ended, or fetched before Google's figures settled once they have. Worked out as the run's days
  * finish, and carried through its steps so every step asks the same lists.
@@ -133,6 +148,11 @@ export function finishedDue(fetched: ReadonlyArray<Fetched>, top: string, others
       const range = periodRange(period, "NOW", top);
       if (!range) continue;
       if (isDue(fetched.find((entry) => entry.key === fetchedKey(period, country)), range)) due.push(fetchedKey(period, country));
+      if (isDue(fetched.find((entry) => entry.key === funnelsKey(period, country)), range)) due.push(funnelsKey(period, country));
+    }
+    // The long periods' funnels come with the weekly lists, and once on the next run for a website that has none.
+    for (const period of RUNNING) {
+      if (!DAILY_PERIODS.includes(period) && !fetched.some((entry) => entry.key === funnelsKey(period, country))) due.push(funnelsKey(period, country));
     }
   }
   const hours = periodRange(HOURS_PERIOD, "NOW", top);

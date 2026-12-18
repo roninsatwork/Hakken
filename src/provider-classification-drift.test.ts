@@ -108,6 +108,8 @@ describe('Provider Classification Drift', () => {
       // engines is the subject.
       'convex/utils/sees/visibilityPeriods.test.ts',
       'src/test/fixtures/moreHandlesVisibility.json',
+      // Where a website's visits came from, as Google Analytics named it: people do arrive from Gemini.
+      'src/test/fixtures/moreHandlesHomeSources.json',
       // Insights' AI search reads the same answers and the assistants' visits, each by its name; its rules are tested on
       // More Handles' saved figures (the same plan, section 9).
       'convex/utils/sees/insightsPageFindings.test.ts',

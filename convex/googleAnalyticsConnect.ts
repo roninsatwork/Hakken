@@ -1,3 +1,4 @@
+import { isFunnelsKey } from "./googleAnalyticsJobs";
 import { v } from "convex/values";
 import { mainConsoleCountry } from "./searchConsoleCountries";
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
@@ -519,6 +520,8 @@ export const saveWhatCounts = moduleMutation({
     events: v.array(v.object({ eventName: v.string(), counted: v.boolean(), hakkenValue: v.union(v.number(), v.null()) })),
     /** The other addresses' ticks: whether each one's conversions and sales count (conversion-addresses-plan.md). */
     addresses: v.optional(v.array(v.object({ host: v.string(), counted: v.boolean() }))),
+    /** From Connection's addresses page, which a person can open before they've chosen their events: it never connects the website. */
+    addressesOnly: v.optional(v.boolean()),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -527,8 +530,10 @@ export const saveWhatCounts = moduleMutation({
     if (!connection || (connection.status !== "COUNTING" && connection.status !== "CONNECTED") || !connection.events) {
       throw appError("CONFLICT", "Choose the property first.");
     }
-    const chosen = new Map(args.events.map((event) => [event.eventName, event]));
-    for (const event of args.events) {
+    // Connection's addresses page leaves the events as they are, whatever it's sent.
+    const sent = args.addressesOnly ? [] : args.events;
+    const chosen = new Map(sent.map((event) => [event.eventName, event]));
+    for (const event of sent) {
       if (!connection.events.some((held) => held.eventName === event.eventName)) {
         throw appError("NOT_FOUND", `${event.eventName} is not one of the events this property's connection lists.`);
       }
@@ -550,16 +555,19 @@ export const saveWhatCounts = moduleMutation({
       return tick === hakkenCounts(address) ? rest : { ...rest, counted: tick };
     });
     const now = Date.now();
-    const first = connection.status === "COUNTING";
+    const first = connection.status === "COUNTING" && !args.addressesOnly;
     const another = first && connection.dataProperty !== undefined && connection.dataProperty !== connection.property;
     // Another address counting on a connected website: its figures are collected again, whole (conversion-addresses-plan.md).
-    const moved = !first && !sameHosts(conversionAddressesOf(connection.addressesRead), conversionAddressesOf(addressesRead));
+    const moved = connection.status === "CONNECTED" && !sameHosts(conversionAddressesOf(connection.addressesRead), conversionAddressesOf(addressesRead));
+    const recounted = moved || connection.events.some((held) => (chosen.get(held.eventName)?.counted ?? held.counted) !== held.counted);
     await ctx.db.patch(connection._id, {
       events: connection.events.map((held) => {
         const event = chosen.get(held.eventName);
         return event ? { ...held, counted: event.counted, hakkenValue: event.hakkenValue } : held;
       }),
       ...(addressesRead ? { addressesRead } : {}),
+      // "Converted after it" now means something else, so every period's funnels are asked again on the next run.
+      ...(recounted && connection.periodsFetched ? { periodsFetched: connection.periodsFetched.filter((entry) => !isFunnelsKey(entry.key)) } : {}),
       ...(moved ? { countedWith: undefined, addressesMovedAt: now } : {}),
       ...(first
         ? {
@@ -587,7 +595,7 @@ export const saveWhatCounts = moduleMutation({
       metadata: JSON.stringify({
         account: await accountOf(ctx, connection.googleConnectionId),
         property: connection.property,
-        counted: args.events.filter((event) => event.counted).map((event) => event.eventName),
+        counted: (args.addressesOnly ? connection.events : sent).filter((event) => event.counted).map((event) => event.eventName),
         addresses: conversionAddressesOf(addressesRead),
       }),
     });

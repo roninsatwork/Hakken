@@ -1,4 +1,4 @@
-import { renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
+import { fireEvent, renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
 import { describe, expect, it, vi } from "vitest";
 
 import { TickSelect } from "./TickSelect";
@@ -31,6 +31,13 @@ describe("a tick list's chip", () => {
     const chip = screen.getByRole("button", { name: "Websites" });
     expect(chip).toHaveClass("bg-foreground/[0.06]");
     expect(chip.textContent).not.toContain("handlestore.com");
+  });
+
+  it("never says every one for as many ticks as choices when they aren't the same ones", () => {
+    // Three websites ticked on other dates, two of them gone from these (18 December 2026).
+    render(<TickSelect label="Websites" everyWord="Every website" choices={WEBSITES} ticked={WEBSITES.map((one, at) => (at === 0 ? one.key : `gone-${at}.com`))} onChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Websites" }));
+    expect(screen.getByRole("button", { name: "Select all" })).toBeEnabled();
   });
 
   it("shows its label alone with nothing ticked", () => {

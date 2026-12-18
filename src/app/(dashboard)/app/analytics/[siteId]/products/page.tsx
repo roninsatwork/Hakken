@@ -7,6 +7,7 @@ import type { FunctionReturnType } from "convex/server";
 import { ShoppingBag } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
+import { NO_CATEGORY } from "@/convex/utils/productCategories";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { tellApart } from "@/src/lib/tellApart";
 import { useCanWriteHere } from "@/src/ui/components/screens/AccessLevel";
@@ -16,13 +17,13 @@ import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figur
 import { Meter } from "@/src/ui/components/screens/Meter";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { ListTable } from "@/src/ui/components/screens/ListTable";
 import { CUT_COLUMN } from "../../../sites/_components/SiteCells";
 import { SiteViewSwitch } from "../../../sites/_components/SiteViewSwitch";
 import { formatNumber, toCsv } from "../../../sites/_components/siteFormat";
 import { useSiteListPage } from "../../../sites/_components/useSitePagedTable";
-import { useSiteParam, useSiteSearch } from "../../../sites/_components/useSiteParam";
+import { useSiteParam, useSiteSearch, useTickFilter } from "../../../sites/_components/useSiteParam";
 import { useSiteSort } from "../../../sites/_components/useSiteSort";
 import { AnalyticsGate } from "../../_components/AnalyticsNotices";
 import { AnalyticsSees } from "../../_components/AnalyticsSees";
@@ -34,7 +35,7 @@ import { useEventName } from "../../_components/useEventName";
 import { leftWithout } from "@/convex/utils/sees/analyticsProducts";
 import { periodWord, useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, useDevice, usePageHref, usePeriod, type AnalyticsStatus } from "../../_components/useAnalytics";
 import { eventFigures, productsSeesData, productsTableForEye } from "@/convex/utils/sees/eyeData/googleAnalyticsProducts";
-import { BoughtOrLeftChart, ProductsChart, type ShopChoice } from "./_components/ProductsCharts";
+import { BoughtOrLeftChart, ProductsChart, type CategoryChoice, type ShopChoice } from "./_components/ProductsCharts";
 
 type Answer = NonNullable<FunctionReturnType<typeof api.googleAnalyticsProductReads.analyticsProducts>>;
 type Shown = FunctionReturnType<typeof api.googleAnalyticsProductReads.analyticsProductList>["rows"][number];
@@ -43,7 +44,7 @@ type Shown = FunctionReturnType<typeof api.googleAnalyticsProductReads.analytics
 const FIRSTS = { name: "asc", itemsBought: "desc", share: "desc", itemsAdded: "desc" } as const;
 const TABLE_VIEWS = ["products", "categories"] as const;
 type TableView = (typeof TABLE_VIEWS)[number];
-const SHOWS = ["all", "selling", "notBought"] as const;
+const SHOWS = ["selling", "notBought", "looked"] as const;
 type Show = (typeof SHOWS)[number];
 
 /** Google's own names for a basket, a checkout and a purchase: the steps whose boxes are named so. */
@@ -108,6 +109,12 @@ function ProductsBody({ status }: { status: AnalyticsStatus }) {
     { label: tm("channels"), href: hrefFor("channels") },
     { label: tm("conversions"), href: hrefFor("conversions") },
   ], [hrefFor, tm]);
+  // Each category to tick, and the products without one together, last.
+  const categories = useMemo<CategoryChoice[]>(() => [
+    ...(answer?.categories ?? []).map((name) => ({ key: name, label: name })),
+    ...(answer?.uncategorised ? [{ key: NO_CATEGORY, label: t("table.noCategory") }] : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `t` changes only with the language, which reloads the page.
+  ], [answer]);
   return (
     <div className="flex flex-col gap-9">
       <AnalyticsSees screen="products" seen={answer?.seen} currency={null} data={seesData} links={links} />
@@ -116,10 +123,10 @@ function ProductsBody({ status }: { status: AnalyticsStatus }) {
         <>
           <ShopBoxes answer={answer} choice={choice} />
           <BoughtOrLeftChart answer={answer} choice={choice} onPick={pick} host={status.host} />
-          <ProductsChart categories={answer.categories} host={status.host} />
+          <ProductsChart categories={categories} host={status.host} />
         </>
       ) : null}
-      <ProductsTable categories={answer?.categories ?? []} host={status.host} />
+      <ProductsTable categories={categories} host={status.host} />
     </div>
   );
 }
@@ -185,21 +192,22 @@ function ShopBoxes({ answer, choice }: { answer: Answer; choice: ShopChoice }) {
 }
 
 /** The products table, by product or by category: items bought, the share of every item sold, and items added. */
-function ProductsTable({ categories, host }: { categories: readonly string[]; host: string }) {
+function ProductsTable({ categories, host }: { categories: readonly CategoryChoice[]; host: string }) {
   const t = useTranslations("googleAnalytics.products.table");
+  const tl = useTranslations("googleAnalytics.table");
   const tf = useTranslations("googleAnalytics.filters");
   const args = useAnalyticsArgs();
   const [period] = usePeriod();
   const [device] = useDevice();
   const [view, setView] = useSiteParam<TableView>("table", "products", TABLE_VIEWS);
-  const [show, setShow] = useSiteParam<Show>("show", "all", SHOWS);
+  const shows = useTickFilter<Show>("show", SHOWS, { fixed: true });
   // Any category in the address: the list holds it to the shop's own (`analyticsProductList`).
-  const [category, setCategory] = useSiteParam<string>("category", "");
+  const picks = useTickFilter<string>("category", categories.map((one) => one.key));
   const [search, setSearch, settled] = useSiteSearch();
   const order = useSiteSort(FIRSTS, "itemsBought");
   const byCategory = view === "categories";
   const listArgs = {
-    ...args, view, show, ...(category ? { category } : {}), ...(settled ? { q: settled } : {}), sort: order.key, direction: order.direction,
+    ...args, view, ...(shows.picked ? { show: shows.picked } : {}), ...(picks.picked ? { category: picks.picked } : {}), ...(settled ? { q: settled } : {}), sort: order.key, direction: order.direction,
   };
   const paged = useSiteListPage(api.googleAnalyticsProductReads.analyticsProductList, listArgs);
   // Its own query, so the page's eye is handed its rows here (sees-every-page-plan-2026-10-31.md): the page on screen,
@@ -233,20 +241,13 @@ function ProductsTable({ categories, host }: { categories: readonly string[]; ho
       search={{ value: search, onChange: setSearch, placeholder: byCategory ? t("findCategory") : t("findProduct") }}
       filters={(
         <div className="flex flex-wrap items-center gap-3">
-          <Select chip={{ label: t("showLabel"), choice: show === "all" ? null : t(`show.${show}`) }} value={show} onChange={(value) => setShow(value as Show)}>
-            {SHOWS.map((value) => <option key={value} value={value}>{t(`show.${value}`)}</option>)}
-          </Select>
-          {categories.length > 0 ? (
-            <Select chip={{ label: t("categoryLabel"), choice: category || null }} value={category} onChange={setCategory}>
-              <option value="">{t("everyCategory")}</option>
-              {categories.map((entry) => <option key={entry} value={entry}>{entry}</option>)}
-            </Select>
-          ) : null}
+          <TickSelect label={t("showLabel")} everyWord={t("show.all")} choices={SHOWS.map((value) => ({ key: value, label: t(`show.${value}`) }))} ticked={shows.ticked} onChange={shows.set} />
+          {categories.length > 1 || picks.picked ? <TickSelect align="end" label={t("categoryLabel")} everyWord={t("everyCategory")} choices={picks.all.map((key) => categories.find((one) => one.key === key) ?? { key, label: key })} ticked={picks.ticked} onChange={picks.set} /> : null}
         </div>
       )}
       sort={order.tableSort}
       onRowClick={byCategory ? undefined : (row) => void openProduct(row)}
-      empty={{ icon: <ShoppingBag className="h-8 w-8 text-muted/30" />, label: settled || category || show !== "all" ? t("noMatch") : t("empty") }}
+      empty={{ icon: <ShoppingBag className="h-8 w-8 text-muted/30" />, label: settled ? t("noMatch") : picks.picked || shows.picked ? tl("noTicked") : t("empty") }}
       footer={paged.footer}
       columns={[
         {

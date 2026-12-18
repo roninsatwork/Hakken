@@ -434,17 +434,24 @@ export function shown(row: ListRow, before: ListRow | null | undefined, counted:
   };
 }
 
+/** The least of the website's conversions a list by age, gender or interest must hold for its own counts to be shown: half. */
+export const HELD_BACK_SHARE = 0.5;
+
 /**
  * Google holds back small groups in its lists by age, gender and interest, so nobody can be picked out: the visits come
  * without their conversions. One website's 240 visits in November 2026 all said 0, where the website had 7. A nought there
  * is marked as not known while the website has conversions the list is missing. A person can have many interests, so that
  * list's add up past the website's and prove nothing.
+ *
+ * Where the list holds under half the website's, the counts it does give are only a part, and are marked as not known too
+ * (Anthony, 18 December 2026): Men said 14 beside two dashes, on a website with 203.
  */
 export function heldBackConversions(rows: ShownRow[], list: VisitorList, whole: number): void {
   const listed = rows.reduce((sum, row) => sum + row.conversions, 0);
   if (whole <= 0 || (list !== "interest" && listed >= whole)) return;
+  const partOnly = listed < whole * HELD_BACK_SHARE;
   for (const row of rows) {
-    if (row.conversions > 0) continue;
+    if (row.conversions > 0 && !partOnly) continue;
     row.conversionsHidden = true;
     row.conversionRate = null;
   }

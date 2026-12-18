@@ -1,4 +1,4 @@
-import { cleanup, renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
+import { cleanup, fireEvent, renderWithProviders as render, screen, within } from "@/src/test/renderWithProviders";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useScreenDay } from "@/src/test/realTime";
 import { useAction, useMutation, useQuery } from "convex/react";
@@ -172,7 +172,7 @@ describe("a channel's own page: the approved looks", () => {
     nav.search = "key=AI+assistants";
     channelPage("AI assistants", [{ ...CHANNEL, key: "ChatGPT", label: "ChatGPT", elsewhere: 180 }], [{ channel: "Organic Search", visits: 1 }, { channel: "Referral", visits: 4 }]);
     render(<AnalyticsChannelPage />);
-    const menu = await screen.findByRole("combobox", { name: "Filed as" });
-    expect([...menu.querySelectorAll("option")].map((option) => option.textContent)).toEqual(["Every channel", "AI Assistant", "Organic Search", "Referral"]);
+    fireEvent.click(await screen.findByRole("button", { name: /Filed as/ }));
+    expect(within(screen.getByRole("group", { name: "Filed as" })).getAllByRole("checkbox").map((box) => (box as HTMLInputElement).labels?.[0]?.textContent)).toEqual(["AI Assistant", "Organic Search", "Referral"]);
   });
 });

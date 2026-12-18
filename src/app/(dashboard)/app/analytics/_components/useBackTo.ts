@@ -2,6 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { cameFromOf } from "@/convex/utils/campaignNames";
+import { campaignNamesFrom } from "@/convex/utils/sees/eyeData/googleAnalyticsCampaigns";
 import { backTarget } from "./analyticsBack";
 
 /**
@@ -14,11 +16,17 @@ export function useBackTo(siteId: string, fallback: { label: string; href: strin
   const back = backTarget(useSearchParams().get("from"));
   const tm = useTranslations("googleAnalytics.menu");
   const tp = useTranslations("googleAnalytics.page");
+  const tc = useTranslations("googleAnalytics.campaigns");
   if (!back) return fallback;
+  const campaignTitle = (key: string | null) => {
+    const [label, source = ""] = (key ?? "").split("\u001f");
+    return label ? campaignNamesFrom(tc as unknown as Parameters<typeof campaignNamesFrom>[0]).name({ label, cameFrom: cameFromOf(source) }) : null;
+  };
   const label = back.screen === "page" ? tp("backToPage")
     : back.screen === "conversionPages" ? tp("backToConversionPages")
       : back.screen === "channel" ? back.name ?? tm("channels")
-        : back.screen === "event" ? back.name ?? tm("events")
-          : tm(back.screen);
+        : back.screen === "campaign" ? campaignTitle(back.name) ?? tm("campaigns")
+          : back.screen === "event" ? back.name ?? tm("events")
+            : tm(back.screen);
   return { label, href: `/app/analytics/${siteId}/${back.path}` };
 }

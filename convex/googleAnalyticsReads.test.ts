@@ -13,7 +13,7 @@ import { PROPERTY, dayOf, fakeGoogle, history, type Visit } from "@/src/test/goo
 import { shiftDay } from "./searchConsoleDays";
 import { DOWNLOAD_PART } from "./googleAnalyticsReads";
 import { heldBackConversions } from "./googleAnalyticsRows";
-import { slotKey } from "./googleAnalyticsLists";
+import { slotKey, UNTAGGED } from "./googleAnalyticsLists";
 import { YOUR_PAGES_COPY, YOUR_PAGES_FIELDS } from "./holdPages";
 import { encodeCopyRows } from "./utils/copyColumns";
 import { keyedRead } from "./utils/agentTools";
@@ -518,7 +518,7 @@ describe("Events and an event's own screen (GA30)", () => {
     expect(phones.rows.find((one) => one.eventName === "generate_lead")?.times).toBe(60);
   });
 
-  test("an event's figures, its times a day, and what it was about and its pages from what each collection keeps; its funnel asked when it opens", async () => {
+  test("an event's figures, its times a day, and what it was about and its pages from what each collection keeps, its funnel too", async () => {
     const { siteId, user } = await collectedClicks();
     // Globals are restored after every test, so this test installs its own
     // Google endpoint while reusing only the read-only collected rows.
@@ -526,18 +526,22 @@ describe("Events and an event's own screen (GA30)", () => {
     const args = { siteId, event: "click", period: "lastMonth" as const, device: "" };
     const first = (await user.query(api.googleAnalyticsEventReads.analyticsEvent, args))!;
     // What it was about and its pages, kept for every event by each collection (ga-stored-figures-plan.md SF13, SF15).
-    expect(first).toMatchObject({ kind: "measured", counted: false, detail: "linkUrl", live: false, afterLive: true, after: null });
+    expect(first).toMatchObject({ kind: "measured", counted: false, detail: "linkUrl", live: false, afterLive: false });
     expect(first.about).toEqual([{ key: "https://www.linkedin.com/company/acme", label: "linkedin.com/company/acme", times: 60, people: 30, change: null }]);
     expect(first.pages).toMatchObject([{ label: "https://www.acme-shop.test/", times: 60 }]);
     expect(first.figures).toMatchObject({ times: 60, timesBefore: 0, visits: 30, visitsShare: 30 / (30 * 34) });
     expect(first.points.reduce((sum, point) => sum + point.times, 0)).toBe(60);
 
-    // Only its funnel is asked of Google, and kept a week (SF8).
-    const asked = google.calls.length;
-    await user.action(api.googleAnalyticsLive.askEventFunnel, { siteId, period: "lastMonth", device: "", event: "click" });
-    expect(google.calls.slice(asked).filter((call) => call.url.includes("analyticsdata")).map((call) => call.url.split(":").at(-1))).toEqual(["runFunnelReport"]);
-    const opened = (await user.query(api.googleAnalyticsEventReads.analyticsEvent, args))!;
-    expect(opened).toMatchObject({ live: false, afterLive: false, about: first.about, pages: first.pages });
+    // Its funnel came with the night's run (Anthony, 18 December 2026: "move to overnight"): for every period and device the screen
+    // offers, and nothing is asked of Google as it opens.
+    const opened = first;
+    for (const period of ["lastWeek", "last2Weeks", "lastMonth", "last3Months", "last6Months", "last12Months"] as const) {
+      for (const device of ["", "desktop", "mobile"]) {
+        const shown = await user.query(api.googleAnalyticsEventReads.analyticsEvent, { ...args, period, device });
+        if (shown) expect(shown, `${period} ${device}`).toMatchObject({ afterLive: false, after: expect.anything() });
+      }
+    }
+    expect(google.calls).toHaveLength(0);
     // The people who clicked, and of them none who converted after it: Google's funnel report (Anthony, 2026-10-11).
     expect(opened).toMatchObject({ counting: true, after: { did: 30, converted: 0 } });
     expect(opened.seen).toEqual({
@@ -641,6 +645,61 @@ describe("Campaigns (GA28)", () => {
     expect(ads.cameFromChoices).toEqual(answer.cameFromChoices);
   });
 
+  test("All pages' ticks: the shop's own pages are a choice of their own, and none ticked is no pages (18 December 2026)", async () => {
+    for (const classified of [true, false]) {
+      const t = harness();
+      const visits: Visit[] = [];
+      for (let at = 0; at < 30; at += 1) {
+        const date = shiftDay(TOP, -at);
+        for (const page of ["/locks/brass/", "/about/", "/checkout/cart/"]) {
+          visits.push({ date, device: "desktop", channel: "Direct", source: "(direct)", landing: page, page, sessions: 1, engaged: 1, seconds: 20, views: 1 } as Visit);
+        }
+      }
+      const { siteId, user } = await collected(t, visits);
+      const locks = await t.run(async (ctx) => {
+        if (!classified) return "none";
+        const companyId = (await ctx.db.get(siteId))!.companyId;
+        const id = await ctx.db.insert("pageClassifications", { companyWebsiteId: siteId, name: "Locks", type: "CATEGORY", createdAt: 1, updatedAt: 1 });
+        await ctx.db.insert("pageClassificationLines", { companyWebsiteId: siteId, classificationId: id, kind: "STARTS_WITH", value: "/locks/", createdAt: 1 });
+        return companyId ? id : "none";
+      });
+      const pages = async (group: string | string[]) => {
+        const list = await user.query(api.googleAnalyticsReads.analyticsListPage, { siteId, ...listArgs, period: "lastMonth", device: "", list: "page", group });
+        return list.rows.map((row) => new URL(row.label, "https://x.test").pathname).sort();
+      };
+      const others = classified ? ["/about/"] : ["/about/", "/locks/brass/"];
+      // Unclassified alone never brings the basket, which the menu counts on its own, and the old one-value address says the same.
+      expect(await pages(["NOT_SORTED"]), String(classified)).toEqual(others);
+      expect(await pages("NOT_SORTED")).toEqual(others);
+      expect(await pages(["SHOP_PAGES"])).toEqual(["/checkout/cart/"]);
+      expect(await pages(["SHOP_PAGES", "NOT_SORTED"])).toEqual([...others, "/checkout/cart/"].sort());
+      expect(await pages([])).toEqual([]);
+      if (classified) expect(await pages([locks, "NOT_SORTED"])).toEqual(["/about/", "/locks/brass/"]);
+    }
+  });
+
+  test("a campaign's own page reads what its row in the table reads, and its days are its own (18 December 2026)", async () => {
+    const t = harness();
+    const { siteId, user } = await collected(t, campaignVisits());
+    const base = { siteId, period: "lastMonth" as const, device: "" };
+    const { rows } = await user.query(api.googleAnalyticsReads.analyticsListPage, { siteId, ...listArgs, list: "campaign" });
+    for (const row of rows) {
+      const page = await user.query(api.googleAnalyticsCampaignReads.analyticsCampaignPage, { ...base, campaign: row.key });
+      expect(page).toMatchObject({ label: row.label, cameFrom: row.cameFrom, live: false, preparing: false, allVisits: 270 });
+      expect(page!.figures).toMatchObject({
+        visits: { now: row.visits, before: row.visitsBefore }, bought: { now: row.purchases, before: row.purchasesBefore }, conversions: { now: row.conversions, before: row.conversionsBefore },
+      });
+      const chart = await user.query(api.googleAnalyticsChartReads.analyticsCampaignChart, { ...base, campaign: row.key });
+      expect(chart.points.reduce((sum, point) => sum + point.visits, 0), row.label).toBe(row.visits);
+    }
+    const zombies = await user.query(api.googleAnalyticsCampaignReads.analyticsCampaignPage, { ...base, campaign: rows.find((row) => row.label === "Zombies")!.key });
+    expect(zombies!.did).toMatchObject([{ event: "generate_lead", times: 30, timesBefore: 30 }]);
+    // A campaign nobody came from, in these dates or before, has no figures. The visits with no campaign are never one.
+    const nobody = await user.query(api.googleAnalyticsCampaignReads.analyticsCampaignPage, { ...base, campaign: "Nobody\u001fgoogle / cpc" });
+    expect(nobody).toMatchObject({ label: "Nobody", figures: null, did: [] });
+    expect(await user.query(api.googleAnalyticsCampaignReads.analyticsCampaignPage, { ...base, campaign: UNTAGGED })).toBeNull();
+  });
+
   test("the chart's days hold each figure, follow one place, and bring the same days of the dates before", async () => {
     const t = harness();
     const { siteId, user } = await collected(t, campaignVisits());
@@ -729,6 +788,22 @@ describe("Campaigns (GA28)", () => {
     expect(nowhere.listed).toBe(0);
     expect(String(nowhere.message)).toMatch(/No campaign .* came from Pinterest/);
     expect(nowhere.placesCampaignsCameFrom).toEqual([{ cameFrom: "Google Ads", visits: 180 }, { cameFrom: "Facebook ad", visits: 90 }]);
+  });
+
+  test("the Came from menu ticks several places at once, and none ticked keeps no campaign (18 December 2026)", async () => {
+    const t = harness();
+    const { siteId, user } = await collected(t, campaignVisits());
+    const listed = async (cameFrom?: string | string[]) => {
+      const list = await user.query(api.googleAnalyticsReads.analyticsListPage, { siteId, ...listArgs, period: "lastMonth", device: "", list: "campaign", ...(cameFrom !== undefined ? { cameFrom } : {}) });
+      return { rows: list.rows.length, visits: list.campaignTotals?.visits, places: list.cameFromChoices?.map((one) => one.cameFrom) };
+    };
+    const every = await listed();
+    expect((await listed("googleAds")).visits).toBe(180);
+    expect((await listed(["googleAds"])).visits).toBe(180);
+    // Both ticked is the whole list, and the menu still offers every place whichever are ticked.
+    expect(await listed(["googleAds", "facebookAd"])).toEqual(every);
+    expect((await listed(["facebookAd"])).places).toEqual(every.places);
+    expect(await listed([])).toMatchObject({ rows: 0, visits: 0 });
   });
 
   test("a website with no campaigns is told so, with where to look next, and one that sells nothing speaks in conversions", async () => {
@@ -1783,7 +1858,12 @@ describe("conversions Google hides from small groups (ronins.co.uk, 18 December 
     expect(marked(ages)).toEqual([["(not set)", true, null]]);
     const genders = [group("male", 426, 14), group("female", 290, 0)];
     heldBackConversions(genders, "gender", 203);
-    expect(marked(genders)).toEqual([["male", false, 14 / 426], ["female", true, null]]);
+    // Only 14 of the website's 203: men's 14 is a part, so it isn't shown as their count either (Anthony, 18 December 2026).
+    expect(marked(genders)).toEqual([["male", true, null], ["female", true, null]]);
+    // Half or more: what Google gave stands, and only the nought isn't known.
+    const most = [group("male", 426, 130), group("female", 290, 0)];
+    heldBackConversions(most, "gender", 203);
+    expect(marked(most)).toEqual([["male", false, 130 / 426], ["female", true, null]]);
   });
 
   test("a nought is a nought when the website had none, or the list holds them all", () => {

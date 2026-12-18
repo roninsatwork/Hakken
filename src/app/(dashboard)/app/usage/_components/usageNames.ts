@@ -63,7 +63,7 @@ export const OWN_SCREEN_NAMES: readonly string[] = [
   "clarity.page", "bing.keyword", "bing.page", "dashboard.home",
   "googleAnalytics.event", "googleAnalytics.channelsPage", "googleAnalytics.channelPage", "googleAnalytics.channel",
   "googleAnalytics.landing", "googleAnalytics.landingPage", "googleAnalytics.page", "googleAnalytics.conversionPages",
-  "googleAnalytics.trackingHealthCheck", "googleAnalytics.visitorGroup",
+  "googleAnalytics.trackingHealthCheck", "googleAnalytics.visitorGroup", "googleAnalytics.campaign", "googleAnalytics.pageSource",
   "insights.thisWeek", "insights.yourMonth", "insights.report", "insights.finding", "insights.enquiriesSource",
   "insights.cannibalisationGroup", "insights.leaderboards", "insights.leaderboard", "insights.pageReview",
   "insights.trackRecord", "insights.findingsSection", "insights.strategyService",

@@ -14,14 +14,12 @@ filter: The sale
 chart-card
   section-bar: Products most often left in baskets
 filter: Show
-filter: Category
 table-download
   download: Download CSV
 table-controls
   filter: Show
   search: Find a product…
   filter: Show
-  filter: Category
 table: Product | Bought | % of items sold | Added
   table-bar
   table-footer

@@ -7,6 +7,7 @@ import { slotKey } from "./googleAnalyticsCollect";
 import { keptCountry } from "./googleAnalyticsCountries";
 import { titlesOf } from "./pageTitles";
 import { funnelAsk } from "./googleAnalyticsLive";
+import { funnelEvents } from "./googleAnalyticsActionFunnels";
 import { splitEventHourKey, splitTotalHourKey, type ListRow } from "./googleAnalyticsLists";
 import { analyticsPeriodValidator, type AnalyticsPeriod } from "./googleAnalyticsSchema";
 import type { Doc } from "./_generated/dataModel";
@@ -200,8 +201,8 @@ const analyticsEventArgs = { siteId: v.id("companyWebsites"), event: v.string(),
  * against the span before and the website's, its times a day, and what it
  * was about by its kind and the pages it happened on, from the shared lists
  * each collection keeps (ga-stored-figures-plan.md SF13), `live` until they
- * are held; and who converted after it, its funnel asked of Google when the
- * screen opens and kept a week (`askEventFunnel`, SF8), `afterLive` until then.
+ * are held; and who converted after it, the funnel the night's run asks of
+ * Google (`collectEventFunnels`), `afterLive` until it has.
  */
 export const analyticsEvent = moduleQuery({
   module: MENU_FEATURES.googleAnalytics,
@@ -233,7 +234,7 @@ export const analyticsEvent = moduleQuery({
     points: v.array(v.object({ day: v.string(), lastDay: v.optional(v.string()), times: v.number() })),
     /** What it was about or its pages not held yet: the next collection builds them. */
     live: v.boolean(),
-    /** Its funnel not held yet: asked of Google when the screen opens, kept a week (ga-stored-figures-plan.md SF8). */
+    /** Its funnel not held yet: the next collection brings it. */
     afterLive: v.boolean(),
     about: v.array(aboutRowValidator),
     pages: v.array(aboutRowValidator),
@@ -275,14 +276,17 @@ export async function readEvent(ctx: SiteReader, args: ObjectType<typeof analyti
   const detailBefore = detail ? await kept("eventDetail", "BEFORE") : null;
   const pagesNow = await kept("eventPage", "NOW");
   const pagesBefore = await kept("eventPage", "BEFORE");
-  // Its funnel asked of Google when the screen opens and kept a week (SF8): the one figure a screen still asks for.
-  const funnel = counting ? await readLive(ctx, holdId, funnelAsk(args.event, args.period, args.device, country)) : null;
+  // Its funnel, asked of Google by the night's run (googleAnalyticsActionFunnels.ts): nothing here asks. With nobody doing the
+  // event in these dates there's none to ask for, and one held from before is another week's.
+  const did = row?.people ?? 0;
+  const funnel = counting && did > 0 ? await readLive(ctx, holdId, funnelAsk(args.event, args.period, args.device, country)) : null;
   const live = !pagesNow || !pagesBefore || (detail !== null && (!detailNow || !detailBefore));
-  const afterLive = counting && !funnel;
+  const afterLive = counting && did > 0 && !funnel && !counted && funnelEvents(now?.rows ?? [], counts).includes(args.event);
   // A link as people read it — `linkedin.com/company/ronins` — its whole address kept as its key, for the link itself.
   const reached = (key: string) => funnel?.rows.find((one) => one.key === key)?.people ?? 0;
   // Google refusing its funnel report is held as `refused`: the figure unsaid, the rest of the screen shown.
-  const after = funnel && !funnel.rows.some((one) => one.key === "refused") ? { did: reached("did"), converted: reached("then") } : null;
+  const after = counting && did === 0 ? { did: 0, converted: 0 }
+    : funnel && !funnel.rows.some((one) => one.key === "refused") ? { did: reached("did"), converted: reached("then") } : null;
   const about = aboutRows(detailNow, detailBefore).map((one) => (detail === "linkUrl" ? { ...one, label: one.key.replace(/^https?:\/\//i, "").replace(/^www\./i, "") } : one));
   const listed = aboutRows(pagesNow, pagesBefore);
   // An event's pages past its 20 busiest are one row, "(other)" (SF14): never a page of the website.

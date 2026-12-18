@@ -18,6 +18,7 @@ import AnalyticsConversionPagesPage from "./[siteId]/conversions/pages/page";
 import AnalyticsTrackingHealthPage from "./[siteId]/tracking-health/page";
 import AnalyticsTrackingCheckPage from "./[siteId]/tracking-health/check/page";
 import AnalyticsConnectionPage from "./[siteId]/connection/page";
+import AnalyticsAddressesPage from "./[siteId]/connection/addresses/page";
 import { findSaid, openHakkenSees } from "@/src/test/openHakkenSees";
 
 /**
@@ -252,12 +253,18 @@ describe("Google Analytics' approved looks", () => {
     expect(screen.getByText("Tick a page in the table to draw it here.")).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Your whole website" })).toHaveValue("on");
     expect(screen.getByRole("checkbox", { name: /Draw .* on the chart/ })).not.toBeChecked();
-    // One choice in two menus, opening with the shop's own pages left out; the moves are a menu too.
-    expect(screen.getAllByRole("combobox", { name: "Classification" })).toHaveLength(2);
-    expect(screen.getAllByText("All but search and account pages").length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("option", { name: "Search and account pages" }).length).toBeGreaterThan(0);
+    // The same ticks in two menus, opening with the shop's own pages left out; the moves are ticks too (18 December 2026).
+    const classifications = screen.getAllByRole("button", { name: /Classification/ });
+    expect(classifications.map((menu) => menu.textContent)).toEqual([expect.stringContaining("All but search and account pages"), expect.stringContaining("All but search and account pages")]);
+    fireEvent.click(classifications[1]);
+    const picks = within(screen.getByRole("group", { name: "Classification" }));
+    expect(picks.getByRole("checkbox", { name: "Search and account pages" })).not.toBeChecked();
+    fireEvent.click(classifications[1]);
     // No count in a filter (Anthony, 26 November 2026): the footer says how many.
-    expect(screen.getByRole("option", { name: "Gained views" })).toBeInTheDocument();
+    const movesMenu = screen.getAllByRole("button", { name: /Every page/ })[0];
+    fireEvent.click(movesMenu);
+    expect(screen.getByRole("checkbox", { name: "Gained views" })).toBeChecked();
+    fireEvent.click(movesMenu);
     // The lean table (Seven tables made lean, 17 December 2026): Page, Visits, Views with their Up or down, Conversions.
     // The move is the views' since 18 December 2026: it was the conversions', so ronins.co.uk's home page read "–" in a
     // month its views went from 142 to 81. Time on page is on the page's own screen.
@@ -680,21 +687,37 @@ describe("Google Analytics' approved looks", () => {
     });
     const save = vi.fn(async () => null);
     vi.mocked(useMutation).mockImplementation((() => save) as never);
-    render(<AnalyticsConnectionPage />);
-    await screen.findByText("Your addresses");
+    const { unmount } = render(<AnalyticsConnectionPage />);
+    // Connection has one row that opens them (18 December 2026): one table a page.
+    await screen.findByText("See which addresses count towards your figures.");
+    expect(screen.getByRole("link", { name: "Your addresses" })).toHaveAttribute("href", expect.stringContaining("/app/analytics/site_1/connection/addresses"));
+    // An event ticked here and not saved would be lost by leaving, so the row says to save first and opens nothing.
+    const contact = screen.getAllByRole("checkbox").find((box) => !(box as HTMLInputElement).disabled)!;
+    fireEvent.click(contact);
+    screen.getByText("Save your events first, then choose which addresses count.");
+    expect(screen.queryByRole("link", { name: "Your addresses" })).toBeNull();
+    fireEvent.click(contact);
+    expect(screen.getAllByRole("table").length).toBeLessThanOrEqual(3);
+    // Purchase reads the shop's sales, as the shop's own address counts.
+    expect(screen.getAllByText("210")).toHaveLength(1);
+    unmount();
+    at("/app/analytics/site_1/connection/addresses", "change=1");
+    render(<AnalyticsAddressesPage />);
+    await screen.findByText("store.acme-shop.test", { selector: "td > span" });
     screen.getByText("Part of your website, on its own address");
     // The test copy read for its events, and the translated copy with none.
     expect(screen.getAllByText("A test copy of your website")).toHaveLength(2);
     screen.getByRole("checkbox", { name: "www-acme--shop-test.translate.goog" });
-    // Purchase reads the shop's sales, beside the shop's own row; unticked, Purchase's go.
-    expect(screen.getAllByText("210")).toHaveLength(2);
-    fireEvent.click(screen.getByRole("checkbox", { name: "store.acme-shop.test" }));
     expect(screen.getAllByText("210")).toHaveLength(1);
-    fireEvent.click(screen.getByRole("checkbox", { name: "store.acme-shop.test" }));
+    // The website's own address always counts: its tick can't be changed.
+    expect(screen.getByRole("checkbox", { name: "www.acme-shop.test" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "staging.acme-shop.test" }));
     fireEvent.click(screen.getByRole("button", { name: /^Save/ }));
-    await waitFor(() => expect(save).toHaveBeenCalledWith(expect.objectContaining({
-      addresses: [{ host: "store.acme-shop.test", counted: true }, { host: "staging.acme-shop.test", counted: false }],
-    })));
+    // The events are kept as they are, and a website still choosing them isn't connected by this.
+    await waitFor(() => expect(save).toHaveBeenCalledWith({
+      siteId: "site_1", events: [], addressesOnly: true,
+      addresses: [{ host: "store.acme-shop.test", counted: true }, { host: "staging.acme-shop.test", counted: true }],
+    }));
   });
 
   it("14 · Connection", async () => {

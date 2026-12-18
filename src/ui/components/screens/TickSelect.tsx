@@ -28,13 +28,15 @@ import { Checkbox } from "./Checkbox";
  * outside it, and on the chip again. Grey when narrowed, as every filter chip
  * (never the brand colour).
  */
-export function TickSelect({ label, choices, ticked, onChange, everyWord, changed, align = "start" }: {
+export function TickSelect({ label, choices, ticked, onChange, everyWord, said, changed, align = "start" }: {
   label: string;
   choices: ReadonlyArray<{ key: string; label: string }>;
   ticked: readonly string[];
   onChange: (next: string[]) => void;
   /** What the chip says when every choice is ticked: "Every channel". */
   everyWord: string;
+  /** What the chip says instead, for a state the screen has a name for: All pages opens on "All but search and basket". */
+  said?: string | null;
   /**
    * Whether the chip is drawn grey, as `Select`'s `changed`: a chart's toolbar
    * passes false, so its chips look the same whatever is ticked. Without it,
@@ -71,8 +73,9 @@ export function TickSelect({ label, choices, ticked, onChange, everyWord, change
     };
   }, [open]);
 
-  const every = ticked.length === choices.length;
-  const words = every ? everyWord : "";
+  // By what is ticked, never how many: three ticks, two of them gone from these dates, against three others said "Every" (18 December 2026).
+  const every = choices.every((choice) => ticked.includes(choice.key));
+  const words = said ?? (every ? everyWord : "");
   const narrowed = changed ?? !every;
   const toggle = (key: string, on: boolean) => {
     const next = on ? [...ticked, key] : ticked.filter((one) => one !== key);

@@ -36,7 +36,7 @@ function useStoryWords() {
 /** A source by the name people know it by, or typed in, or a channel's other sources added up, or not known. */
 export function useSourceName() {
   const { t } = useStoryWords();
-  return (row: Source) => row.name ?? (row.source === "(direct)" ? t("typedIn") : row.source === OTHER_ROWS ? t("otherSources") : t("notKnown"));
+  return (row: Pick<Source, "name" | "source">) => row.name ?? (row.source === "(direct)" ? t("typedIn") : row.source === OTHER_ROWS ? t("otherSources") : t("notKnown"));
 }
 
 /** One chart of the story: its card, the chart, or what it is waiting for. */

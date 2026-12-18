@@ -152,7 +152,7 @@ This pass found 2099 recognized registered exports across 430 top-level modules.
 | [googleAnalyticsHealth.ts](../../convex/googleAnalyticsHealth.ts) | `runHealthChecks` (internalMutation) |
 | [googleAnalyticsHeroes.ts](../../convex/googleAnalyticsHeroes.ts) | `analyticsHeroPage` (tenantQuery) |
 | [googleAnalyticsHistory.ts](../../convex/googleAnalyticsHistory.ts) | `rollHistory` (internalMutation); `writeHistory` (internalMutation); `oldestDayOf` (internalQuery); `noteHistoryFrom` (internalMutation) |
-| [googleAnalyticsLive.ts](../../convex/googleAnalyticsLive.ts) | `liveTarget` (internalQuery); `putLive` (internalMutation); `askEventFunnel` (tenantAction) |
+| [googleAnalyticsLive.ts](../../convex/googleAnalyticsLive.ts) | `liveTarget` (internalQuery); `putLive` (internalMutation); `fillListNow` (internalAction) |
 | [googleAnalyticsOverviewReads.ts](../../convex/googleAnalyticsOverviewReads.ts) | `analyticsOverviewPanels` (tenantQuery); `analyticsOverviewPagePanels` (tenantQuery) |
 | [googleAnalyticsPageChannels.ts](../../convex/googleAnalyticsPageChannels.ts) | `analyticsPageChannelExplorer` (tenantQuery) |
 | [googleAnalyticsPageConversions.ts](../../convex/googleAnalyticsPageConversions.ts) | `analyticsPageVisitsPerConversion` (tenantQuery); `analyticsPageConversionGrid` (tenantQuery) |

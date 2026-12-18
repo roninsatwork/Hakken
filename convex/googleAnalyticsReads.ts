@@ -11,6 +11,7 @@ import { decodePages, isPageRef } from "./holdPageRefs";
 import { readPageKinds } from "./pageKinds";
 import { NOT_SORTED_KIND } from "./utils/pageKinds";
 import { SHOP_PAGES_KIND, isShopPage } from "./utils/shopPages";
+import { isPicked, picksOf, picksValidator, type Picks } from "./utils/picks";
 import { listOrder, listPageArgs, pageOfList, sortDirectionArg } from "./siteListPages";
 import { wordStartMatcher } from "./utils/wordStarts";
 import { AI_ASSISTANTS_CHANNEL, GOOGLE_AI_CHANNEL, assistantOf, channelOf } from "./utils/aiAssistants";
@@ -113,18 +114,18 @@ const listArgs = {
   /** The channel whose sources are listed. */
   channel: v.optional(v.string()),
   /** AI assistants' own page (ga-channel-pages-plan.md CH8): only the visits Google filed under this channel ("Referral"). */
-  filed: v.optional(v.string()),
-  /** Only the pages of one page group (its classification's id, or Not sorted). */
-  group: v.optional(v.string()),
+  filed: picksValidator,
+  /** Only the pages of these page groups (a classification's id, Not sorted, or the shop's own pages). */
+  group: picksValidator,
   /** Only the rows that made this conversion. */
   eventName: v.optional(v.string()),
-  /** Campaigns: only the links that were in this place, a code or a source as written (`utils/campaignNames.ts`). */
-  cameFrom: v.optional(v.string()),
+  /** Campaigns: only the links that were in these places, a code or a source as written (`utils/campaignNames.ts`). */
+  cameFrom: picksValidator,
   q: v.optional(v.string()),
   sort: v.optional(sortValidator),
   direction: sortDirectionArg,
   /** All pages' filters (all-pages-rethink-plan.md AP5): the pages that gained, dropped, stayed static or had no visits. */
-  move: v.optional(pageMoveValidator),
+  move: v.optional(v.union(pageMoveValidator, v.array(pageMoveValidator))),
   /** All pages (all-pages-way-6-plan-2026-11-04.md, step 2): without the shop's search, basket and account pages. */
   leaveOut: v.optional(v.boolean()),
 };
@@ -136,14 +137,14 @@ type ListArgs = {
   /** The home country as its lists are named, already checked (`keptCountry`): empty for the main one. */
   country?: string;
   channel?: string;
-  filed?: string;
-  group?: string;
+  filed?: Picks;
+  group?: Picks;
   eventName?: string;
-  cameFrom?: string;
+  cameFrom?: Picks;
   q?: string;
   sort?: keyof typeof LIST_SORTS;
   direction?: "asc" | "desc";
-  move?: PageMove | "all";
+  move?: PageMove | "all" | ReadonlyArray<PageMove | "all">;
   /** All pages and Funnel: without the shop's search, basket and account pages (`isShopPage`). */
   leaveOut?: boolean;
   /** Every row with its address, for a read that sorts them itself (Funnel's chart). */
@@ -275,9 +276,9 @@ export async function readAnalyticsList(ctx: Reader, holdId: Id<"companyWebsites
     const places = new Map<string, number>();
     for (const row of rows) places.set(placeOf(row), (places.get(placeOf(row)) ?? 0) + row.visits);
     cameFromChoices = [...places.entries()].map(([cameFrom, visits]) => ({ cameFrom, visits })).sort((left, right) => right.visits - left.visits || left.cameFrom.localeCompare(right.cameFrom));
-    if (args.cameFrom) {
-      rows = rows.filter((row) => placeOf(row) === args.cameFrom);
-      earlier = earlier ? earlier.filter((row) => placeOf(row) === args.cameFrom) : null;
+    if (args.cameFrom !== undefined) {
+      rows = rows.filter((row) => isPicked(args.cameFrom, placeOf(row)));
+      earlier = earlier ? earlier.filter((row) => isPicked(args.cameFrom, placeOf(row))) : null;
     }
   }
   if (args.list === "channel") {
@@ -290,7 +291,7 @@ export async function readAnalyticsList(ctx: Reader, holdId: Id<"companyWebsites
     earlier = earlier && !(await spansApart(ctx, holdId, args.list, args, rows, earlier)) ? grouped(earlier, (row) => visitorGroupOf(row.key)) : null;
   } else if (args.list === "source") {
     const channel = args.channel ?? "";
-    const filedAs = (row: ListRow) => args.filed === undefined || splitChannelKey(row.key).channel === args.filed;
+    const filedAs = (row: ListRow) => isPicked(args.filed, splitChannelKey(row.key).channel);
     const of = (row: ListRow) => (displayChannel(row.key) === channel && filedAs(row) ? displaySource(row.key) : null);
     // Each assistant's visits Google filed outside its own AI Assistant channel (CH8).
     if (channel === AI_ASSISTANTS_CHANNEL) {
@@ -308,7 +309,11 @@ export async function readAnalyticsList(ctx: Reader, holdId: Id<"companyWebsites
   const kinds = pageList ? await readPageKinds(ctx, holdId) : null;
   // A channel's pages are grouped as its chart groups them (CH5): Hakken's page types while the website has no classifications.
   const classes = ofChannel !== null ? await classifierFor(ctx, holdId) : kinds;
-  const shopSplit = (args.list === "page" || args.list === "landing") && (args.leaveOut === true || args.group === SHOP_PAGES_KIND);
+  const groupPicks = picksOf(args.group);
+  const shopPicked = groupPicks?.includes(SHOP_PAGES_KIND) ?? false;
+  // The shop's own pages alone, as the menu had them before it was a tick list; with others ticked they're a group like any.
+  const shopAlone = shopPicked && groupPicks?.length === 1;
+  const shopSplit = (args.list === "page" || args.list === "landing") && (args.leaveOut === true || shopAlone);
   const needAll = pageList && (Boolean(args.q?.trim()) || args.list === "groups" || args.group !== undefined || args.sort === "name" || shopSplit || args.named === true);
   const addresses = new Map<string, string>();
   const members = new Map<string, number>();
@@ -328,7 +333,7 @@ export async function readAnalyticsList(ctx: Reader, holdId: Id<"companyWebsites
       views: shopNow.reduce((sum, row) => sum + row.views, 0),
       viewsBefore: earlier ? shopBefore.reduce((sum, row) => sum + row.views, 0) : null,
     };
-    const wanted = args.group === SHOP_PAGES_KIND;
+    const wanted = shopAlone;
     rows = rows.filter((row) => isShop(row) === wanted);
     earlier = earlier ? earlier.filter((row) => isShop(row) === wanted) : null;
   }
@@ -339,12 +344,16 @@ export async function readAnalyticsList(ctx: Reader, holdId: Id<"companyWebsites
     : null;
   let groupOnward: Map<string, Onward> | null = null;
   let pages: ShownRow[] | undefined;
-  if (pageList && classes && (args.list === "groups" || args.group !== undefined)) {
-    const kindOf = (row: ListRow) => classes.kindOf(addresses.get(row.key) ?? row.key);
+  // The menu counts the shop's own pages apart from their classifications, so a tick beside theirs never brings them. A website
+  // with no classifications has every other page unclassified.
+  const apart = args.list !== "groups" && ofChannel === null;
+  const kindOfAddress = (address: string) => (apart && isShopPage(address) ? SHOP_PAGES_KIND : classes?.kindOf(address) ?? NOT_SORTED_KIND);
+  if (pageList && (classes ? args.list === "groups" || args.group !== undefined : apart && args.group !== undefined)) {
+    const kindOf = (row: ListRow) => kindOfAddress(addresses.get(row.key) ?? row.key);
     if (args.list === "groups" && onward) groupOnward = onwardByGroup(rows, onward, kindOf);
-    if (args.group !== undefined && args.group !== SHOP_PAGES_KIND) {
-      rows = rows.filter((row) => kindOf(row) === args.group);
-      earlier = earlier ? earlier.filter((row) => kindOf(row) === args.group) : null;
+    if (args.group !== undefined && !shopAlone) {
+      rows = rows.filter((row) => isPicked(args.group, kindOf(row)));
+      earlier = earlier ? earlier.filter((row) => isPicked(args.group, kindOf(row))) : null;
     }
     if (args.list === "groups") {
       if (args.pages) {
@@ -380,9 +389,9 @@ export async function readAnalyticsList(ctx: Reader, holdId: Id<"companyWebsites
   }
   if (args.list === "page" && args.quiet && !args.eventName) {
     const keep = (address: string) => {
-      if (args.group === SHOP_PAGES_KIND) return isShopPage(address);
+      if (shopAlone) return isShopPage(address);
       if (args.leaveOut && isShopPage(address)) return false;
-      return args.group === undefined || !classes || classes.kindOf(address) === args.group;
+      return isPicked(args.group, kindOfAddress(address));
     };
     const whole = await withQuietPages(ctx, holdId, out, earlier, counted, addresses, keep);
     out = whole.rows;
@@ -401,7 +410,7 @@ export async function readAnalyticsList(ctx: Reader, holdId: Id<"companyWebsites
   const every = out;
   const bands = moves ? pageBandsOf(every, busyVisitsFor(now.from, now.to)) : null;
   const concentration = moves ? viewsConcentration(every) : null;
-  if (moves && args.move && args.move !== "all") out = out.filter((row) => moveOf(row.views, row.viewsBefore) === args.move);
+  if (moves && args.move !== undefined && args.move !== "all") out = out.filter((row) => isPicked(args.move as Picks, moveOf(row.views, row.viewsBefore)));
   // One device's landing pages are weighed against every device's, read on the way (GA20).
   const everyDevice = args.list === "landing" && args.group === undefined && args.device !== "" && kept.every
     ? kept.every.rows.map((row) => shown(row, null, counted, false))

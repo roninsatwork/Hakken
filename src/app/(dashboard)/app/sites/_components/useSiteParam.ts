@@ -145,6 +145,59 @@ export function useSiteTicks(key: string): [string[] | null, (next: string[]) =>
   return [ticks, update];
 }
 
+/** What a filter's address said when it picked one choice, with a word for every one: read as a menu nobody has touched. */
+const EVERY_ONE = new Set(["all", "every", "everywhere"]);
+const decoded = (part: string) => {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return part;
+  }
+};
+
+/**
+ * The ticks an address holds, each written so a comma in a name isn't taken for the next tick. One that isn't written that way was
+ * saved while the filter picked one choice, so the whole of it is that choice: "Knobs, small".
+ */
+const severalOf = (raw: string, choices: readonly string[]): string[] => {
+  const parts = raw.split(",").filter(Boolean);
+  return choices.includes(raw) || parts.some((part) => encodeURIComponent(decoded(part)) !== part) ? [raw] : parts.map(decoded);
+};
+
+/**
+ * A list's filter as a tick menu kept in the address (Anthony, 2026-11-26: "make this a rule - multi select drop downs"): what's
+ * ticked, its setter, and `picked`, what the list is held to, undefined while every choice is ticked. Every one starts ticked,
+ * unless the screen opens on some (`opening`). The table starts again at page one, as with any filter. An address saved while the
+ * filter picked one choice still opens on that one. A choice the address names that isn't on offer is kept for the list to
+ * answer, as a place with no visits in these dates would be, unless `fixed` says the choices never change.
+ */
+export function useTickFilter<Key extends string>(key: string, choices: readonly Key[], { opening = choices, fixed = false }: { opening?: readonly Key[]; fixed?: boolean } = {}): {
+  ticked: Key[];
+  /** The menu's choices: those on offer, then any ticked that isn't, so it's always there to untick. */
+  all: Key[];
+  set: (next: readonly string[]) => void;
+  picked: Key[] | undefined;
+} {
+  const params = useSearchParams();
+  const set = useSetSiteParams();
+  const raw = params.get(key);
+  const named = raw === null || EVERY_ONE.has(raw) ? null : raw === NOTHING_TICKED ? [] : severalOf(raw, choices) as Key[];
+  const known = named?.filter((one) => choices.includes(one)) ?? null;
+  // A stale address naming nothing on offer opens as it does for anyone.
+  const asked = named === null || (fixed && named.length > 0 && known?.length === 0) ? null : fixed ? known! : named;
+  const ticked = raw !== null && EVERY_ONE.has(raw) ? [...choices] : asked ?? [...opening];
+  const every = choices.length > 0 ? choices.every((choice) => ticked.includes(choice)) : asked === null;
+  return {
+    ticked,
+    all: [...choices, ...ticked.filter((one) => !choices.includes(one))],
+    picked: every ? undefined : ticked,
+    set: (next) => {
+      const same = (other: readonly string[]) => next.length === other.length && other.every((one) => next.includes(one));
+      set({ [key]: same(opening) ? null : same(choices) ? "every" : next.length > 0 ? next.map(encodeURIComponent).join(",") : NOTHING_TICKED });
+    },
+  };
+}
+
 /**
  * A search box kept in the address: typed into freely, written to the
  * address once typing pauses. Returns the box's text, its setter, and the
