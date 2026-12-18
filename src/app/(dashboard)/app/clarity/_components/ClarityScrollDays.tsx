@@ -14,6 +14,9 @@ export type ScrollDay = { day: string; page: number | null; website: number | nu
 /** Past half a year of days, a bar a week is too thin to point at: the bars go month by month, as Last 12 months' charts do. */
 const WEEKS_UP_TO_DAYS = 186;
 
+/** A bar a week, or a bar a month once the dates Clarity holds run past half a year. */
+export const scrollStep = (byDay: readonly ScrollDay[]): "week" | "month" => (byDay.length > WEEKS_UP_TO_DAYS ? "month" : "week");
+
 /**
  * The chart's two series: how far down the page and the whole website were read, each step weighted by its own visits,
  * so a week reads as all its visits together rather than an average of its days. Plain code, so its tests share the sum.
@@ -49,7 +52,7 @@ export function scrollLines(byDay: readonly ScrollDay[], pageName: string, websi
 export function ClarityScrollDaysChart({ byDay, host, when }: { byDay: readonly ScrollDay[]; host: string; when: string }) {
   const t = useTranslations("clarity.page");
   const tc = useTranslations("clarity.common");
-  const step = byDay.length > WEEKS_UP_TO_DAYS ? "month" : "week";
+  const step = scrollStep(byDay);
   const read = byDay.filter((day) => day.page !== null && day.visits > 0);
   return (
     <DaysChart

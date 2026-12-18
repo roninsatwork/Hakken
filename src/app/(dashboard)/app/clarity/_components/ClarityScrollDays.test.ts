@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { daysChartRows, perKey } from "@/src/ui/components/screens/DaysChart";
-import { scrollLines, type ScrollDay } from "./ClarityScrollDays";
+import { scrollLines, scrollStep, type ScrollDay } from "./ClarityScrollDays";
 
 // /ai-consultancy/ on ronins.co.uk, 1 to 17 December 2026, as Clarity's page read gave them: how far down the page was
 // read and its visits each day. The whole website's figures are made up, its visits included.
@@ -32,5 +32,24 @@ describe("how far down people read, each week", () => {
     const [, week] = daysChartRows("week", scrollLines(quiet, "This page", "Your whole website"));
     expect(week.page).toBeNull();
     expect(week.website).not.toBeNull();
+  });
+});
+
+describe("past half a year of days, a bar a month", () => {
+  const days = (count: number): ScrollDay[] => Array.from({ length: count }, (_, at) => ({
+    day: new Date(Date.UTC(2026, 0, 1 + at)).toISOString().slice(0, 10), page: 50, visits: 1, website: 40, websiteVisits: 10,
+  }));
+
+  test("weeks up to 186 days, months past it", () => {
+    expect(scrollStep(days(186))).toBe("week");
+    expect(scrollStep(days(187))).toBe("month");
+  });
+
+  test("a month's bar adds up its days as a week's does", () => {
+    const rows = daysChartRows("month", scrollLines(days(200), "This page", "Your whole website"));
+    expect(rows.map((row) => row.day)).toEqual(["2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01", "2026-05-01", "2026-06-01", "2026-07-01"]);
+    expect(rows[0].page).toBe(50);
+    expect(rows[0][perKey("page")]).toBe(31);
+    expect(rows[0][perKey("website")]).toBe(310);
   });
 });
