@@ -1,0 +1,237 @@
+// The whole website as a 3D map, in the Wiki map's look and motion (WikiConstellation.tsx, constellationGeometry.ts).
+// Home sits in the middle and each click from home is a shell round it. The sitemap's pages, their kinds and their clicks
+// from home are real. Which page links to which is made up until Site audit keeps the links.
+const RADII = [0, 150, 235, 315, 372];
+const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
+
+export function buildMap(PAGES, rand) {
+  const at = new Map(PAGES.map((p, i) => [p.page, i]));
+  const shell = (p) => p.depth === null ? 4 : p.depth;
+  const of = (d) => PAGES.map((p, i) => i).filter((i) => PAGES[i].depth === d);
+  const parent = PAGES.map(() => -1);
+  const hubs = ["/web-design-insights/", "/mobile-app-insights/"];
+  const pick = (list) => list[Math.floor(rand() * list.length)];
+  of(1).forEach((i) => { parent[i] = at.get("/"); });
+  of(2).forEach((i) => {
+    const { page, kind } = PAGES[i];
+    const home = ["/case-study/", ...hubs].find((h) => page.startsWith(h));
+    parent[i] = at.get(home ?? (kind === "JOURNAL" ? "/journal/" : kind === "CASE" ? "/case-study/" : pick(hubs)));
+  });
+  of(3).forEach((i) => { parent[i] = pick(of(2).filter((j) => PAGES[j].kind === PAGES[i].kind || (PAGES[i].kind === "HUB" && PAGES[j].kind === "PAGE"))); });
+  // Pages on a shell spread out evenly and stay near the page that links to them.
+  const anchors = { "/journal/": [-0.9, 0.35, 0.3], "/case-study/": [0.1, -0.9, 0.5], "/web-design-insights/": [0.95, 0.2, 0.25], "/mobile-app-insights/": [-0.2, 0.35, -0.95] };
+  const dir = PAGES.map((p) => anchors[p.page] ? unit(anchors[p.page]) : unit([rand() - 0.5, rand() - 0.5, rand() - 0.5]));
+  for (const d of [2, 3]) of(d).forEach((i) => { dir[i] = unit(dir[parent[i]].map((x) => x + (rand() - 0.5) * 0.9)); });
+  for (let step = 0; step < 260; step++) {
+    const move = PAGES.map(() => [0, 0, 0]);
+    for (let i = 0; i < PAGES.length; i++) for (let j = 0; j < PAGES.length; j++) {
+      if (i === j || shell(PAGES[i]) !== shell(PAGES[j])) continue;
+      const away = dir[i].map((x, k) => x - dir[j][k]); const dist = Math.max(0.05, Math.hypot(...away));
+      if (dist < 0.75) for (let k = 0; k < 3; k++) move[i][k] += (away[k] / dist) * (0.0045 / dist);
+    }
+    PAGES.forEach((p, i) => {
+      if (p.depth > 1) for (let k = 0; k < 3; k++) move[i][k] += (dir[parent[i]][k] - dir[i][k]) * 0.02;
+      if (!anchors[p.page]) dir[i] = unit(dir[i].map((x, k) => x + move[i][k]));
+    });
+  }
+  const orphan = PAGES.findIndex((p) => p.depth === null);
+  dir[orphan] = unit([0.42, 0.9, 0.05]);
+  // Exactly as many pages link to each page as its Links in says, and none from nearer home than its clicks allow.
+  const linkers = PAGES.map((p, i) => {
+    if (p.depth === null) return [];
+    const could = PAGES.map((_, j) => j).filter((j) => j !== i && j !== parent[i] && PAGES[j].depth !== null && PAGES[j].depth >= Math.max(1, p.depth - 1)).map((j) => [rand(), j]).sort((x, y) => x[0] - y[0]).map(([, j]) => j);
+    const first = p.depth > 1 ? [parent[i]] : [];
+    const all = [...first, ...could].slice(0, p.linksIn);
+    if (all.length !== p.linksIn) throw new Error(`${p.page} has ${all.length} of ${p.linksIn} links`);
+    return all;
+  });
+  return PAGES.map((p, i) => ({ t: p.page, k: p.kind, d: p.depth, n: p.linksIn, r: p.rank, p: dir[i].map((x) => Math.round(x * RADII[shell(p)] * 10) / 10), u: parent[i], l: linkers[i] }));
+}
+
+const icon = (name, size, paths) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-${name} ${size}" aria-hidden="true">${paths}</svg>`;
+const OUTLINE = "inline-flex items-center justify-center gap-2 border border-foreground/30 bg-transparent text-foreground hover:bg-foreground/[0.04] font-medium transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand min-h-8 px-3 py-1 text-[12.5px]";
+const SQUARE = "text-secondary hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand flex h-8 w-8 items-center justify-center border border-line-control bg-background/60 p-0";
+const CHOICE = (key, words) => `<label class="flex cursor-pointer items-center gap-2 text-[13px] text-foreground"><input type="checkbox" checked="{{ on${key} }}" onChange="{{ tick${key} }}" style="accent-color: var(--color-brand)"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: ${KIND_CSS[key]}"></span>${words}</label>`;
+const KIND_CSS = { PAGE: "#3b82f6", HUB: "#f59e0b", CASE: "#f43f5e", JOURNAL: "#94a3b8" };
+
+export const MAP_HTML = () => `<div><div data-part="table-controls" class="flex flex-wrap items-stretch border border-line"><div class="min-w-[240px] flex-1"><div data-part="search" class="w-full flex items-center justify-between h-[42px]"><div class="flex items-center gap-2 px-3 flex-1">${icon("search", "w-4 h-4 text-muted", `<path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle>`)}<input placeholder="Find a page on the map…" aria-label="Find a page on the map…" class="w-full bg-transparent border-none outline-none text-[13px] placeholder:text-muted text-foreground" type="text" value="{{ query }}" onChange="{{ find }}"></div></div></div><div class="relative flex items-stretch border-l border-line"><button type="button" data-part="filter" data-part-label="Page type" aria-expanded="{{ kindsOpen }}" onClick="{{ toggleKinds }}" class="inline-flex items-center gap-2.5 whitespace-nowrap px-3.5 py-0 text-[13px] font-normal text-foreground transition-colors bg-transparent hover:bg-foreground/[0.04]"><span class="shrink-0 text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">Page type</span>${icon("chevron-down", "pointer-events-none h-3.5 w-3.5 text-secondary", `<path d="m6 9 6 6 6-6"></path>`)}</button><sc-if value="{{ kindsOpen }}" hint-placeholder-val="{{ false }}"><div role="group" aria-label="Page type" class="absolute right-0 flex w-max min-w-[220px] flex-col gap-2 border border-line-control bg-sidebar p-3 shadow-lg" style="top: calc(100% + 4px); z-index: 40">${CHOICE("PAGE", "Pages")}${CHOICE("HUB", "Hub articles")}${CHOICE("CASE", "Case studies")}${CHOICE("JOURNAL", "Journal posts")}</div></sc-if></div><button type="button" onClick="{{ grow }}" disabled="{{ isGrowing }}" class="inline-flex items-center border-l border-line px-3.5 text-[13px] text-foreground transition-colors hover:bg-foreground/[0.04] disabled:opacity-50">Watch it grow</button><button type="button" onClick="{{ turn }}" class="inline-flex items-center border-l border-line px-3.5 text-[13px] text-foreground transition-colors hover:bg-foreground/[0.04]">{{ turnWords }}</button></div>
+<div data-part="site-constellation" onKeyDown="{{ key }}" class="overflow-hidden border border-line" style="position: {{ pos }}; inset: {{ inset }}; height: {{ high }}; margin-top: {{ gap }}; z-index: {{ layer }}"><canvas ref="{{ canvas }}" tabindex="0" role="img" aria-label="A map of the 142 pages in the sitemap for ronins.co.uk" class="block h-full w-full font-sans" style="touch-action: none; cursor: {{ cursor }}" onPointerDown="{{ down }}" onPointerMove="{{ move }}" onPointerUp="{{ up }}" onPointerEnter="{{ enter }}" onPointerLeave="{{ leave }}"></canvas>
+<div class="absolute right-3 top-3 flex gap-1"><button type="button" aria-label="Zoom in" onClick="{{ zoomIn }}" class="${SQUARE}">${icon("plus", "h-4 w-4", `<path d="M5 12h14"></path><path d="M12 5v14"></path>`)}</button><button type="button" aria-label="Zoom out" onClick="{{ zoomOut }}" class="${SQUARE}">${icon("minus", "h-4 w-4", `<path d="M5 12h14"></path>`)}</button><button type="button" aria-label="Reset the view" onClick="{{ reset }}" class="${SQUARE}">${icon("rotate-ccw", "h-4 w-4", `<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path>`)}</button><sc-if value="{{ notFull }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="Fill the window" onClick="{{ fill }}" class="${SQUARE}">${icon("maximize-2", "h-4 w-4", `<path d="M15 3h6v6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path><path d="M9 21H3v-6"></path>`)}</button></sc-if><sc-if value="{{ full }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Shrink the map" onClick="{{ fill }}" class="${SQUARE}">${icon("minimize-2", "h-4 w-4", `<path d="m14 10 7-7"></path><path d="M20 10h-6V4"></path><path d="m3 21 7-7"></path><path d="M4 14h6v6"></path>`)}</button></sc-if></div>
+<sc-if value="{{ isGrowing }}" hint-placeholder-val="{{ false }}"><p class="absolute bg-background/80 px-2.5 py-1.5 text-[13px] text-secondary" style="left: 12px; bottom: 12px">{{ grown }} of 142 pages, the nearest to home first</p></sc-if>
+<sc-if value="{{ tipOn }}" hint-placeholder-val="{{ false }}"><div role="status" class="pointer-events-none absolute border border-border-dim bg-card shadow-lg px-3.5 py-2.5" style="left: {{ tipX }}px; top: {{ tipY }}px; transform: {{ tipMove }}; width: max-content; max-width: 340px; z-index: 20"><span class="block text-[13px] font-medium text-info">{{ tip.t }}</span><span class="mt-1.5 flex flex-col gap-1 text-[12px] text-secondary"><span>{{ tip.kind }}</span><span><span class="text-[13px] font-semibold text-foreground">{{ tip.home }}</span> {{ tip.homeWords }}</span><span><span class="text-[13px] font-semibold text-foreground">{{ tip.n }}</span> Internal links</span><span><span class="text-[13px] font-semibold text-foreground">{{ tip.rank }}</span> Centrality</span></span></div></sc-if>
+<sc-if value="{{ cardOn }}" hint-placeholder-val="{{ false }}"><aside aria-label="The page you picked" class="absolute right-3 flex flex-col gap-2.5 overflow-y-auto border border-line-control bg-sidebar p-4 shadow-lg" style="top: 56px; width: 320px; max-height: 648px; z-index: 30"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><span class="flex items-center gap-1.5 text-[13px] text-secondary"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: {{ card.colour }}"></span>{{ card.kind }}</span><h3 class="mt-1 text-[16px] font-semibold text-foreground" style="overflow-wrap: anywhere">{{ card.t }}</h3></div><button type="button" aria-label="Close" onClick="{{ close }}" class="shrink-0 ${SQUARE}">${icon("x", "h-4 w-4", `<path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>`)}</button></div><p class="text-[13px] text-secondary">{{ card.line }}</p><div class="flex flex-wrap gap-2"><a href="Way3.dc.html" class="inline-flex items-center justify-center bg-brand text-on-brand border border-brand font-medium hover:opacity-90 min-h-8 px-3 py-1 text-[12.5px]">Open the page</a><sc-if value="{{ card.linked }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ only }}" class="${OUTLINE}">{{ onlyWords }}</button></sc-if></div><sc-if value="{{ card.linked }}" hint-placeholder-val="{{ true }}"><div class="flex flex-col gap-1"><span class="text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">Pages linking here</span><sc-for list="{{ card.from }}" as="one" hint-placeholder-count="5"><button type="button" onClick="{{ one.go }}" class="flex w-full items-center gap-2 py-1 text-left text-[12px] text-info hover:underline"><span aria-hidden="true" class="shrink-0" style="width: 8px; height: 8px; border-radius: 50%; background: {{ one.colour }}"></span><span class="min-w-0 flex-1 truncate">{{ one.t }}</span></button></sc-for></div></sc-if></aside></sc-if>
+<sc-if value="{{ nudge }}" hint-placeholder-val="{{ false }}"><p role="status" class="pointer-events-none absolute border border-line-control bg-sidebar px-3 py-2 text-[13px] text-foreground" style="left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20">Hold Ctrl (⌘ on a Mac) and scroll to zoom in and out</p></sc-if></div>
+<p class="mt-3 text-[13px] text-secondary">Each line is the way to a page from home. Drag to turn the map. Point at a page to see its figures. Click it to see the pages that link to it. To zoom, hold Ctrl (⌘ on a Mac) and scroll, or pinch on a trackpad.</p></div>`;
+
+export const mapScript = (nodes) => `
+const NODES = ${JSON.stringify(nodes)};
+const COLOURS = { HOME: "#ffffff", PAGE: "#3b82f6", HUB: "#f59e0b", CASE: "#f43f5e", JOURNAL: "#94a3b8" }, PALE = "#f5f5f5", GROUND = "#0d0d0d";
+const KINDS = { HOME: "Home page", PAGE: "Page", HUB: "Hub article", CASE: "Case study", JOURNAL: "Journal post" };
+const FAR = 760, NEAR = 10, DRAG = 0.0036, GLIDE = 0.06;
+const rgb = (k) => COLOURS[k];
+const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+const hash = (s, salt) => { let h = 2166136261 ^ salt; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h >>> 0) % 100000) / 100000; };
+NODES.forEach((n) => {
+  n.size = n.k === "HOME" ? 1.9 : 0.75 + Math.min(n.n, 45) / 45;
+  const radius = n.k === "HOME" ? 46 : 12 + Math.sqrt(n.n) * 4;
+  n.dots = Array.from({ length: n.k === "HOME" ? 150 : 14 + n.n * 2 }, (_, d) => {
+    const r = radius * (0.35 + 0.65 * hash(n.t, 10 + d * 4)), a = hash(n.t, 11 + d * 4) * Math.PI * 2, b = Math.acos(2 * hash(n.t, 12 + d * 4) - 1);
+    return [Math.sin(b) * Math.cos(a) * r, Math.sin(b) * Math.sin(a) * r, Math.cos(b) * r, hash(n.t, 13 + d * 4) * Math.PI * 2];
+  });
+});
+NODES.map((_, i) => i).sort((a, b) => (NODES[a].d === null ? 9 : NODES[a].d) - (NODES[b].d === null ? 9 : NODES[b].d) || NODES[b].n - NODES[a].n).forEach((i, place) => { NODES[i].o = place; });
+const screenHome = (pos) => { const c = pos[NODES.findIndex((n) => n.k === "HOME")]; return c ? [c[0] - 16, c[1] - 16, c[0] + 16, c[1] + 12] : null; };
+const clamp = (d) => Math.min(1800, Math.max(24, d));
+function project(p, c, w, h) {
+  const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), cp = Math.cos(c.pitch), sp = Math.sin(c.pitch);
+  const x = p[0] - c.target[0], y = p[1] - c.target[1], z = p[2] - c.target[2];
+  const x1 = x * cy - z * sy, z1 = x * sy + z * cy, y2 = y * cp - z1 * sp, depth = y * sp + z1 * cp + c.distance;
+  if (depth < NEAR) return null;
+  const s = Math.min(Math.min(w, h) * 1.45, Math.max(w, h) * 0.6) / depth;
+  return [w / 2 + x1 * s, h / 2 + y2 * s, s, depth];
+}
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { over: null, picked: null, only: false, query: "", turning: true, grown: null, filling: false, nudge: false, kindsOpen: false, kinds: { PAGE: true, HUB: true, CASE: true, JOURNAL: true } };
+    this.cam = { yaw: 0.6, pitch: -0.25, distance: FAR, target: [0, 0, 0] };
+    this.aim = [0, 0, 0]; this.far = FAR; this.drag = null; this.inside = false; this.screen = [];
+    this.setCanvas = (el) => { this.el = el; };
+  }
+  componentDidMount() {
+    this.still = matchMedia("(prefers-reduced-motion: reduce)");
+    this.begun = performance.now(); this.visible = true;
+    this.wheel = (e) => {
+      if (!e.ctrlKey && !e.metaKey) { if (!this.state.nudge) this.setState({ nudge: true }); clearTimeout(this.timer); this.timer = setTimeout(() => this.setState({ nudge: false }), 1600); return; }
+      e.preventDefault(); e.stopPropagation();
+      const px = Math.max(-50, Math.min(50, e.deltaY * ([1, 16, 800][e.deltaMode] || 1)));
+      this.far = clamp(this.far * Math.exp(px * 0.0018));
+      if (e.deltaY < 0) { const b = this.el.getBoundingClientRect(); const k = b.width / this.el.clientWidth || 1; const hit = this.pick((e.clientX - b.left) / k, (e.clientY - b.top) / k, 160); if (hit) this.aim = NODES[hit[0]].p.slice(); }
+      else if (this.far >= FAR) this.aim = [0, 0, 0];
+      if (this.state.turning) this.setState({ turning: false });
+    };
+    this.el.addEventListener("wheel", this.wheel, { passive: false });
+    const loop = (now) => { if (this.el && this.visible) this.draw(now); this.frame = requestAnimationFrame(loop); };
+    if (typeof IntersectionObserver === "function") { this.watch = new IntersectionObserver((all) => { this.visible = all.some((one) => one.isIntersecting); }); this.watch.observe(this.el); }
+    this.frame = requestAnimationFrame(loop);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.frame); clearTimeout(this.timer); if (this.watch) this.watch.disconnect(); if (this.el) this.el.removeEventListener("wheel", this.wheel); }
+  pick(x, y, slack) {
+    let best = null, least = Infinity;
+    for (const [i, sx, sy, m] of this.screen) { const d = Math.hypot(sx - x, sy - y); if (d < Math.max(m + 8, 16, slack || 0) && d < least) { least = d; best = [i, sx, sy]; } }
+    return best;
+  }
+  draw(now) {
+    const el = this.el, w = el.clientWidth, h = el.clientHeight, dpr = window.devicePixelRatio || 1;
+    if (!w || !h) return;
+    if (el.width !== Math.round(w * dpr) || el.height !== Math.round(h * dpr)) { el.width = Math.round(w * dpr); el.height = Math.round(h * dpr); }
+    const ctx = el.getContext("2d"), st = this.state, cam = this.cam, still = this.still.matches, sec = (now - this.begun) / 1000;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = GROUND; ctx.fillRect(0, 0, w, h);
+    if (st.turning && !this.drag && !this.inside && !still && st.picked === null) cam.yaw += 0.0016;
+    const glide = still ? 1 : GLIDE;
+    cam.distance += (this.far - cam.distance) * glide;
+    for (let a = 0; a < 3; a++) cam.target[a] += (this.aim[a] - cam.target[a]) * glide;
+    const focus = st.picked !== null ? st.picked : st.over ? st.over[0] : null;
+    const lit = focus === null ? null : new Set([focus, ...NODES[focus].l]);
+    const needle = st.query.trim().toLowerCase();
+    let grown = NODES.length;
+    if (this.growing) { const part = Math.min(1, (now - this.growing) / 7000); grown = Math.max(1, Math.ceil(part * NODES.length)); if (part >= 1) { this.growing = 0; this.setState({ grown: null }); } else if (grown !== st.grown) this.setState({ grown }); }
+    const shown = (i) => NODES[i].o < grown && (NODES[i].k === "HOME" || st.kinds[NODES[i].k]) && (!(st.only && st.picked !== null) || lit.has(i));
+    const dim = (i) => (lit && !lit.has(i)) || (needle && !NODES[i].t.toLowerCase().includes(needle));
+    ctx.fillStyle = PALE;
+    for (let i = 0; i < 140; i++) { ctx.globalAlpha = still ? 0.3 : 0.08 + 0.14 * Math.abs(Math.sin(sec * 0.7 + i)); ctx.fillRect(((i * 97.3 + (still ? 0 : sec * ((i % 5) + 1) * 0.6)) % (w + 20)) - 10, (i * 53.7) % h, 1.2, 1.2); }
+    ctx.globalAlpha = 1;
+    const pos = NODES.map((n) => project(n.p, cam, w, h));
+    const line = (a, b, alpha, width, dust, phase) => {
+      if (!pos[a] || !pos[b] || !shown(a) || !shown(b)) return;
+      ctx.globalAlpha = alpha; ctx.strokeStyle = PALE; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(pos[a][0], pos[a][1]); ctx.lineTo(pos[b][0], pos[b][1]); ctx.stroke();
+      if (!still) { const t = (sec * 0.25 + phase) % 1; ctx.globalAlpha = dust; ctx.fillStyle = PALE; ctx.fillRect(pos[a][0] + (pos[b][0] - pos[a][0]) * t - 1, pos[a][1] + (pos[b][1] - pos[a][1]) * t - 1, 2, 2); }
+    };
+    NODES.forEach((n, i) => { if (n.u >= 0) line(n.u, i, lit ? 0.05 : 0.2, 0.8, 0.4, hash(n.t, 7)); });
+    if (focus !== null) NODES[focus].l.forEach((j) => line(j, focus, 0.55, 1.2, 0.9, hash(NODES[j].t, 9)));
+    const order = NODES.map((_, i) => i).filter((i) => pos[i] && shown(i)).sort((a, b) => pos[b][3] - pos[a][3]);
+    for (const i of order) {
+      const n = NODES[i], faded = dim(i); ctx.fillStyle = rgb(n.k);
+      for (const [dx, dy, dz, tw] of n.dots) {
+        const dot = project([n.p[0] + dx * n.size + (still ? 0 : Math.sin(sec * 1.3 + tw) * 1.4), n.p[1] + dy * n.size, n.p[2] + dz * n.size], cam, w, h);
+        if (!dot) continue;
+        const r = Math.min(90, Math.max(1.5, 3 * dot[2]));
+        ctx.globalAlpha = Math.max(0, (faded ? 0.12 : 1) * (still ? 0.8 : 0.55 + 0.45 * Math.sin(sec * 2 + tw * 3)) * (r < 3 ? 1 : r < 10 ? 0.7 : 0.4) * Math.min(1, dot[2] * 1.2));
+        if (r < 3) ctx.fillRect(dot[0] - r / 2, dot[1] - r / 2, r, r); else { ctx.beginPath(); ctx.arc(dot[0], dot[1], r / 2, 0, Math.PI * 2); ctx.fill(); }
+      }
+    }
+    ctx.globalAlpha = 1;
+    const screen = [], placed = [], font = getComputedStyle(el).fontFamily;
+    const homeAt = screenHome(pos); if (homeAt) placed.push(homeAt);
+    ctx.textAlign = "center";
+    const always = (i) => NODES[i].k === "HOME" || NODES[i].d === null;
+    const naming = order.slice().reverse().sort((a, b) => (always(b) ? 1 : 0) - (always(a) ? 1 : 0));
+    for (const i of order) {
+      const n = NODES[i], c = pos[i];
+      if (c[0] < -40 || c[0] > w + 40 || c[1] < -40 || c[1] > h + 40) continue;
+      const marker = Math.min(16, Math.max(3.5, (2.4 + 2.6 * c[2]) * n.size)), picked = i === focus, faded = dim(i);
+      ctx.globalAlpha = faded ? 0.3 : 1;
+      if (picked) { ctx.strokeStyle = PALE; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(c[0], c[1], marker + 7, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.beginPath(); ctx.arc(c[0], c[1], marker, 0, Math.PI * 2);
+      if (n.d === null) { ctx.beginPath(); ctx.arc(c[0], c[1], marker + 4, 0, Math.PI * 2); ctx.fillStyle = GROUND; ctx.fill(); ctx.strokeStyle = rgb(n.k); ctx.lineWidth = 3; ctx.stroke(); }
+      else { ctx.fillStyle = rgb(n.k); ctx.fill(); ctx.strokeStyle = "#ffffff"; ctx.lineWidth = picked ? 2.5 : 1.2; ctx.stroke(); }
+      screen.push([i, c[0], c[1], marker]);
+    }
+    const size = new Map(screen.map((s) => [s[0], s]));
+    const near = new Set(screen.filter((s) => s[1] > 0 && s[1] < w && s[2] > 0 && s[2] < h).map((s) => s[0]).sort((a, b) => pos[b][2] * NODES[b].size - pos[a][2] * NODES[a].size).slice(0, 14));
+    for (const i of naming) {
+      const s = size.get(i); if (!s || dim(i)) continue;
+      const must = always(i) || i === st.picked || (needle && NODES[i].t.toLowerCase().includes(needle));
+      if ((st.over && i === st.over[0]) || (!must && !near.has(i) && !(lit && lit.has(i)))) continue;
+      const name = NODES[i].k === "HOME" ? "Home page" : NODES[i].t; const text = name.length > 34 ? name.slice(0, 33) + "…" : name;
+      ctx.font = (always(i) || i === focus ? 600 : 400) + " 13px " + font;
+      const half = ctx.measureText(text).width / 2 + 4, y = s[2] + s[3] + 16, box = [s[1] - half, y - 12, s[1] + half, y + 4];
+      if (placed.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1])) continue;
+      placed.push(box); ctx.globalAlpha = 1; ctx.fillStyle = must ? "#ffffff" : PALE; ctx.fillText(text, s[1], y);
+    }
+    ctx.globalAlpha = 1; this.screen = screen;
+  }
+  local(e) { const b = this.el.getBoundingClientRect(), k = b.width / this.el.clientWidth || 1; return [(e.clientX - b.left) / k, (e.clientY - b.top) / k]; }
+  fly(i) { this.aim = NODES[i].p.slice(); this.far = 330; this.setState({ picked: i, only: false, turning: false, over: null }); }
+  fill(on) { const main = this.el.closest("main"); if (main) main.style.zIndex = on ? "60" : ""; this.setState({ filling: on }); if (on) this.el.focus(); }
+  by(f) {
+    this.far = clamp(this.far * f);
+    if (f < 1 && this.state.picked !== null) this.aim = NODES[this.state.picked].p.slice();
+    if (f > 1 && this.far >= FAR) this.aim = [0, 0, 0];
+    this.setState({ turning: false });
+  }
+  facts(i) {
+    const n = NODES[i];
+    return { t: n.t, kind: KINDS[n.k], colour: rgb(n.k), n: String(n.n), rank: ordinal(n.r) + " of " + NODES.length, home: n.d === null ? "No" : String(n.d), homeWords: n.d === null ? "links to it found" : n.d === 1 ? "click from home" : "clicks from home" };
+  }
+  renderVals() {
+    const st = this.state, over = st.over, p = st.picked, w = this.el ? this.el.clientWidth : 1136;
+    const card = p === null ? null : Object.assign(this.facts(p), { linked: NODES[p].n > 0, from: NODES[p].l.map((j) => ({ t: NODES[j].t, colour: rgb(NODES[j].k), go: () => this.fly(j) })) });
+    if (card) card.line = NODES[p].d === null ? "It's in your sitemap, but Site audit found no link to it." : (NODES[p].d === 0 ? "Your home page" : card.home + " " + card.homeWords) + ". " + card.n + (card.n === "1" ? " page links" : " pages link") + " to it. Centrality is " + card.rank + ".";
+    const tick = (k) => () => this.setState((s) => ({ kinds: Object.assign({}, s.kinds, { [k]: !s.kinds[k] }), over: null, picked: null }));
+    return {
+      canvas: this.setCanvas, cursor: over ? "pointer" : "grab", query: st.query,
+      find: (e) => { const v = e.target.value, at = v.trim() ? NODES.findIndex((n) => n.t.toLowerCase().includes(v.trim().toLowerCase())) : -1; this.setState({ query: v }); if (at >= 0) this.fly(at); else this.setState({ picked: null }); },
+      kindsOpen: st.kindsOpen, toggleKinds: () => this.setState((s) => ({ kindsOpen: !s.kindsOpen })),
+      onPAGE: st.kinds.PAGE, onHUB: st.kinds.HUB, onCASE: st.kinds.CASE, onJOURNAL: st.kinds.JOURNAL, tickPAGE: tick("PAGE"), tickHUB: tick("HUB"), tickCASE: tick("CASE"), tickJOURNAL: tick("JOURNAL"),
+      grow: () => { this.growing = performance.now(); this.far = FAR; this.aim = [0, 0, 0]; this.setState({ grown: 1, picked: null, only: false, query: "" }); }, isGrowing: st.grown !== null, grown: String(st.grown),
+      pos: st.filling ? "fixed" : "relative", inset: st.filling ? "0" : "auto", high: st.filling ? "100vh" : "720px", gap: st.filling ? "0" : "16px", layer: st.filling ? "60" : "0", full: st.filling, notFull: !st.filling,
+      fill: () => this.fill(!this.state.filling), key: (e) => { if (e.key === "Escape" && this.state.filling) this.fill(false); },
+      turn: () => this.setState((s) => ({ turning: !s.turning, picked: null })), turnWords: st.turning ? "Stop turning" : "Turn slowly",
+      down: (e) => { this.drag = { x: e.clientX, y: e.clientY, moved: false }; if (e.currentTarget.setPointerCapture) e.currentTarget.setPointerCapture(e.pointerId); },
+      move: (e) => {
+        if (this.drag) { const dx = e.clientX - this.drag.x, dy = e.clientY - this.drag.y; this.drag.x = e.clientX; this.drag.y = e.clientY; if (Math.abs(dx) + Math.abs(dy) > 2) this.drag.moved = true; this.cam.yaw += dx * DRAG; this.cam.pitch = Math.max(-1.3, Math.min(1.3, this.cam.pitch + dy * DRAG)); return; }
+        const hit = this.pick(...this.local(e)); if ((hit ? hit[0] : null) !== (this.state.over ? this.state.over[0] : null)) this.setState({ over: hit });
+      },
+      up: (e) => { const d = this.drag; this.drag = null; if (d && !d.moved) { const hit = this.pick(...this.local(e)); this.setState({ picked: hit ? hit[0] : null, only: false, over: null }); } else if (d) this.setState({ turning: false }); },
+      enter: () => { this.inside = true; }, leave: () => { this.inside = false; this.drag = null; this.setState({ over: null }); },
+      zoomIn: () => this.by(0.78), zoomOut: () => this.by(1.28),
+      reset: () => { this.far = FAR; this.cam.pitch = -0.25; this.aim = [0, 0, 0]; this.setState({ turning: true, picked: null, only: false, query: "" }); },
+      tipOn: !!over, tip: over ? this.facts(over[0]) : {}, tipX: over ? Math.max(180, Math.min(w - 180, over[1])) : 0, tipY: over ? over[2] : 0, tipMove: over && over[2] < 130 ? "translate(-50%, 22px)" : "translate(-50%, calc(-100% - 18px))",
+      cardOn: p !== null, card: card || { from: [] }, close: () => this.setState({ picked: null, only: false }),
+      only: () => this.setState((s) => ({ only: !s.only })), onlyWords: st.only ? "Show every page" : "Show only these pages",
+      nudge: st.nudge,
+    };
+  }
+}
+`;
