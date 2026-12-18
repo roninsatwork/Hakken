@@ -73,7 +73,10 @@ above it on 17, and "app designer uk" gave the same positions, pages and volume 
 
 ## Still to do
 
-- One real press of each eye, on Anthony's yes, with its cost said first.
+- One real press of each eye, on Anthony's yes, with its cost said first. Done 18 December 2026 ("Yes, press both"):
+  /web-design-london/'s eye ($0.057, 29 seconds) says tracked websites rank above the page on 69.3% of its keywords
+  (52 of 75) and links to part 07. "web design agency london"'s eye ($0.038, 22 seconds) says ronins.co.uk is 55th and
+  plugandplaydesign.co.uk 2nd, one tracked website above and six not on Google. Every step links inside Insights.
 - **Anthony's question 2: a tracked website's page.** Answered 18 December 2026: "Open their page". It opens the live
   page in a new tab (`theirUrl`, `ExternalUrlCell`), the one link on an Insights page that leaves Hakken, by his choice.
 
