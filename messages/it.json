@@ -10567,6 +10567,13 @@
       "selectAll": "Seleziona tutto",
       "deselectAll": "Deseleziona tutto"
     },
+    "seriesTicks": {
+      "show": "Mostra",
+      "everyLine": "Ogni linea",
+      "nothingLines": "Spunta una linea nel menu Mostra per disegnarla qui.",
+      "everything": "Tutto",
+      "nothingBars": "Spunta qualcosa nel menu Mostra per disegnarlo qui."
+    },
     "table": {
       "search": "Cerca",
       "show": "Mostra",
@@ -16572,7 +16579,7 @@
       "title": "Clic e impressioni nel tempo",
       "searchTitle": "Questa ricerca nel tempo",
       "pageTitle": "Questa pagina nel tempo",
-      "hint": "Spunta le misure da disegnare. Ogni linea ha la sua scala, così numeri piccoli e grandi si leggono insieme.",
+      "hint": "{dates}. Ogni linea ha la sua scala.",
       "clicks": "Clic",
       "impressions": "Impressioni",
       "ctr": "Percentuale di clic",
@@ -17949,7 +17956,8 @@
         "all": "Ogni dispositivo",
         "desktop": "Desktop",
         "mobile": "Mobile",
-        "tablet": "Tablet"
+        "tablet": "Tablet",
+        "smart tv": "Smart TV"
       },
       "periods": {
         "thisWeek": "Questa settimana",
@@ -17961,6 +17969,17 @@
         "last6Months": "Ultimi 6 mesi",
         "last12Months": "Ultimi 12 mesi",
         "custom": "Queste date"
+      },
+      "during": {
+        "thisWeek": "questa settimana",
+        "lastWeek": "la settimana scorsa",
+        "last2Weeks": "nelle ultime 2 settimane",
+        "thisMonth": "questo mese",
+        "lastMonth": "il mese scorso",
+        "last3Months": "negli ultimi 3 mesi",
+        "last6Months": "negli ultimi 6 mesi",
+        "last12Months": "negli ultimi 12 mesi",
+        "custom": "in queste date"
       },
       "steps": {
         "day": "Giornaliero",
@@ -18073,9 +18092,8 @@
     },
     "table": {
       "fewVisits": "Meno di 100 visite: troppo poche per fidarsi",
-      "ofVisits": "{rate} delle visite",
       "collecting": "ancora in raccolta",
-      "greyed": "i tassi di conversione da meno di 100 visite sono in grigio",
+      "conversionsHidden": "Un trattino sotto Conversioni indica che Google non ha detto quante erano. Google nasconde i numeri piccoli perché nessuno possa essere riconosciuto.",
       "collectingTitle": "I dati da {device} sono ancora in raccolta",
       "collectingBody": "{platformName} conserva ogni elenco di pagine per ciascun dispositivo, e questo arriva con la prossima raccolta. Intanto le pagine sono elencate per tutti i dispositivi.",
       "noMatch": "Niente corrisponde alla ricerca.",
@@ -18089,7 +18107,7 @@
         "engaged": "Coinvolte",
         "engagedTitle": "Tasso di coinvolgimento: visite oltre 10 secondi, o con 2 o più pagine, o con una conversione",
         "bounce": "Rimbalzo",
-        "bounceTitle": "Frequenza di rimbalzo: visite senza interazione — meno di 10 secondi, una pagina e nessuna conversione",
+        "bounceTitle": "Visite andate via subito. Sono durate meno di 10 secondi, con una pagina e nessuna conversione.",
         "pages": "Pagine",
         "pagesTitle": "Pagine per visita",
         "people": "Persone",
@@ -18099,10 +18117,9 @@
         "dwell": "Tempo di permanenza",
         "conversions": "Conversioni",
         "rate": "Tasso conv.",
-        "rateTitle": "Conversioni fatte su questa pagina, sulle sue visite",
+        "rateTitle": "Conversioni fatte su questa pagina ogni 100 delle sue visite",
         "viewsChangeTitle": "Visualizzazioni: {now} rispetto a {before}. Una differenza di 1 o {most} visualizzazioni appare come Uguale.",
         "conversionsChangeTitle": "Conversioni: {now} rispetto a {before}.",
-        "conversionsStarted": "Conversioni dalle visite",
         "conversionsStartedTitle": "Conversioni nelle visite iniziate da questa pagina. Possono avvenire su qualsiasi pagina.",
         "change": "Variazione",
         "changeTitle": "Visite rispetto al periodo precedente",
@@ -18143,9 +18160,9 @@
         "visitsListTitle": "Google conta ogni elenco per conto suo, quindi queste visite possono sommare un po' di più o di meno del tuo totale.",
         "leftStraightAway": "Usciti subito",
         "leftStraightAwayTitle": "Persone rimaste meno di 10 secondi che non hanno fatto nulla.",
-        "basket": "Aggiunto al carrello",
+        "basket": "Carrello",
         "basketTitle": "Visite che hanno aggiunto qualcosa al carrello, e quante sono ogni 100 visite.",
-        "checkout": "Pagamento iniziato",
+        "checkout": "Pagamento",
         "checkoutTitle": "Visite che hanno iniziato il pagamento, e quante sono ogni 100 visite.",
         "boughtChannelTitle": "Quante volte le persone hanno comprato da questo canale, e quante sono ogni 100 visite.",
         "events": "Eventi"
@@ -18168,7 +18185,7 @@
         "change": "Variazione delle visite (%)",
         "source": "Sorgente / mezzo",
         "viewsChange": "Variazione visualizzazioni",
-        "rate": "Tasso di conversione (%)",
+        "rate": "Conversioni ogni 100 visite",
         "conversionsChange": "Variazione conversioni",
         "landsMost": "Arriva più spesso su",
         "left": "Uscite qui",
@@ -18209,7 +18226,7 @@
     },
     "chart": {
       "title": "Visite e conversioni nel tempo",
-      "hint": "Spunta le misure da disegnare. Ogni linea ha la sua scala, così numeri piccoli e grandi si leggono insieme.",
+      "hint": "{dates}. Ogni linea ha la sua scala.",
       "visits": "Visite",
       "engaged": "Visite coinvolte",
       "conversions": "Conversioni",
@@ -18313,11 +18330,11 @@
         "column3": "Terza pagina",
         "column4": "Quarta pagina",
         "column5": "Quinta pagina",
-        "visitsCount": "{visits} visite",
+        "visitsCount": "{count, plural, =1 {1 visita} other {{visits} visite}}",
         "leftCount": "{left} usciti qui",
         "under": "Qui compaiono solo le visite iniziate dalle pagine selezionate. Una visita che apre due pagine conta in entrambe. Dalla terza pagina in poi i dati sono indicativi, non esatti.",
         "shop": "Ricerca e carrello",
-        "notSorted": "Non ancora ordinate",
+        "notSorted": "Non classificate",
         "otherPages": "Altre pagine",
         "otherGroups": "{count, plural, one {# altro gruppo} other {# altri gruppi}}",
         "otherPagesOf": "Altre pagine di questo gruppo",
@@ -18349,7 +18366,7 @@
       "pageShow": {
         "label": "Mostra",
         "time": "Tempo sulla pagina",
-        "per100": "Tasso di conversione"
+        "per100": "Conversioni ogni 100 visite"
       },
       "pageShowTitle": {
         "time": {
@@ -18358,14 +18375,14 @@
           "month": "Tempo sulla pagina ogni mese"
         },
         "per100": {
-          "day": "Tasso di conversione ogni giorno",
-          "week": "Tasso di conversione ogni settimana",
-          "month": "Tasso di conversione ogni mese"
+          "day": "Conversioni ogni 100 visite, ogni giorno",
+          "week": "Conversioni ogni 100 visite, ogni settimana",
+          "month": "Conversioni ogni 100 visite, ogni mese"
         }
       },
       "pageShowHint": {
         "time": "Tempo passato su questa pagina in una visita, {step, select, day {ogni giorno} week {ogni settimana} other {ogni mese}} {period}.",
-        "per100": "Le conversioni in percentuale delle visite a questa pagina {step, select, day {ogni giorno} week {ogni settimana} other {ogni mese}} {period}."
+        "per100": "{dates}. Contano solo le conversioni fatte su questa pagina. Una visita può farne più di una."
       }
     },
     "figures": {
@@ -18398,7 +18415,7 @@
       "descriptionService": "I dati del tuo sito ogni giorno, cosa succede alle visite e chi porta le persone che ti contattano.",
       "preparing": "I dati per queste date stanno arrivando.",
       "names": {
-        "notSorted": "Non ancora ordinate",
+        "notSorted": "Non classificate",
         "otherGroups": "Altri gruppi"
       },
       "boxes": {
@@ -18725,8 +18742,8 @@
         "sellsBest": "Vende meglio",
         "bestForEvents": "Migliore per gli eventi",
         "biggestChange": "Cambiamento maggiore",
-        "visitsLine": "{visits} visite. È il {share}% di tutte le tue visite.",
-        "visitsAlone": "{visits} visite.",
+        "visitsLine": "{count, plural, =1 {1 visita} other {{visits} visite}}. È il {share}% di tutte le tue visite.",
+        "visitsAlone": "{count, plural, =1 {1 visita} other {{visits} visite}}.",
         "boughtLine": "{figure} comprati. È il {share}% di tutto ciò che è stato comprato.",
         "boughtAlone": "{figure} comprati.",
         "eventsLine": "{count, plural, =1 {1 evento} other {{figure} eventi}}. È il {share}% di tutti i tuoi eventi.",
@@ -18810,12 +18827,12 @@
         "compareWith": "Confronta con",
         "noComparison": "Nessun confronto",
         "otherGroups": "Altri gruppi",
-        "notSorted": "Non ancora ordinate",
+        "notSorted": "Non classificate",
         "noPage": "Nessuna pagina registrata",
         "otherHolds": "Altri gruppi contiene {names}.",
-        "rowTotal": "{visits} visite",
+        "rowTotal": "{count, plural, =1 {1 visita} other {{visits} visite}}",
         "boughtNote": "{figure} comprati",
-        "eventsNote": "{figure} eventi",
+        "eventsNote": "{count, plural, =1 {1 evento} other {{figure} eventi}}",
         "new": "Nuovo",
         "key": {
           "visits": "Ogni quadrato mostra le sue visite, e la sua quota del canale.",
@@ -18857,7 +18874,7 @@
         "everyVisit": "Ogni visita",
         "ofAll": "{percent}% di tutte le visite",
         "stopped": "{visits} si sono fermati qui",
-        "visits": "{visits} visite",
+        "visits": "{count, plural, =1 {1 visita} other {{visits} visite}}",
         "visitsLabel": "Visite",
         "ofAllLabel": "Di tutte le visite",
         "stoppedLabel": "Si sono fermati qui",
@@ -18879,7 +18896,7 @@
         "PaidSearch": "Gli annunci di ricerca a pagamento che hanno mandato visitatori a {host}: le pagine dove sono arrivati, le loro classificazioni, ogni evento chiave e cosa hanno portato. La variazione è sulle visite rispetto a {before}.",
         "Email": "Le email che hanno mandato visitatori a {host}: le pagine dove sono arrivati, le loro classificazioni, ogni evento chiave e cosa hanno portato. La variazione è sulle visite rispetto a {before}.",
         "Direct": "Visite arrivate direttamente su {host}, digitando l'indirizzo o da un segnalibro: le pagine dove sono arrivate, le loro classificazioni, ogni evento chiave e cosa hanno portato. La variazione è sulle visite rispetto a {before}.",
-        "AIassistants": "Visitatori mandati a {host} dagli assistenti AI — ChatGPT, Perplexity, Gemini, Copilot, Claude e altri — ciascuno con il suo nome: le pagine dove sono arrivati, le loro classificazioni, ogni evento chiave e cosa hanno portato. La variazione è sulle visite rispetto a {before}.",
+        "AIassistants": "Visitatori mandati a {host} da assistenti AI come ChatGPT, Gemini e Copilot. Vedi quale assistente li ha mandati, le pagine dove sono arrivati e cosa hanno fatto.",
         "other": "I visitatori che questo canale ha mandato a {host}: le pagine dove sono arrivati, le loro classificazioni, ogni evento chiave e cosa hanno portato. La variazione è sulle visite rispetto a {before}."
       },
       "findAssistant": "Trova un assistente…",
@@ -18913,7 +18930,7 @@
       "figures": {
         "visits": "Visite",
         "conversions": "Conversioni",
-        "conversionsDetail": "{rate} delle visite · sito {siteRate}",
+        "conversionsDetail": "{rate} ogni 100 visite. Tutto il tuo sito ne ha {siteRate}.",
         "started": "Conversioni avviate",
         "startedShort": "Avviate",
         "startedDetail": "da persone portate per prime da questo canale, in qualsiasi visita · {before} prima",
@@ -18921,7 +18938,7 @@
         "dwell": "Tempo di permanenza",
         "dwellDetail": "per visita · sito {site} · {engaged} coinvolte",
         "elsewhere": "Archiviate altrove",
-        "elsewhereDetail": "{count, plural, =1 {1 di {visits} visite} other {# di {visits} visite}} sotto Referral o Non assegnato"
+        "elsewhereDetail": "{count, plural, =1 {Google ha messo 1 di {visitCount, plural, =1 {1 visita} other {{visits} visite}} in un altro canale.} other {Google ha messo # di {visits} visite in altri canali.}}"
       },
       "dayChart": {
         "title": {
@@ -18964,7 +18981,7 @@
         "hint": "Le pagine di destinazione che hanno guadagnato e perso più visite da {channel}, rispetto a {before}.",
         "lost": "Visite perse",
         "gained": "Visite guadagnate",
-        "hover": "{page}: {before} visite in {was}, {visits} {period}"
+        "hover": "{page}: {count, plural, =1 {1 visita} other {{before} visite}} in {was}, {visits} {period}"
       },
       "table": {
         "viewLabel": "Mostra",
@@ -19064,6 +19081,9 @@
         "googleFreeListing": "Scheda gratuita Google",
         "facebookAd": "Annuncio Facebook",
         "instagramAd": "Annuncio Instagram",
+        "threadsAd": "Annuncio Threads",
+        "messengerAd": "Annuncio Messenger",
+        "audienceNetworkAd": "Annuncio Meta Audience Network",
         "microsoftAds": "Microsoft Ads",
         "googleBusinessProfile": "Profilo dell'attività su Google",
         "email": "Email",
@@ -19094,7 +19114,7 @@
         "compareWith": "Confronta con",
         "nothing": "Nessun confronto",
         "hint": "{now}.",
-        "hintAgainst": "{now} rispetto agli stessi giorni di {before}.",
+        "hintAgainst": "{now} e {before}, allineati per data.",
         "empty": "Nessuna visita da una campagna in queste date.",
         "csvDay": "Giorno",
         "collecting": "Ancora in raccolta.",
@@ -19196,21 +19216,21 @@
           "purchase": "Comprati",
           "newsletter_sign_ups": "Iscritti alle email"
         },
-        "rowTotal": "{visits} visite",
+        "rowTotal": "{count, plural, =1 {1 visita} other {{visits} visite}}",
         "per100": "{rate} ogni 100",
-        "timesNote": "{times} volte",
+        "timesNote": "{count, plural, =1 {1 volta} other {{times} volte}}",
         "key": "Ogni quadrato mostra quante volte, e quante ogni 100 visite.",
         "shades": "Più chiaro significa di più ogni 100 visite rispetto alle altre campagne",
         "nobody": "Nessuno",
-        "hover": "{campaign}. {thing}: {times} volte, {rate} ogni 100 visite.",
+        "hover": "{campaign}. {thing}: {count, plural, =1 {1 volta} other {{times} volte}}, {rate} ogni 100 visite.",
         "none": "Nessuno ha fatto qualcosa di conteggiato da queste campagne in queste date.",
         "pick": "Campagna",
         "csvCampaign": "Campagna",
         "csvVisits": "Visite",
-        "visitsNote": "{visits} visite",
+        "visitsNote": "{count, plural, =1 {1 visita} other {{visits} visite}}",
         "keyRate": "Ogni quadrato mostra la quota di visite che l'ha fatto, e quante visite sono.",
         "shadesRate": "Più chiaro significa un tasso più alto rispetto alle altre campagne",
-        "hoverVisits": "{did} delle sue {visits} visite l'hanno fatto, cioè {rate}.",
+        "hoverVisits": "{count, plural, =1 {{did} della sua unica visita} other {{did} delle sue {visits} visite}} l'hanno fatto, cioè {rate}.",
         "csvTimes": "{thing}: volte",
         "csvVisitsDid": "{thing}: visite che l'hanno fatto"
       }
@@ -19236,7 +19256,7 @@
         "compareWith": "Confronta con",
         "nothing": "Nessun confronto",
         "hint": "{now}.",
-        "hintAgainst": "{now} rispetto agli stessi giorni di {before}.",
+        "hintAgainst": "{now} e {before}, allineati per data.",
         "empty": "Nessuna visita in queste date.",
         "csvDay": "Giorno",
         "show": {
@@ -19301,7 +19321,7 @@
         "leftOut": "Tutte tranne ricerca e carrello",
         "every": "Ogni classificazione",
         "shop": "Ricerca, carrello e account",
-        "notSorted": "Non ancora ordinate",
+        "notSorted": "Non classificate",
         "shopService": "Pagine di ricerca e account",
         "leftOutService": "Tutte tranne ricerca e account"
       },
@@ -19434,6 +19454,7 @@
         "nextHint": "{period}: la pagina a cui ha portato ogni visualizzazione di questa pagina, di nuovo questa pagina, o nessuna.",
         "thisPageAgain": "Di nuovo questa pagina (contata di nuovo)",
         "leftWebsite": "Hanno lasciato il sito",
+        "stayedOrLeft": "Usciti, o hanno rivisto questa pagina",
         "returningTitle": "Prima visita o di ritorno",
         "returningHint": "{period}: le visite iniziate su questa pagina, secondo se la persona era già stata sul sito. Il tuo sito: {share} delle visite erano di persone tornate.",
         "returningHintAlone": "{period}: le visite iniziate su questa pagina, secondo se la persona era già stata sul sito.",
@@ -19469,8 +19490,8 @@
         "pagesTitle": "Pagine viste in ogni visita, come le conta Google",
         "time": "Tempo passato",
         "timeTitle": "Tempo passato sul sito in ogni visita",
-        "readEnd": "Arrivati in fondo",
-        "readEndTitle": "Visite arrivate in fondo a una pagina",
+        "readEnd": "Letta una pagina intera",
+        "readEndTitle": "Quante volte le persone sono arrivate in fondo a una pagina in queste visite. Conta ogni pagina vista, non solo questa. Il massimo è 100%.",
         "back": "Tornati",
         "backTitle": "Visite di persone già venute prima",
         "conversions": "Conversioni",
@@ -19508,17 +19529,17 @@
         "noneSold": "Nessuno venduto",
         "oneInSold": "Circa 1 su {count} di tutto quello che hai venduto",
         "shareSold": "{share} di tutto quello che hai venduto",
-        "whoBought": "Visitatori che hanno comprato",
-        "whoBoughtShort": "Acquirenti",
-        "converted": "Visitatori che hanno convertito",
+        "whoBought": "Visite con un acquisto",
+        "whoBoughtShort": "Visite d'acquisto",
+        "converted": "Visite con una conversione",
         "convertedShort": "Convertiti",
         "ofThem": "{share} di loro",
         "wholeWebsite": "Tutto il sito: {share}",
         "counting": "Conta {event}",
         "noSale": "Ancora niente da contare",
-        "scrolled": "Arrivati in fondo",
+        "scrolled": "Arrivate in fondo a questa pagina",
         "scrolledShort": "Letta in fondo",
-        "ofPeople": "Delle persone che l'hanno vista",
+        "ofPeople": "Delle visite che l'hanno vista",
         "similarPages": "Pagine simili: {share}",
         "notCounting": "Google Analytics non conta gli scorrimenti su questo sito",
         "more": "▲ {change} in più rispetto a {before}",
@@ -19544,7 +19565,7 @@
         "wholeWebsite": "Tutto il sito",
         "people": "Persone",
         "share": "Quota",
-        "hintDevice": "Le persone hanno guardato questa pagina da mobile, desktop o tablet?",
+        "hintDevice": "Con quali dispositivi le persone hanno guardato questa pagina.",
         "hintCountry": "Da dove nel mondo le persone hanno guardato questa pagina.",
         "hintAge": "Google conosce l'età solo di {placed} delle {readers} persone.",
         "hintGender": "Google sa solo per {placed} delle {readers} persone se sono uomini o donne.",
@@ -19675,6 +19696,7 @@
       "collecting": "Ancora in raccolta…",
       "countedDescription": "Conta come conversione. Google lo chiama {google}.",
       "didIt": "Visite che lo hanno fatto",
+      "timesAbout": "Conta le volte, non le visite, quindi una visita può contare più di una volta.",
       "rate": "Tasso di conversione",
       "ofSiteVisits": "Su {visits} visite",
       "dayByDay": {
@@ -19685,7 +19707,10 @@
       "dayByDayHint": "{period}.",
       "when": {
         "title": "Quando le persone convertono",
-        "hint": "Conversioni o visite a ogni ora del giorno, una linea per ogni giorno della settimana, sommate sulle date mostrate. Togli la spunta a un giorno per nascondere la sua linea.",
+        "hint": "Ogni linea è un giorno della settimana, sommato su queste date.",
+        "daysMenu": "Giorni",
+        "everyDay": "Ogni giorno",
+        "nothingTicked": "Spunta un giorno nel menu Giorni per disegnarlo qui.",
         "hours": "Dalle {from} alle {to}, ogni giorno nelle date mostrate",
         "conversions": "Conversioni",
         "compare": "Confronta",
@@ -19749,7 +19774,10 @@
         "change": "Variazione",
         "conversions": "Conversioni",
         "visits": "Visite",
-        "changeTitle": "Conversioni rispetto al periodo precedente"
+        "changeTitle": "Conversioni rispetto al periodo precedente",
+        "countedAs": "Google Analytics conta alcune conversioni una volta per visita. Altre le conta ogni volta che avvengono.",
+        "onceAVisit": "Google Analytics conta questa una volta per visita, anche se avviene più volte.",
+        "everyTime": "Conta le volte, non le visite, quindi una visita può contare più di una volta."
       },
       "noValue": "Nessun valore",
       "setIn": {
@@ -19819,10 +19847,10 @@
           "less": "Prodotti che vendono di meno rispetto a {before}"
         },
         "hints": {
-          "left": "I 10 prodotti messi più spesso nel carrello senza comprarli, {period}.",
-          "sold": "I 10 prodotti più comprati, {period}.",
-          "more": "I 10 prodotti con l'aumento maggiore di articoli venduti rispetto a {before}.",
-          "less": "I 10 prodotti con il calo maggiore di articoli venduti rispetto a {before}."
+          "left": "I prodotti lasciati più spesso nel carrello {period}.",
+          "sold": "I prodotti più comprati {period}.",
+          "more": "I prodotti con l'aumento maggiore di articoli venduti rispetto a {before}.",
+          "less": "I prodotti con il calo maggiore di articoli venduti rispetto a {before}."
         },
         "bought": "Comprati",
         "leftInBasket": "Lasciati nel carrello",
@@ -19867,7 +19895,8 @@
           "itemsAdded": "Articoli nel carrello",
           "itemsLeft": "Articoli lasciati nel carrello",
           "share": "Quota degli articoli venduti (%)",
-          "itemsBoughtBefore": "Articoli comprati {before}"
+          "itemsBoughtBefore": "Articoli comprati prima",
+          "categoryBoughtBefore": "Articoli comprati prima, stessi prodotti"
         },
         "eyeOthers": "Gli altri prodotti in elenco"
       }
@@ -20195,14 +20224,16 @@
           "interest": "I {shown} interessi più grandi dei {count} che Google conosce. Una persona può averne molti."
         },
         "greyBars": "Le barre grigie sono {before}.",
+        "apart": "Google conosceva {by, select, age {l'età} gender {il genere} other {gli interessi}} per una parte molto più piccola delle visite in {span, select, now {queste date} other {{before}}}. Quindi non c'è confronto.",
         "visits": "Visite",
         "waiting": "Ancora in raccolta: la prossima raccolta porta i dati di questo dispositivo.",
+        "notGiven": "{by, select, age {Google non ha indicato l'età di nessuno in queste date.} gender {Google non ha indicato il genere di nessuno in queste date.} other {Google non ha indicato gli interessi di nessuno in queste date.}}",
         "empty": "Nessuna visita in queste date."
       },
       "kinds": {
         "title": "Cosa hanno guardato le persone, per classificazione",
         "hint": "Ogni riquadro è una classificazione. Più è grande, più spesso le persone hanno guardato le sue pagine.",
-        "notSorted": "Non ancora ordinate",
+        "notSorted": "Non classificate",
         "caption": "{count, plural, =1 {{views} visualizzazione} other {{views} visualizzazioni}} · {share}",
         "views": "{count, plural, =1 {visualizzazione} other {visualizzazioni}}",
         "ofViews": "di tutte le visualizzazioni",
@@ -20235,10 +20266,12 @@
       "engaged": "Coinvolte",
       "engagedAbout": "La quota di queste visite durate più di 10 secondi, con 2 o più pagine o una conversione.",
       "conversions": "Conversioni",
-      "conversionsAbout": "Le conversioni in queste visite. Il tasso di conversione è {rate}.",
+      "conversionsAbout": "Le conversioni in queste visite. Sono {rate} ogni 100 visite.",
       "conversionsAboutNone": "Le conversioni in queste visite.",
+      "conversionsAboutHidden": "Google non ha detto quante conversioni ha avuto questo gruppo. Nasconde i numeri piccoli perché nessuno possa essere riconosciuto.",
       "landsMost": "Arrivano più spesso su",
-      "landsMostAbout": "La classificazione su cui iniziano più spesso queste visite. Le pagine {name} ne hanno avute il {share}.",
+      "landsMostAbout": "La classificazione da cui queste visite partono di più. {name} ne ha avuto il {share}.",
+      "landsMostAboutPart": "La classificazione da cui queste visite partono di più. La prima pagina è nota per {counted} delle {visits} visite. {name} ne ha avuto il {share}.",
       "landsMostNone": "Nessuna pagina registrata per queste visite.",
       "aboutUnknown": {
         "visitorType": "Visite che Google non ha potuto segnare come nuove o di ritorno.",
@@ -20397,7 +20430,7 @@
         "dropped": "In calo",
         "droppedDetail": "Giù del {share} la settimana scorsa",
         "cameValue": "{known} su 100",
-        "cameRest": "Google non conosce le altre",
+        "cameRest": "{missing, select, CHANNEL {Sono le visite con un canale noto.} FIRST_PAGE {Sono le visite con una prima pagina nota.} other {Sono le visite con un canale e una prima pagina noti.}}",
         "cameAll": "Quasi tutte note",
         "eventsValue": "{happened} su {total}",
         "eventsRest": "Gli altri {count} non accadono mai",
@@ -20464,9 +20497,9 @@
       "checks": {
         "TOO_MUCH_UNKNOWN": {
           "name": "Da dove arrivano i visitatori",
-          "found": "Google non sa da dove arrivano {percent} visite su 100.",
-          "passing": "Quasi ogni visita ha un canale noto.",
-          "why": "Queste visite non sono in nessun canale, quindi i tuoi canali sembrano più piccoli.",
+          "found": "{missing, select, CHANNEL {Google non sa il canale di {percent} visite su 100.} FIRST_PAGE {Google non sa la prima pagina di {percent} visite su 100.} other {Google non sa il canale o la prima pagina di {percent} visite su 100.}}",
+          "passing": "Quasi ogni visita ha un canale e una prima pagina.",
+          "why": "{missing, select, CHANNEL {Se Google non sa il canale di una visita, Canali la elenca come Unassigned. Così gli altri canali sembrano più piccoli di quanto sono.} FIRST_PAGE {Se Google non sa la prima pagina di una visita, Funnel la elenca come Pagina non nota. Così meno visite risultano iniziate sulle altre pagine.} other {Se Google non sa il canale o la prima pagina di una visita, non può contarla sotto quelli giusti. Così gli altri sembrano più piccoli di quanto sono.}}",
           "about": "Controlla che quasi ogni visita abbia un canale e una prima pagina.",
           "affects": "Canali, Funnel"
         },
@@ -20975,7 +21008,7 @@
       }
     },
     "pageVisitors": {
-      "title": "{by, select, source {Siti che hanno mandato visitatori} returning {Visitatori nuovi e di ritorno} before {Cosa guardavano subito prima} other {Dove sono andati dopo}}{show, select, visits {} views {} share {, in percentuale} viewsShare {, in percentuale} back {, quanti sono tornati} pages {, pagine viste} other {, quanti sono arrivati in fondo}}",
+      "title": "{by, select, source {Siti che hanno mandato visitatori} returning {Visitatori nuovi e di ritorno} before {Cosa guardavano subito prima} other {Dove sono andati dopo}}{show, select, visits {} views {} share {, in percentuale} viewsShare {, in percentuale} back {, quanti sono tornati} pages {, pagine viste} other {, quante volte una pagina è stata letta fino in fondo}}",
       "titleSplit": ", nuovi o di ritorno",
       "titleAgainst": ", rispetto all'intero sito",
       "hintVisits": "Visitatori che hanno iniziato su questa pagina, {period}.",
@@ -20995,7 +21028,7 @@
         "share": "Quota di visite",
         "back": "Tornati",
         "pages": "Pagine viste",
-        "read": "Arrivati in fondo",
+        "read": "Letta una pagina fino in fondo",
         "views": "Visualizzazioni",
         "viewsShare": "Quota di visualizzazioni"
       },
@@ -21027,7 +21060,7 @@
         "share": "Quota",
         "back": "Di ritorno",
         "pages": "Pagine per visita",
-        "read": "Letto fino in fondo"
+        "read": "Pagina letta"
       },
       "thisPage": "Questa pagina",
       "website": "Intero sito",
@@ -21035,7 +21068,7 @@
       "nothingTicked": "Niente selezionato: seleziona almeno {what, select, channels {un canale} sources {una fonte} kinds {un tipo} other {un luogo}} per disegnare una barra."
     },
     "conversionExplorer": {
-      "title": "{measure, select, perOne {Visite per una conversione} conversions {Conversioni} visits {Visitatori} other {Tasso di conversione}} {step, select, day {ogni giorno} week {ogni settimana} other {ogni mese}}",
+      "title": "{measure, select, perOne {Visite per una conversione} conversions {Conversioni} visits {Visitatori} other {Conversioni ogni 100 visite}} {step, select, day {ogni giorno} week {ogni settimana} other {ogni mese}}",
       "hint": "Le visite iniziate su questa pagina e le conversioni che ne sono nate. {lines, select, channel {Una linea per ogni canale.} kind {Una linea per ogni tipo di conversione.} other {Ogni canale spuntato, sommato in una linea.}}",
       "fewerBetter": "Meno è meglio.",
       "everyDevice": "Qui ci sono tutti i dispositivi. I canali di un solo dispositivo non sono tenuti per questa pagina.",
@@ -21046,7 +21079,7 @@
         "perOne": "Visite per una conversione",
         "conversions": "Conversioni",
         "visits": "Visite",
-        "rate": "Tasso di conversione"
+        "rate": "Conversioni ogni 100 visite"
       },
       "conversions": "Conversioni",
       "everyConversion": "Tutte",
@@ -21065,11 +21098,11 @@
         "year": "Le stesse date l'anno scorso"
       },
       "lineAll": "Tutto ciò che è spuntato",
-      "rateValue": "{value}%",
+      "rateValue": "{value}",
       "readoutVisits": "Visite",
       "readoutConversions": "Conversioni",
       "readoutForOne": "Visite per una conversione",
-      "readoutRate": "Tasso di conversione",
+      "readoutRate": "Ogni 100 visite",
       "readoutVisitsNote": "<figure>{visits}</figure> visite dai canali selezionati",
       "readoutCounting": "Solo {kinds}",
       "readoutEverything": "Tutto ciò che è selezionato",
@@ -21091,8 +21124,8 @@
       "came": "Arrivate da",
       "landed": "Atterrate su",
       "ended": "Finite in",
-      "cameSummary": "{visits} visite · {count, plural, =1 {1 canale} other {# canali}}",
-      "landedSummary": "{visits} visite · {count, plural, =1 {1 classificazione di pagina} other {# classificazioni di pagina}}",
+      "cameSummary": "{visitCount, plural, =1 {1 visita} other {{visits} visite}} · {count, plural, =1 {1 canale} other {# canali}}",
+      "landedSummary": "{visitCount, plural, =1 {1 visita} other {{visits} visite}} · {count, plural, =1 {1 classificazione di pagina} other {# classificazioni di pagina}}",
       "endedSummary": "● {conversions, plural, =1 {1 conversione} other {# conversioni}} · {uncounted} non contate",
       "moreChannels": "{count, plural, =1 {1 altro canale} other {altri # canali}}",
       "moreKinds": "{count, plural, =1 {1 altra classificazione} other {altre # classificazioni}}",
@@ -21110,7 +21143,7 @@
       "bandHoverConverted": "{from} → {to}: {visits, plural, =1 {1 visita} other {# visite}}, {conversions, plural, =1 {1 conversione} other {# conversioni}}",
       "bandEnded": "{from} → {to}: {count, plural, =1 {una volta} other {# volte}}",
       "bandLeft": "{from}: {count, plural, =1 {1 visita uscita} other {# visite uscite}} senza convertire",
-      "legendConversions": "Conversioni, su una pagina o sul percorso che vi ha portato — più grandi se di più",
+      "legendConversions": "I punti arancioni indicano i percorsi che portano a una conversione.",
       "legendUncounted": "Un evento chiave non contato come conversione",
       "legendLeft": "Uscite senza convertire",
       "collecting": "Ancora in raccolta: la prossima raccolta conserva quali visite hanno convertito per queste date.",
@@ -21167,7 +21200,7 @@
     "conversionsMap": {
       "title": "Conversioni per classificazione, canale, dispositivo o paese",
       "linesTitle": "Conversioni nel tempo per tipo",
-      "timeTitle": "Una conversione, giorno per giorno",
+      "timeTitle": "Una conversione, {step, select, week {settimana per settimana} month {mese per mese} other {giorno per giorno}}",
       "count": "Conteggio",
       "counts": {
         "visits": "Visite",
@@ -21229,9 +21262,9 @@
         "noPage": "Nessuna pagina registrata",
         "download": "Scarica CSV"
       },
-      "timeTitlePer": "Visite necessarie per un {event}, giorno per giorno",
-      "timeTitleRate": "{event}: la quota di visite che lo ha fatto, giorno per giorno",
-      "linesTitleFor": "{event} al giorno, una linea per {column}",
+      "timeTitlePer": "Visite necessarie per un {event}, {step, select, week {settimana per settimana} month {mese per mese} other {giorno per giorno}}",
+      "timeTitleRate": "{event}: la quota di visite che lo ha fatto, {step, select, week {settimana per settimana} month {mese per mese} other {giorno per giorno}}",
+      "linesTitleFor": "{event} {step, select, week {alla settimana} month {al mese} other {al giorno}}, una linea per {column}",
       "columnsLower": {
         "kind": "classificazione",
         "channel": "canale",
@@ -21239,16 +21272,34 @@
         "country": "paese"
       },
       "hint": "Ogni quadrato: le visite che lo hanno fatto, dalle pagine di quella classificazione. Clicca un quadrato per le pagine dietro.",
-      "timeHintPer": "Quante visite sono servite per un {event}, ogni giorno. Meno è meglio.",
-      "timeHintRate": "La quota delle visite di ogni giorno che lo ha fatto. Confrontala con {before}.",
-      "timeHintRateBought": "La quota delle visite di ogni giorno che ha comprato. Confrontala con {before}.",
-      "linesHintDid": "Una linea al giorno per ogni {column}, in visite che lo hanno fatto. Togli la spunta per nascondere una linea.",
-      "linesHintBought": "Una linea al giorno per ogni {column}, in visite che hanno comprato. Togli la spunta per nascondere una linea."
+      "datesHint": "{period}.",
+      "timeHintPer": "{period}. Meno visite servono, meglio è.",
+      "timeHintRate": "{period}. La quota di visite che lo ha fatto.",
+      "timeHintRateBought": "{period}. La quota di visite che ha comprato.",
+      "linesMenu": {
+        "kind": "Classificazioni",
+        "channel": "Canali",
+        "device": "Dispositivi",
+        "country": "Paesi"
+      },
+      "linesEvery": {
+        "kind": "Ogni classificazione",
+        "channel": "Ogni canale",
+        "device": "Ogni dispositivo",
+        "country": "Tutti i tuoi paesi"
+      },
+      "linesNothing": {
+        "kind": "Spuntane una nel menu Classificazioni per disegnarla qui.",
+        "channel": "Spunta un canale nel menu Canali per disegnarlo qui.",
+        "device": "Spunta un dispositivo nel menu Dispositivi per disegnarlo qui.",
+        "country": "Spunta un paese nel menu Paesi per disegnarlo qui."
+      }
     },
     "seesAsk": {
       "visits": "visite {period}",
       "conversions": "conversioni {period}",
       "kind": "{name} {period}",
+      "times": "ogni volta che {name} è avvenuta {period}",
       "rate": "{name} ogni cento visite {period}",
       "didIt": "visite che hanno fatto {name} {period}",
       "siteVisits": "visite al sito {period}",
@@ -21403,7 +21454,7 @@
     },
     "chart": {
       "title": "Clic e impressioni nel tempo",
-      "hint": "Spunta le misure da disegnare. Ogni linea ha la sua scala, così si leggono insieme numeri piccoli e grandi.",
+      "hint": "{dates}. Ogni linea ha la sua scala.",
       "clicks": "Clic",
       "impressions": "Impressioni",
       "ctr": "Percentuale di clic (%)",

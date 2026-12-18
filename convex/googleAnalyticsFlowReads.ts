@@ -112,8 +112,13 @@ export async function readLandingFlow(ctx: SiteReader, args: ObjectType<typeof f
     const { channel: kind, source } = splitChannelKey(row.key);
     return { parts: [kind, ...(source ? source.split(PAGE_FACT_JOIN) : [])], visits: row.visits, times: row.times ?? 0, conversions: conversionsOf(row, counted).conversions };
   }) : [];
-  // A flow kept before these columns existed reads as not collected yet.
-  if (!kept || !isCurrentFlow(parts)) return { ...empty, counting: counted.length > 0 };
+  // A flow kept before these columns existed reads as not collected yet. With no visits at all on the device there is no
+  // flow to keep: nobody went anywhere, not one still to come.
+  if (!kept || !isCurrentFlow(parts)) {
+    const total = await readSlot(ctx, holdId, slotKey("total", args.period, "NOW", args.device, country));
+    const nobody = total !== null && !total.rows[0]?.visits;
+    return { ...empty, held: nobody, from: nobody ? total.from : null, to: nobody ? total.to : null, counting: counted.length > 0 };
+  }
 
   // The first column: the table's own figures, by group.
   const list = await readAnalyticsList(ctx, holdId, { period: args.period, device: args.device, country, list: "landing", named: true });

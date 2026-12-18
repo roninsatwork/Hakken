@@ -4,11 +4,11 @@ import { useTranslations } from "next-intl";
 import { GOOGLE_AI_CHANNEL } from "@/convex/utils/aiAssistants";
 import { CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_SLATE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
 import { SITE_SERIES_COLOURS, SiteBarChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
-import { datedRow } from "../../../../sites/_components/datedRows";
+import { datedRow, partMonth } from "../../../../sites/_components/datedRows";
 import { formatMonth, formatNumber, formatShortDay, toCsv } from "../../../../sites/_components/siteFormat";
 import { SearchConsoleChartCard } from "../../../../search-console/_components/SearchConsoleChartCard";
 import { useAnalyticsStatus, usePeriod, useStep, periodWord } from "../../../_components/useAnalytics";
-import { coarserThanStep, perStep, stepKey } from "../../../_components/stepScale";
+import { coarserThanStep, perStep, splitAtMonths, stepKey } from "../../../_components/stepScale";
 import type { ChannelDays, ChannelTop } from "./ChannelParts";
 
 /**
@@ -36,7 +36,7 @@ export function AssistantsChart({ days }: { days: ChannelDays | undefined }) {
     ...(days?.rest ? [{ key: `line${names.length}`, name: t("others"), colour: CHART_SERIES_SLATE }] : []),
   ];
   const buckets = new Map<string, { first: string; last: string; visits: number[] }>();
-  for (const day of days?.now ?? []) {
+  for (const day of splitAtMonths(step, days?.now ?? [])) {
     const key = stepKey(step, day.day, day.lastDay);
     const bucket = buckets.get(key) ?? { first: day.day, last: day.day, visits: series.map(() => 0) };
     const last = day.lastDay ?? day.day;
@@ -47,7 +47,7 @@ export function AssistantsChart({ days }: { days: ChannelDays | undefined }) {
   // A week or month held whole past 90 days, drawn as its average for the step (ga-stored-figures-plan.md SF2b).
   const coarse = [...buckets.values()].some((bucket) => coarserThanStep(bucket.first, bucket.last, step));
   const data = [...buckets.entries()].map(([key, bucket]) => datedRow(
-    { day: step === "month" ? `${key}-01` : bucket.first, lastDay: bucket.last },
+    { day: step === "month" ? `${key}-01` : bucket.first, lastDay: bucket.last, ...partMonth(step, key, bucket.first, bucket.last) },
     Object.fromEntries(series.map((entry, index) => [entry.key, Math.round(perStep(bucket.visits[index] ?? 0, bucket.first, bucket.last, step) * 10) / 10])),
     step === "month" ? formatMonth(key) : formatShortDay(bucket.first),
   ));

@@ -12,9 +12,7 @@ figures
   figure: Readers →
 chart-card
   section-bar: Views, reads and clicks, by day
-  checkbox: Views
-  checkbox: Reads
-  checkbox: Clicks
+  filter: Show
 notice (info)
 chart-card
   section-bar: The top five

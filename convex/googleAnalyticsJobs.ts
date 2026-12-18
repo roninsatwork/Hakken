@@ -152,6 +152,20 @@ export function fetchedAfter(fetched: ReadonlyArray<Fetched>, due: readonly stri
 }
 
 /**
+ * The finished periods' records without those holding a day Google sent late (`googleAnalyticsLateDays.ts`), or set against
+ * one: they were fetched without it, so they're due again.
+ */
+export function fetchedWithout(fetched: ReadonlyArray<Fetched>, late: ReadonlyArray<{ from: string; to: string }>, top: string): Fetched[] {
+  return fetched.filter((entry) => {
+    const period = entry.key.split("|")[0] as CalendarPeriod;
+    return !(["NOW", "BEFORE"] as const).some((which) => {
+      const range = periodRange(period, which, top);
+      return range !== null && late.some((span) => span.from <= range.to && span.to >= range.from);
+    });
+  });
+}
+
+/**
  * Insights' 12 months (calendar-periods-plan.md, phase 6, option C, Anthony 2026-10-21: "Yes if it's optimised for
  * speed and storage"): the lists Insights reads for a whole year, asked of Google as the last 12 months — people
  * can't be added up across days — for the main home country, every device only, now and a year before. Each is one

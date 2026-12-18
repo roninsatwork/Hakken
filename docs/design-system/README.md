@@ -117,7 +117,7 @@ Each part has its own page under `components/`.
 | `DayBars` | The small chart under a figure, a bar a day (new) |
 | `Button` | Main, second, danger, unavailable and download |
 | `Select` | A drop-down that picks one thing |
-| `TickSelect` | A tick list that narrows a list |
+| `TickSelect` | A tick list that narrows a list, or picks a chart's lines |
 | `DatesMenu` | The periods a page can show |
 | `StatusLabel` | A state as an icon and words |
 | `Notice` | A line that tells you something, with its action |

@@ -14,6 +14,7 @@ import { productsSees } from "./utils/sees/analyticsProducts";
 import { connectionOf, readFor, type Held } from "./googleAnalyticsRows";
 import { decodePages } from "./holdPageRefs";
 import { AUTOMATIC_EVENTS, shopChoiceOf } from "./googleAnalyticsShopSteps";
+import { DOWNLOAD_PART } from "./googleAnalyticsReads";
 
 /**
  * What Products reads (docs/plans/active/products-screen-4-plan-2026-11-02.md, phase 2; drawn as board 4 of the
@@ -337,14 +338,20 @@ export async function readProductList(ctx: SiteReader, args: ObjectType<typeof l
   return { ...pageOfList(list.rows, page, size), cut: null, live: list.live, preparing: list.preparing };
 }
 
-/** Every product or category, in the order on screen: its download. */
+/**
+ * One part of the products' or categories' download, in the order on screen, and how many the whole list holds: the browser
+ * asks for each in turn (`readListInParts`), as All pages' does. One answer holds 8,192 rows at most, and a shop of 13,021
+ * products sold in a year got no file at all (18 December 2026).
+ */
 export const analyticsProductListAll = moduleQuery({
   module: MENU_FEATURES.googleAnalytics,
-  args: listArgs,
-  returns: v.object({ rows: v.array(shownValidator) }),
-  handler: async (ctx, args) => {
+  args: { ...listArgs, part: v.number() },
+  returns: v.object({ rows: v.array(shownValidator), total: v.number() }),
+  handler: async (ctx, { part, ...args }) => {
     const site = await requireMySite(ctx, args.siteId);
-    return { rows: (await shownProductList(ctx, site.hold, args)).rows };
+    const { rows } = await shownProductList(ctx, site.hold, args);
+    const start = Math.max(0, Math.floor(part)) * DOWNLOAD_PART;
+    return { rows: rows.slice(start, start + DOWNLOAD_PART), total: rows.length };
   },
 });
 

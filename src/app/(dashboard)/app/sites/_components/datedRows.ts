@@ -1,3 +1,4 @@
+import { whole } from "@/src/ui/components/screens/chartExplorerRule";
 import { formatMonth, formatShortDay, formatShortMonth } from "./siteFormat";
 
 /**
@@ -31,6 +32,15 @@ export function datedRow(
     ...(point.readout ? { readout: point.readout } : {}),
     ...(point.part ? { part: true } : {}),
   };
+}
+
+/**
+ * What a month's hover is headed when the dates hold only part of it: its days, "1 Dec – 10 Dec", so a line that starts or
+ * ends low reads as fewer days, never as a fall. A whole month keeps its name.
+ */
+export function partMonth(step: "day" | "week" | "month", month: string, first: string, last: string): { readout?: string } {
+  if (step !== "month" || whole({ key: month, first, last }, step)) return {};
+  return { readout: first === last ? formatShortDay(first) : `${formatShortDay(first)} – ${formatShortDay(last)}` };
 }
 
 /**

@@ -119,8 +119,8 @@ export function LeftEachDayCard({ answer }: { answer: ListPageAnswer | undefined
   const toPoints = (points: readonly DayPoint[]) => points.map((point) => ({ day: point.day, ...(point.lastDay ? { lastDay: point.lastDay } : {}), value: leftEachDayFigure(point, show) }));
   // A day September didn't have, like 31 October's, has no figure rather than none.
   const lines: DaysLine[] = [
-    { key: "now", name: inWords.now, colour: CHART_SERIES_ORANGE, points: toPoints(now?.points ?? []) },
-    ...(comparing ? [{ key: "before", name: inWords.before, colour: CHART_COMPARATOR_GREY, dashed: true, gaps: true, points: toPoints(before?.points ?? []) }] : []),
+    { key: "now", name: spans.now, colour: CHART_SERIES_ORANGE, points: toPoints(now?.points ?? []) },
+    ...(comparing ? [{ key: "before", name: spans.beforeTitle, colour: CHART_COMPARATOR_GREY, dashed: true, gaps: true, points: toPoints(before?.points ?? []) }] : []),
   ];
   // Built by the same function a chat app's question builds it with (chatAppEyes/googleAnalytics.ts).
   const seen = useMemo(() => leftEachDayForEye(now, before, show), [now, before, show]);
@@ -128,7 +128,7 @@ export function LeftEachDayCard({ answer }: { answer: ListPageAnswer | undefined
   return (
     <DaysChart
       title={t(`title.${said(show)}.${step}`)}
-      hint={comparing ? t("hintAgainst", { now: inWords.now, before: inWords.before }) : t("hint", { now: inWords.now })}
+      hint={comparing ? t("hintAgainst", { now: spans.now, before: inWords.before }) : t("hint", { now: spans.now })}
       exportName="google-analytics-left-straight-away"
       csvDay={t("csvDay")}
       host={status?.host ?? ""}
@@ -138,7 +138,7 @@ export function LeftEachDayCard({ answer }: { answer: ListPageAnswer | undefined
         { kind: "select", key: "show", label: t("showLabel"), value: show, options: SHOWS.map((one) => ({ value: one, label: t(`show.${said(one)}`) })), onChange: (next) => setShow(next as Show) },
         ...(before?.held ? [{
           kind: "select" as const, key: "against", label: t("compareWith"), value: against,
-          options: [{ value: "before", label: spans.beforeNamed ?? spans.before }, { value: "none", label: t("nothing") }],
+          options: [{ value: "before", label: spans.beforeTitle }, { value: "none", label: t("nothing") }],
           onChange: (next: string) => setAgainst(next as "before" | "none"),
         }] : []),
       ]}

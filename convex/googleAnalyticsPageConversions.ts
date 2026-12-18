@@ -9,7 +9,7 @@ import { keptCountry } from "./googleAnalyticsCountries";
 import { shiftDay } from "./searchConsoleDays";
 import { splitChannelKey, type ListRow, type PartOnly } from "./googleAnalyticsLists";
 import { analyticsPeriodValidator } from "./googleAnalyticsSchema";
-import { connectionOf, conversionsOf, countedOf, readFor, readSlot } from "./googleAnalyticsRows";
+import { connectionOf, conversionsOf, countedOf, eventUnits, readFor, readSlot } from "./googleAnalyticsRows";
 import { readPageSeries } from "./googleAnalyticsPageSeries";
 import { eachLandingByChannel } from "./googleAnalyticsChannelReads";
 import { landingKeyOf } from "./googleAnalyticsPageNumbers";
@@ -188,11 +188,9 @@ export const analyticsPageConversionGrid = moduleQuery({
     });
     const hasBefore = wasByChannel !== null;
     const channels = [...own.entries()].sort((left, right) => right[1].visits - left[1].visits || left[0].localeCompare(right[0]));
-    // A square's two units: the visits with the event and its times, Google's own count standing in for both on an older row.
-    const unitsOf = (row: ListRow | undefined, event: string) => {
-      const count = row?.counts.get(event) ?? 0;
-      return { visits: row?.eventVisits?.get(event) ?? count, times: row?.eventTimes?.get(event) ?? count };
-    };
+    // A square's two units: the visits with the event and its times.
+    const both = eventUnits(connection);
+    const unitsOf = (row: ListRow | undefined, event: string) => (row ? both(row, event) : { visits: 0, times: 0 });
     const countOf = (event: string) => channels.reduce((sum, [, row]) => sum + (row.counts.get(event) ?? 0), 0);
     const counted = countedEvents.map((event) => event.eventName);
     const countedNames = new Set(counted);

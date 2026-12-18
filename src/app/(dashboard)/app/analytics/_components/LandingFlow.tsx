@@ -56,14 +56,15 @@ export function LandingFlowCard({ flow, month, before, nothingTicked = false, on
   // Built by the same function a chat app's question builds it with (chatAppEyes/googleAnalytics.ts).
   const seen = useMemo(() => flowForEye(built), [built]);
   useSeesPart("flow", seen);
+  const visitsCount = (visits: number) => t("visitsCount", { visits: formatNumber(visits), count: visits });
   // Each heading says what's on the chart: the ticked pages' own visits, who left them and who stayed.
   const first = built?.boxes.filter((box) => box.column === 0) ?? [];
   const firstVisits = first.reduce((sum, box) => sum + box.visits, 0);
   const firstLeft = first.reduce((sum, box) => sum + box.left, 0);
   const columns = [
-    { title: t("first"), summary: <>{t("visitsCount", { visits: formatNumber(firstVisits) })}<br />{t("leftCount", { left: formatNumber(firstLeft) })}</> },
-    { title: t("second"), summary: t("visitsCount", { visits: formatNumber(Math.max(0, firstVisits - firstLeft)) }) },
-    ...[2, 3, 4].map((column) => ({ title: t(`column${column + 1}`), summary: t("visitsCount", { visits: formatNumber(Math.round(built?.columnVisits[column] ?? 0)) }) })),
+    { title: t("first"), summary: <>{visitsCount(firstVisits)}<br />{t("leftCount", { left: formatNumber(firstLeft) })}</> },
+    { title: t("second"), summary: visitsCount(Math.max(0, firstVisits - firstLeft)) },
+    ...[2, 3, 4].map((column) => ({ title: t(`column${column + 1}`), summary: visitsCount(Math.round(built?.columnVisits[column] ?? 0)) })),
   ];
   const csv = () => {
     const nameOf = new Map((built?.boxes ?? []).map((box) => [box.id, box.name]));

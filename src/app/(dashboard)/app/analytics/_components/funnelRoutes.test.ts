@@ -3,7 +3,7 @@ import { routesFrom, type FlowAnswer, type RouteWords } from "./funnelRoutes";
 
 const words: RouteWords = {
   shop: "Search and basket",
-  notSorted: "Not sorted yet",
+  notSorted: "Unclassified",
   otherPages: "Other pages",
   otherGroups: (count) => `${count} other groups`,
   otherPagesOf: "Other pages in this group",

@@ -139,6 +139,21 @@ describe("Conversions and Visitors' pictures", () => {
     await expect(rival.query(api.googleAnalyticsConversionReads.analyticsVisitorMap, { siteId, ...args, list: "visitorType" })).rejects.toThrow();
   });
 
+  // The grid draws the biggest eight, and a small group's own page said no page was recorded (18 December 2026).
+  test("every browser has where it lands, past the grid's eight, of the visits whose first page is known", async () => {
+    const t = harness();
+    const browsers = ["Chrome", "Safari", "Edge", "Firefox", "Opera", "Samsung Internet", "Brave", "Vivaldi", "Silk", "Tiny"];
+    const rows = browsers.flatMap((browser, at): Visit[] => [
+      { date: NEWEST, device: "desktop", channel: "Direct", source: "(direct)", landing: "/about/", page: "/about/", sessions: 40 - at, engaged: 1, seconds: 10, views: 1, browser },
+      { date: NEWEST, device: "desktop", channel: "Direct", source: "(direct)", landing: "(not set)", page: "/about/", sessions: 60, engaged: 1, seconds: 10, views: 1, browser },
+    ]);
+    const { siteId, user } = await collectedWebsite(t, rows, encryptConnectorToken);
+    const map = (await user.query(api.googleAnalyticsConversionReads.analyticsVisitorMap, { siteId, period: "thisMonth", device: "", list: "browser" }))!;
+    expect(map.rows.some((row) => row.key === "Tiny")).toBe(false);
+    const table = await user.query(api.googleAnalyticsReads.analyticsListPage, { siteId, period: "thisMonth", device: "", list: "browser", page: 1, rows: 25 });
+    expect(table.rows.map((row) => [row.key, row.landsMost?.kind, row.landsMost?.share, row.landsMost?.visits]).sort()).toEqual(browsers.map((browser, at) => [browser, NOT_SORTED_KIND, 1, 40 - at]).sort());
+  });
+
   // Visits' treemap (visits-redo-plan-2026-11-03.md; Anthony: "this is pages visited by type no where they start").
   test("what people looked at: every page's views added up by the website's page groups, never asked of Google", async () => {
     const t = harness();

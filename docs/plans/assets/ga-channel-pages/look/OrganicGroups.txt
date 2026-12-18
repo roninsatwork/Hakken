@@ -22,7 +22,7 @@ table-download
 table-controls
   search: Find a classification…
   filter: Show
-table: Classification | Share of visits | Visits | Bounce | Time | Conversions from visits | Change
+table: Classification | Share of visits | Visits | Bounce | Time | Conversions | Change
   table-bar
   table-footer
     select: Rows per page

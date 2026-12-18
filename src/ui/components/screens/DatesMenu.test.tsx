@@ -42,6 +42,15 @@ describe("DatesMenu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("counts its periods from the day its section does, so the menu names the days its figures cover", () => {
+    // Google Analytics held to 10 December and its figures ended there, while the menu named days to the 17th (18 December 2026).
+    vi.setSystemTime(new Date("2026-12-18T10:00:00Z"));
+    render(<DatesMenu value={{ period: "lastMonth" }} newest="2026-12-10" today="2026-12-11" onChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Dates:/ }));
+    const items = screen.getAllByRole("menuitemradio").map((item) => item.textContent);
+    expect(items.slice(0, 4)).toEqual(["This week7–10 Dec", "Last week30 Nov – 6 Dec", "Last 2 weeks27 Nov – 10 Dec", "This month1–10 Dec"]);
+  });
+
   it("offers custom dates: a first and a last day, shown on Show, and says them on the chip", () => {
     const onChange = vi.fn();
     const { rerender } = render(<DatesMenu value={{ period: "lastMonth" }} newest="2026-10-28" oldest="2026-01-01" onChange={onChange} />);

@@ -4,8 +4,8 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { BASKET_EVENT, CHECKOUT_EVENT, PURCHASE_EVENT } from "./utils/analyticsEvents";
 import { unpackNumbers } from "./utils/searchConsolePacks";
 // Only the lists' own module and utilities: every Analytics read imports this one, so it imports none of them.
-import { LIVE_PARTS, emptyRow, slotKey, unpackPart, unpackPartOnly, type ListRow, type PackedPart, type PartOnly } from "./googleAnalyticsLists";
-import type { AnalyticsList, AnalyticsPeriod, AnalyticsWhich } from "./googleAnalyticsSchema";
+import { LIVE_PARTS, emptyRow, slotKey, unpackPart, unpackPartOnly, type ListRow, type PackedPart, type PartOnly, type VisitorList } from "./googleAnalyticsLists";
+import { PAGE_FACT_LISTS, type AnalyticsList, type AnalyticsPeriod, type AnalyticsWhich } from "./googleAnalyticsSchema";
 
 /**
  * A Google Analytics list's rows, as kept and as the screens show them
@@ -76,6 +76,40 @@ export function addInto(target: ListRow, row: ListRow) {
   if (row.eventTimes) for (const [event, count] of row.eventTimes) (target.eventTimes ??= new Map()).set(event, (target.eventTimes.get(event) ?? 0) + count);
 }
 
+/** The listed events Google counts once a visit (BT1). */
+export function perVisitOf(connection: Pick<Doc<"googleAnalyticsConnections">, "events">): string[] {
+  return (connection.events ?? []).filter((event) => event.perVisit === true).map((event) => event.eventName);
+}
+
+/**
+ * One event's visits and times in a row kept over time. Each was kept apart from 29 October 2026, so a week or month added up
+ * partly from older days holds only some of them, while Google's own count is whole: one website's six weeks from 27 July said
+ * nobody sent a form that 8 visits had sent (18 December 2026). What the count holds and they don't is added to both, as a day
+ * from before them already stood for both.
+ */
+export type EventUnits = (row: ListRow, event: string) => { visits: number; times: number };
+export function eventUnits(connection: Pick<Doc<"googleAnalyticsConnections">, "events">): EventUnits {
+  const perVisit = new Set(perVisitOf(connection));
+  return (row, event) => {
+    const visits = row.eventVisits?.get(event) ?? 0;
+    const times = row.eventTimes?.get(event) ?? 0;
+    const missing = missingUnits(row, event, perVisit.has(event));
+    return { visits: visits + missing, times: times + missing };
+  };
+}
+
+/** What Google's own count holds of an event that the row's visits and times of it don't: none once both were kept. */
+function missingUnits(row: ListRow, event: string, perVisit: boolean): number {
+  const kept = (perVisit ? row.eventVisits : row.eventTimes)?.get(event) ?? 0;
+  return Math.max(0, (row.counts.get(event) ?? 0) - kept);
+}
+
+/** Whether a row was kept, or partly added up, before each event's visits and times were: its figures are Google's one count. */
+export function beforeUnits(connection: Pick<Doc<"googleAnalyticsConnections">, "events">): (row: ListRow) => boolean {
+  const perVisit = new Set(perVisitOf(connection));
+  return (row) => [...row.counts.keys()].some((event) => missingUnits(row, event, perVisit.has(event)) > 0);
+}
+
 export function blank(key: string): ListRow {
   return emptyRow(key);
 }
@@ -105,6 +139,44 @@ export async function connectionOf(ctx: Reader, holdId: Id<"companyWebsites">) {
 
 export type Held = { rows: ListRow[]; from: string; to: string; folded: boolean; thresholded: boolean; cut: boolean };
 
+/** Whether a kept list has nobody in it: an empty one is kept as a single part with no rows (`packList`). */
+async function isEmpty(ctx: Reader, holdId: Id<"companyWebsites">, slot: Doc<"googleAnalyticsPeriodSlots">): Promise<boolean> {
+  if (slot.parts > 1) return false;
+  const part = await ctx.db
+    .query("googleAnalyticsPeriods")
+    .withIndex("by_hold_key_slot_part", (q) => q.eq("companyWebsiteId", holdId).eq("key", slot.key).eq("slot", slot.slot))
+    .first();
+  return !part || unpackPart(part as PackedPart).length === 0;
+}
+
+/** The devices a list is kept for, beside every device's: a big website's is asked for one at a time (RR2). */
+export const SPLIT_DEVICES = ["desktop", "mobile", "tablet"] as const;
+
+/**
+ * A kept list's dates and parts. Google sends no rows for a device nobody used, so nothing is written for it. Its list is read
+ * as nobody, not as the last dates it had (18 December 2026: one website's December by age on a computer was November's), nor as
+ * "still being collected" for good when it never had one. Every device's is written last (`collectPeriod`), so once it has the
+ * dates, each device's has been. The shared page lists are asked a device at a time: one of theirs may only be waiting its turn.
+ */
+async function slotOf(ctx: Reader, holdId: Id<"companyWebsites">, key: string) {
+  const kept = (name: string) => ctx.db
+    .query("googleAnalyticsPeriodSlots")
+    .withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", holdId).eq("key", name))
+    .first();
+  const slot = await kept(key);
+  const [list, period, which, device, country] = key.split("|");
+  if (!device || (PAGE_FACT_LISTS as readonly string[]).includes(list)) return slot;
+  const keptFor = (one: string) => kept(slotKey(list as AnalyticsList, period as AnalyticsPeriod, which as AnalyticsWhich, one, country));
+  const every = await keptFor("");
+  if (!every) return slot;
+  // Never had one: nobody when another device's list has the same dates, as the ask was by device, or when no device has anyone.
+  const others = slot ? [] : await Promise.all(SPLIT_DEVICES.filter((one) => one !== device).map(keptFor));
+  const nobody = slot
+    ? every.from > slot.from || every.to > slot.to
+    : others.some((one) => one?.from === every.from && one.to === every.to) || await isEmpty(ctx, holdId, every);
+  return nobody ? { ...every, key, parts: 0, folded: false, cut: false } : slot;
+}
+
 /**
  * A ready-made list, every part of the build screens read, at one moment. With `only`, each row carries only what the
  * read names (`PartOnly`), read a part at a time (`eachSlotPart`): a long list read whole ran its read out of its 64MB.
@@ -117,10 +189,7 @@ export async function readSlot(ctx: Reader, holdId: Id<"companyWebsites">, key: 
     });
     return held ? { ...held, rows } : null;
   }
-  const slot = await ctx.db
-    .query("googleAnalyticsPeriodSlots")
-    .withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", holdId).eq("key", key))
-    .first();
+  const slot = await slotOf(ctx, holdId, key);
   if (!slot) return null;
   const parts = await ctx.db
     .query("googleAnalyticsPeriods")
@@ -149,10 +218,7 @@ export async function eachSlotRow(
   events: readonly string[],
   visit: (key: string, visits: number, times: number) => void,
 ): Promise<{ from: string; to: string; thresholded: boolean } | null> {
-  const slot = await ctx.db
-    .query("googleAnalyticsPeriodSlots")
-    .withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", holdId).eq("key", key))
-    .first();
+  const slot = await slotOf(ctx, holdId, key);
   if (!slot) return null;
   const wanted = new Set(events);
   for (let at = 0; at < slot.parts; at += 1) {
@@ -186,10 +252,7 @@ export async function eachSlotPart(
   only: PartOnly | null,
   visit: (rows: ListRow[], part: PackedPart) => void,
 ): Promise<SlotNotes | null> {
-  const slot = await ctx.db
-    .query("googleAnalyticsPeriodSlots")
-    .withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", holdId).eq("key", key))
-    .first();
+  const slot = await slotOf(ctx, holdId, key);
   if (!slot) return null;
   for (let at = 0; at < slot.parts; at += 1) {
     const part = (await ctx.db
@@ -318,6 +381,11 @@ export const shownRowValidator = v.object({
   onward: v.optional(v.union(v.number(), v.null())),
   /** The page most of those visits opened next: its number, its address once named, and its share of them. */
   next: v.optional(v.union(v.null(), v.object({ key: v.string(), page: v.string(), share: v.number() }))),
+  /**
+   * Visitors' lists: Google held back this group's conversions (`heldBackConversions`), so its `conversions` of nought isn't
+   * known to be nought. Said as "–", and its rate is null.
+   */
+  conversionsHidden: v.optional(v.boolean()),
   /** Visitors' lists: the page group most of a row's visits land on, and its share. */
   landsMost: v.optional(v.union(v.null(), v.object({ kind: v.string(), name: v.union(v.string(), v.null()), share: v.number(), visits: v.optional(v.number()) }))),
 });
@@ -364,4 +432,20 @@ export function shown(row: ListRow, before: ListRow | null | undefined, counted:
     valueBefore: hadBefore ? (was?.value ?? 0) : null,
     purchasesBefore: hadBefore ? (before?.purchases ?? 0) : null,
   };
+}
+
+/**
+ * Google holds back small groups in its lists by age, gender and interest, so nobody can be picked out: the visits come
+ * without their conversions. One website's 240 visits in November 2026 all said 0, where the website had 7. A nought there
+ * is marked as not known while the website has conversions the list is missing. A person can have many interests, so that
+ * list's add up past the website's and prove nothing.
+ */
+export function heldBackConversions(rows: ShownRow[], list: VisitorList, whole: number): void {
+  const listed = rows.reduce((sum, row) => sum + row.conversions, 0);
+  if (whole <= 0 || (list !== "interest" && listed >= whole)) return;
+  for (const row of rows) {
+    if (row.conversions > 0) continue;
+    row.conversionsHidden = true;
+    row.conversionRate = null;
+  }
 }

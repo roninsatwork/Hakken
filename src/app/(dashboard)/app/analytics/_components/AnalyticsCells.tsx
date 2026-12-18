@@ -12,9 +12,9 @@ import { NOT_SET } from "@/convex/utils/landingFlow";
 
 /**
  * The cells every Google Analytics table shares (§5, §11): figures in
- * JetBrains Mono, right-aligned; a conversion rate under its count as
- * "1.0% of visits", greyed from fewer than 100 visits with the reason on
- * hover (GA22); a change as an arrow and its percentage, never colour alone.
+ * JetBrains Mono, right-aligned; a count of conversions with how many that is
+ * for every 100 visits on hover, and why it's too few to trust from under 100
+ * (GA22); a change as an arrow and its percentage, never colour alone.
  */
 
 export function FigureCell({ value, quiet = false }: { value: number | null; quiet?: boolean }) {
@@ -25,36 +25,6 @@ export function FigureCell({ value, quiet = false }: { value: number | null; qui
 export function TextFigure({ text, quiet = true }: { text: string; quiet?: boolean }) {
   if (text === "–") return <NoFigure />;
   return <span className={`font-mono text-[12px] ${quiet ? "text-secondary" : "text-foreground"}`}>{text}</span>;
-}
-
-/**
- * A row's conversions with their rate: under the count ("1.0% of visits"), or
- * on Landing pages beside it on the row's one line ("4 · 2.8%", §15).
- */
-export function ConversionsCell({ conversions, rate, fewVisits, oneLine = false }: { conversions: number; rate: number | null; fewVisits: boolean; oneLine?: boolean }) {
-  const t = useTranslations("googleAnalytics.table");
-  if (oneLine) {
-    return (
-      <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
-        <span className="font-mono text-[12px] text-foreground">{formatNumber(conversions)}</span>
-        {rate !== null ? (
-          <span className={`font-mono text-[12px] ${fewVisits ? "text-muted" : "text-secondary"}`} title={fewVisits ? t("fewVisits") : undefined}>
-            · {formatPercent(rate)}
-          </span>
-        ) : null}
-      </span>
-    );
-  }
-  // One line a row (Anthony, 17 December 2026: "we have a rule one line per row"): the count, then its rate, "12 · 3.4%",
-  // its words on hover.
-  return (
-    <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap" title={rate !== null ? t("ofVisits", { rate: formatPercent(rate) }) : undefined}>
-      <span className="font-mono text-[12px] text-foreground">{formatNumber(conversions)}</span>
-      {rate !== null ? (
-        <span className={`font-mono text-[12px] ${fewVisits ? "text-muted" : "text-secondary"}`}>· {formatPercent(rate)}</span>
-      ) : null}
-    </span>
-  );
 }
 
 /**
@@ -112,8 +82,10 @@ export function formatPer100(rate: number): string {
 }
 
 /**
- * The conversions made on a page (All pages), never their money: the count, with the rate under it, greyed from fewer
- * than 100 visits with the reason on hover. A page with none is quiet and says nothing under it.
+ * A row's conversions, never their money: the count, with how many that is for every 100 visits on hover, and why that's
+ * too few to trust from under 100. On every list since 18 December 2026: Visits' tables and a channel's landing pages
+ * drew it beside the count as a share of visits, and a shop's returning visitors converted "112.8%". One visit can add
+ * to a basket, start a checkout and buy, so it's never a share of them. A row with none is quiet.
  */
 export function ConversionsHereCell({ conversions, rate, fewVisits }: { conversions: number; rate: number | null; fewVisits: boolean }) {
   const t = useTranslations("googleAnalytics.table");
@@ -179,25 +151,16 @@ export function ConversionsChangeCell({ conversions, before }: { conversions: nu
  * Anthony: "all screens in the app to this standard"): its address on one line, small and blue, cut with "…", and its
  * title (GA27), when known, over the whole address on hover only. The title sat on a line above the address until then.
  */
-export function PageLink({ address, href, title, kind }: {
+export function PageLink({ address, href, title }: {
   address: string;
   href: string | null;
-  /** Words after the address: a channel's landing page's classification ("/ai-agency/ · Service", ga-channel-pages-plan.md CH7). */
-  kind?: string;
-  /** The page's title (GA27): said on hover, over the address. */
+  /** The page's title (GA27), and a channel's landing page's classification after it: said on hover, over the address. */
   title?: string;
 }) {
   const path = pathOf(address);
   const hover = title ? `${title}\n${path}` : path;
   // A page with no screen of its own is said in grey: blue is for a link.
-  const name = href
+  return href
     ? <PageLinkCell href={href} page={path} title={title} />
     : <span className="block truncate text-[12px] text-secondary" title={hover}>{path}</span>;
-  if (!kind) return name;
-  return (
-    <span className="flex min-w-0 items-baseline gap-1">
-      <span className="min-w-0">{name}</span>
-      <span className="shrink-0 text-[12px] text-muted">· {kind}</span>
-    </span>
-  );
 }

@@ -6,13 +6,18 @@ import type { Doc } from "./_generated/dataModel";
 import { shiftDay } from "./searchConsoleDays";
 import { bareHost } from "./googleAnalyticsApi";
 import { slotKey } from "./googleAnalyticsCollect";
-import { DAY_JOIN, splitChannelKey, unpackPart, type ListRow, type PackedPart } from "./googleAnalyticsLists";
+import { DAY_JOIN, splitChannelKey, unpackPart, unpackPartOnly, type ListRow, type PackedPart } from "./googleAnalyticsLists";
 import { HEALTH_CHECKS, type DayFactList, type HealthCheck } from "./googleAnalyticsSchema";
 import { merged, readDayPoints } from "./googleAnalyticsHistory";
+import { ANALYTICS_DAYS_KEPT } from "./utils/analyticsHistory";
 import type { CalendarPeriod } from "./utils/calendarPeriods";
 import { decodePages } from "./holdPageRefs";
 import { NEVER_TICKED, readsAsEnquiry } from "./utils/analyticsEvents";
+import { OTHER_ROWS } from "./utils/analyticsSharedLists";
 import { COUNTED_AGAIN } from "./utils/sees/analytics";
+import { channelOf } from "./utils/aiAssistants";
+import { NO_PAGE_KIND } from "./utils/sees/analyticsChannel";
+import { NO_CHANNEL, NO_FIRST_PAGE } from "./utils/sees/eyeData/googleAnalyticsTrackingHealth";
 import { conversionAddressesOf, isCopyAddress, plainHost } from "./utils/analyticsAddresses";
 
 /**
@@ -38,8 +43,17 @@ export const UNKNOWN_SHARE = 0.05;
 const DAYS_READ = 100;
 /** Weeks of steady visits before a day with none reads as tracking stopped. */
 const STEADY_DAYS = 14;
+/** Days of those that may have had none and still read as steady: one quiet day is no pattern. */
+const QUIET_DAYS = 1;
 /** Views in 90 days a page needs before its views a visit are judged (check 9): fewer move by chance. */
 export const COUNTED_AGAIN_FLOOR = 100;
+/**
+ * Views a visit nobody coming back explains (`countedAgainAVisit`) for check 9 to name a page: one every other visit.
+ * Views a visit alone blamed pages shoppers come back to between products: 55 of a shop's 274 were that (18 December 2026).
+ */
+export const AGAIN_A_VISIT = COUNTED_AGAIN - 1;
+/** Parts of the list of what came before each view that check 9 reads, 2,000 rows each: a shop of 12,600 pages holds 28. */
+const BEFORE_PARTS_READ = 40;
 /** Pages named by check 9, the most counted first. */
 const COUNTED_AGAIN_NAMED = 3;
 /** Days in a row a conversion matches an event that is never an enquiry before it reads as that event (check 10). */
@@ -80,6 +94,42 @@ async function latestList(ctx: MutationCtx, connection: Doc<"googleAnalyticsConn
   return await slotRows(ctx, connection, held >= LATEST_DAYS ? key : slotKey(list, finished, "NOW", ""));
 }
 
+/** A page's views by what came before them: the page itself, and nothing on the website, which is a visit coming in. */
+type ViewsBefore = { itself: number; door: number };
+
+/** Each page's views by what came before them in the latest 3 months, by its number. Null when the list isn't built yet. */
+async function viewsBefore(ctx: MutationCtx, connection: Doc<"googleAnalyticsConnections">): Promise<Map<string, ViewsBefore> | null> {
+  const key = slotKey("pageReferrer", "last3Months", "NOW", "");
+  const slot = await ctx.db.query("googleAnalyticsPeriodSlots").withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", connection.companyWebsiteId).eq("key", key)).first();
+  if (!slot) return null;
+  const parts = await ctx.db
+    .query("googleAnalyticsPeriods")
+    .withIndex("by_hold_key_slot_part", (q) => q.eq("companyWebsiteId", connection.companyWebsiteId).eq("key", key).eq("slot", slot.slot))
+    .take(Math.min(slot.parts, BEFORE_PARTS_READ));
+  const pages = new Map<string, ViewsBefore>();
+  const kindOf = (rowKey: string) => {
+    const { channel: page, source: before } = splitChannelKey(rowKey);
+    return { page, kind: before === `page:${page}` ? "itself" as const : before.startsWith("page:") || before === OTHER_ROWS ? null : "door" as const };
+  };
+  for (const part of parts) {
+    for (const row of unpackPartOnly(part as PackedPart, { events: new Set<string>(), keep: (rowKey) => kindOf(rowKey).kind !== null })) {
+      const { page, kind } = kindOf(row.key);
+      const held = pages.get(page) ?? pages.set(page, { itself: 0, door: 0 }).get(page)!;
+      held[kind!] += row.views;
+    }
+  }
+  return pages;
+}
+
+/**
+ * Views a visit of a page that nobody coming back explains: those straight from the page itself (a filter, a contents
+ * link), and those coming in beyond the visits that started there (a tag that fires twice). Someone back from another of
+ * the website's pages is counted right. `started` is null where no visit is known to have started on it.
+ */
+export function countedAgainAVisit(visits: number, before: ViewsBefore, started: number | null): number {
+  return visits > 0 ? (before.itself + Math.max(0, before.door - (started ?? visits))) / visits : 0;
+}
+
 async function slotRows(ctx: MutationCtx, connection: Doc<"googleAnalyticsConnections">, key: string) {
   const slot = await ctx.db
     .query("googleAnalyticsPeriodSlots")
@@ -108,11 +158,11 @@ const NO_DAYS: Days = new Map();
 
 /** Days of each event's times read for the checks: Google's settled month. */
 const EVENT_DAYS = 30;
-/** Day records read for them: a part or two a day. */
-const EVENT_DAY_RECORDS = 90;
+/** Day records read for every day kept (`ANALYTICS_DAYS_KEPT`): a part or two a day. */
+const EVENT_DAY_RECORDS = 280;
 
 /**
- * Each event's times a day over the last 30 days, every device, from the
+ * Each event's times a day over every day kept, every device, from the
  * events kept a day (ga-stored-figures-plan.md SF12) — each row keyed by its
  * day and event (`day␞event`), as `timesByDay` reads them — or null before a
  * day is kept.
@@ -122,7 +172,7 @@ async function eventDays(ctx: MutationCtx, connection: Doc<"googleAnalyticsConne
   if (!newest) return null;
   const records = await ctx.db
     .query("googleAnalyticsDays")
-    .withIndex("by_hold_list_device_day", (q) => q.eq("companyWebsiteId", connection.companyWebsiteId).eq("list", "event").eq("device", "").gte("day", shiftDay(newest, -(EVENT_DAYS - 1))))
+    .withIndex("by_hold_list_device_day", (q) => q.eq("companyWebsiteId", connection.companyWebsiteId).eq("list", "event").eq("device", "").gte("day", shiftDay(newest, -(ANALYTICS_DAYS_KEPT - 1))))
     .take(EVENT_DAY_RECORDS);
   if (records.length === 0) return null;
   return records.flatMap((record) => unpackPart(record as PackedPart).map((row) => ({ ...row, key: `${record.day}${DAY_JOIN}${row.key}` })));
@@ -141,6 +191,14 @@ export function timesByDay(rows: readonly ListRow[]): Map<string, Map<string, nu
   }
   return byEvent;
 }
+
+/** Each event's times over the days from `from` to `to` alone. */
+function daysWithin(series: ReadonlyMap<string, Days>, from: string, to: string): Map<string, Days> {
+  return new Map([...series].map(([eventName, days]) => [eventName, new Map([...days].filter(([day]) => day >= from && day <= to))]));
+}
+
+/** Each event's times over the newest 30 days, which checks 10 and 11 read: a conversion rebuilt since is judged as it is now. */
+const latestDays = (series: ReadonlyMap<string, Days>, newest: string) => daysWithin(series, shiftDay(newest, -(EVENT_DAYS - 1)), newest);
 
 /**
  * The days in a row, newest first, on which two events happened the same
@@ -278,6 +336,39 @@ export function nearlyAlike(first: Days, second: Days): boolean {
   return Math.abs(firstTotal - secondTotal) <= 0.05 * Math.max(firstTotal, secondTotal) && close >= NEAR_SHARE * days.length;
 }
 
+/** Two events that once matched are still one thing while the smaller is at least half the larger in the newest 30 days. */
+export const STILL_NEAR = 0.5;
+
+/**
+ * Check 14's question over every day kept: events that count the same thing now (`copiesAmong`), or did for any 30 days
+ * kept, read a week apart, and still happen about as often. A shop's `purchase` and `checkout_complete` were one sale
+ * under two names, a few apart a day, until one of them missed some orders from 24 November 2026: the check then passed,
+ * with every sale still counted twice (18 December 2026).
+ */
+export function countedTwice(listed: readonly string[], series: ReadonlyMap<string, Days>, newest: string): Array<{ eventName: string; of: string }> {
+  const latest = latestDays(series, newest);
+  const total = (days: Days | undefined) => [...(days ?? NO_DAYS).values()].reduce((sum, times) => sum + times, 0);
+  const now = copiesAmong(listed, latest);
+  const said = new Set(now.map((pair) => `${pair.eventName}|${pair.of}`));
+  const found = [...now];
+  // The end of each 30 days before the newest: 62 days back holds the first of the 92 kept.
+  for (let back = 7; back <= ANALYTICS_DAYS_KEPT - EVENT_DAYS; back += 7) {
+    const end = shiftDay(newest, -back);
+    const then = daysWithin(series, shiftDay(end, -(EVENT_DAYS - 1)), end);
+    for (const [at, eventName] of listed.entries()) {
+      for (const of of listed.slice(at + 1)) {
+        if (said.has(`${eventName}|${of}`)) continue;
+        const [first, second] = [total(latest.get(eventName)), total(latest.get(of))];
+        if (Math.min(first, second) === 0 || Math.min(first, second) < STILL_NEAR * Math.max(first, second)) continue;
+        if (!nearlyAlike(then.get(eventName) ?? NO_DAYS, then.get(of) ?? NO_DAYS)) continue;
+        said.add(`${eventName}|${of}`);
+        found.push({ eventName, of });
+      }
+    }
+  }
+  return found;
+}
+
 /**
  * A shop's steps before a sale (fix 7): counted as conversions, a basket filled is counted as if it were a sale or an
  * enquiry. More Handles counted add_to_cart 17,469 times and begin_checkout 5,885 in October 2026, against 1,207 sales,
@@ -322,14 +413,13 @@ export async function checksOf(ctx: MutationCtx, connection: Doc<"googleAnalytic
   // 1. Nothing counted: no key events in the property, or none ticked.
   results.push({ check: "NOTHING_COUNTED", passing: counted.length > 0 });
 
-  // The days kept, every device, oldest first: checks 2 to 4 read them.
+  // The days kept, every device, oldest first: checks 2 to 4 read the newest 35 of them.
   const newest = connection.newestDay;
-  const days = newest
-    ? (await ctx.db
-      .query("googleAnalyticsDays")
-      .withIndex("by_hold_list_device_day", (q) => q.eq("companyWebsiteId", connection.companyWebsiteId).eq("list", "total").eq("device", "").gte("day", shiftDay(newest, -34)))
-      .take(DAYS_READ)).map((part) => ({ day: part.day, row: unpackPart(part as PackedPart)[0] }))
-    : [];
+  const daysSince = async (from: string) => (await ctx.db
+    .query("googleAnalyticsDays")
+    .withIndex("by_hold_list_device_day", (q) => q.eq("companyWebsiteId", connection.companyWebsiteId).eq("list", "total").eq("device", "").gte("day", from))
+    .take(DAYS_READ)).map((part) => ({ day: part.day, row: unpackPart(part as PackedPart)[0] }));
+  const days = newest ? await daysSince(shiftDay(newest, -34)) : [];
   const byDay = new Map(days.map((entry) => [entry.day, entry.row]));
   const visitsOn = (day: string) => byDay.get(day)?.visits ?? 0;
 
@@ -338,11 +428,17 @@ export async function checksOf(ctx: MutationCtx, connection: Doc<"googleAnalytic
   const unvaluedCount = unvalued.reduce((sum, event) => sum + days.reduce((inner, entry) => inner + (entry.row?.counts.get(event.eventName) ?? 0), 0), 0);
   results.push({ check: "NO_VALUE", passing: unvalued.length === 0, names: unvalued.map((event) => event.eventName), count: unvaluedCount });
 
-  // 3. Tracking stopped: the newest settled day had no visits after weeks of steady ones.
+  // 3. Tracking stopped: the newest settled day had no visits after weeks of steady ones, counted back from the last day that
+  // had some. Until 18 December 2026 they were counted from the settled day itself, so a second day with none said every day
+  // was counted, and one quiet day hid a stop for two weeks.
   if (newest) {
     const settled = shiftDay(newest, -2);
-    const steady = Array.from({ length: STEADY_DAYS }, (_, index) => shiftDay(settled, -(index + 1))).every((day) => visitsOn(day) > 0);
-    results.push({ check: "TRACKING_STOPPED", passing: !(steady && byDay.has(settled) && visitsOn(settled) === 0), names: [settled] });
+    // Every day kept, where the settled day had none: a stop of three weeks needs the weeks before it.
+    const counted = byDay.has(settled) && visitsOn(settled) === 0 ? new Map((await daysSince(shiftDay(newest, -(ANALYTICS_DAYS_KEPT - 1)))).map((entry) => [entry.day, entry.row?.visits ?? 0])) : null;
+    let last = settled;
+    while (counted?.get(last) === 0) last = shiftDay(last, -1);
+    const steady = Array.from({ length: STEADY_DAYS }, (_, index) => shiftDay(last, -index)).filter((day) => !counted?.get(day)).length <= QUIET_DAYS;
+    results.push({ check: "TRACKING_STOPPED", passing: last === settled || !steady, names: [settled] });
   } else {
     results.push({ check: "TRACKING_STOPPED", passing: true });
   }
@@ -365,21 +461,32 @@ export async function checksOf(ctx: MutationCtx, connection: Doc<"googleAnalytic
     results.push({ check: "SUDDEN_FALL", passing: true });
   }
 
-  // 5 to 7, from the latest 30 days' channels — added up from the days held (calendar-periods-plan.md, rule 11) — and
-  // Google's newest answer for the landing pages, which are not held a day for every page at once.
+  // 5 to 7, from the latest 30 days' channels, and the visits with no first page in the same days: added up from the days
+  // held (calendar-periods-plan.md, rule 11).
   const channels = await heldDays(ctx, connection, "channel", 30) ?? [];
-  const totalVisits = channels.reduce((sum, row) => sum + row.visits, 0);
   const referrals = channels.map((row) => ({ ...splitChannelKey(row.key), visits: row.visits })).filter((row) => row.channel === "Referral");
   // A visit started again from the shop is the website's own too: its sale loses where the visitor came from.
   const self = referrals.filter((row) => (site && bareHost(row.source) === site) || countingHosts.has(plainHost(row.source)));
   results.push({ check: "SELF_REFERRAL", passing: self.length === 0, names: self.map((row) => row.source), count: self.reduce((sum, row) => sum + row.visits, 0) });
   const payments = referrals.filter((row) => PAYMENT_SOURCES.some((payment) => row.source.toLowerCase() === payment || row.source.toLowerCase().endsWith(`.${payment}`) || row.source.toLowerCase().includes(payment)));
   results.push({ check: "PAYMENT_REFERRALS", passing: payments.length === 0, names: payments.map((row) => row.source), count: payments.reduce((sum, row) => sum + row.visits, 0) });
-  const unassigned = channels.filter((row) => splitChannelKey(row.key).channel === "Unassigned").reduce((sum, row) => sum + row.visits, 0);
-  const landing = await latestList(ctx, connection, "landing", "thisMonth", "lastMonth") ?? [];
-  const notSet = landing.filter((row) => row.key === "(not set)").reduce((sum, row) => sum + row.visits, 0);
-  const unknownShare = totalVisits > 0 ? Math.max(unassigned, notSet) / totalVisits : 0;
-  results.push({ check: "TOO_MUCH_UNKNOWN", passing: unknownShare <= UNKNOWN_SHARE, share: unknownShare, count: Math.max(unassigned, notSet) });
+  // As Channels shows it: a visit Google left Unassigned whose source is an AI assistant's has a channel there.
+  const shownChannel = (row: ListRow) => { const { channel, source } = splitChannelKey(row.key); return channelOf(channel, source); };
+  const unassigned = channels.filter((row) => shownChannel(row) === "Unassigned").reduce((sum, row) => sum + row.visits, 0);
+  // The visits with no first page, from what is held of the same 30 days; a website that doesn't hold them by the day is
+  // read from its newest month. Each count is out of its own dates' visits. Until 18 December 2026 this month's so far
+  // were shared out over 30 days' visits: one website read 6 in 100 on 17 December, where Google had 13.
+  const firstPages = await heldDays(ctx, connection, "landingKind", 30) ?? [];
+  const landed = firstPages.length > 0 ? firstPages : await latestList(ctx, connection, "landing", "thisMonth", "lastMonth") ?? [];
+  const shareOf = (count: number, rows: readonly ListRow[]) => {
+    const visits = rows.reduce((sum, row) => sum + row.visits, 0);
+    return { count, share: visits > 0 ? count / visits : 0 };
+  };
+  const noPage = landed.filter((row) => row.key === NO_PAGE_KIND || row.key === "(not set)").reduce((sum, row) => sum + row.visits, 0);
+  const [channelUnknown, pageUnknown] = [shareOf(unassigned, channels), shareOf(noPage, landed)];
+  // Which of the two it is goes with the figure: a visit with no first page still has a channel, nearly always.
+  const unknown = pageUnknown.share > channelUnknown.share ? { ...pageUnknown, names: [NO_FIRST_PAGE] } : { ...channelUnknown, names: [NO_CHANNEL] };
+  results.push({ check: "TOO_MUCH_UNKNOWN", passing: unknown.share <= UNKNOWN_SHARE, ...unknown });
 
   // 8. Strangers: visits recorded on other addresses — a staging site, spam — but not a shop whose conversions count.
   const strangers = (connection.hostVisits ?? []).filter((entry) => entry.visits > 0 && bareHost(entry.host) !== site && entry.host !== "(not set)" && !countingHosts.has(plainHost(entry.host)));
@@ -387,11 +494,15 @@ export async function checksOf(ctx: MutationCtx, connection: Doc<"googleAnalytic
 
   // 9. Counted again: a page Google counts 1.5 times or more a visit that saw it — its contents links taken as new views —
   // which makes visits look deeper than they are (analytics-page-screen-plan.md, phase 6). Google's newest answer for
-  // the pages: the last 3 months, which always hold a quarter's days (the two quarters until 2026-10-29).
+  // the pages: the last 3 months, which always hold a quarter's days (the two quarters until 2026-10-29). Views that are
+  // only people coming back from another page don't count (18 December 2026).
   const pages = await latestList(ctx, connection, "page", "last3Months", "last3Months") ?? [];
+  const before = await viewsBefore(ctx, connection);
+  const started = new Map((await latestList(ctx, connection, "landing", "last3Months", "last3Months") ?? []).map((row) => [row.key, row.visits]));
+  const timesAgain = (row: ListRow) => (before ? countedAgainAVisit(row.visits, before.get(row.key) ?? { itself: 0, door: 0 }, started.get(row.key) ?? null) : row.views / row.visits - 1);
   const again = pages
-    .filter((row) => row.views >= COUNTED_AGAIN_FLOOR && row.visits > 0 && row.views / row.visits >= COUNTED_AGAIN && row.key !== "(not set)")
-    .sort((left, right) => right.views / right.visits - left.views / left.visits);
+    .filter((row) => row.views >= COUNTED_AGAIN_FLOOR && row.visits > 0 && row.views / row.visits >= COUNTED_AGAIN && row.key !== "(not set)" && timesAgain(row) >= AGAIN_A_VISIT)
+    .sort((left, right) => timesAgain(right) - timesAgain(left));
   const named = await decodePages(ctx, connection.companyWebsiteId, again.slice(0, COUNTED_AGAIN_NAMED).map((row) => row.key));
   results.push({
     check: "COUNTED_AGAIN",
@@ -405,7 +516,8 @@ export async function checksOf(ctx: MutationCtx, connection: Doc<"googleAnalytic
   // (a website's first days, before its two years are filled) passes rather than guesses.
   const countedNames = counted.map((event) => event.eventName);
   const seriesRows = await eventDays(ctx, connection);
-  const series = timesByDay(seriesRows ?? []);
+  const everyDay = timesByDay(seriesRows ?? []);
+  const series = newest ? latestDays(everyDay, newest) : everyDay;
   const copies = seriesRows ? somethingElse(countedNames, series) : [];
   results.push({
     check: "SOMETHING_ELSE",
@@ -443,7 +555,7 @@ export async function checksOf(ctx: MutationCtx, connection: Doc<"googleAnalytic
   });
 
   // 14. Two counted events that match day for day: one thing counted twice, a form under two names (Anthony, 2026-11-06).
-  const twice = seriesRows ? copiesAmong(countedNames, series) : [];
+  const twice = seriesRows && newest ? countedTwice(countedNames, everyDay, newest) : [];
   results.push({
     check: "COUNTED_TWICE",
     passing: twice.length === 0,
@@ -498,13 +610,14 @@ export const runHealthChecks = internalMutation({
     if (!connection || connection.status !== "CONNECTED") return null;
     const results = await checksOf(ctx, connection);
     const wasFailing = new Set((connection.health?.checks ?? []).filter((check) => !check.passing).map((check) => check.check));
-    // Which listed events count the same day for day, for Choose what counts (BT5), from the same 30 days a day,
-    // and which copy an event never an enquiry, named with it, so ticking one is warned against.
+    // Which listed events count the same day for day, for Choose what counts (BT5), from the same days as check 14, and
+    // which copy an event never an enquiry over the newest 30, named with it, so ticking one is warned against.
     const series = await eventDays(ctx, connection);
     const listed = (connection.events ?? []).map((event) => event.eventName);
-    const days = series ? timesByDay(series) : null;
-    const copies = days
-      ? [...copiesAmong(listed, days), ...listed.flatMap((eventName) => {
+    const everyDay = series && connection.newestDay ? { days: timesByDay(series), newest: connection.newestDay } : null;
+    const days = everyDay ? latestDays(everyDay.days, everyDay.newest) : null;
+    const copies = everyDay && days
+      ? [...countedTwice(listed, everyDay.days, everyDay.newest), ...listed.flatMap((eventName) => {
         const other = lookalikeOf(eventName, days);
         return other ? [{ eventName, of: other.other }] : [];
       })]

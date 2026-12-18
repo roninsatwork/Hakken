@@ -25,6 +25,6 @@ table-download
   download: Download CSV
 table-controls
   search: Find an event…
-table: Event | Conversions | Visits | Change
+table: Event | Conversions | Times | Change
   table-footer
     select: Rows per page

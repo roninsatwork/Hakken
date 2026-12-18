@@ -74,7 +74,7 @@ describe("Visits finds the biggest things on every period the date menu offers (
       // Its headline: the whole website's visits against the span before.
       expect(said.some((line) => line.startsWith("The whole website: visits")), said.join("\n")).toBe(true);
       // Never Hakken's housekeeping, never a browser's market move.
-      expect(said.some((line) => line.includes("Not sorted yet")), said.join("\n")).toBe(false);
+      expect(said.some((line) => line.includes("Unclassified")), said.join("\n")).toBe(false);
       expect(said.some((line) => /^(Chrome|Safari|Edge|Firefox)[^,]*: visits (up|down)/.test(line)), said.join("\n")).toBe(false);
     });
   }

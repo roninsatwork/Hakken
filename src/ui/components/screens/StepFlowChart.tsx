@@ -16,7 +16,7 @@ export type StepFlowWords = {
   /** Under the others: "62% of all visits". */
   ofAll: (percent: number) => string;
   stopped: (visits: string) => string;
-  visits: (visits: string) => string;
+  visits: (visits: string, count: number) => string;
   /** The hover's lines. */
   visitsLabel: string;
   before?: string;
@@ -46,7 +46,7 @@ export function stepFlowParts(steps: readonly FlowStep[], words: StepFlowWords, 
       visits: step.visits,
       left: stopped,
       conversions: 0,
-      hover: `${step.name}: ${words.visits(format(step.visits))}`,
+      hover: `${step.name}: ${words.visits(format(step.visits), step.visits)}`,
       readout: {
         heading: step.name,
         lines: [
@@ -66,7 +66,7 @@ export function stepFlowParts(steps: readonly FlowStep[], words: StepFlowWords, 
       visits: Math.min(step.visits, from.visits),
       conversions: 0,
       landings: [],
-      hover: `${words.route(from.name, step.name)}: ${words.visits(format(step.visits))}`,
+      hover: `${words.route(from.name, step.name)}: ${words.visits(format(step.visits), step.visits)}`,
       readout: {
         heading: words.route(from.name, step.name),
         lines: [
@@ -89,5 +89,5 @@ export function StepFlowChart({ steps, words, format }: { steps: readonly FlowSt
       summary: <>{at === 0 ? words.everyVisit : words.ofAll(percentOf(step.visits, first))}{next ? <><br />{words.stopped(format(Math.max(0, step.visits - next.visits)))}</> : null}</>,
     };
   });
-  return <div data-part="step-flow"><PageFlowChart columns={columns} nodes={nodes} bands={bands} mostHeight={STEP_CHART_HEIGHT} legend={{ left: words.stoppedKey }} figuresOf={(node) => words.visits(format(node.visits))} numberOf={(node) => format(node.visits)} /></div>;
+  return <div data-part="step-flow"><PageFlowChart columns={columns} nodes={nodes} bands={bands} mostHeight={STEP_CHART_HEIGHT} legend={{ left: words.stoppedKey }} figuresOf={(node) => words.visits(format(node.visits), node.visits)} numberOf={(node) => format(node.visits)} /></div>;
 }

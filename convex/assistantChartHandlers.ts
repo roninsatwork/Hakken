@@ -320,6 +320,8 @@ export async function analyticsChartFor(input: ToolHandlerExecutionInput): Promi
   const earlier = read.before.held && read.before.points.length > 0
     ? analyticsChartValues(read.before.points, measure, eventAt).map((point) => ({ ...point, day: shiftDay(point.day, -read.before.shift) }))
     : null;
+  // A longer month's last days are in its total, though the chart has no day to draw them on.
+  const wholeBefore = earlier ? [...earlier, ...analyticsChartValues(read.before.beyond, measure, eventAt).map((point) => ({ ...point, day: shiftDay(point.day, -read.before.shift) }))] : null;
   const range = {
     from: days[0].day,
     to: days[days.length - 1].day,
@@ -344,7 +346,7 @@ export async function analyticsChartFor(input: ToolHandlerExecutionInput): Promi
     from: range.from,
     to: range.to,
     ...(total !== undefined ? { total } : {}),
-    ...(earlier && total !== undefined ? { theDaysBefore: { from: range.beforeFrom, to: range.beforeTo, total: sum(earlier) } } : {}),
+    ...(wholeBefore && total !== undefined ? { theDaysBefore: { from: wholeBefore[0].day, to: wholeBefore[wholeBefore.length - 1].day, total: sum(wholeBefore) } } : {}),
     link,
     note: `The chart is drawn under your answer from these figures, with a link to the screen. Write ${CHART_MARK} on a line of its own where it belongs, after the sentences it illustrates; don't list the days or describe the chart.`,
     chart,

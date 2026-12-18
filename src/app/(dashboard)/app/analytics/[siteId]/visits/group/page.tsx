@@ -21,12 +21,15 @@ import { landsMostName, type VisitorList } from "../../../_components/AnalyticsL
 import { useFlowKindName } from "../../../_components/ConversionParts";
 import { useVisitorName } from "../../../_components/useVisitorName";
 import { spansOfList, useSpanWords } from "../../../_components/VisitsCharts";
+import { formatPer100 } from "../../../_components/AnalyticsCells";
 import { formatPercent } from "../../../_components/analyticsFormat";
 import { useBackTo } from "../../../_components/useBackTo";
 import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, useDevice } from "../../../_components/useAnalytics";
 
 /** The lists a group can come from, as Visits' Show menu offers them. */
 const LISTS: readonly VisitorList[] = ["visitorType", "browser", "system", "age", "gender", "interest"];
+/** Under this share of a group's visits with a first page, Lands most on says how many it's a share of. */
+const LANDS_KNOWN = 0.95;
 
 /**
  * One group of visitors' own page (Seven tables made lean, 17 December 2026: board "A group's own page"). Visits' table
@@ -78,6 +81,13 @@ function VisitorGroup({ newestDay, currency }: { newestDay: string | null; curre
   const loaded = answer !== undefined && !answer?.preparing;
   const eyeRow = useMemo(() => row ?? (loaded ? { label: key, visits: 0, people: 0, engagementRate: null, conversions: 0, conversionRate: null, change: null, visitsBefore: null, landsMost: null } : undefined), [row, loaded, key]);
   const data = useMemo(() => visitorGroupEyeData(eyeRow, { list: tv(`views.${list}`), group: name, landsMost: lands, before: spans.before }, words), [eyeRow, list, name, lands, spans.before, tv, words]);
+  // Google gives no first page for most visits once it splits them by age, gender or interest: 446 of 1,839 visits by people
+  // aged 25 to 34 (18 December 2026). The share is of those it gave one for, and the (i) says so when some are missing.
+  const landsAbout = (visits: number, most: { share: number; visits?: number }, kind: string) => {
+    const counted = most.visits !== undefined && most.share > 0 ? Math.round(most.visits / most.share) : visits;
+    const share = formatPercent(most.share);
+    return counted < visits * LANDS_KNOWN ? t("landsMostAboutPart", { counted: formatNumber(counted), visits: formatNumber(visits), name: kind, share }) : t("landsMostAbout", { name: kind, share });
+  };
   // Each box opens its detail (nothing hidden): the group in Visits' table, the Conversions page, and the Classification
   // its visits start on, on All pages. A visit with no page, or the kinds folded together, has no page of its own.
   const landsKind = row?.landsMost?.kind ?? null;
@@ -129,16 +139,16 @@ function VisitorGroup({ newestDay, currency }: { newestDay: string | null; curre
           <Figure label={t("engaged")} value={formatPercent(row.engagementRate)} about={t("engagedAbout")} />
           <Figure
             label={t("conversions")}
-            value={formatNumber(row.conversions)}
+            value={row.conversionsHidden ? "–" : formatNumber(row.conversions)}
             href={hrefFor("conversions")}
-            about={row.conversionRate === null ? t("conversionsAboutNone") : t("conversionsAbout", { rate: formatPercent(row.conversionRate) })}
+            about={row.conversionsHidden ? t("conversionsAboutHidden") : !row.conversionRate ? t("conversionsAboutNone") : t("conversionsAbout", { rate: formatPer100(row.conversionRate) })}
           />
           <Figure
             label={t("landsMost")}
             value={lands ?? "–"}
             named
             href={landsHref}
-            about={row.landsMost && lands ? t("landsMostAbout", { name: lands, share: formatPercent(row.landsMost.share) }) : t("landsMostNone")}
+            about={row.landsMost && lands ? landsAbout(row.visits, row.landsMost, lands) : t("landsMostNone")}
           />
         </FigureRow>
       ) : null}

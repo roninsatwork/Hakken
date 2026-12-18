@@ -52,8 +52,7 @@ export async function readCampaignActions(ctx: SiteReader, args: { siteId: Id<"c
   const placeOf = (row: ListRow) => cameFromOf(splitChannelKey(row.key).source);
   const rows = list.rows.filter((row) => row.key !== UNTAGGED && (!args.cameFrom || placeOf(row) === args.cameFrom));
   const timesOf = (row: ListRow, event: string) => (event === PURCHASE_EVENT ? row.purchases : row.counts.get(event) ?? 0);
-  const totals = new Map(counted.map((event) => [event, rows.reduce((sum, row) => sum + timesOf(row, event), 0)]));
-  const events = chosenActions(totals);
+  const events = chosenActions(rows.map((row) => new Map(counted.map((event) => [event, timesOf(row, event)]))));
   // Ask Hakken can look for a campaign past the page's ten. The columns stay the page's.
   const q = args.q?.trim().toLowerCase();
   const found = q ? rows.filter((row) => splitChannelKey(row.key).channel.toLowerCase().includes(q)) : rows;

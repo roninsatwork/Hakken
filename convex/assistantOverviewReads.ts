@@ -41,7 +41,7 @@ const eventWords = (name: string) => {
 const VISITOR_WORDS: Record<string, string> = { new: "New", returning: "Returning", desktop: "Desktop", mobile: "Mobile", tablet: "Tablet" };
 
 function rowName(split: OverviewSplitName, row: { key: string; name: string | null }): string {
-  if (split === "kind") return row.key === NOT_SORTED_KIND ? "Not sorted yet" : row.key === OTHER_KIND ? "Other groups" : row.name ?? row.key;
+  if (split === "kind") return row.key === NOT_SORTED_KIND ? "Unclassified" : row.key === OTHER_KIND ? "Other groups" : row.name ?? row.key;
   return VISITOR_WORDS[row.key] ?? row.key;
 }
 

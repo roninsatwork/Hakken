@@ -3,7 +3,7 @@ import { internal } from "./_generated/api";
 import { internalQuery, type ActionCtx } from "./_generated/server";
 import { readDayPoints } from "./googleAnalyticsHistory";
 import { displayOf } from "./googleAnalyticsChannelReads";
-import { blank, connectionOf, conversionsOf, countedOf, addInto } from "./googleAnalyticsRows";
+import { blank, connectionOf, conversionsOf, countedOf, addInto, eventUnits } from "./googleAnalyticsRows";
 import { EVERY_DEVICE, unpackPart, type ListRow, type PackedPart } from "./googleAnalyticsLists";
 import { DEVICES, addRow, conversionColumnsValidator, mapFromSums, sums, type ConversionColumns, type Sums } from "./googleAnalyticsConversionsMap";
 import { readPageSeries } from "./googleAnalyticsPageSeries";
@@ -159,13 +159,14 @@ export const conversionsGridFigures = internalQuery({
     if (!hold || !connection?.newestDay || !READABLE.has(connection.status)) return null;
     const main = mainConsoleCountry(hold);
     const events = (connection.events ?? []).map((event) => event.eventName);
+    const unitsOf = eventUnits(connection);
     const sumsOf = async (from: string, to: string): Promise<Map<string, Sums> | null> => {
       const by = new Map<string, Sums>();
       const into = (key: string) => by.get(key) ?? by.set(key, sums()).get(key)!;
       const add = async (list: DayFactList, device: string, country: string, keyOf: (row: ListRow) => string) => {
         const points = await readDayPoints(ctx, connection, list, device, from, to, country);
         if (!points) return false;
-        for (const point of points) for (const row of point.rows) addRow(into(keyOf(row)), row, events);
+        for (const point of points) for (const row of point.rows) addRow(into(keyOf(row)), row, events, unitsOf);
         return true;
       };
       if (args.columns === "kind") return (await add("landingKind", EVERY_DEVICE, "", (row) => row.key)) ? by : null;

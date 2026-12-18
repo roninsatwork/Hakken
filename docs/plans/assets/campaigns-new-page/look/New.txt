@@ -25,7 +25,7 @@ table-controls
   search: Find a campaign…
   filter: Came from
   filter: Show
-table: Campaign | Came from | Visits | Before | Up or down | Events
+table: Campaign | Came from | Visits | Up or down | Events
   table-bar
   table-footer
     select: Rows per page

@@ -8,11 +8,15 @@
  *   whole journeys. Hakken joins the steps up from the landing page outwards, and each step is used once, at the first
  *   column it can reach.
  * - **Went on** is counted once a visit (Google's visits with a view whose page before was that page), never from the
- *   steps, which count a visit that opens two pages twice (§3b: 150 against 46 of 155).
+ *   steps, which count a visit that opens two pages twice (§3b: 150 against 46 of 155). For the busiest landing pages
+ *   it's every visit that saw another page, however it got there (`sawAnother`, 18 December 2026): by links alone, all 5
+ *   visits to one website's /about-us/ were said to have left, where Google shows one saw another page.
  * - **Five columns, ten pages each by name** (`FLOW_COLUMNS`, `FLOW_NODES`). Every other page is in its group, its
  *   Classification, so nothing falls out of the chart. A landing page's routes are kept against those same boxes
  *   (`landingRoutes`), five pages deep, so the chart can show any page alone.
  */
+
+import { SHOP_PAGES_KIND } from "./shopPages";
 
 /** The chart's columns: the page a visit started on, and the four after it. */
 export const FLOW_COLUMNS = 5;
@@ -108,10 +112,57 @@ function hopsOf(routes: readonly Route[], kindOf: (page: string) => string): { h
   return { hops, steps };
 }
 
-/** Google's routes and onward visits made into the kept flow, each landing page's onward row, and its routes to the second column. */
-export function buildFlow(routes: readonly Route[], onward: readonly Onward[], kindOf: (page: string) => string = () => ""): { flow: FlowRow[]; onward: OnwardRow[]; routes: LandingRouteRow[] } {
-  const arrivals = new Map<string, number>();
+/** No landing page's visits that saw another page are known: each is counted by its links alone. */
+const NONE_KNOWN: ReadonlyMap<string, number> = new Map();
+
+/**
+ * The steps to the second page that no link explains. Of a landing page's visits that saw another page, some opened it
+ * without a link from the first (its address typed, a bookmark, Google again), so they're in no route from it. They're sent
+ * to the pages this landing page's visits reached that way, the busiest first, and no more of them than are missing. A
+ * shop's own pages come last, as a visit coming back from paying looks the same and already has its routes.
+ */
+function unlinkedSteps(routes: readonly Route[], missing: ReadonlyMap<string, number>, kindOf: (page: string) => string): Route[] {
+  if (missing.size === 0) return [];
+  const own = new Map<string, Route[]>();
   for (const route of routes) {
+    if (!missing.has(route.landing)) continue;
+    const held = own.get(route.landing);
+    if (held) held.push(route);
+    else own.set(route.landing, [route]);
+  }
+  return [...own].flatMap(([landing, list]) => {
+    const seen = new Set(list.map((route) => route.page));
+    const reached = new Map<string, Route>();
+    for (const route of list) {
+      // From nowhere on the website, or from a page this landing page's visits never opened (another tab left open).
+      if (route.page === landing || route.before === landing || (route.before !== "" && seen.has(route.before))) continue;
+      const held = reached.get(route.page);
+      const counts = new Map(held?.counts ?? []);
+      addCounts(counts, route.counts);
+      reached.set(route.page, { landing, before: landing, page: route.page, visits: (held?.visits ?? 0) + route.visits, counts });
+    }
+    const last = (route: Route) => (kindOf(route.page) === SHOP_PAGES_KIND ? 1 : 0);
+    let left = missing.get(landing) ?? 0;
+    return [...reached.values()].sort((one, other) => last(one) - last(other) || other.visits - one.visits || one.page.localeCompare(other.page)).flatMap((route) => {
+      const visits = Math.min(left, route.visits);
+      left -= visits;
+      if (visits <= 0) return [];
+      return [{ ...route, visits, counts: new Map([...route.counts].map(([event, count]) => [event, Math.round((count * visits) / route.visits)])) }];
+    });
+  });
+}
+
+/**
+ * Google's routes and onward visits made into the kept flow, each landing page's onward row, and its routes to the second
+ * column. `sawAnother`: the visits that saw any other page, each once, for the landing pages Google was asked it for.
+ */
+export function buildFlow(asked: readonly Route[], onward: readonly Onward[], kindOf: (page: string) => string = () => "", sawAnother: ReadonlyMap<string, number> = NONE_KNOWN): { flow: FlowRow[]; onward: OnwardRow[]; routes: LandingRouteRow[] } {
+  const arrivals = new Map<string, number>();
+  const linked = new Map<string, number>();
+  for (const route of asked) {
+    if (route.before === route.landing && route.page !== route.landing) linked.set(route.landing, (linked.get(route.landing) ?? 0) + route.visits);
+  }
+  for (const route of asked) {
     // Arrived from elsewhere: on the landing page itself — or anywhere, for the visits Google recorded no landing page for.
     if (route.before === "" && (route.page === route.landing || route.landing === NOT_SET)) arrivals.set(route.landing, (arrivals.get(route.landing) ?? 0) + route.visits);
   }
@@ -124,6 +175,11 @@ export function buildFlow(routes: readonly Route[], onward: readonly Onward[], k
     else wentByLanding.set(one.landing, [one]);
   }
   const wentOn = (landing: string, page: string) => went.get(`${landing}\u0000${page}`) ?? 0;
+  // By its links alone, a visit went on only if it took a route, so its routes hold the count down: a reload looks like going on, and isn't.
+  const byLinks = (landing: string) => Math.min(arrivals.get(landing) ?? 0, wentOn(landing, landing), linked.get(landing) ?? 0);
+  const wentOnFrom = (landing: string) => sawAnother.get(landing) ?? byLinks(landing);
+  const missing = new Map([...sawAnother].flatMap(([landing, visits]): Array<[string, number]> => (visits > byLinks(landing) ? [[landing, visits - byLinks(landing)]] : [])));
+  const routes = missing.size > 0 ? [...asked, ...unlinkedSteps(asked, missing, kindOf)] : asked;
 
   const { hops, steps } = hopsOf(routes, kindOf);
   const columnTotals = Array.from({ length: FLOW_COLUMNS }, () => new Map<string, number>());
@@ -186,7 +242,6 @@ export function buildFlow(routes: readonly Route[], onward: readonly Onward[], k
     if (row.parts[0] === "n") row.times = Math.round(row.visits * shareOn(row.parts[2] ?? ""));
   }
 
-  // A visit went on only if it took a route, so its routes hold the count down: a reload looks like going on, and isn't.
   const firstVisits = new Map<string, number>();
   for (const hop of hops) if (hop.column === 1) firstVisits.set(hop.landing, (firstVisits.get(hop.landing) ?? 0) + hop.visits);
   // Each landing page's busiest next page, worked out once: looked for page by page, a year of a big website took 13,000 × 180,000 looks.
@@ -196,7 +251,6 @@ export function buildFlow(routes: readonly Route[], onward: readonly Onward[], k
     const held = busiestNext.get(hop.landing);
     if (!held || hop.visits > held.visits || (hop.visits === held.visits && hop.to < held.to)) busiestNext.set(hop.landing, hop);
   }
-  const wentOnFrom = (landing: string) => Math.min(arrivals.get(landing) ?? 0, wentOn(landing, landing), firstVisits.get(landing) ?? 0);
 
   // Each landing page's chart past its second page. Google gives one step at a time, and the steps above are used up by the third
   // page, so a busy page's chart stopped there (Anthony, 2026-11-05). Here its visitors are carried column by column: at each page
@@ -262,7 +316,7 @@ export function buildFlow(routes: readonly Route[], onward: readonly Onward[], k
     }
   }
 
-  const onwardRows: OnwardRow[] = [...arrivals.keys()].map((landing) => {
+  const onwardRows: OnwardRow[] = [...new Set([...arrivals.keys(), ...sawAnother.keys()])].map((landing) => {
     const top = busiestNext.get(landing);
     const visits = wentOnFrom(landing);
     return { landing, next: visits > 0 && top ? top.to : "", visits, times: visits > 0 && top ? Math.min(visits, top.visits) : 0 };

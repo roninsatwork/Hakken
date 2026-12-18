@@ -40,11 +40,11 @@ describe("a page's visits for one conversion, its readout", () => {
     expect(screen.queryByText(/^was/)).toBeNull();
   });
 
-  it("follows Show: the rate in place of visits for one", () => {
+  it("follows Show: conversions per 100 visits in place of visits for one, never as a share", () => {
     render(<ExplorerReadout heading="21 Sept – 27 Sept" against={null} measure="rate" linesBy="channel" lines={CHANNELS} total={{ now: TOTAL.now, then: null }} />);
-    expect(headers()).toEqual(["Visits", "Conversions", "Conversion rate"]);
-    screen.getByText("3.1%");
-    screen.getByText("0%");
+    expect(headers()).toEqual(["Visits", "Conversions", "Per 100 visits"]);
+    screen.getByText("3.1");
+    expect(screen.queryByText(/%/)).toBeNull();
   });
 
   it("follows Lines: a row a kind of conversion, their shared visits said once above them", () => {

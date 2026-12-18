@@ -151,9 +151,9 @@ describe("what a page's own figures show", () => {
   });
 
   test("pages not sorted yet count in a list's totals but are never named (2026-11-03)", () => {
-    const kinds = [{ name: "Not sorted yet", views: 9000, sorted: false }, { name: "Handles", views: 600, sorted: true }, { name: "Hinges", views: 250, sorted: true }, { name: "Knobs", views: 150, sorted: true }];
+    const kinds = [{ name: "Unclassified", views: 9000, sorted: false }, { name: "Handles", views: 600, sorted: true }, { name: "Hinges", views: 250, sorted: true }, { name: "Knobs", views: 150, sorted: true }];
     const said = pageFindings("googleAnalytics.visitors", { kinds }).map(findingWords).concat(pageFindings("searchConsole.pages", { kinds }).map(findingWords));
-    expect(said.some((line) => line.includes("Not sorted yet"))).toBe(false);
+    expect(said.some((line) => line.includes("Unclassified"))).toBe(false);
   });
 
   test("one page of a longer list is never a whole: no row holds most of it (shared work 4)", () => {
@@ -273,14 +273,14 @@ describe("what a page's own figures show", () => {
         browser: [group("Chrome", 14473, 15875, 9130), group("Safari", 14396, 15207, 8900), group("Edge", 5001, 4414, 3541), group("Firefox", 594, 596, 380)],
         age: [group("18–24", 665, 838, 410), group("25–34", 2286, 2338, 1420), group("35–44", 1715, 1687, 1100), group("45–54", 1546, 1566, 990), group("65+", 823, 712, 592)],
       },
-      whatPeopleLookedAt: { kinds: [{ name: "Not sorted yet", views: 48026, pages: 3197, sorted: false }, { name: "Cupboard Handles", views: 31727, pages: 888, sorted: true }, { name: "Handles", views: 19254, pages: 1414, sorted: true }, { name: "Brand", views: 54019, pages: 13, sorted: true }] },
+      whatPeopleLookedAt: { kinds: [{ name: "Unclassified", views: 48026, pages: 3197, sorted: false }, { name: "Cupboard Handles", views: 31727, pages: 888, sorted: true }, { name: "Handles", views: 19254, pages: 1414, sorted: true }, { name: "Brand", views: 54019, pages: 13, sorted: true }] },
     }, "googleAnalytics.visitors");
     const said = pageFindings("googleAnalytics.visitors", data).map(findingWords);
     expect(said).toContain("Returning: visits down 7.5%, to 9510 from 10283 the span before; New: down 0.9%.");
     expect(said).toContain("Returning: share of visits that left at once 37.9%, against 31.9% for New.");
     expect(said).toContain("18–24: visits down 20.6%, to 665 from 838 the span before.");
     // Pages not sorted yet are Hakken's housekeeping, never a finding (Anthony, 2026-11-03: "this is really poor from the ai").
-    expect(said.some((line) => line.startsWith("Not sorted yet"))).toBe(false);
+    expect(said.some((line) => line.startsWith("Unclassified"))).toBe(false);
     // A browser holding most of the visits, or falling with the market, is no finding on this page.
     expect(said.some((line) => line.startsWith("Chrome"))).toBe(false);
   });

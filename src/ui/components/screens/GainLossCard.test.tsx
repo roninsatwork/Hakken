@@ -41,21 +41,22 @@ describe("GainLossCard", () => {
     expect(screen.getByRole("button", { name: /download/i })).toBeTruthy();
   });
 
-  it("with ticks, has a tick box for each series, and one always stays ticked", () => {
+  it("with ticks, its Show menu picks the series, and says what to tick once none is", () => {
     card({ ticks: true });
+    // No tick boxes over the chart: they're in the menu, shut until it's pressed (18 December 2026).
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /show/i }));
     const gained = screen.getByRole("checkbox", { name: "Gained" });
-    const lost = screen.getByRole("checkbox", { name: "Lost" });
     expect(gained).toBeChecked();
     fireEvent.click(gained);
     expect(gained).not.toBeChecked();
-    // The last one ticked can't be unticked: the card never draws an empty chart.
-    fireEvent.click(lost);
-    expect(lost).toBeChecked();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Lost" }));
+    expect(screen.getByText(/nothingBars|Tick something in the Show menu/)).toBeTruthy();
   });
 
-  it("has no tick boxes without ticks", () => {
+  it("has no menu without ticks", () => {
     card();
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: /show/i })).toBeNull();
   });
 
   it("waits while the figures are on their way, and says why when there's nothing to draw", () => {

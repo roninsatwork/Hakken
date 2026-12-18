@@ -23,7 +23,7 @@ table-controls
   search: Find a page…
   filter: Classification
   filter: Show
-table: Page | Visits | Bounce | Pages | Time | Conversions from visits | Change
+table: Page | Visits | Up or down | Bounce | Conversions
   table-bar
   table-footer
     select: Rows per page

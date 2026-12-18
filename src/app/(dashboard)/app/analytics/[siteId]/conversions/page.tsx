@@ -23,7 +23,7 @@ import { formatNumber } from "../../../sites/_components/siteFormat";
 import { AnalyticsGate, NothingCounted, countsAnything } from "../../_components/AnalyticsNotices";
 import { BeforeLine } from "../../_components/AnalyticsFigures";
 import { AnalyticsSees } from "../../_components/AnalyticsSees";
-import { changeOf, formatPercent } from "../../_components/analyticsFormat";
+import { changeOf, formatPercent, shareMoved } from "../../_components/analyticsFormat";
 import { useEventName } from "../../_components/useEventName";
 import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, usePeriod, type AnalyticsStatus, periodWord } from "../../_components/useAnalytics";
 import { useFlowKindName } from "../../_components/ConversionParts";
@@ -99,16 +99,21 @@ function ConversionsBody({ status }: { status: AnalyticsStatus }) {
   const shop = answer?.shop ?? null;
   const sells = shop !== null && shop.purchases > 0;
   const purchase = sells ? kinds.find((kind) => kind.eventName === PURCHASE) ?? null : null;
-  // A shop's purchases are the orders Google counted (1,258 on the board), as the table says; the kind's count is the visits that bought.
+  // A shop's purchases are the orders Google counted (1,258 on the board), as the table's Times says; the kind's count is the visits that bought.
   const second = purchase && shop
     ? { eventName: purchase.eventName, count: shop.purchases, countBefore: shop.purchasesBefore }
     : kinds[0] ?? null;
   const fourth = kinds.find((kind) => kind.eventName === ADDED_TO_BASKET && kind.eventName !== second?.eventName) ?? kinds.find((kind) => kind.eventName !== second?.eventName) ?? null;
   // The conversion rate is the second box's conversion in every hundred visits (3.5% on the board: purchases over
   // visits), never every conversion over the visits, which counts a basket, a checkout and a purchase three times.
-  const rate = answer && second && answer.visits > 0 ? second.count / answer.visits : null;
-  const rateBefore = answer?.visitsBefore && second && second.countBefore !== null ? second.countBefore / answer.visitsBefore : null;
-  const rateChange = rate !== null && rateBefore !== null ? rate - rateBefore : null;
+  // Any other conversion is the visits that did it, from the table's own read: counted every time it happens, it can come
+  // to more than there were visits (18 December 2026).
+  const happened = useQuery(api.googleAnalyticsEventReads.analyticsEvents, args)?.rows.find((row) => row.eventName === second?.eventName);
+  const did = second && purchase && shop ? second.count : happened?.visits ?? null;
+  const didBefore = second && purchase && shop ? second.countBefore : happened?.visitsBefore ?? null;
+  const rate = answer && did !== null && answer.visits > 0 ? did / answer.visits : null;
+  const rateBefore = answer?.visitsBefore && didBefore !== null ? didBefore / answer.visitsBefore : null;
+  const rateChange = shareMoved(rate, rateBefore);
   // What the eye hands the Insights team (sees-conversion-specialist-plan-2026-10-30.md): this page's figures and links.
   const hrefFor = useAnalyticsHref(args.siteId);
   const path = usePathname() ?? "";
@@ -165,19 +170,24 @@ function ConversionsBody({ status }: { status: AnalyticsStatus }) {
 
 type EventRow = NonNullable<FunctionReturnType<typeof api.googleAnalyticsEventReads.analyticsEvents>>["rows"][number];
 type NamedRow = EventRow & { name: string };
+/** What the row counts: its conversions, or on a website where nothing counts yet the visits it happened in. */
+const doneOf = (row: EventRow) => row.conversions ?? row.visits;
+const doneBefore = (row: EventRow) => (row.conversions === null ? row.visitsBefore : row.conversionsBefore);
 
-const SORTS: SiteSortColumns<NamedRow, "name" | "times" | "visits" | "change"> = {
+const SORTS: SiteSortColumns<NamedRow, "name" | "conversions" | "times" | "change"> = {
   name: { value: (row) => row.name, first: "asc" },
+  conversions: { value: doneOf, first: "desc" },
   times: { value: (row) => row.times, first: "desc" },
-  visits: { value: (row) => row.visits, first: "desc" },
-  change: { value: (row) => changeOf(row.times, row.timesBefore), first: "desc" },
+  change: { value: (row) => changeOf(doneOf(row), doneBefore(row)), first: "desc" },
 };
 const nameOfRow = (row: { name: string }) => row.name;
 
 /**
  * What counts as a conversion (board "Main", 2026-10-30): a row an event
- * this website counts, by its own name and Google's; how many times, the
- * visits that did it, and the change on the span before — never its money
+ * this website counts, by its own name and Google's; its conversions, counted
+ * as the Conversions box counts them, so the rows add up to the box (18
+ * December 2026); every time it happened; and the change in its conversions on
+ * the span before — never its money
  * (Anthony, 2026-11-03: "Take money off"); the busiest first, the search box
  * above, "13 events" on its bar. Each row opens the conversion's own screen.
  * With `every`, on a website where nothing counts yet, every event Google
@@ -199,7 +209,7 @@ function EventsTable({ status, every = false }: { status: AnalyticsStatus; every
     .map((row) => ({ ...row, name: nameOf(row.eventName) }));
   const matches = wordStartMatcher(term.toLowerCase());
   const matching = named?.filter((row) => !matches || matches(row.name) || matches(row.eventName));
-  const { rows: sorted, tableSort } = useSiteSortedList(matching, SORTS, { opening: "times", name: nameOfRow });
+  const { rows: sorted, tableSort } = useSiteSortedList(matching, SORTS, { opening: "conversions", name: nameOfRow });
   const pager = useSitePager(sorted, { isLoading: answer === undefined || (answer?.live ?? false) });
   const href = (row: EventRow) => hrefFor("events/event", { key: row.eventName });
 
@@ -221,9 +231,9 @@ function EventsTable({ status, every = false }: { status: AnalyticsStatus; every
               columns={[
                 { header: t("csv.event"), value: (row) => row.name },
                 { header: t("csv.google"), value: (row) => row.eventName },
-                { header: tc("columns.conversions"), value: (row) => row.times },
-                { header: t("csv.visits"), value: (row) => row.visits },
-                { header: t("csv.change"), value: (row) => { const change = changeOf(row.times, row.timesBefore); return change === null ? null : Math.round(change * 1000) / 10; } },
+                { header: every ? t("csv.visits") : tc("columns.conversions"), value: doneOf },
+                { header: t("csv.times"), value: (row) => row.times },
+                { header: t("csv.change"), value: (row) => { const change = changeOf(doneOf(row), doneBefore(row)); return change === null ? null : Math.round(change * 1000) / 10; } },
               ]}
             />
           ) : undefined}
@@ -249,9 +259,10 @@ function EventsTable({ status, every = false }: { status: AnalyticsStatus; every
             </span>
           ),
         },
-        { key: "times", header: tc("columns.conversions"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-foreground">{formatNumber(row.times)}</span> },
-        { key: "visits", header: tc("columns.visits"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.visits)}</span> },
-        { key: "change", header: <span title={tc("columns.changeTitle")}>{t("columns.change")}</span>, align: "right", sortable: true, cell: (row) => <ChangeCell change={changeOf(row.times, row.timesBefore)} /> },
+        // Nothing counts yet, so an event's visits aren't conversions: the heading says Visits.
+        { key: "conversions", header: every ? tc("columns.visits") : <span title={tc("columns.countedAs")}>{tc("columns.conversions")}</span>, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-foreground">{formatNumber(doneOf(row))}</span> },
+        { key: "times", header: <span title={tc("columns.everyTime")}>{t("columns.times")}</span>, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.times)}</span> },
+        { key: "change", header: <span title={tc("columns.changeTitle")}>{t("columns.change")}</span>, align: "right", sortable: true, cell: (row) => <ChangeCell change={changeOf(doneOf(row), doneBefore(row))} /> },
       ]}
     />
   );

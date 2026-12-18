@@ -6,7 +6,9 @@ import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_ROSE, CHART_SERIES
 import { SiteBarChart, SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { datedRow } from "../../sites/_components/datedRows";
 import { formatMonth, formatShortDay, toCsv } from "../../sites/_components/siteFormat";
-import { SearchConsoleChartCard, useSeriesTicks } from "../../search-console/_components/SearchConsoleChartCard";
+import { useSeriesTicks } from "@/src/ui/components/screens/SeriesTicks";
+import { useDates } from "@/src/hooks/useSpanName";
+import { SearchConsoleChartCard } from "../../search-console/_components/SearchConsoleChartCard";
 import { formatShare } from "./BingParts";
 import type { Step } from "./useBing";
 
@@ -54,13 +56,16 @@ export function BingClicksChart({ days, step, host, from, to, title, hint }: {
     { key: "impressions", name: t("impressions"), colour: CHART_SERIES_VIOLET },
     { key: "ctr", name: t("ctr"), colour: CHART_SERIES_BLUE },
   ];
-  const { shown, controls } = useSeriesTicks(series, ["ctr"]);
+  const datesOf = useDates();
+  const { shown, menu, nothing } = useSeriesTicks(series, { hidden: ["ctr"] });
   const data = stepped(days, step);
+  // The days the line runs over, never the dates chosen: Bing's figures can start later than they do.
+  const drawn = days.length > 0 ? { first: days[0].day, last: days[days.length - 1].day } : null;
   return (
     <SearchConsoleChartCard
       title={title ?? t("title")}
-      hint={hint ?? t("hint")}
-      controls={controls}
+      hint={hint ?? (drawn ? t("hint", { dates: datesOf(drawn.first, drawn.last) }) : "")}
+      controls={menu}
       exportName="bing-webmaster-clicks"
       csv={() => toCsv(["day", ...series.map((entry) => entry.name)], data.map((row) => [String(row.day), ...series.map((entry) => row[entry.key] as number)]))}
       host={host}
@@ -68,7 +73,7 @@ export function BingClicksChart({ days, step, host, from, to, title, hint }: {
       to={to}
       step={step}
     >
-      {data.length > 0 ? <SiteLineChart data={data} series={shown} /> : <Empty text={t("empty")} />}
+      {data.length > 0 ? nothing ?? <SiteLineChart data={data} series={shown} /> : <Empty text={t("empty")} />}
     </SearchConsoleChartCard>
   );
 }

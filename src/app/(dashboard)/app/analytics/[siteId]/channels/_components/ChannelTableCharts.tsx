@@ -2,14 +2,14 @@
 
 import { useTranslations } from "next-intl";
 import { SITE_SERIES_COLOURS, SiteBarChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
-import { datedRow } from "../../../../sites/_components/datedRows";
+import { datedRow, partMonth } from "../../../../sites/_components/datedRows";
 import { formatMonth, formatShortDay, toCsv } from "../../../../sites/_components/siteFormat";
 import { SearchConsoleChartCard } from "../../../../search-console/_components/SearchConsoleChartCard";
 import { ChannelsChart } from "../../../_components/AnalyticsChart";
 import { useEventName } from "../../../_components/useEventName";
 import { useAnalyticsStatus, usePeriod, useStep, type Step, periodWord } from "../../../_components/useAnalytics";
 import { useBeforeName, type ChannelDays } from "./ChannelParts";
-import { coarserThanStep, perStep, stepKey } from "../../../_components/stepScale";
+import { coarserThanStep, perStep, splitAtMonths, stepKey } from "../../../_components/stepScale";
 
 /**
  * The charts above a channel's table views (docs/plans/active/ga-channel-pages-plan.md
@@ -23,7 +23,7 @@ function eventBuckets(days: ChannelDays, step: Step): Array<Record<string, unkno
   const rows: Array<Record<string, unknown>> = [];
   for (const [span, list] of [["before", days.before], ["now", days.now]] as const) {
     const buckets = new Map<string, { first: string; last: string; counts: number[] }>();
-    for (const day of list) {
+    for (const day of splitAtMonths(step, list)) {
       const bucket = buckets.get(key(day)) ?? { first: day.day, last: day.day, counts: days.events.map(() => 0) };
       const last = day.lastDay ?? day.day;
       if (last > bucket.last) bucket.last = last;
@@ -32,7 +32,7 @@ function eventBuckets(days: ChannelDays, step: Step): Array<Record<string, unkno
     }
     for (const [at, bucket] of buckets) {
       rows.push(datedRow(
-        { day: step === "month" ? `${at}-01` : bucket.first, lastDay: bucket.last },
+        { day: step === "month" ? `${at}-01` : bucket.first, lastDay: bucket.last, ...partMonth(step, at, bucket.first, bucket.last) },
         // A week or month held whole past 90 days, as its average for the step (ga-stored-figures-plan.md SF2b).
         { ...Object.fromEntries(bucket.counts.map((count, index) => [`event${index}`, Math.round(perStep(count, bucket.first, bucket.last, step) * 10) / 10])), span, coarse: coarserThanStep(bucket.first, bucket.last, step) },
         step === "month" ? formatMonth(at) : formatShortDay(bucket.first),

@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { eventFigures, productsChartForEye, type ProductChartView, type ShopChoice } from "@/convex/utils/sees/eyeData/googleAnalyticsProducts";
 import { BarsCard } from "@/src/ui/components/screens/BarsCard";
@@ -11,6 +11,7 @@ import { useSeesPart } from "@/src/ui/components/screens/hakkenSeesStore";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 import { useSiteParam } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
 import { useEventName } from "@/src/app/(dashboard)/app/analytics/_components/useEventName";
+import { capitalFirst } from "@/src/app/(dashboard)/app/analytics/_components/analyticsFormat";
 import { periodWord, useAnalyticsArgs, usePeriod } from "@/src/app/(dashboard)/app/analytics/_components/useAnalytics";
 
 /**
@@ -89,6 +90,7 @@ type View = (typeof VIEWS)[number];
 export function ProductsChart({ categories, host }: { categories: readonly string[]; host: string }) {
   const t = useTranslations("googleAnalytics.products.chart");
   const tf = useTranslations("googleAnalytics.filters");
+  const locale = useLocale();
   const args = useAnalyticsArgs();
   const [period] = usePeriod();
   const [view, setView] = useSiteParam<View>("chartShow", "left", VIEWS);
@@ -106,13 +108,13 @@ export function ProductsChart({ categories, host }: { categories: readonly strin
     ? [bought, { key: "left", name: t("leftInBasket"), colour: CHART_COMPARATOR_GREY }]
     : view === "sold"
       ? [bought]
-      : [{ key: "before", name: before.charAt(0).toUpperCase() + before.slice(1), colour: CHART_COMPARATOR_GREY }, { key: "bought", name: periodName, colour: CHART_SERIES_ORANGE }];
+      : [{ key: "before", name: capitalFirst(before, locale), colour: CHART_COMPARATOR_GREY }, { key: "bought", name: periodName, colour: CHART_SERIES_ORANGE }];
   const rows = answer?.[view] ?? [];
   const data = rows.map((row) => ({ label: row.name, bought: row.itemsBought, left: row.itemsLeft, before: row.itemsBoughtBefore ?? 0 }));
   return (
     <BarsCard
       title={t(`titles.${view}`, { before })}
-      hint={t(`hints.${view}`, { before, period: periodName.toLowerCase() })}
+      hint={t(`hints.${view}`, { before, period: tf(`during.${periodWord(period)}`) })}
       exportName="google-analytics-products-chart"
       csvHeading={t("items")}
       host={host}

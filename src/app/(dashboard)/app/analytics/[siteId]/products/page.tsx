@@ -8,6 +8,7 @@ import { ShoppingBag } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
+import { tellApart } from "@/src/lib/tellApart";
 import { useCanWriteHere } from "@/src/ui/components/screens/AccessLevel";
 import { useSeesPart } from "@/src/ui/components/screens/hakkenSeesStore";
 import { DownloadButton, saveTextFile } from "@/src/ui/components/screens/DownloadButton";
@@ -28,6 +29,7 @@ import { AnalyticsSees } from "../../_components/AnalyticsSees";
 import { FigureCell } from "../../_components/AnalyticsCells";
 import { BeforeLine, PerVisitLine } from "../../_components/AnalyticsFigures";
 import { formatPercent } from "../../_components/analyticsFormat";
+import { readListInParts } from "../../_components/readListInParts";
 import { useEventName } from "../../_components/useEventName";
 import { leftWithout } from "@/convex/utils/sees/analyticsProducts";
 import { periodWord, useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, useDevice, usePageHref, usePeriod, type AnalyticsStatus } from "../../_components/useAnalytics";
@@ -208,6 +210,8 @@ function ProductsTable({ categories, host }: { categories: readonly string[]; ho
   useSeesPart("productsTable", seen);
   const bar = [tf(`periods.${periodWord(period)}`), tf(`devices.${device}`).toLowerCase()].join(" · ");
   const most = Math.max(0, ...(paged.pageRows ?? []).map((row) => row.share));
+  // Two finishes of one knob are cut alike, so a name that starts as another's keeps its end (18 December 2026).
+  const apart = useMemo(() => tellApart((paged.pageRows ?? []).map((row) => row.name)), [paged.pageRows]);
   // A product opens the page it is sold on, and its screen's Back returns here as it was (Anthony, 2026-11-02:
   // "click through and click back"); with no page near enough its name, All pages searched for it.
   const convex = useConvex();
@@ -252,7 +256,10 @@ function ProductsTable({ categories, host }: { categories: readonly string[]; ho
           className: CUT_COLUMN.first,
           cell: (row: Shown) => (
             <span className="flex min-w-0 flex-col">
-              <span className="block truncate text-[13px] text-foreground" title={row.name}>{row.name}</span>
+              <span className="flex min-w-0 gap-0.5 text-[13px] text-foreground" title={row.name}>
+                <span className="truncate whitespace-pre">{apart.get(row.name)?.start ?? row.name}</span>
+                {apart.has(row.name) ? <span className="shrink-0 whitespace-pre">{apart.get(row.name)?.end}</span> : null}
+              </span>
               {!byCategory && row.category && !/^\(.*\)$/.test(row.category) ? <span className="block truncate text-[12px] text-muted">{row.category}</span> : null}
             </span>
           ),
@@ -277,14 +284,12 @@ function ProductsTable({ categories, host }: { categories: readonly string[]; ho
   );
 }
 
-/** Every product or category, in the order on screen, as CSV: read when pressed. */
+/** Every product or category, in the order on screen, as CSV: read a part at a time when pressed. */
 function ProductsDownload({ args, host }: {
   args: Parameters<typeof useSiteListPage<typeof api.googleAnalyticsProductReads.analyticsProductList>>[1];
   host: string;
 }) {
   const t = useTranslations("googleAnalytics.products.table");
-  const tf = useTranslations("googleAnalytics.filters");
-  const [period] = usePeriod();
   const convex = useConvex();
   const { run, isBusy } = useAdminAction({ scope: "google-analytics-products-download" });
   if (args === "skip") return null;
@@ -294,14 +299,14 @@ function ProductsDownload({ args, host }: {
       busyLabel={t("downloading")}
       busy={isBusy()}
       onClick={async () => {
-        const outcome = await run(() => convex.query(api.googleAnalyticsProductReads.analyticsProductListAll, args), { fallbackMessage: t("downloadFailed") });
+        const outcome = await run(() => readListInParts((part) => convex.query(api.googleAnalyticsProductReads.analyticsProductListAll, { ...args, part })), { fallbackMessage: t("downloadFailed") });
         if (!outcome.ok) return;
         const byCategory = args.view === "categories";
         const headers = [
           byCategory ? t("columns.category") : t("columns.product"), ...(byCategory ? [] : [t("columns.category")]),
-          t("csv.itemsBought"), t("csv.itemsAdded"), t("csv.itemsLeft"), t("csv.share"), t("csv.itemsBoughtBefore", { before: tf(`before.${periodWord(period)}`) }),
+          t("csv.itemsBought"), t("csv.itemsAdded"), t("csv.itemsLeft"), t("csv.share"), t(byCategory ? "csv.categoryBoughtBefore" : "csv.itemsBoughtBefore"),
         ];
-        const rows = outcome.data.rows.map((row) => [
+        const rows = outcome.data.map((row) => [
           row.name, ...(byCategory ? [] : [row.category]), row.itemsBought, row.itemsAdded, row.itemsLeft, Math.round(row.share * 1000) / 10, row.itemsBoughtBefore,
         ]);
         saveTextFile(toCsv(headers, rows), `${host}-google-analytics-${byCategory ? "product-categories" : "products"}.csv`);

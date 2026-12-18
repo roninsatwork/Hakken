@@ -163,6 +163,11 @@ describe("the day chart", () => {
     expect(linesDrawn()).toEqual({ now: [100, 200] });
   });
 
+  it("leaves out a longer month's last day, which has no day to be drawn on (18 December 2026)", () => {
+    open("", { chart: { ...CHART, before: { ...CHART.before, points: [...CHART.before.points, point("2026-09-03", 70, 60, 65, 4)] } } });
+    expect(linesDrawn()).toEqual({ now: [100, 200], before: [80, 90] });
+  });
+
   it("offers no comparison when the dates before aren't held day by day", () => {
     open("", { chart: { ...CHART, before: { ...CHART.before, drawn: false } } });
     expect(linesDrawn()).toEqual({ now: [100, 200] });
@@ -263,13 +268,17 @@ describe("Came from", () => {
 });
 
 describe("the table", () => {
-  it("says each campaign's name and where its link was in plain words, its visits against the dates before, what it sold and its conversions", () => {
+  it("says each campaign's name and where its link was in plain words, its visits and their move, what it sold and its conversions", () => {
     open();
     const table = screen.getByRole("table");
     expect(within(table).getByText("Facebook ad with no name")).toBeTruthy();
     expect(within(table).getAllByText("Google Ads")).toHaveLength(2);
     const zombies = within(table).getByText("Performance Max > Zombies").closest("tr")!;
-    for (const words of ["4,097", "4,135", "162", "3,542"]) expect(zombies.textContent).toContain(words);
+    for (const words of ["4,097", "38", "162", "3,542"]) expect(zombies.textContent).toContain(words);
+    // Lean (18 December 2026): the dates before's own visits are in the download, the name is cut to one line and whole on hover.
+    expect(zombies.textContent).not.toContain("4,135");
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Campaign", "Came from", "Visits", "Up or down", "Bought", "Conversions"]);
+    expect(within(table).getByText("Performance Max > Zombies")).toHaveAttribute("title", "Performance Max > Zombies");
   });
 
   it("Ad keywords reads the other list, with nothing about where a link was, and says how many visits had no keyword", () => {

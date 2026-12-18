@@ -354,8 +354,8 @@ export function seriousFaults(failing: readonly string[]): string[] {
 export const SEES_PAGE_FORMAT = [
   "pageFigures is the page as the reader sees it, every number beside its key in double square brackets. Write from it: name each figure by its key.",
   "Use the page's own words for things: a page about searches speaks of clicks and impressions in Google; a page about links speaks of linking websites.",
-  // The Visits eye read "Not sorted yet" as pages people land on and hit a dead end (2026-11-03).
-  "A group named \"Not sorted yet\", or marked sorted: false, is pages still to be put in a group: never a finding, a cause or a step.",
+  // The Visits eye read "Not sorted yet", as it was then named, as pages people land on and hit a dead end (2026-11-03).
+  "A group named \"Unclassified\", or marked sorted: false, is pages still to be put in a group: never a finding, a cause or a step.",
 ].join("\n");
 
 /**

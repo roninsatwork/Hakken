@@ -14,6 +14,7 @@ What never to do with Hakken's look, and what to do in its place. Most of these 
 | A pop-up with fields in it | Its own page, opened from its list | `ConfirmationModal` for a yes or a no only |
 | A row of buttons that switches a view | A drop-down that says what it shows ("Show: Clicks") | `Select` |
 | A one-choice filter with an "all" choice | A tick list, every choice ticked to start | `TickSelect` |
+| Tick boxes in a row over a chart | One drop-down of ticks on the chart's toolbar, every line ticked to start ("Channels: Every channel") | `TickSelect`, through `useSeriesTicks` |
 | A wide table, or a cell on two lines | The name and five more columns, one line a row. The rest on the row's own page | `DataTable` |
 | A search box inside its table's box, read as one more row | The search and filters in a box of their own above the table, with a gap | `ControlsBox` |
 | A page named by its title | Its address in blue, such as `/ai-agency/`, the title on hover | `DataTable` |

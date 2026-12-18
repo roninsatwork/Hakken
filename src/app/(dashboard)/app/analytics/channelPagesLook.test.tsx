@@ -1,5 +1,5 @@
 import { cleanup, renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
-import { afterEach, beforeEach, describe, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useScreenDay } from "@/src/test/realTime";
 import { useAction, useMutation, useQuery } from "convex/react";
 
@@ -95,10 +95,11 @@ function answer(queries: Record<string, unknown>) {
   vi.mocked(useAction).mockImplementation((() => vi.fn(() => new Promise(() => undefined))) as never);
 }
 
-function channelPage(channel: string, rows: unknown[]) {
+function channelPage(channel: string, rows: unknown[], filed?: Array<{ channel: string; visits: number }>) {
+  const top = channelTop(channel);
   answer({
     "googleAnalyticsConnect:googleAnalyticsStatus": STATUS,
-    "googleAnalyticsChannelReads:analyticsChannelTop": channelTop(channel),
+    "googleAnalyticsChannelReads:analyticsChannelTop": filed ? { ...top, assistants: top.assistants.map((one) => ({ ...one, filed })) } : top,
     "googleAnalyticsChannelReads:analyticsChannelDays": CHANNEL_DAYS,
     "googleAnalyticsChannelReads:analyticsChannelEvents": EVENTS,
     "googleAnalyticsReads:analyticsListPage": list(rows),
@@ -164,5 +165,14 @@ describe("a channel's own page: the approved looks", () => {
     const { container } = render(<AnalyticsChannelPage />);
     await screen.findAllByText("Filed elsewhere");
     await expectApprovedLook(container, PLAN, "AiAssistants", "Google Analytics → AI assistants");
+  });
+
+  it("AI assistants' Filed as menu offers every channel Google filed them under in these dates", async () => {
+    nav.pathname = "/app/analytics/site_1/channels/channel";
+    nav.search = "key=AI+assistants";
+    channelPage("AI assistants", [{ ...CHANNEL, key: "ChatGPT", label: "ChatGPT", elsewhere: 180 }], [{ channel: "Organic Search", visits: 1 }, { channel: "Referral", visits: 4 }]);
+    render(<AnalyticsChannelPage />);
+    const menu = await screen.findByRole("combobox", { name: "Filed as" });
+    expect([...menu.querySelectorAll("option")].map((option) => option.textContent)).toEqual(["Every channel", "AI Assistant", "Organic Search", "Referral"]);
   });
 });

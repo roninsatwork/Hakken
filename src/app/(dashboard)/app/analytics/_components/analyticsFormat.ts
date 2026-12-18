@@ -36,6 +36,20 @@ export function formatPercent(share: number | null | undefined): string {
   return `${(share * 100).toFixed(1)}%`;
 }
 
+/**
+ * How far a share moved, or none when both are written the same: a rate of 2.943% against 2.944% said "Down from 2.9%"
+ * beside its own 2.9% (18 December 2026). Null without both.
+ */
+export function shareMoved(now: number | null, before: number | null): number | null {
+  if (now === null || before === null) return null;
+  return formatPercent(now) === formatPercent(before) ? 0 : now - before;
+}
+
+/** Words as they start a name or a line: "The month before", for a menu or a chart's key. */
+export function capitalFirst(words: string, locale: string): string {
+  return words.charAt(0).toLocaleUpperCase(locale) + words.slice(1);
+}
+
 /** A figure a visit — pages a visit — to one decimal ("2.4"), or a dash without visits. */
 export function formatPerVisit(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "–";

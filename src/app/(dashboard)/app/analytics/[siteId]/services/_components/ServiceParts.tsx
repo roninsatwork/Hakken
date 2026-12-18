@@ -201,7 +201,7 @@ export function ServiceMonthCard({ answer, groups }: { answer: ServicesAnswer; g
     { kind: "select", key: "lines", label: t("linesLabel"), value: linesBy, options: LINES.filter((one) => one !== "channel" || canChannel).map((one) => ({ value: one, label: t(`lines.${one}`) })), onChange: (next) => setLines(next as Lines) },
     {
       kind: "select", key: "against", label: t("compareWith"), value: comparing || against !== "before" ? against : "nothing",
-      options: [{ value: "nothing", label: t("nothing") }, ...(beforePoints ? [{ value: "before", label: words.beforeNamed ?? words.before }] : []), { value: "website", label: t("website") }],
+      options: [{ value: "nothing", label: t("nothing") }, ...(beforePoints ? [{ value: "before", label: words.beforeTitle }] : []), { value: "website", label: t("website") }],
       onChange: (next) => setAgainst(next as Against),
     },
   ];

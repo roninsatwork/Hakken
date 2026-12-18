@@ -661,6 +661,11 @@ describe("collecting a website's Google Analytics", () => {
     await finishScheduled(t);
     vi.setSystemTime(NOW + 24 * 60 * 60 * 1000);
     google.allowance = { thresholdedPerHour: 120, tokensPerAsk: 1 };
+    // This month's tablets as kept the month before: Google sends no rows for a device nobody used, so the run empties them.
+    const tablets = "total|thisMonth|NOW|tablet";
+    await t.run(async (ctx) => {
+      await ctx.db.insert("googleAnalyticsPeriodSlots", { companyWebsiteId: siteId, key: tablets, slot: 0, parts: 0, from: "2026-09-01", to: "2026-09-30", hash: "old", builtAt: 1 });
+    });
     const runId = await t.run(async (ctx) => await ctx.db.insert("agentRuns", {
       agentId: agentId!, triggerType: "SCHEDULE", objective: "Collect", title: "Google Analytics: Data Collection Scheduler",
       status: "QUEUED", startedAt: Date.now(), updatedAt: Date.now(),
@@ -672,6 +677,14 @@ describe("collecting a website's Google Analytics", () => {
     expect(google.spent.size).toBeLessThanOrEqual(3);
     expect(Math.max(...[...google.spent.values()].map((hour) => hour.thresholded))).toBeLessThanOrEqual(120 - KEPT_BACK.thresholdedPerHour);
     expect((await periodRows(t, siteId, "pageWho|last12Months|NOW|tablet"))!.slot.to).toBe("2026-10-09");
+    expect(await periodRows(t, siteId, tablets)).toMatchObject({ rows: [], slot: { from: "2026-10-01", to: "2026-10-09" } });
+    // Every device's list is the last of its ask to be written: a screen never sees the new dates before each device has them.
+    const order = await t.run(async (ctx) => {
+      const slots = await ctx.db.query("googleAnalyticsPeriodSlots").withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", siteId)).collect();
+      const builtAt = new Map(slots.map((slot) => [slot.key, slot.builtAt]));
+      return ["desktop", "mobile", "tablet"].map((device) => (builtAt.get(`browser|thisMonth|NOW|${device}`) ?? 0) <= builtAt.get("browser|thisMonth|NOW|")!);
+    });
+    expect(order).toEqual([true, true, true]);
   });
 
   test("Google refusing for the hour (another tool used the allowance): the run asks nothing for an hour, then carries on", async () => {

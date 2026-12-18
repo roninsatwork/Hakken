@@ -258,10 +258,11 @@ describe("Google Analytics' approved looks", () => {
     expect(screen.getAllByRole("option", { name: "Search and account pages" }).length).toBeGreaterThan(0);
     // No count in a filter (Anthony, 26 November 2026): the footer says how many.
     expect(screen.getByRole("option", { name: "Gained views" })).toBeInTheDocument();
-    // The lean table (Seven tables made lean, 17 December 2026): Page, Visits, Views, Conversions and their Up or down.
-    // Time on page and the views' move are on the page's own screen.
+    // The lean table (Seven tables made lean, 17 December 2026): Page, Visits, Views with their Up or down, Conversions.
+    // The move is the views' since 18 December 2026: it was the conversions', so ronins.co.uk's home page read "–" in a
+    // month its views went from 142 to 81. Time on page is on the page's own screen.
     const table = screen.getByRole("table");
-    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(expect.arrayContaining(["Page", "Visits", "Views", "Conversions", "Up or down"]));
+    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent?.trim())).toEqual([expect.any(String), "Page", "Visits", "Views", "Up or down", "Conversions"]);
     expect(within(table).getAllByText("Up or down")).toHaveLength(1);
     expect(within(table).queryByText("Time on page")).toBeNull();
     expect(screen.getByRole("heading", { name: "Every page" })).toBeInTheDocument();
@@ -311,6 +312,10 @@ describe("Google Analytics' approved looks", () => {
     expect(within(table).queryByText("page_view")).toBeNull();
     expect(within(table).queryByText(/£/)).toBeNull();
     expect(within(table).getByRole("link", { name: "Contact form sent" })).toHaveAttribute("href", "/app/analytics/site_1/events/event?key=generate_lead");
+    // Conversions counted as the boxes count them, with every time it happened beside them: ronins.co.uk's rows added up to
+    // 77 under a box that said 71 (18 December 2026).
+    const cells = within(within(table).getByRole("link", { name: "Contact form sent" }).closest("tr")!).getAllByRole("cell").map((cell) => cell.textContent);
+    expect(cells.slice(1, 3)).toEqual(["14", "16"]);
     expect(screen.getByText("1 event")).toBeInTheDocument();
     // What left the page on the canvas: the flow, the lines by kind, what people did before, the key events not counted.
     expect(screen.queryByText("Conversions over time by kind")).toBeNull();
@@ -394,6 +399,12 @@ describe("Google Analytics' approved looks", () => {
     expect(asked().length).toBeGreaterThan(0);
     expect(asked().every(([, args]) => args === "skip")).toBe(true);
     cleanup();
+    // Weeks chosen, its title says weeks.
+    at("/app/analytics/site_1/conversions", "step=week");
+    render(<AnalyticsConversionsPage />);
+    await screen.findByText("Visits it took for one contact form sent, week by week");
+    screen.getByText("Last month. The fewer visits it takes, the better.");
+    cleanup();
     vi.mocked(useQuery).mockClear();
     at("/app/analytics/site_1/conversions", "timeCompare=before");
     answer({
@@ -420,7 +431,7 @@ describe("Google Analytics' approved looks", () => {
       "googleAnalyticsReads:analyticsConversions": CONVERSIONS,
       "googleAnalyticsEventReads:analyticsEvent": {
         eventName: "generate_lead", kind: "conversion", counted: true, detail: null,
-        figures: { times: 14, timesBefore: 11, people: 14, peopleShare: 0.02, visits: 14, visitsBefore: 11, visitsShare: 0.006, siteVisits: 2412, siteVisitsBefore: 2225 },
+        figures: { times: 16, timesBefore: 10, people: 14, peopleShare: 0.02, visits: 14, visitsBefore: 11, visitsShare: 0.006, conversions: 14, conversionsBefore: 11, everyTime: false, siteVisits: 2412, siteVisitsBefore: 2225 },
         points: CHART.points.map((point, index) => ({ day: point.day, times: index % 2 })), live: false, afterLive: false, about: [], pages: [], counting: true, after: null,
         seen: { says: [], steps: [] },
       },
@@ -433,21 +444,30 @@ describe("Google Analytics' approved looks", () => {
     const { container } = render(<AnalyticsEventScreen />);
     await screen.findByText("Counted as a conversion. Google calls it generate_lead.");
     expect(screen.getByRole("link", { name: "Back to Conversions" })).toHaveAttribute("href", "/app/analytics/site_1/conversions");
-    // The figures, each against the month before: how many, the visits that did it, its rate in every hundred visits — never its worth (Anthony, 2026-11-03: "Take money off").
-    const figures = screen.getByText("Visits that did it").closest("[data-part='figures']") as HTMLElement;
-    expect(within(figures).getAllByText("14").length).toBeGreaterThanOrEqual(2);
-    // Times 11 to 14 and visits 11 to 14: the same rise twice.
-    expect(within(figures).getAllByText("▲ 27.3% more")).toHaveLength(2);
+    // The figures, each against the month before: how many, counted once a visit as the Conversions page counts them; every
+    // time it happened; its rate in every hundred visits — never its worth (Anthony, 2026-11-03: "Take money off").
+    const figures = screen.getByText("Times", { selector: "[data-part='figure'] *" }).closest("[data-part='figures']") as HTMLElement;
+    expect([...figures.querySelectorAll("[data-part='figure'] [data-part-title]")].map((label) => label.textContent)).toEqual(["Contact form sent", "Times", "Conversion rate"]);
+    within(figures).getByText("14");
+    within(figures).getByText("▲ 27.3% more");
+    expect(figureAbout("Contact form sent", figures)).toContain("Google Analytics counts this once a visit, however many times it happens.");
+    within(figures).getByText("16");
+    within(figures).getByText("▲ 60.0% more");
+    expect(figureAbout("Times", figures)).toContain("This counts times, not visits, so one visit can count more than once.");
+    // Its rate is of the visits that did it: 14 in 2,412, never 16.
     expect(within(figures).getByText("0.6%")).toBeInTheDocument();
     expect(within(figures).getByText("▲ Up from 0.5%")).toBeInTheDocument();
     expect(within(figures).queryByText(/£/)).toBeNull();
     // The share of each day's visits that did it (with Show and Compare), a line per channel, and when people convert, Monday first.
     await screen.findByText("Contact form sent, day by day");
-    expect(screen.getByText("The share of each day's visits that did it. Compare it with the month before.")).toBeInTheDocument();
+    screen.getByText("Last month. The share of visits that did this.");
     await screen.findByText("Contact form sent a day, a line per channel");
     const when = (await screen.findByText("When people convert")).closest("[data-chart-export-root]") as HTMLElement;
-    expect(within(when).getAllByRole("checkbox").map((box) => (box as HTMLInputElement).labels?.[0]?.textContent)).toEqual(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]);
     await expectApprovedLook(container, "conversions-page", "Conversion", "Google Analytics → a conversion's own screen");
+    // The days are in a menu of tick boxes, never a row of them over the chart (18 December 2026).
+    expect(within(when).queryByRole("checkbox")).toBeNull();
+    fireEvent.click(within(when).getByRole("button", { name: /Days/ }));
+    expect(within(when).getAllByRole("checkbox").map((box) => (box as HTMLInputElement).labels?.[0]?.textContent)).toEqual(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]);
   });
 
   it("18 · nothing counted yet", async () => {
@@ -525,6 +545,28 @@ describe("Google Analytics' approved looks", () => {
     render(<AnalyticsTrackingCheckPage />);
     await screen.findAllByText("Not counted");
     expect(screen.getAllByRole("button", { name: "Choose your events" })).toHaveLength(1);
+  });
+
+  it("9 · Tracking health says which it is: no first page, or no channel (18 December 2026)", async () => {
+    const health = (names?: string[]) => statusWith({ health: { checkedAt: Date.parse("2026-10-13T04:00:00Z"), checks: [{ check: "TOO_MUCH_UNKNOWN", passing: false, names, count: 30, share: 0.133 }] } });
+    for (const [missing, box, found, why] of [
+      [["FIRST_PAGE"], "These are the visits with a known first page.", "Google doesn't know the first page for 13 in 100 visits.", /Funnel lists it as Page not known/],
+      [["CHANNEL"], "These are the visits with a known channel.", "Google doesn't know the channel for 13 in 100 visits.", /Channels lists it as Unassigned/],
+      // Saved before which one was kept.
+      [undefined, "These are the visits with a known channel and first page.", "Google doesn't know the channel or the first page for 13 in 100 visits.", /it can't be counted under the right one/],
+    ] as const) {
+      at("/app/analytics/site_1/tracking-health");
+      answer({ "googleAnalyticsConnect:googleAnalyticsStatus": health(missing ? [...missing] : undefined) });
+      render(<AnalyticsTrackingHealthPage />);
+      await screen.findByText(found);
+      screen.getByText("87 in 100");
+      screen.getByText(box);
+      cleanup();
+      at("/app/analytics/site_1/tracking-health/check", "key=TOO_MUCH_UNKNOWN");
+      render(<AnalyticsTrackingCheckPage />);
+      expect((await screen.findAllByText(why)).length).toBeGreaterThan(0);
+      cleanup();
+    }
   });
 
   it("11 · not connected yet, Search Console connected", async () => {

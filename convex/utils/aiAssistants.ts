@@ -5,7 +5,8 @@
  * before then, and some assistants still land in "Referral". So a visit
  * counts as AI assistants when Google says so or its source is on this list —
  * one list, in one place, applied when the figures are read, so a name added
- * here re-sorts every visit already kept.
+ * here re-sorts every visit already kept. Only the landing pages by assistant
+ * are asked of Google by source, so those take a new name in when next asked.
  */
 
 /** Each assistant's websites, as Analytics names a visit's source, and the name a screen gives it. */
@@ -13,7 +14,7 @@ export const AI_ASSISTANT_SOURCES: ReadonlyArray<{ name: string; sources: readon
   { name: "ChatGPT", sources: ["chatgpt.com", "chat.openai.com", "openai.com"] },
   { name: "Perplexity", sources: ["perplexity.ai"] },
   { name: "Gemini", sources: ["gemini.google.com", "bard.google.com"] },
-  { name: "Copilot", sources: ["copilot.microsoft.com", "copilot.cloud.microsoft"] },
+  { name: "Copilot", sources: ["copilot.microsoft.com", "copilot.cloud.microsoft", "copilot.com"] },
   { name: "Claude", sources: ["claude.ai"] },
   { name: "DeepSeek", sources: ["chat.deepseek.com", "deepseek.com"] },
   { name: "Grok", sources: ["grok.com"] },

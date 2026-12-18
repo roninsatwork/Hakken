@@ -34,6 +34,11 @@ type DatesMenuProps = {
   value: DateChoice;
   /** The newest day the section holds, `YYYY-MM-DD`; null while unknown, when today stands in. */
   newest: string | null;
+  /**
+   * The day the section counts its periods from, where that isn't the UK's today. Google Analytics' is the day after its
+   * newest: with collection behind, the menu named days its figures didn't cover (18 December 2026).
+   */
+  today?: string;
   /** The oldest day held, for custom dates' lower bound; none when any day may be asked. */
   oldest?: string | null;
   /** The chip's name: "Dates" unless the screen says otherwise. */
@@ -45,7 +50,7 @@ type DatesMenuProps = {
   | { custom: false; onChange: (choice: { period: MenuPeriod }) => void }
 );
 
-export function DatesMenu({ value, newest, oldest, label, ...rest }: DatesMenuProps) {
+export function DatesMenu({ value, newest, today: counted, oldest, label, ...rest }: DatesMenuProps) {
   const custom = rest.custom !== false;
   const onChange = rest.onChange as (choice: DateChoice) => void;
   const t = useTranslations("common.periods");
@@ -54,7 +59,7 @@ export function DatesMenu({ value, newest, oldest, label, ...rest }: DatesMenuPr
   const wrapper = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<{ from: string; to: string } | null>(null);
-  const today = ukDay();
+  const today = counted ?? ukDay();
   const end = newest ?? today;
 
   useEffect(() => {

@@ -1,8 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { coarserThanStep, perStep, stepKey } from "@/src/app/(dashboard)/app/analytics/_components/stepScale";
-import { datedRow } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
+import { coarserThanStep, monthsMatch, perStep, splitAtMonths, stepKey } from "@/src/app/(dashboard)/app/analytics/_components/stepScale";
+import { datedRow, partMonth } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
 import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { formatMonth, formatNumber, formatShortDay, toCsv } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 import type { ChartReadoutTableProps, ReadoutCell } from "@/src/ui/components/charts/ChartReadoutTable";
@@ -49,7 +49,7 @@ type Bucket = { first: string; last: string; sum: number };
 
 function bucketsOf(points: readonly DaysPoint[], step: ExplorerStep): Array<[string, Bucket]> {
   const buckets = new Map<string, Bucket>();
-  for (const point of points) {
+  for (const point of splitAtMonths(step, points)) {
     const key = stepKey(step, point.day, point.lastDay);
     const bucket = buckets.get(key) ?? { first: point.day, last: point.day, sum: 0 };
     if (point.day < bucket.first) bucket.first = point.day;
@@ -72,7 +72,7 @@ export const perKey = (key: string) => `${key}:per`;
 export function daysChartRows(step: ExplorerStep, lines: readonly DaysLine[]): Array<Record<string, unknown>> {
   const steps = new Map<string, { first: string; last: string; sums: Map<string, number>; pers: Map<string, number> }>();
   for (const line of lines.filter((one) => !one.under)) {
-    for (const point of line.points) {
+    for (const point of splitAtMonths(step, line.points)) {
       const key = stepKey(step, point.day, point.lastDay);
       const held = steps.get(key) ?? { first: point.day, last: point.day, sums: new Map<string, number>(), pers: new Map<string, number>() };
       if (point.day < held.first) held.first = point.day;
@@ -81,7 +81,7 @@ export function daysChartRows(step: ExplorerStep, lines: readonly DaysLine[]): A
       held.sums.set(line.key, (held.sums.get(line.key) ?? 0) + point.value);
       steps.set(key, held);
     }
-    for (const point of line.per ?? []) {
+    for (const point of splitAtMonths(step, line.per ?? [])) {
       const held = steps.get(stepKey(step, point.day, point.lastDay));
       if (held) held.pers.set(line.key, (held.pers.get(line.key) ?? 0) + point.value);
     }
@@ -102,11 +102,11 @@ export function daysChartRows(step: ExplorerStep, lines: readonly DaysLine[]): A
     for (const line of underneath) {
       const bucket = line.buckets[at]?.[1];
       const per = line.pers?.[at]?.[1];
-      values[line.key] = !bucket ? null : line.pers ? perHundred(bucket.sum, per?.sum ?? 0, line.scale) : shown(bucket, step);
+      values[line.key] = !bucket || !monthsMatch(step, held, bucket) ? null : line.pers ? perHundred(bucket.sum, per?.sum ?? 0, line.scale) : shown(bucket, step);
     }
     if (coarserThanStep(held.first, held.last, step)) values.coarse = true;
     // A week's hover names its days, as Search Console's charts do: "1 Dec – 6 Dec", never its Monday alone.
-    const readout = step === "week" && held.last !== held.first ? { readout: `${formatShortDay(held.first)} – ${formatShortDay(held.last)}` } : {};
+    const readout = step === "week" && held.last !== held.first ? { readout: `${formatShortDay(held.first)} – ${formatShortDay(held.last)}` } : partMonth(step, key, held.first, held.last);
     return datedRow(
       { day: step === "month" ? `${key}-01` : held.first, lastDay: held.last, ...readout },
       values,

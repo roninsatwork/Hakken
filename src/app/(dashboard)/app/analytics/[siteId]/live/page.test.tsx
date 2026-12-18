@@ -222,6 +222,46 @@ describe("the table", () => {
   });
 });
 
+describe("a page's own screen, opened by a landing page's link", () => {
+  /** The screen opened on `~a`, with its views and the visits that started on it, while `~b` is its address's other spelling. */
+  function opened(views: number | null, started: number) {
+    nav.search = "key=~a";
+    const asked: string[] = [];
+    vi.mocked(useQuery).mockImplementation(((ref: unknown, args: unknown) => {
+      const name = getFunctionName(ref as never);
+      if (args === "skip") return undefined;
+      const page = (args as { page?: string }).page;
+      if (name.startsWith("googleAnalyticsPage")) asked.push(`${name.split(":")[1]} ${page}`);
+      if (name === "googleAnalyticsConnect:googleAnalyticsStatus") return STATUS;
+      if (name === "googleAnalyticsPageReads:analyticsPageKey") return "~b";
+      if (name === "googleAnalyticsPageReads:analyticsPage" && page === "~a") return { row: views === null ? null : { views } };
+      // What the page at `~a` says of itself is never drawn here: only how many visits started on it.
+      if (name === "googleAnalyticsPageReads:analyticsPageStory" && page === "~a" && views !== null && views < started) return { story: { started: { visits: started } } };
+      return undefined;
+    }) as never);
+    vi.mocked(useMutation).mockImplementation((() => vi.fn()) as never);
+    vi.mocked(useAction).mockImplementation((() => vi.fn(async () => FIGURES)) as never);
+    render(<AnalyticsPageScreen />);
+    return asked;
+  }
+
+  it("moves to the address the views are kept under when its own has none, or fewer than the visits that landed on it", async () => {
+    for (const [views, started] of [[null, 0], [null, 35], [1, 349]] as const) {
+      const asked = opened(views, started);
+      await waitFor(() => expect(asked).toContain("analyticsPageStory ~b"));
+      expect(asked).toContain("analyticsPage ~b");
+      expect(screen.queryByText(/wasn't viewed/)).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("stays where it is, and looks nothing up, when its views are its own", async () => {
+    const asked = opened(497, 349);
+    await waitFor(() => expect(asked).toContain("analyticsPageStory ~a"));
+    expect(asked.filter((one) => one.startsWith("analyticsPageKey") || one.endsWith("~b"))).toEqual([]);
+  });
+});
+
 describe("a page's own screen, opened from the table", () => {
   it("is asked for by the page's number, found from its address, never by the address itself", async () => {
     nav.search = "key=/cupboard-handles/antique-brass.html";

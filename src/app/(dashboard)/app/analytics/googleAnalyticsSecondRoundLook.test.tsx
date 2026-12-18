@@ -172,6 +172,8 @@ describe("Google Analytics' second-round looks", () => {
         before: [{ kind: "site" as const, key: "google.com", label: "Google", hosts: ["google.com"], views: 118, share: 0.35 }],
       },
       "googleAnalyticsPageReads:analyticsPageStory": { story, seen: { says: [], steps: [] } },
+      // More visits started here than it has views, so the screen asks for the address's other spelling: there is none.
+      "googleAnalyticsPageReads:analyticsPageKey": null,
     };
   }
 
@@ -205,7 +207,7 @@ describe("Google Analytics' second-round looks", () => {
     expect(within(visitors.getByRole("combobox", { name: "By" })).getAllByRole("option").map((option) => option.textContent)).toEqual(["Source", "New or returning", "Page before", "Page next"]);
     // Who looks at this page: one chart in place of four, approved by Anthony on 3 November.
     const who = within(cardOf("Who looks at this page, by device"));
-    who.getByText(/Did people look at this page on mobile, desktop or tablet\?/);
+    who.getByText(/Which devices people looked at this page on\./);
     fireEvent.change(who.getByRole("combobox", { name: "By" }), { target: { value: "age" } });
     within(cardOf("Who looks at this page, by age")).getByText(/Google only knows the age of 38 of the 457 people\. All 2 conversions it knows about came from people aged 45–54\./);
     fireEvent.change(within(cardOf("Who looks at this page, by age")).getByRole("combobox", { name: "By" }), { target: { value: "country" } });
@@ -228,14 +230,14 @@ describe("Google Analytics' second-round looks", () => {
     render(<AnalyticsPageScreen />);
     const card = (await screen.findByText("Time on page each day")).closest("[data-part='chart-card']")!.parentElement as HTMLElement;
     expect(within(card).getByRole("combobox", { name: "Show" })).toHaveValue("time");
-    expect(within(card).getAllByRole("option").map((option) => option.textContent)).toEqual(["Views", "Time on page", "Conversion rate"]);
+    expect(within(card).getAllByRole("option").map((option) => option.textContent)).toEqual(["Views", "Time on page", "Conversions per 100 visits"]);
     within(card).getByText(/Time spent on this page in a visit, each day/);
 
     cleanup();
     at("/app/analytics/site_1/all-pages/page", "key=~0&show=per100");
     answer(pageScreenAnswers({ product: null, sale: { eventName: "generate_lead", shop: false, visits: 12, startedVisits: 593, websiteVisits: 4494, websiteEventVisits: 90 } }));
     render(<AnalyticsPageScreen />);
-    await screen.findByText("Conversion rate each day");
+    await screen.findByText("Conversions per 100 visits each day");
   });
 
   it("21 · a product's own page: its items added and bought, the box the eye lands on first", async () => {
@@ -315,6 +317,31 @@ describe("Google Analytics' second-round looks", () => {
     expect(nav.push).toHaveBeenCalledWith(expect.stringMatching(/^\/app\/analytics\/site_1\/visits\/group\?(.*&)?view=visitorType&key=new/));
   });
 
+  // One website's computers in December: 24 visits and nobody's age, where the chart said there were no visits (18 December 2026).
+  // Google can also send every visit as "unknown", and a device can have no visits at all: each says its own thing, once.
+  it.each([
+    { name: "Google sends nobody", visits: 24, rows: [], says: "Google didn't give an age for anyone in these dates.", times: 2 },
+    { name: "Google sends only unknown", visits: 24, rows: [{ key: "unknown", visits: 24, visitsBefore: 47 }], says: "Google didn't give an age for anyone in these dates.", times: 2 },
+    { name: "there were no visits", visits: 0, rows: [], says: "No visits in these dates.", times: 2 },
+  ])("15 · Visits by age, when $name", async ({ visits, rows, says, times }) => {
+    at("/app/analytics/site_1/visits", "view=age&device=desktop");
+    answer({
+      "googleAnalyticsConnect:googleAnalyticsStatus": STATUS,
+      "googleAnalyticsVisitorReads:analyticsVisitors": {
+        preparing: false, missing: [], span: { from: "2026-10-01", to: "2026-10-31" }, spanBefore: { from: "2026-09-01", to: "2026-09-30" },
+        figures: { visits, visitsBefore: 47, newVisits: 0, newVisitsBefore: 0, returningVisits: 0, returningVisitsBefore: 0, people: visits, peopleBefore: 47 },
+        signals: null, thresholded: false, seen: { says: [], steps: [] },
+      },
+      "googleAnalyticsVisitorReads:analyticsVisitorBars": { waiting: false, thresholded: false, rows },
+      "googleAnalyticsReads:analyticsListPage": list([]),
+    });
+    render(<AnalyticsVisitsPage />);
+    // The chart and the table under it.
+    await waitFor(() => expect(screen.getAllByText(says).length).toBeGreaterThanOrEqual(times));
+    expect(screen.queryByText(/Google only knows the age/)).toBeNull();
+    if (visits) expect(screen.queryByText("No visits in these dates.", { selector: "td *, td" })).toBeNull();
+  });
+
   // A group's own page (Seven tables made lean, 17 December 2026: board "A group's own page"): the four boxes, read from
   // the same saved list Visits' table reads, narrowed to the group.
   it("15 · a group of visitors' own page", async () => {
@@ -341,10 +368,33 @@ describe("Google Analytics' second-round looks", () => {
     screen.getByText("Brand");
     // What came off the table is in each box's (i): the people, the conversion rate and the share.
     expect(screen.getByRole("button", { name: "About Visits" })).toHaveAccessibleDescription("63 people made these visits. Compared with September.");
-    expect(screen.getByRole("button", { name: "About Conversions" })).toHaveAccessibleDescription("The conversions in these visits. The conversion rate is 7.9%.");
-    expect(screen.getByRole("button", { name: "About Lands most on" })).toHaveAccessibleDescription("The Classification these visits start on most. Brand pages had 41.5% of them.");
+    expect(screen.getByRole("button", { name: "About Conversions" })).toHaveAccessibleDescription("The conversions in these visits. That's 7.9 for every 100 visits.");
+    expect(screen.getByRole("button", { name: "About Lands most on" })).toHaveAccessibleDescription("The Classification these visits start on most. Brand had 41.5% of them.");
     // The way back keeps the list it came from.
     expect(screen.getByRole("link", { name: /^Visits$|Back to Visits/ })).toHaveAttribute("href", expect.stringContaining("/app/analytics/site_1/visits?"));
+  });
+
+  // Google hides the conversions of small groups by age, gender and interest (ronins.co.uk, 18 December 2026): all 240
+  // visits in November said 0, where the website had 7.
+  it("15 · an age group whose conversions Google hid says a dash, in the table and on its own page", async () => {
+    const group = { ...ROW, key: "25-34", label: "25-34", visits: 63, people: 60, engagementRate: 0.5, conversions: 0, conversionRate: null, conversionsHidden: true, change: null, landsMost: null };
+    const known = { ...group, key: "35-44", label: "35-44", visits: 40, conversions: 3, conversionRate: 3 / 40, conversionsHidden: undefined };
+    answer({ "googleAnalyticsConnect:googleAnalyticsStatus": STATUS, "googleAnalyticsReads:analyticsListPage": list([group, known]) });
+    at("/app/analytics/site_1/visits", "view=age");
+    render(<AnalyticsVisitsPage />);
+    const table = await screen.findByRole("table");
+    const heads = within(table).getAllByRole("columnheader").map((cell) => cell.textContent?.trim());
+    const conversions = (name: string) => within(within(table).getByText(name).closest("tr")!).getAllByRole("cell")[heads.indexOf("Conversions")];
+    expect(conversions("25-34")).toHaveTextContent("–");
+    expect(conversions("35-44")).toHaveTextContent("3");
+    screen.getByText(/A dash under Conversions means Google didn't say how many there were/);
+
+    cleanup();
+    at("/app/analytics/site_1/visits/group", "view=age&key=25-34");
+    render(<AnalyticsVisitorGroupPage />);
+    const box = (await screen.findByText(/^Conversions/, { selector: "[data-part-title]" })).closest("[data-part='figure']") as HTMLElement;
+    expect(box).toHaveTextContent("–");
+    expect(screen.getByRole("button", { name: "About Conversions" })).toHaveAccessibleDescription("Google didn't say how many conversions this group had. It hides small numbers so nobody can be picked out.");
   });
 
   // A group Google couldn't name reads as one, never "Visits made in Unknown." (the fresh reader, 17 December 2026).

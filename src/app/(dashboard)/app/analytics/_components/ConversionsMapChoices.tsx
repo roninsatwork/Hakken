@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { ConversionsCount, ConversionsMapWords } from "@/src/ui/components/screens/ConversionsMap";
 import { useMapWordsAgainst } from "./ConversionsMapWords";
+import { capitalFirst } from "./analyticsFormat";
 import { periodWord, usePeriod } from "./useAnalytics";
 
 export { COMPARES, COUNTS, Choice, type Compare } from "./ConversionsMapWords";
@@ -21,8 +22,7 @@ export function useBeforeName(): string {
   const tf = useTranslations("googleAnalytics.filters");
   const locale = useLocale();
   const [period] = usePeriod();
-  const before = tf(`before.${periodWord(period)}`);
-  return before.charAt(0).toLocaleUpperCase(locale) + before.slice(1);
+  return capitalFirst(tf(`before.${periodWord(period)}`), locale);
 }
 
 /** The words a Conversions map says, for the unit shown: a row's total, a square's hover and the key. */

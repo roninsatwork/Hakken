@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { FunctionReturnType } from "convex/server";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -15,6 +15,7 @@ import { useSpanName } from "@/src/hooks/useSpanName";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
 import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { formatNumber } from "../../sites/_components/siteFormat";
+import { capitalFirst } from "./analyticsFormat";
 import { ClassificationMap } from "./ClassificationMap";
 import { useVisitorName } from "./useVisitorName";
 import { periodWord, useAnalyticsArgs, useAnalyticsStatus, usePeriod, useStep } from "./useAnalytics";
@@ -30,19 +31,22 @@ type Days = NonNullable<FunctionReturnType<typeof api.googleAnalyticsVisitorRead
 type Span = { from: string; to: string } | null;
 type Point = Days["points"][number];
 /** The dates chosen and the span before in words (`useSpanWords`). */
-type SpanWords = { now: string; before: string; beforeNamed: string | undefined };
+type SpanWords = { now: string; before: string; beforeNamed: string | undefined; beforeTitle: string };
 
 /** A span's name where it has one (`src/hooks/useSpanName.ts`), kept here for the screens that import it from here. */
 export { useSpanName };
 
 /** The dates chosen and the span before, each by its name where it has one, else in the date menu's words. */
-export function useSpanWords(span: Span, spanBefore: Span): { now: string; before: string; beforeNamed: string | undefined } {
+export function useSpanWords(span: Span, spanBefore: Span): SpanWords {
   const tf = useTranslations("googleAnalytics.filters");
   const [period] = usePeriod();
+  const locale = useLocale();
   const nameOf = useSpanName();
   const now = nameOf(span);
   const before = nameOf(spanBefore);
-  return { now: now ?? tf(`periods.${periodWord(period)}`), before: before ?? tf(`before.${periodWord(period)}`), beforeNamed: before ?? undefined };
+  const words = before ?? tf(`before.${periodWord(period)}`);
+  // `beforeTitle` names it in a menu or a chart's key, which start with a capital: "The 12 months before".
+  return { now: now ?? tf(`periods.${periodWord(period)}`), before: words, beforeNamed: before ?? undefined, beforeTitle: capitalFirst(words, locale) };
 }
 
 /** A list's dates and the dates it's set against, for `useSpanWords` and `useSpanInWords`. */
@@ -107,7 +111,7 @@ export function VisitsLineCard({ spans: words, host }: { spans: SpanWords; host:
       waiting={answer === undefined ? undefined : null}
       controls={[{
         kind: "select", key: "against", label: t("compareWith"), value: against,
-        options: [{ value: "before", label: words.beforeNamed ?? words.before }, { value: "none", label: t("nothing") }],
+        options: [{ value: "before", label: words.beforeTitle }, { value: "none", label: t("nothing") }],
         onChange: (next) => setAgainst(next as "before" | "none"),
       }]}
       lines={lines}
@@ -119,7 +123,7 @@ export function VisitsLineCard({ spans: words, host }: { spans: SpanWords; host:
 }
 
 /** Lists where Google places only some visits: their unknown is left out of the bars and counted in the hint. */
-const PLACED_ONLY: readonly VisitorList[] = ["age", "gender", "interest"];
+export const PLACED_ONLY: readonly VisitorList[] = ["age", "gender", "interest"];
 /** Interests shown at most: a website has a hundred or more, each a long name. */
 const MOST_INTERESTS = 8;
 
@@ -128,13 +132,15 @@ const MOST_INTERESTS = 8;
  * the kit's chart with menus as bars, one bar a group's visits, the span before in grey beside it. Its By is the
  * table's choice under it (the plan's question 6), so the two always show the same list.
  */
-export function WhoVisitsCard({ view, onView, views, spans, host }: {
+export function WhoVisitsCard({ view, onView, views, spans, host, visits }: {
   view: VisitorList;
   onView: (next: VisitorList) => void;
   views: readonly VisitorList[];
   /** The dates chosen and the span before in words (`useSpanWords`): the bars' and the grey bars' names. */
   spans: SpanWords;
   host: string;
+  /** The Visits box's number, null until read: with none at all, an empty chart says there were no visits, not that Google held an age back. */
+  visits: number | null;
 }) {
   const t = useTranslations("googleAnalytics.visitors");
   const args = useAnalyticsArgs();
@@ -152,18 +158,23 @@ export function WhoVisitsCard({ view, onView, views, spans, host }: {
   const comparing = against === "before" && rows.some((row) => row.visitsBefore !== null);
   const label = (key: string) => (view === "interest" ? shortInterest(key) : view === "age" ? key.replace("-", "–") : nameOf(key));
   const data = shown.map((row) => ({ key: row.key, label: label(row.key), value: row.visits, ...(comparing ? { before: row.visitsBefore } : {}) }));
-  const beforeName = spans.beforeNamed ?? spans.before;
+  const beforeName = spans.beforeTitle;
   const series: SiteSeries[] = [
     { key: "value", name: spans.now, colour: CHART_SERIES_ORANGE },
     ...(comparing ? [{ key: "before", name: beforeName, colour: CHART_SERIES_SLATE }] : []),
   ];
-  const total = rows.reduce((sum, row) => sum + row.visits, 0);
+  // The Visits box's own number: Google's age list adds up to a few more or fewer, and the page said two totals (18 December 2026).
+  const total = visits ?? rows.reduce((sum, row) => sum + row.visits, 0);
   const placedVisits = rows.filter((row) => !isUnknownValue(row.key)).reduce((sum, row) => sum + row.visits, 0);
-  const hint = [
+  // Google named nobody: the empty chart says so, where "0 of the 24 visits" would say it twice and no grey bars are drawn.
+  const namedNobody = placedOnly && placedVisits === 0;
+  const hint = namedNobody ? "" : [
     view === "age" || view === "gender" ? t(`who.hint.${view}`, { placed: formatNumber(placedVisits), visits: formatNumber(total) })
       : view === "interest" ? t("who.hint.interest", { shown: Math.min(MOST_INTERESTS, rows.filter((row) => !isUnknownValue(row.key)).length), count: rows.filter((row) => !isUnknownValue(row.key)).length })
         : t(`who.hint.${view}`),
     comparing ? t("who.greyBars", { before: beforeName }) : null,
+    // Only where a comparison was asked for.
+    against === "before" && answer?.apart ? t("who.apart", { by: view, span: answer.apart, before: spans.before }) : null,
   ].filter(Boolean).join(" ");
   return (
     <BarsCard
@@ -182,7 +193,7 @@ export function WhoVisitsCard({ view, onView, views, spans, host }: {
       figure={t("who.visits")}
       drawnColumn
       anything={data.some((row) => row.value > 0)}
-      empty={t("who.empty")}
+      empty={placedOnly && answer && visits !== 0 ? t("who.notGiven", { by: view }) : t("who.empty")}
     />
   );
 }

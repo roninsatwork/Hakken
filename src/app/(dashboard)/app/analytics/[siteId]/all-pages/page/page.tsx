@@ -9,7 +9,7 @@ import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { pageSees, pageStoryFacts } from "@/convex/utils/sees/analytics";
-import { pageAnswerOf, pageSeesData } from "@/convex/utils/sees/eyeData/googleAnalyticsPage";
+import { pageAnswerOf, pageSeesData, viewsElsewhere } from "@/convex/utils/sees/eyeData/googleAnalyticsPage";
 import type { Seen } from "@/convex/utils/hakkenSees";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { ListTable } from "@/src/ui/components/screens/ListTable";
@@ -80,7 +80,14 @@ function PageBody({ status }: { status: AnalyticsStatus }) {
   const asked = useSearchParams().get("key") ?? "";
   const byNumber = !asked || asked.startsWith("~");
   const found = useQuery(api.googleAnalyticsPageReads.analyticsPageKey, byNumber ? "skip" : { ...args, page: asked });
-  const page = byNumber ? asked : found === undefined ? "" : found ?? asked;
+  const askedFor = byNumber ? asked : found === undefined ? "" : found ?? asked;
+  // A landing page's number names its address without the last slash, and its views may be kept with it: only a number its
+  // views can't be under is looked up again, so no other page waits (18 December 2026).
+  const opened = useQuery(api.googleAnalyticsPageReads.analyticsPage, askedFor ? { ...args, page: askedFor } : "skip");
+  const openedStory = useQuery(api.googleAnalyticsPageReads.analyticsPageStory, askedFor ? { ...args, page: askedFor } : "skip");
+  const lookAgain = byNumber && viewsElsewhere(opened, openedStory);
+  const other = useQuery(api.googleAnalyticsPageReads.analyticsPageKey, lookAgain ? { ...args, page: askedFor } : "skip");
+  const page = !lookAgain ? askedFor : other === undefined ? "" : other ?? askedFor;
   // Its own figures and its story are two reads, each with Convex's second to itself; the screen shows them together.
   const main = useQuery(api.googleAnalyticsPageReads.analyticsPage, page ? { ...args, page } : "skip");
   const told = useQuery(api.googleAnalyticsPageReads.analyticsPageStory, page ? { ...args, page } : "skip");
@@ -96,7 +103,6 @@ function PageBody({ status }: { status: AnalyticsStatus }) {
   // The boxes and the chart that read their own figures hand theirs over as parts.
   const eyeNames = useEyeNames();
   const seesData = useMemo(() => (answer ? pageSeesData(answer, eyeNames) : undefined), [answer, eyeNames]);
-  const named = { period: tf(`periods.${periodWord(period)}`) };
   // Where the team's "Do first" steps may send the reader, beside the rules' own links.
   const seesLinks = useMemo(() => [
     ...(status.connection?.shop ? [{ label: tm("products"), href: hrefFor("products") }] : []),
@@ -123,7 +129,7 @@ function PageBody({ status }: { status: AnalyticsStatus }) {
 
       <AnalyticsSees screen="page" seen={answer && !answer.live ? seen : undefined} currency={currency} data={seesData} links={seesLinks} />
 
-      {answer && !answer.row ? <Notice>{t("noViews", { period: named.period.toLowerCase() })}</Notice> : null}
+      {answer && !answer.row ? <Notice>{t("noViews", { period: tf(`during.${periodWord(period)}`) })}</Notice> : null}
       {answer ? <PageBoxes answer={answer} page={page} /> : null}
 
       <PageViewsChart days={answer && !answer.live ? answer.points : []} host={status.host} exportName="google-analytics-page" />
@@ -137,13 +143,11 @@ function PageBody({ status }: { status: AnalyticsStatus }) {
 
 type Source = PageStory["sources"][number];
 
-const SOURCE_SORTS: SiteSortColumns<Source & { label: string }, "name" | "visits" | "pages" | "time" | "read" | "back" | "conversions"> = {
+const SOURCE_SORTS: SiteSortColumns<Source & { label: string }, "name" | "visits" | "pages" | "time" | "conversions"> = {
   name: { value: (row) => row.label, first: "asc" },
   visits: { value: (row) => row.visits, first: "desc" },
   pages: { value: (row) => row.pages, first: "desc" },
   time: { value: (row) => row.time, first: "desc" },
-  read: { value: (row) => row.read, first: "desc" },
-  back: { value: (row) => row.back, first: "desc" },
   conversions: { value: (row) => row.conversions, first: "desc" },
 };
 
@@ -152,8 +156,10 @@ type SourceRow = Source & { label: string };
 /**
  * Each source's visits (§2, section 13): one line a source — never a group
  * of them (PS2) — with the different pages its visits saw, the time they
- * gave, how far they read this page, how many came back, and the
- * conversions they went on to make, under its own top bar.
+ * gave and the conversions they went on to make, under its own top bar.
+ * Lean since 18 December 2026: how far they read and how many came back are
+ * in the download. With them a laptop left the source 24 pixels, and
+ * "Google" and "Paid Search" sat on top of one another.
  */
 function PageSourcesTable({ story, host }: { story: PageStory | undefined; host: string }) {
   const t = useTranslations("googleAnalytics.page.story");
@@ -194,13 +200,11 @@ function PageSourcesTable({ story, host }: { story: PageStory | undefined; host:
       empty={{ icon: <FileText className="h-8 w-8 text-muted/30" />, label: story?.live ? t("collecting") : term ? t("noMatch") : t("noSources") }}
       footer={pager.footer}
       columns={[
-        { key: "name", header: t("source"), sortable: true, className: CUT_COLUMN.first, cell: (row) => <span className="text-[13px] text-foreground">{row.label}</span> },
-        { key: "kind", header: t("kind"), cell: (row) => <TagLabel>{row.channel}</TagLabel> },
+        { key: "name", header: t("source"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <span className="block truncate text-[13px] text-foreground" title={row.label}>{row.label}</span> },
+        { key: "kind", header: t("kind"), className: "whitespace-nowrap", cell: (row) => <TagLabel>{row.channel}</TagLabel> },
         { key: "visits", header: t("visits"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-foreground">{formatNumber(row.visits)}</span> },
         { key: "pages", header: header(t("pages"), t("pagesTitle")), align: "right", sortable: true, cell: (row) => <TextFigure text={formatPerVisit(row.pages)} /> },
         { key: "time", header: header(t("time"), t("timeTitle")), align: "right", sortable: true, cell: (row) => <TextFigure text={formatTime(row.time)} /> },
-        { key: "read", header: header(t("readEnd"), t("readEndTitle")), align: "right", sortable: true, cell: (row) => <TextFigure text={formatPercent(row.read)} /> },
-        { key: "back", header: header(t("back"), t("backTitle")), align: "right", sortable: true, cell: (row) => <TextFigure text={formatPercent(row.back)} /> },
         {
           key: "conversions",
           header: header(t("conversions"), t("conversionsTitle")),

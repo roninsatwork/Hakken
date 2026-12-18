@@ -86,8 +86,10 @@ export default function AnalyticsSiteLayout({ children }: { children: React.Reac
   const firstComing = state === "CONNECTED" && !connection?.historyDone;
 
   // This month once Google has sent a day of it, else Last month (Anthony, 17 December 2026; `openingPeriod`).
+  // The figures count from the day after the newest, so the opening period does too (18 December 2026).
+  const today = connection?.newestDay ? shiftDay(connection.newestDay, 1) : ukDay();
   return (
-    <OpeningPeriodContext.Provider value={openingPeriod(connection?.newestDay, connection?.oldestDay, ukDay())}>
+    <OpeningPeriodContext.Provider value={openingPeriod(connection?.newestDay, connection?.oldestDay, today)}>
       <Header />
       <div className="flex flex-col gap-9 pb-8">
         <DetailHeader

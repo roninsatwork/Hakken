@@ -224,6 +224,11 @@ export type ReportAsk = {
    * website's home country being collected (google-analytics-plan.md §18.6.1).
    */
   countries?: string[];
+  /**
+   * Only what visits that started on one of these landing pages did on any other page: asked by landing page, the visits
+   * that saw another page, each once, however they got there (Funnel's Left; 18 December 2026).
+   */
+  sawAnother?: string[];
 };
 
 export type ReportRow = { keys: string[]; values: number[] };
@@ -278,6 +283,12 @@ export function referrerPattern(hosts: readonly string[]): string {
   return `https?://(${escaped.join("|")})([/:?#].*)?`;
 }
 
+/** A page's address with and without its last slash; the home page has one spelling. */
+function bothSpellings(path: string): string[] {
+  const bare = path.replace(/\/+$/, "");
+  return bare === "" ? ["/"] : [bare, `${bare}/`];
+}
+
 function filterOf(ask: ReportAsk) {
   const filters: unknown[] = [];
   if (ask.hostNames?.length) {
@@ -297,6 +308,13 @@ function filterOf(ask: ReportAsk) {
   }
   if (ask.countries?.length) {
     filters.push({ filter: { fieldName: "countryId", inListFilter: { values: ask.countries, caseSensitive: false } } });
+  }
+  if (ask.sawAnother?.length) {
+    // Each landing page beside its own address, with and without its slash: Google names a landing page without it.
+    filters.push({ orGroup: { expressions: ask.sawAnother.map((landing) => ({ andGroup: { expressions: [
+      { filter: { fieldName: "landingPage", stringFilter: { matchType: "EXACT", value: landing, caseSensitive: true } } },
+      { notExpression: { filter: { fieldName: "pagePath", inListFilter: { values: bothSpellings(landing), caseSensitive: false } } } },
+    ] } })) } });
   }
   if (filters.length === 0) return undefined;
   return filters.length === 1 ? filters[0] : { andGroup: { expressions: filters } };

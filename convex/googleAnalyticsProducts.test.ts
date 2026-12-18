@@ -189,6 +189,10 @@ describe("Products, only for a shop", () => {
     expect(pulls.rows.map((row) => row.name)).toEqual(["Black T-bar pull"]);
     const notBought = await admin.query(api.googleAnalyticsProductReads.analyticsProductList, { ...args, show: "notBought", page: 1, rows: 25 });
     expect(notBought.rows.map((row) => row.name)).toEqual(["Black T-bar pull"]);
+    // The download: the same list a part at a time, and how many it holds, so a shop of 13,000 products still gets a file.
+    const whole = await admin.query(api.googleAnalyticsProductReads.analyticsProductListAll, { ...args, part: 0 });
+    expect([whole.total, whole.rows.map((row) => row.name)]).toEqual([2, ["Brass lever handle", "Black T-bar pull"]]);
+    expect(await admin.query(api.googleAnalyticsProductReads.analyticsProductListAll, { ...args, part: 1 })).toEqual({ rows: [], total: 2 });
     const byCategory = await admin.query(api.googleAnalyticsProductReads.analyticsProductList, { ...args, view: "categories", sort: "itemsAdded", page: 1, rows: 25 });
     expect(byCategory.rows.map((row) => [row.name, row.itemsBought, row.itemsAdded])).toEqual([["Handles", 60, 240], ["Pulls", 0, 60]]);
 

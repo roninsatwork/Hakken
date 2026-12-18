@@ -5,7 +5,6 @@ page-header: Google updates
 filter: Show
 chart-card
   section-bar: Clicks, with Google's updates
-  checkbox: Clicks
 table-download
   download: Download all (CSV)
 table-controls

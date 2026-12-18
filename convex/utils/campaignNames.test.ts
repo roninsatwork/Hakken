@@ -8,6 +8,11 @@ describe("where a campaign's link was, as a person says it", () => {
     ["fb / paid", "facebookAd"],
     ["facebook / cpc", "facebookAd"],
     ["ig / paid", "instagramAd"],
+    ["th / paid", "threadsAd"],
+    ["msg / paid", "messengerAd"],
+    ["an / paid", "audienceNetworkAd"],
+    // Someone else's link with the same letters, not an ad, keeps its name as it's written.
+    ["an / referral", "an"],
     ["bing / cpc", "microsoftAds"],
     ["GMB / organic", "googleBusinessProfile"],
     ["Email marketing software / email", "email"],

@@ -10,8 +10,7 @@ figures
   figure: Lost pages
 chart-card
   section-bar: Keywords gained and lost
-  checkbox: Gained
-  checkbox: Lost
+  filter: Show
 table-download
   download: Download all (CSV)
 table-controls

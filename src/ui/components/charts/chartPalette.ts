@@ -41,6 +41,13 @@ export const CHART_SERIES_PALETTE = [
 ] as const;
 
 /**
+ * Six more, for a chart with more lines than the eight above: a shop's 13 channels drew Organic Search and Organic Social
+ * in one orange (18 December 2026). Each was picked by measuring it against every colour before it, as everyone sees them
+ * and as someone who can't tell red from green does, and each shows on the dark page and the light.
+ */
+export const CHART_SERIES_MORE = ["#b91a96", "#ad3a00", "#edb1fb", "#91d39f", "#4a9079", "#5751c9"] as const;
+
+/**
  * The admin dashboard's engagement ramp: no sign-in through five-plus
  * sessions, dark to light. Blue on purpose — the owner cannot tell red from
  * green, so intensity carries the scale and the grey marks absence.

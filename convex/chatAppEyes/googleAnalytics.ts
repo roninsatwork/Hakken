@@ -41,7 +41,7 @@ import {
 import { conversionPagesEyeData, conversionsEyeData, eventEyeData, squareOfKey } from "../utils/sees/eyeData/googleAnalyticsConversions";
 import { flowForEye, funnelEyeData, leftEachDayForEye } from "../utils/sees/eyeData/googleAnalyticsFunnel";
 import { ANALYTICS_EYE_NAMES, firstStepOf, overviewEyeData, overviewWordsFrom } from "../utils/sees/eyeData/googleAnalyticsOverview";
-import { pageAnswerOf, pageEyeData } from "../utils/sees/eyeData/googleAnalyticsPage";
+import { pageAnswerOf, pageEyeData, viewsElsewhere } from "../utils/sees/eyeData/googleAnalyticsPage";
 import { productsEyeData } from "../utils/sees/eyeData/googleAnalyticsProducts";
 import {
   OPENING_SERVICES_VIEW, serviceDaysArgs, serviceGroupsFrom, serviceMonthLines, serviceMonthPicks, servicesBoxed,
@@ -544,12 +544,16 @@ const PAGE_EYES: EyeBuilders = {
     const args = openingArgs(ask);
     const page = asked.startsWith("~") ? asked : await run("ga.page.key", { ...args, page: asked }) as string | null;
     if (!page) return null;
-    const [main, told, boxes, explorer] = await Promise.all([
-      run("ga.page.main", { ...args, page }) as Promise<Main>,
-      run("ga.page.story", { ...args, page }) as Promise<Told>,
-      run("ga.page.boxes", { ...args, page }) as Promise<PageBoxes>,
-      run("ga.page.channels", { ...args, page }) as Promise<Explorer>,
+    const read = async (of: string) => await Promise.all([
+      run("ga.page.main", { ...args, page: of }) as Promise<Main>,
+      run("ga.page.story", { ...args, page: of }) as Promise<Told>,
+      run("ga.page.boxes", { ...args, page: of }) as Promise<PageBoxes>,
+      run("ga.page.channels", { ...args, page: of }) as Promise<Explorer>,
     ]);
+    const first = await read(page);
+    // The page's views may be under its other spelling, with or without its last slash: the screen moves to it too.
+    const other = asked.startsWith("~") && viewsElsewhere(first[0], first[1]) ? await run("ga.page.key", { ...args, page }) as string | null : null;
+    const [main, told, boxes, explorer] = other ? await read(other) : first;
     return pageEyeData({ answer: pageAnswerOf(main, told), boxes, explorer }, englishEyeNames());
   },
 };

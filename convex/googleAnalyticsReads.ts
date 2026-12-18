@@ -1,7 +1,7 @@
 import { v, type ObjectType } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { beforeValidator, flowValidator, readBeforeConverting, readConversionFlow, readVisitorMap, visitorGroupOf, type BeforeConverting, type ConversionFlow } from "./googleAnalyticsConversionReads";
+import { beforeValidator, flowValidator, readBeforeConverting, readConversionFlow, readVisitorLands, visitorGroupOf, type BeforeConverting, type ConversionFlow } from "./googleAnalyticsConversionReads";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { companyHolds, requireMySite, type SiteReader } from "./siteAccess";
@@ -29,6 +29,7 @@ import { seeing, seen, seenValidator, type Seen, type SeenPhrase } from "./utils
 import { PAGE_MOVES, moveOf, type PageMove, busyVisitsFor, pageBandsOf, viewsConcentration, type PageBands, type ViewsConcentration } from "./utils/pageMoves";
 import { moveCountsValidator, withQuietPages, type PageMoves } from "./googleAnalyticsPageMoves";
 import { channelLanding, classifierFor } from "./googleAnalyticsChannelReads";
+import { spansApart } from "./googleAnalyticsVisitorShare";
 import {
   addInto,
   blank,
@@ -45,6 +46,7 @@ import {
   type Counted,
   type Held,
   type ShownRow,
+  heldBackConversions,
 } from "./googleAnalyticsRows";
 import { OPENING_PERIOD } from "./utils/calendarPeriods";
 import {
@@ -284,7 +286,8 @@ export async function readAnalyticsList(ctx: Reader, holdId: Id<"companyWebsites
   } else if (isVisitorList(args.list)) {
     // Google's "(not set)" and a blank are one Unknown row (ga-conversions-visitors-plan.md CV7, phase 0).
     rows = grouped(rows, (row) => visitorGroupOf(row.key));
-    earlier = earlier ? grouped(earlier, (row) => visitorGroupOf(row.key)) : null;
+    // Not set against dates Google knew far fewer ages, genders or interests in.
+    earlier = earlier && !(await spansApart(ctx, holdId, args.list, args, rows, earlier)) ? grouped(earlier, (row) => visitorGroupOf(row.key)) : null;
   } else if (args.list === "source") {
     const channel = args.channel ?? "";
     const filedAs = (row: ListRow) => args.filed === undefined || splitChannelKey(row.key).channel === args.filed;
@@ -390,6 +393,10 @@ export async function readAnalyticsList(ctx: Reader, holdId: Id<"companyWebsites
     const byKey = new Map(rows.map((row) => [row.key, row]));
     for (const row of out) Object.assign(row, shopStepsOf(byKey.get(row.key) ?? blank(row.key)));
     gone = (earlier ?? []).filter((row) => row.visits > 0 && !byKey.has(row.key)).map((row) => ({ key: row.key, visitsBefore: row.visits, purchasesBefore: row.purchases, conversionsBefore: conversionsOf(row, counted).conversions }));
+  }
+  if (isVisitorList(args.list) && now.thresholded) {
+    const whole = await readSlot(ctx, holdId, slotKey("total", args.period, "NOW", args.device, args.country ?? ""));
+    heldBackConversions(out, args.list, (whole?.rows ?? []).reduce((sum, row) => sum + conversionsOf(row, counted).conversions, 0));
   }
   const every = out;
   const bands = moves ? pageBandsOf(every, busyVisitsFor(now.from, now.to)) : null;
@@ -589,10 +596,8 @@ export const analyticsListPage = moduleQuery({
 /** A visitor list's rows, each with the classification it lands on most, from Visitors' grid (ga-conversions-visitors-plan.md CV7); any other list's as they are. */
 async function withVisitorLands(ctx: SiteReader, args: ObjectType<typeof listArgs>, list: ListAnswer, rows: ShownRow[]): Promise<ShownRow[]> {
   if (!isVisitorList(args.list) || list.live || list.preparing) return rows;
-  const map = await readVisitorMap(ctx, { siteId: args.siteId, period: args.period, device: args.device, ...(args.country ? { country: args.country } : {}), list: args.list as VisitorList });
-  if (!map) return rows;
-  const kindNames = new Map(map.kinds.map((kind) => [kind.kind, kind.name]));
-  const lands = new Map(map.rows.flatMap((row) => (row.lands ? [[row.key, { ...row.lands, name: kindNames.get(row.lands.kind) ?? null }] as const] : [])));
+  const lands = await readVisitorLands(ctx, { siteId: args.siteId, period: args.period, device: args.device, ...(args.country ? { country: args.country } : {}), list: args.list as VisitorList });
+  if (!lands) return rows;
   return rows.map((row) => ({ ...row, landsMost: lands.get(row.key) ?? null }));
 }
 

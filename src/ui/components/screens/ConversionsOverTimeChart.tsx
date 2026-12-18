@@ -3,9 +3,9 @@
 import type { ReactNode } from "react";
 import { ChartCard } from "./ChartCard";
 import { SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
-import { datedRow } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
+import { datedRow, partMonth } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
 import { formatMonth, formatShortDay } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
-import { stepKey } from "@/src/app/(dashboard)/app/analytics/_components/stepScale";
+import { splitAtMonths, stepKey } from "@/src/app/(dashboard)/app/analytics/_components/stepScale";
 import { ChartReadoutTable } from "@/src/ui/components/charts/ChartReadoutTable";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 
@@ -59,10 +59,10 @@ export function ConversionsOverTimeChart({ title, hint, controls, points, before
     buckets.set(key, one);
     return one;
   };
-  for (const point of points) { const one = bucket(point); one.visits += point.visits; one.did += point.did; }
-  for (const point of before ?? []) { const one = bucket(point); one.visitsBefore += point.visits; one.didBefore += point.did; }
+  for (const point of splitAtMonths(step, points)) { const one = bucket(point); one.visits += point.visits; one.did += point.did; }
+  for (const point of splitAtMonths(step, before ?? [])) { const one = bucket(point); one.visitsBefore += point.visits; one.didBefore += point.did; }
   const data = [...buckets.entries()].sort((left, right) => left[0].localeCompare(right[0])).map(([key, one]) => datedRow(
-    { day: step === "month" ? `${key}-01` : one.first, lastDay: one.last },
+    { day: step === "month" ? `${key}-01` : one.first, lastDay: one.last, ...partMonth(step, key, one.first, one.last) },
     {
       now: figureOf(show, one.visits, one.did), visits: one.visits, did: one.did,
       ...(before ? { before: figureOf(show, one.visitsBefore, one.didBefore), visitsBefore: one.visitsBefore, didBefore: one.didBefore } : {}),
@@ -98,7 +98,8 @@ export function ConversionsOverTimeChart({ title, hint, controls, points, before
   };
   const csv = () => [
     [words.csvHead.day, words.csvHead.visits, words.csvHead.did, words.csvHead.figure].join(","),
-    ...data.map((row) => [row.day, row.visits, row.did, row.now ?? ""].join(",")),
+    // To one decimal, as the chart's own hover says it: the file said 31.03448275862069 (18 December 2026).
+    ...data.map((row) => [row.day, row.visits, row.did, typeof row.now === "number" ? Math.round(row.now * 10) / 10 : ""].join(",")),
   ].join("\n");
   const drawn = data.some((row) => row.now !== null || row.before !== null);
   return (

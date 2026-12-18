@@ -23,7 +23,7 @@ import { useSiteListPage } from "../../sites/_components/useSitePagedTable";
 import { TABLE_PAGE_KEY, useSetSiteParams, useSiteSearch } from "../../sites/_components/useSiteParam";
 import { useSiteSort } from "../../sites/_components/useSiteSort";
 import { CUT_COLUMN } from "../../sites/_components/SiteCells";
-import { ChangeCell, ConversionsCell, ConversionsChangeCell, ConversionsHereCell, FigureCell, NextPageCell, PageLink, RateCell, ShareCell, TextFigure, UpOrDownCell, ViewsChangeCell } from "./AnalyticsCells";
+import { ChangeCell, ConversionsChangeCell, ConversionsHereCell, FigureCell, NextPageCell, PageLink, RateCell, ShareCell, TextFigure, UpOrDownCell, ViewsChangeCell } from "./AnalyticsCells";
 import { formatPercent, formatPerVisit, formatTime, pathOf } from "./analyticsFormat";
 import { MOST_PLOTTED, MOVE_VIEWS, type PageMove } from "@/convex/utils/pageMoves";
 import { NO_PAGE_KIND } from "@/convex/utils/sees/analyticsChannel";
@@ -65,13 +65,16 @@ const COLUMNS: Record<ListKind, readonly Column[]> = {
   // Each landing page's own funnel (landing-pages-flow-plan.md LF4): what its visits did next, no advice.
   landing: ["tick", "name", "visits", "left", "onward", "next", "conversions"],
   groups: ["name", "visits", "left", "onward", "next", "conversions"],
-  // Lean since 17 December 2026 (Seven tables made lean): Time on page and the views' Up or down moved to the page's own
-  // screen, its chart's Show menu and its Views box; both stay in the download.
-  page: ["tick", "name", "visits", "views", "conversions", "conversionsChange"],
-  // Campaigns (campaigns-new-page-plan-2026-11-05.md, step 6): each campaign with where its link was, its visits against the
-  // dates before, and what they did; and the words tagged links carry.
-  campaign: ["name", "source", "visitsNow", "visitsBefore", "visitsChange", "bought", "conversions"],
-  adKeyword: ["name", "visitsNow", "visitsBefore", "visitsChange", "bought", "conversions"],
+  // Lean since 17 December 2026 (Seven tables made lean): Time on page is on the page's own screen, in its chart's Show menu,
+  // and in the download. Up or down is the views', beside them, since 18 December: it was the conversions', so a page whose
+  // views nearly halved said "–", and the filter over the table ("Fewer views") chose by another figure than the one shown.
+  // The conversions' own move stays in the download, and the page's own screen charts them.
+  page: ["tick", "name", "visits", "views", "viewsChange", "conversions"],
+  // Campaigns (campaigns-new-page-plan-2026-11-05.md, step 6): each campaign with where its link was, its visits and their move
+  // on the dates before, and what they did; and the words tagged links carry. Lean since 18 December 2026: the dates before's
+  // own visits are in the download. With them the table scrolled sideways at 1,330 wide and every name took two to five lines.
+  campaign: ["name", "source", "visitsNow", "visitsChange", "bought", "conversions"],
+  adKeyword: ["name", "visitsNow", "visitsChange", "bought", "conversions"],
   // Visitors (§18.2 board 15): each group's people beside its visits.
   visitorType: VISITOR_COLUMNS,
   browser: VISITOR_COLUMNS,
@@ -84,8 +87,12 @@ const COLUMNS: Record<ListKind, readonly Column[]> = {
 /** A channel's classifications (ga-channel-pages-plan.md CH7): each one's share of the channel's visits beside them. */
 const CHANNEL_GROUP_COLUMNS: readonly Column[] = ["name", "share", "visits", "bounce", "time", "conversions", "change"];
 
-/** A channel's own landing pages keep their approved columns (ga-channel-pages-plan.md CH7): the funnel is Landing pages' alone. */
-const CHANNEL_LANDING_COLUMNS: readonly Column[] = ["name", "visits", "bounce", "pages", "time", "conversions", "change"];
+/**
+ * A channel's own landing pages (ga-channel-pages-plan.md CH7): the funnel is Landing pages' alone. Lean since 18 December 2026:
+ * pages a visit and time are in the download, and the page's own screen charts its time. With them a laptop left the page's
+ * address 67 pixels, so every row read "/." and its classification, which is on the address's hover now.
+ */
+const CHANNEL_LANDING_COLUMNS: readonly Column[] = ["name", "visits", "visitsChange", "bounce", "conversions"];
 const CHANNEL_LANDING_CSV: readonly Column[] = ["name", "visits", "engaged", "bounce", "pages", "time", "conversions", "change"];
 
 /** AI assistants' own page (CH8): each assistant's visits Google filed outside its AI Assistant channel beside its visits. */
@@ -107,9 +114,6 @@ const CSV_COLUMNS: Record<ListKind, readonly Column[]> = {
   // All pages' download keeps people (AP1, AP4).
   page: ["name", "visits", "views", "viewsChange", "people", "time", "conversions", "rate", "conversionsChange"],
 };
-
-/** The lists whose conversion rate sits beside the count on one line ("4 · 2.8%"), as Landing pages are drawn (§15). */
-const ONE_LINE: ReadonlySet<ListKind> = new Set(["landing", "groups"]);
 
 /** Which way each heading's first press runs: the most first, names A to Z. */
 const FIRSTS = {
@@ -282,10 +286,12 @@ export function AnalyticsTable({ list, channel, filed, kindName, group, leaveOut
     .map((column) => (headings?.[column.key as Column] ? { ...column, header: headings[column.key as Column] } : column));
   // Campaigns say the visits from no tagged link beside the list (§18.2 board 17).
   const untagged = shown.result?.untagged ?? null;
-  const bar = [
+  const said = [
     tf(`periods.${periodWord(period)}`), tf(`devices.${device}`).toLowerCase(),
-    live ? t("collecting") : untagged !== null ? t(list === "adKeyword" ? "noAdKeyword" : "untagged", { count: untagged }) : t("greyed"),
-  ].join(" · ");
+    ...(live ? [t("collecting")] : untagged !== null ? [t(list === "adKeyword" ? "noAdKeyword" : "untagged", { count: untagged })] : []),
+  ];
+  // Said over the table, not only on hover: Google's own reason for the dashes under Conversions.
+  const hidden = !live && (shown.pageRows ?? []).some((row) => row.conversionsHidden);
 
   return (
     // The page's parts 36px apart, as every page's are (docs/design-system, 17 December 2026).
@@ -303,7 +309,7 @@ export function AnalyticsTable({ list, channel, filed, kindName, group, leaveOut
         noun={noun}
         {...(barTitle ? { title: barTitle, description: barDescription } : {})}
         // All pages' and Funnel's bar is its count, how many are ticked and its buttons, with no sentence beside them.
-        summary={(list === "page" || (list === "landing" && !ofChannel)) && !live ? (plotted ? <TickCount ticks={plotted} /> : null) : list === "channel" && !live ? <span className="text-[12px] text-secondary">{t(leaveOutColumns?.includes("basket") ? "channelsBarEvents" : "channelsBar")}</span> : <span className="text-[12px] text-secondary">{bar}</span>}
+        summary={(list === "page" || (list === "landing" && !ofChannel)) && !live ? (plotted ? <TickCount ticks={plotted} /> : null) : list === "channel" && !live ? <span className="text-[12px] text-secondary">{t(leaveOutColumns?.includes("basket") ? "channelsBarEvents" : "channelsBar")}</span> : <span className="text-[12px] text-secondary">{hidden ? `${said.slice(0, 2).join(" · ")}. ${t("conversionsHidden")}` : said.join(" · ")}</span>}
         actions={
           <>
             {plotted ? <TickActions ticks={plotted} rows={shown.pageRows ?? []} rowKey={rowKeyOf} canTick={canTickFor(list)} /> : null}
@@ -323,6 +329,11 @@ export function AnalyticsTable({ list, channel, filed, kindName, group, leaveOut
       />
     </div>
   );
+}
+
+/** A row's name: a campaign's, which can run to eighty letters, cut to one line with the whole of it on hover. */
+function RowName({ cut, hover, children }: { cut: boolean; hover?: string; children: string }) {
+  return <span className={`text-[13px] text-foreground ${cut ? "block truncate" : ""}`} title={hover ?? (cut ? children : undefined)}>{children}</span>;
 }
 
 function columnOf(
@@ -355,10 +366,9 @@ function columnOf(
         header: t(`columns.${list === "groups" ? (ofChannel ? "classification" : "group") : list === "landing" ? "page" : assistants ? "assistant" : list === "channel" ? "cameFrom" : list}`),
         sortable: true,
         // A page's address on one line in its share of the table, its title on hover (16 December 2026), as Sites' words are (CUT_COLUMN).
-        ...(list === "landing" ? { className: CUT_COLUMN.first } : {}),
-        // All pages' Page column keeps its room: where every row has a title it could shrink to one letter (2026-11-04).
-        // No wider, or the table runs off the page at 1366 pixels.
-        ...(list === "page" ? { className: `${CUT_COLUMN.first} min-w-[160px]` } : {}),
+        // It keeps its room: without it the column could shrink to one letter (All pages, 2026-11-04), as a channel's landing
+        // pages did (18 December 2026). No wider, or the table runs off the page at 1366 pixels. A campaign's name too.
+        ...(list === "landing" || list === "page" || list === "campaign" || list === "adKeyword" ? { className: `${CUT_COLUMN.first} min-w-[160px]` } : list === "channel" ? { className: "min-w-[160px]" } : {}),
         cell: (row) => list === "landing" && !ofChannel && row.key === NOT_SET
           // The visits Google put to no page: said so, never a link.
           ? <span className="block truncate text-[13px] text-foreground">{t("pageNotKnown")}</span>
@@ -366,7 +376,8 @@ function columnOf(
           // The visits Google put to no page: said so, never a link (ga-channel-pages-plan.md CH7).
           ? <span className="block truncate text-[13px] text-foreground">{ofChannel.kindName(NO_PAGE_KIND)} <span className="text-[12px] text-muted">· {t("noPageLost")}</span></span>
           : list === "landing" || list === "page"
-          ? <PageLink address={row.label} href={rowHref ? rowHref(row) : null} title={row.title} kind={ofChannel && row.kind ? ofChannel.kindName(row.kind) : undefined} />
+          // A channel's landing page has its classification on hover, beside its title: after the address it left the address no room.
+          ? <PageLink address={row.label} href={rowHref ? rowHref(row) : null} title={[row.title, ofChannel && row.kind ? ofChannel.kindName(row.kind) : undefined].filter(Boolean).join(" · ") || undefined} />
           : list === "groups"
             ? (
               <span className="flex flex-col leading-tight">
@@ -374,15 +385,14 @@ function columnOf(
                 <span className="text-[11.5px] text-muted">{t("pagesCount", { count: row.members ?? 0 })}</span>
               </span>
             )
-            // A campaign's name gives way before Came from does: a long one wraps, so the table never runs off the page and "Google" stays whole.
-            : <span className={`text-[13px] text-foreground ${list === "campaign" || list === "adKeyword" ? "[overflow-wrap:anywhere]" : ""}`} title={campaigns?.nameHover?.(row)}>{nameOf ? nameOf(row) : row.label === "" ? t("noSource") : row.label}</span>,
+            : <RowName cut={list === "campaign" || list === "adKeyword"} hover={campaigns?.nameHover?.(row)}>{nameOf ? nameOf(row) : row.label === "" ? t("noSource") : row.label}</RowName>,
       };
     case "source":
-      return { key: "source", header: t("columns.cameFrom"), cell: (row) => <span className="block min-w-[52px] text-[12px] text-secondary [overflow-wrap:anywhere]" title={row.source}>{campaigns?.sourceName ? campaigns.sourceName(row) : row.source ?? ""}</span> };
+      return { key: "source", header: t("columns.cameFrom"), cell: (row) => <span className="block max-w-[104px] truncate text-[12px] text-secondary" title={row.source}>{campaigns?.sourceName ? campaigns.sourceName(row) : row.source ?? ""}</span> };
     case "cameFrom":
       return { key: "cameFrom", header: t("columns.cameFrom"), cell: (row) => <span className="text-[12px] text-secondary">{campaigns?.sourceName ? campaigns.sourceName(row) : row.source ?? ""}</span> };
     case "visitsNow":
-      return { key: "visits", header: <span title={t("columns.visitsNowTitle", { when: inWords?.now ?? "" })}>{campaigns?.spans.now ?? t("columns.visits")}</span>, align: "right", sortable: true, cell: (row) => <FigureCell value={row.visits} /> };
+      return { key: "visits", header: <span title={t("columns.visitsNowTitle", { when: inWords?.now ?? "" })}>{t("columns.visits")}</span>, align: "right", sortable: true, cell: (row) => <FigureCell value={row.visits} /> };
     case "visitsBefore":
       return { key: "visitsBefore", header: <span title={t("columns.visitsBeforeTitle", { before: inWords?.before ?? "" })}>{campaigns?.spans.before ?? t("columns.before")}</span>, align: "right", sortable: true, cell: (row) => <FigureCell value={row.visitsBefore ?? null} /> };
     case "visitsChange":
@@ -436,18 +446,16 @@ function columnOf(
         key: "conversions",
         // A page's own conversions, or those of the visits that started on it, never both called "Conversions" (analytics-page-screen-plan.md PS1).
         header: list === "page" ? <span title={t("columns.conversionsHereTitle")}>{t("columns.conversions")}</span>
-          // Funnel's table says Conversions, as the page has no other kind; a channel's own page keeps its approved heading.
-          : list === "landing" || list === "groups" ? <span title={t("columns.conversionsStartedTitle")}>{t(ofChannel ? "columns.conversionsStarted" : "columns.conversionsOfVisit")}</span>
+          // Conversions, as neither table has another kind. "Conversions from visits" took a channel's page a third of its names' room.
+          : list === "landing" || list === "groups" ? <span title={t("columns.conversionsStartedTitle")}>{t("columns.conversionsOfVisit")}</span>
             : list === "campaign" || list === "adKeyword" ? <span title={t("columns.conversionsTimesTitle")}>{t("columns.conversions")}</span>
               // Channels shows conversions only on a website with nothing bought, which says Events.
               : list === "channel" ? <span title={t("columns.conversionsTimesTitle")}>{t("columns.events")}</span>
               : t("columns.conversions"),
         align: "right",
         sortable: true,
-        cell: (row) => list === "page" || list === "campaign" || list === "adKeyword" || list === "channel" || (list === "landing" && !ofChannel)
-          // All pages and Funnel: the count, and its rate under it as "per 100 visits", as it counts times, not visits.
-          ? <ConversionsHereCell conversions={row.conversions} rate={row.conversionRate} fewVisits={row.fewVisits} />
-          : <ConversionsCell conversions={row.conversions} rate={row.conversionRate} fewVisits={row.fewVisits} oneLine={ONE_LINE.has(list)} />,
+        // The count, with how many for every 100 visits on hover, as it counts times, not visits.
+        cell: (row) => row.conversionsHidden ? <span title={t("conversionsHidden")}><NoFigure /></span> : <ConversionsHereCell conversions={row.conversions} rate={row.conversionRate} fewVisits={row.fewVisits} />,
       };
     case "change":
       return { key: "change", header: <span title={t("columns.changeTitle")}>{t("columns.change")}</span>, align: "right", sortable: true, cell: (row) => <ChangeCell change={row.change} /> };
@@ -551,7 +559,7 @@ function csvValue(row: ShownRow, column: Column, kindName?: (kind: string) => st
     case "pages": return row.pagesPerVisit === null ? null : Math.round(row.pagesPerVisit * 10) / 10;
     case "people": return row.people;
     case "time": return row.timePerVisit === null ? null : Math.round(row.timePerVisit);
-    case "conversions": return row.conversions;
+    case "conversions": return row.conversionsHidden ? null : row.conversions;
     case "change": return row.change === null ? null : Math.round(row.change * 1000) / 10;
     case "viewsChange": return row.viewsBefore === null ? null : row.views - row.viewsBefore;
     case "rate": return row.conversionRate === null ? null : Math.round(row.conversionRate * 1000) / 10;

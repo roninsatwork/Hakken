@@ -10567,6 +10567,13 @@
       "selectAll": "Select all",
       "deselectAll": "Deselect all"
     },
+    "seriesTicks": {
+      "show": "Show",
+      "everyLine": "Every line",
+      "nothingLines": "Tick a line in the Show menu to draw it here.",
+      "everything": "Everything",
+      "nothingBars": "Tick something in the Show menu to draw it here."
+    },
     "table": {
       "search": "Search",
       "show": "Show",
@@ -16572,7 +16579,7 @@
       "title": "Clicks and impressions over time",
       "searchTitle": "This search over time",
       "pageTitle": "This page over time",
-      "hint": "Tick the measures to draw. Each line has its own scale, so small and large numbers can be read together.",
+      "hint": "{dates}. Each line has its own scale.",
       "clicks": "Clicks",
       "impressions": "Impressions",
       "ctr": "Click-through rate",
@@ -17949,7 +17956,8 @@
         "all": "Every device",
         "desktop": "Desktop",
         "mobile": "Mobile",
-        "tablet": "Tablet"
+        "tablet": "Tablet",
+        "smart tv": "Smart TV"
       },
       "periods": {
         "thisWeek": "This week",
@@ -17961,6 +17969,17 @@
         "last6Months": "Last 6 months",
         "last12Months": "Last 12 months",
         "custom": "These dates"
+      },
+      "during": {
+        "thisWeek": "this week",
+        "lastWeek": "last week",
+        "last2Weeks": "in the last 2 weeks",
+        "thisMonth": "this month",
+        "lastMonth": "last month",
+        "last3Months": "in the last 3 months",
+        "last6Months": "in the last 6 months",
+        "last12Months": "in the last 12 months",
+        "custom": "in these dates"
       },
       "steps": {
         "day": "Daily",
@@ -18073,9 +18092,8 @@
     },
     "table": {
       "fewVisits": "Under 100 visits: too few to trust",
-      "ofVisits": "{rate} of visits",
       "collecting": "still being collected",
-      "greyed": "conversion rates from under 100 visits are greyed",
+      "conversionsHidden": "A dash under Conversions means Google didn't say how many there were. Google hides small numbers so nobody can be picked out.",
       "collectingTitle": "The {device} figures are still being collected",
       "collectingBody": "{platformName} keeps every page list for each device, and this one comes with the next collection. The pages are listed for every device meanwhile.",
       "noMatch": "Nothing matches that search.",
@@ -18089,7 +18107,7 @@
         "engaged": "Engaged",
         "engagedTitle": "Engagement rate: visits over 10 seconds, or with 2 or more pages, or a conversion",
         "bounce": "Bounce",
-        "bounceTitle": "Bounce rate: visits that didn't engage — under 10 seconds, one page and no conversion",
+        "bounceTitle": "Visits that left straight away. They lasted under 10 seconds, saw one page and had no conversion.",
         "pages": "Pages",
         "pagesTitle": "Pages a visit",
         "people": "People",
@@ -18099,10 +18117,9 @@
         "dwell": "Dwell time",
         "conversions": "Conversions",
         "rate": "Conv. rate",
-        "rateTitle": "Conversions made on this page, out of its visits",
+        "rateTitle": "Conversions made on this page for every 100 of its visits",
         "viewsChangeTitle": "Views in {now} compared with {before}. A change of 1 or {most} views shows as The same.",
         "conversionsChangeTitle": "Conversions in {now} compared with {before}.",
-        "conversionsStarted": "Conversions from visits",
         "conversionsStartedTitle": "Conversions in visits that started on this page. They can happen on any page.",
         "change": "Change",
         "changeTitle": "Visits against the span before",
@@ -18141,11 +18158,11 @@
         "boughtTitle": "How many times people bought from this campaign, and how many that is for every 100 visits.",
         "conversionsTimesTitle": "This counts every time, so one visit can count more than once.",
         "visitsListTitle": "Google counts each list on its own, so these can add up to a little more or less than your total visits.",
-        "leftStraightAway": "Left straight away",
+        "leftStraightAway": "Left at once",
         "leftStraightAwayTitle": "People who stayed under 10 seconds and did nothing.",
-        "basket": "Added to basket",
+        "basket": "Basket",
         "basketTitle": "Visits that added something to the basket, and how many that is for every 100 visits.",
-        "checkout": "Started checkout",
+        "checkout": "Checkout",
         "checkoutTitle": "Visits that started checkout, and how many that is for every 100 visits.",
         "boughtChannelTitle": "How many times people bought from this channel, and how many that is for every 100 visits.",
         "events": "Events"
@@ -18168,7 +18185,7 @@
         "change": "Change in visits (%)",
         "source": "Source / medium",
         "viewsChange": "Change in views",
-        "rate": "Conversion rate (%)",
+        "rate": "Conversions per 100 visits",
         "conversionsChange": "Change in conversions",
         "landsMost": "Lands most on",
         "left": "Left here",
@@ -18209,7 +18226,7 @@
     },
     "chart": {
       "title": "Visits and conversions over time",
-      "hint": "Tick the measures to draw. Each line has its own scale, so small and large numbers can be read together.",
+      "hint": "{dates}. Each line has its own scale.",
       "visits": "Visits",
       "engaged": "Engaged visits",
       "conversions": "Conversions",
@@ -18313,11 +18330,11 @@
         "column3": "Third page",
         "column4": "Fourth page",
         "column5": "Fifth page",
-        "visitsCount": "{visits} visits",
+        "visitsCount": "{count, plural, =1 {1 visit} other {{visits} visits}}",
         "leftCount": "{left} left here",
         "under": "Only visits that started on the pages you've ticked show here. A visit that opens two pages counts in both. From the third page on, figures are close, not exact.",
         "shop": "Search and basket",
-        "notSorted": "Not sorted yet",
+        "notSorted": "Unclassified",
         "otherPages": "Other pages",
         "otherGroups": "{count, plural, one {# other group} other {# other groups}}",
         "otherPagesOf": "Other pages in this group",
@@ -18349,7 +18366,7 @@
       "pageShow": {
         "label": "Show",
         "time": "Time on page",
-        "per100": "Conversion rate"
+        "per100": "Conversions per 100 visits"
       },
       "pageShowTitle": {
         "time": {
@@ -18358,14 +18375,14 @@
           "month": "Time on page each month"
         },
         "per100": {
-          "day": "Conversion rate each day",
-          "week": "Conversion rate each week",
-          "month": "Conversion rate each month"
+          "day": "Conversions per 100 visits each day",
+          "week": "Conversions per 100 visits each week",
+          "month": "Conversions per 100 visits each month"
         }
       },
       "pageShowHint": {
         "time": "Time spent on this page in a visit, {step, select, day {each day} week {each week} other {each month}} {period}.",
-        "per100": "Conversions as a percent of visits to this page {step, select, day {each day} week {each week} other {each month}} {period}."
+        "per100": "{dates}. Only conversions made on this page are counted. One visit can make several."
       }
     },
     "figures": {
@@ -18398,7 +18415,7 @@
       "descriptionService": "Your website's figures each day, what happens to your visits, and who brings the people who get in touch.",
       "preparing": "Your figures for these dates are on their way.",
       "names": {
-        "notSorted": "Not sorted yet",
+        "notSorted": "Unclassified",
         "otherGroups": "Other groups"
       },
       "boxes": {
@@ -18574,7 +18591,7 @@
         "description": "The pages people started on. It leaves out search, basket and account pages. Press a heading to sort.",
         "search": "Find a page",
         "empty": "No page matches this.",
-        "left": "Left straight away",
+        "left": "Left at once",
         "visitsTitle": "Visits that started on this page. Google counts each list on its own, so a list can add up to a little more or less than the Visits box.",
         "visits": "Visits",
         "leftTitle": "Visits that left in under 10 seconds and did nothing else.",
@@ -18725,8 +18742,8 @@
         "sellsBest": "Sells best",
         "bestForEvents": "Best for events",
         "biggestChange": "Biggest change",
-        "visitsLine": "{visits} visits. That's {share}% of all your visits.",
-        "visitsAlone": "{visits} visits.",
+        "visitsLine": "{count, plural, =1 {1 visit} other {{visits} visits}}. That's {share}% of all your visits.",
+        "visitsAlone": "{count, plural, =1 {1 visit} other {{visits} visits}}.",
         "boughtLine": "{figure} bought. That's {share}% of everything bought.",
         "boughtAlone": "{figure} bought.",
         "eventsLine": "{count, plural, =1 {1 event} other {{figure} events}}. That's {share}% of all your events.",
@@ -18810,12 +18827,12 @@
         "compareWith": "Compare with",
         "noComparison": "No comparison",
         "otherGroups": "Other groups",
-        "notSorted": "Not sorted yet",
+        "notSorted": "Unclassified",
         "noPage": "No page recorded",
         "otherHolds": "Other groups holds {names}.",
-        "rowTotal": "{visits} visits",
+        "rowTotal": "{count, plural, =1 {1 visit} other {{visits} visits}}",
         "boughtNote": "{figure} bought",
-        "eventsNote": "{figure} events",
+        "eventsNote": "{count, plural, =1 {1 event} other {{figure} events}}",
         "new": "New",
         "key": {
           "visits": "Each square shows its visits, and its share of the channel.",
@@ -18857,7 +18874,7 @@
         "everyVisit": "Every visit",
         "ofAll": "{percent}% of all visits",
         "stopped": "{visits} stopped here",
-        "visits": "{visits} visits",
+        "visits": "{count, plural, =1 {1 visit} other {{visits} visits}}",
         "visitsLabel": "Visits",
         "ofAllLabel": "Of all visits",
         "stoppedLabel": "Stopped here",
@@ -18879,7 +18896,7 @@
         "PaidSearch": "The paid search adverts that sent visitors to {host}: the pages they landed on, their classifications, every key event and what they brought in. Change is the visits against {before}.",
         "Email": "The emails that sent visitors to {host}: the pages they landed on, their classifications, every key event and what they brought in. Change is the visits against {before}.",
         "Direct": "Visits that came straight to {host}, typed or bookmarked: the pages they landed on, their classifications, every key event and what they brought in. Change is the visits against {before}.",
-        "AIassistants": "Visitors sent to {host} by AI assistants — ChatGPT, Perplexity, Gemini, Copilot, Claude and others — each by its name: the pages they landed on, their classifications, every key event and what they brought in. Change is the visits against {before}.",
+        "AIassistants": "Visitors sent to {host} by AI assistants like ChatGPT, Gemini and Copilot. See which assistant sent them, the pages they landed on and what they did.",
         "other": "The visitors this channel sent to {host}: the pages they landed on, their classifications, every key event and what they brought in. Change is the visits against {before}."
       },
       "findAssistant": "Find an assistant…",
@@ -18913,7 +18930,7 @@
       "figures": {
         "visits": "Visits",
         "conversions": "Conversions",
-        "conversionsDetail": "{rate} of visits · website {siteRate}",
+        "conversionsDetail": "{rate} for every 100 visits. Your whole website gets {siteRate}.",
         "started": "Conversions it started",
         "startedShort": "Started",
         "startedDetail": "by people it brought first, on any visit · {before} before",
@@ -18921,7 +18938,7 @@
         "dwell": "Dwell time",
         "dwellDetail": "a visit · website {site} · {engaged} engaged",
         "elsewhere": "Filed elsewhere",
-        "elsewhereDetail": "{count, plural, =1 {1 of {visits} visits} other {# of {visits} visits}} under Referral or Unassigned"
+        "elsewhereDetail": "{count, plural, =1 {Google put 1 of {visitCount, plural, =1 {1 visit} other {{visits} visits}} in another channel.} other {Google put # of {visits} visits in other channels.}}"
       },
       "dayChart": {
         "title": {
@@ -18964,7 +18981,7 @@
         "hint": "The landing pages that gained and lost the most visits from {channel}, against {before}.",
         "lost": "Lost visits",
         "gained": "Gained visits",
-        "hover": "{page}: {before} visits in {was}, {visits} {period}"
+        "hover": "{page}: {count, plural, =1 {1 visit} other {{before} visits}} in {was}, {visits} {period}"
       },
       "table": {
         "viewLabel": "Show",
@@ -19064,6 +19081,9 @@
         "googleFreeListing": "Google free listing",
         "facebookAd": "Facebook ad",
         "instagramAd": "Instagram ad",
+        "threadsAd": "Threads ad",
+        "messengerAd": "Messenger ad",
+        "audienceNetworkAd": "Meta Audience Network ad",
         "microsoftAds": "Microsoft Ads",
         "googleBusinessProfile": "Google Business Profile",
         "email": "Email",
@@ -19094,7 +19114,7 @@
         "compareWith": "Compare with",
         "nothing": "No comparison",
         "hint": "{now}.",
-        "hintAgainst": "{now} against the same days in {before}.",
+        "hintAgainst": "{now} and {before}, lined up by date.",
         "empty": "No visits came from a campaign in these dates.",
         "csvDay": "Day",
         "collecting": "Still being collected.",
@@ -19196,21 +19216,21 @@
           "purchase": "Bought",
           "newsletter_sign_ups": "Signed up for emails"
         },
-        "rowTotal": "{visits} visits",
+        "rowTotal": "{count, plural, =1 {1 visit} other {{visits} visits}}",
         "per100": "{rate} per 100",
-        "timesNote": "{times} times",
+        "timesNote": "{count, plural, =1 {1 time} other {{times} times}}",
         "key": "Each square shows how many times, and how many for every 100 visits.",
         "shades": "Brighter means more for every 100 visits than the other campaigns",
         "nobody": "Nobody did",
-        "hover": "{campaign}. {thing}: {times} times, {rate} for every 100 visits.",
+        "hover": "{campaign}. {thing}: {count, plural, =1 {1 time} other {{times} times}}, {rate} for every 100 visits.",
         "none": "Nobody did anything counted from these campaigns in these dates.",
         "pick": "Campaign",
         "csvCampaign": "Campaign",
         "csvVisits": "Visits",
-        "visitsNote": "{visits} visits",
+        "visitsNote": "{count, plural, =1 {1 visit} other {{visits} visits}}",
         "keyRate": "Each square shows the share of visits that did this, and how many visits that is.",
         "shadesRate": "Brighter means a higher rate than the other campaigns",
-        "hoverVisits": "{did} of its {visits} visits did it, which is {rate}.",
+        "hoverVisits": "{count, plural, =1 {{did} of its 1 visit} other {{did} of its {visits} visits}} did it, which is {rate}.",
         "csvTimes": "{thing}: times",
         "csvVisitsDid": "{thing}: visits that did it"
       }
@@ -19236,7 +19256,7 @@
         "compareWith": "Compare with",
         "nothing": "No comparison",
         "hint": "{now}.",
-        "hintAgainst": "{now} against the same days in {before}.",
+        "hintAgainst": "{now} and {before}, lined up by date.",
         "empty": "No visits in these dates.",
         "csvDay": "Day",
         "show": {
@@ -19301,7 +19321,7 @@
         "leftOut": "All but search and basket",
         "every": "Every classification",
         "shop": "Search, basket and account",
-        "notSorted": "Not sorted yet",
+        "notSorted": "Unclassified",
         "shopService": "Search and account pages",
         "leftOutService": "All but search and account pages"
       },
@@ -19434,6 +19454,7 @@
         "nextHint": "{period}: the page each view of this page led to, this page again, or none.",
         "thisPageAgain": "This page again (counted again)",
         "leftWebsite": "Left the website",
+        "stayedOrLeft": "Left, or saw this page again",
         "returningTitle": "First visit or back again",
         "returningHint": "{period}: the visits that started on this page, by whether the person had been to the website before. Your website: {share} of visits were by people back again.",
         "returningHintAlone": "{period}: the visits that started on this page, by whether the person had been to the website before.",
@@ -19469,8 +19490,8 @@
         "pagesTitle": "Pages each visit saw, as Google counts them",
         "time": "Time spent",
         "timeTitle": "Time spent on the website in each visit",
-        "readEnd": "Scrolled to bottom",
-        "readEndTitle": "Visits that scrolled to the bottom of a page",
+        "readEnd": "Read any page",
+        "readEndTitle": "How often people reached the bottom of a page in these visits. Any page they saw counts, not only this page. The most it can show is 100%.",
         "back": "Came back",
         "backTitle": "Visits from people who had been before",
         "conversions": "Conversions",
@@ -19508,17 +19529,17 @@
         "noneSold": "None sold",
         "oneInSold": "About 1 in {count} of everything you sold",
         "shareSold": "{share} of everything you sold",
-        "whoBought": "Visitors who bought",
-        "whoBoughtShort": "Buyers",
-        "converted": "Visitors who converted",
+        "whoBought": "Visits that bought",
+        "whoBoughtShort": "Buying visits",
+        "converted": "Visits that converted",
         "convertedShort": "Converted",
         "ofThem": "{share} of them",
         "wholeWebsite": "Whole website: {share}",
         "counting": "Counting {event}",
         "noSale": "Nothing counted yet",
-        "scrolled": "Scrolled to the bottom",
+        "scrolled": "Scrolled to the bottom of this page",
         "scrolledShort": "Read to end",
-        "ofPeople": "Of people who saw it",
+        "ofPeople": "Of the visits that saw it",
         "similarPages": "Similar pages: {share}",
         "notCounting": "Google Analytics isn't counting scrolls on this website",
         "more": "▲ {change} more than {before}",
@@ -19544,7 +19565,7 @@
         "wholeWebsite": "Whole website",
         "people": "People",
         "share": "Share",
-        "hintDevice": "Did people look at this page on mobile, desktop or tablet?",
+        "hintDevice": "Which devices people looked at this page on.",
         "hintCountry": "Where in the world people looked at this page from.",
         "hintAge": "Google only knows the age of {placed} of the {readers} people.",
         "hintGender": "Google only knows if {placed} of the {readers} people are men or women.",
@@ -19675,6 +19696,7 @@
       "collecting": "Still being collected…",
       "countedDescription": "Counted as a conversion. Google calls it {google}.",
       "didIt": "Visits that did it",
+      "timesAbout": "This counts times, not visits, so one visit can count more than once.",
       "rate": "Conversion rate",
       "ofSiteVisits": "Of {visits} visits",
       "dayByDay": {
@@ -19685,7 +19707,10 @@
       "dayByDayHint": "{period}.",
       "when": {
         "title": "When people convert",
-        "hint": "Conversions or visits at each hour of the day, a line for each day of the week, added up over the dates shown. Untick a day to hide its line.",
+        "hint": "Each line is a day of the week, added up over these dates.",
+        "daysMenu": "Days",
+        "everyDay": "Every day",
+        "nothingTicked": "Tick a day in the Days menu to draw it here.",
         "hours": "{from} to {to}, every day in the dates shown",
         "conversions": "Conversions",
         "compare": "Compare",
@@ -19749,7 +19774,10 @@
         "change": "Change",
         "conversions": "Conversions",
         "visits": "Visits",
-        "changeTitle": "Conversions against the span before"
+        "changeTitle": "Conversions against the span before",
+        "countedAs": "Google Analytics counts some conversions once a visit. It counts others every time they happen.",
+        "onceAVisit": "Google Analytics counts this once a visit, however many times it happens.",
+        "everyTime": "This counts times, not visits, so one visit can count more than once."
       },
       "noValue": "No value",
       "setIn": {
@@ -19819,10 +19847,10 @@
           "less": "Products selling less than {before}"
         },
         "hints": {
-          "left": "The 10 products people added most without buying, {period}.",
-          "sold": "The 10 products people bought most, {period}.",
-          "more": "The 10 products with the biggest rise in items sold against {before}.",
-          "less": "The 10 products with the biggest drop in items sold against {before}."
+          "left": "The products people left in baskets most {period}.",
+          "sold": "The products people bought most {period}.",
+          "more": "The products with the biggest rise in items sold against {before}.",
+          "less": "The products with the biggest drop in items sold against {before}."
         },
         "bought": "Bought",
         "leftInBasket": "Left in basket",
@@ -19867,7 +19895,8 @@
           "itemsAdded": "Items added",
           "itemsLeft": "Items left in baskets",
           "share": "Share of items sold (%)",
-          "itemsBoughtBefore": "Items bought {before}"
+          "itemsBoughtBefore": "Items bought before",
+          "categoryBoughtBefore": "Items bought before, same products"
         },
         "eyeOthers": "The other products listed"
       }
@@ -20195,14 +20224,16 @@
           "interest": "The {shown} biggest of {count} interests Google knows about. One person can have many."
         },
         "greyBars": "The grey bars are {before}.",
+        "apart": "Google knew the {by, select, age {age} gender {gender} other {interests}} for far fewer of the visits in {span, select, now {these dates} other {{before}}}. So there's no comparison.",
         "visits": "Visits",
         "waiting": "Still being collected: the next collection brings this device's figures.",
+        "notGiven": "{by, select, age {Google didn't give an age for anyone in these dates.} gender {Google didn't give a gender for anyone in these dates.} other {Google didn't give any interests for anyone in these dates.}}",
         "empty": "No visits in these dates."
       },
       "kinds": {
         "title": "What people looked at, by classification",
         "hint": "Each box is a classification. The bigger the box, the more often people looked at its pages.",
-        "notSorted": "Not sorted yet",
+        "notSorted": "Unclassified",
         "caption": "{count, plural, =1 {{views} view} other {{views} views}} · {share}",
         "views": "{count, plural, =1 {view} other {views}}",
         "ofViews": "of all views",
@@ -20235,10 +20266,12 @@
       "engaged": "Engaged",
       "engagedAbout": "The share of these visits that lasted over 10 seconds, saw 2 or more pages or converted.",
       "conversions": "Conversions",
-      "conversionsAbout": "The conversions in these visits. The conversion rate is {rate}.",
+      "conversionsAbout": "The conversions in these visits. That's {rate} for every 100 visits.",
       "conversionsAboutNone": "The conversions in these visits.",
+      "conversionsAboutHidden": "Google didn't say how many conversions this group had. It hides small numbers so nobody can be picked out.",
       "landsMost": "Lands most on",
-      "landsMostAbout": "The Classification these visits start on most. {name} pages had {share} of them.",
+      "landsMostAbout": "The Classification these visits start on most. {name} had {share} of them.",
+      "landsMostAboutPart": "The Classification these visits start on most. The first page is known for {counted} of the {visits} visits. {name} had {share} of those.",
       "landsMostNone": "No page was recorded for these visits.",
       "aboutUnknown": {
         "visitorType": "Visits Google couldn't mark as new or returning.",
@@ -20397,7 +20430,7 @@
         "dropped": "Dropped",
         "droppedDetail": "Down {share} last week",
         "cameValue": "{known} in 100",
-        "cameRest": "Google doesn't know the rest",
+        "cameRest": "{missing, select, CHANNEL {These are the visits with a known channel.} FIRST_PAGE {These are the visits with a known first page.} other {These are the visits with a known channel and first page.}}",
         "cameAll": "Nearly all are known",
         "eventsValue": "{happened} of {total}",
         "eventsRest": "The other {count} never happen",
@@ -20464,9 +20497,9 @@
       "checks": {
         "TOO_MUCH_UNKNOWN": {
           "name": "Where visitors came from",
-          "found": "Google doesn't know where {percent} in 100 visits came from.",
-          "passing": "Nearly every visit has a known channel.",
-          "why": "These visits aren't in any channel, so your channels look smaller than they are.",
+          "found": "{missing, select, CHANNEL {Google doesn't know the channel for {percent} in 100 visits.} FIRST_PAGE {Google doesn't know the first page for {percent} in 100 visits.} other {Google doesn't know the channel or the first page for {percent} in 100 visits.}}",
+          "passing": "Nearly every visit has a channel and a first page.",
+          "why": "{missing, select, CHANNEL {If Google doesn't know a visit's channel, Channels lists it as Unassigned. That makes your other channels look smaller than they are.} FIRST_PAGE {If Google doesn't know a visit's first page, Funnel lists it as Page not known. That makes fewer visits show as starting on your other pages.} other {If Google doesn't know a visit's channel or first page, it can't be counted under the right one. That makes the others look smaller than they are.}}",
           "about": "Checks that nearly every visit has a channel and a first page.",
           "affects": "Channels, Funnel"
         },
@@ -20975,7 +21008,7 @@
       }
     },
     "pageVisitors": {
-      "title": "{by, select, source {Websites that sent visitors} returning {New and returning visitors} before {What people looked at just before} other {Where people went next}}{show, select, visits {} views {} share {, as a share} viewsShare {, as a share} back {, how many came back} pages {, pages seen} other {, how many scrolled to the bottom}}",
+      "title": "{by, select, source {Websites that sent visitors} returning {New and returning visitors} before {What people looked at just before} other {Where people went next}}{show, select, visits {} views {} share {, as a share} viewsShare {, as a share} back {, how many came back} pages {, pages seen} other {, how often a page was read to the end}}",
       "titleSplit": ", new or returning",
       "titleAgainst": ", against the whole website",
       "hintVisits": "Visitors who started on this page {period}.",
@@ -20995,7 +21028,7 @@
         "share": "Share of visits",
         "back": "Came back",
         "pages": "Pages seen",
-        "read": "Scrolled to the bottom",
+        "read": "Read any page to the end",
         "views": "Views",
         "viewsShare": "Share of views"
       },
@@ -21027,7 +21060,7 @@
         "share": "Share",
         "back": "Back again",
         "pages": "Pages a visit",
-        "read": "Read to the end"
+        "read": "Read any page"
       },
       "thisPage": "This page",
       "website": "Whole website",
@@ -21035,7 +21068,7 @@
       "nothingTicked": "Nothing ticked: tick at least one {what, select, channels {channel} sources {source} kinds {kind} other {place}} to draw a bar."
     },
     "conversionExplorer": {
-      "title": "{measure, select, perOne {Visits for one conversion} conversions {Conversions} visits {Visitors} other {Conversion rate}} {step, select, day {each day} week {each week} other {each month}}",
+      "title": "{measure, select, perOne {Visits for one conversion} conversions {Conversions} visits {Visitors} other {Conversions per 100 visits}} {step, select, day {each day} week {each week} other {each month}}",
       "hint": "Visits that started on this page, and the conversions that came from them. {lines, select, channel {One line for each channel.} kind {One line for each kind of conversion.} other {Every channel ticked, added up in one line.}}",
       "fewerBetter": "Fewer is better.",
       "everyDevice": "This shows every device. Channels for one device aren't kept for this page.",
@@ -21046,7 +21079,7 @@
         "perOne": "Visits for one conversion",
         "conversions": "Conversions",
         "visits": "Visits",
-        "rate": "Conversion rate"
+        "rate": "Conversions per 100 visits"
       },
       "conversions": "Conversions",
       "everyConversion": "All",
@@ -21065,11 +21098,11 @@
         "year": "The same dates last year"
       },
       "lineAll": "Everything ticked",
-      "rateValue": "{value}%",
+      "rateValue": "{value}",
       "readoutVisits": "Visits",
       "readoutConversions": "Conversions",
       "readoutForOne": "Visits for one conversion",
-      "readoutRate": "Conversion rate",
+      "readoutRate": "Per 100 visits",
       "readoutVisitsNote": "<figure>{visits}</figure> visits from the channels ticked",
       "readoutCounting": "Counting {kinds} only",
       "readoutEverything": "Everything ticked",
@@ -21091,8 +21124,8 @@
       "came": "Came from",
       "landed": "Landed on",
       "ended": "Ended in",
-      "cameSummary": "{visits} visits · {count, plural, =1 {1 channel} other {# channels}}",
-      "landedSummary": "{visits} visits · {count, plural, =1 {1 page classification} other {# page classifications}}",
+      "cameSummary": "{visitCount, plural, =1 {1 visit} other {{visits} visits}} · {count, plural, =1 {1 channel} other {# channels}}",
+      "landedSummary": "{visitCount, plural, =1 {1 visit} other {{visits} visits}} · {count, plural, =1 {1 page classification} other {# page classifications}}",
       "endedSummary": "● {conversions, plural, =1 {1 conversion} other {# conversions}} · {uncounted} not counted",
       "moreChannels": "{count, plural, =1 {1 more channel} other {# more channels}}",
       "moreKinds": "{count, plural, =1 {1 more classification} other {# more classifications}}",
@@ -21110,7 +21143,7 @@
       "bandHoverConverted": "{from} → {to}: {visits, plural, =1 {1 visit} other {# visits}}, {conversions, plural, =1 {1 conversion} other {# conversions}}",
       "bandEnded": "{from} → {to}: {count, plural, =1 {once} other {# times}}",
       "bandLeft": "{from}: {count, plural, =1 {1 visit} other {# visits}} left without converting",
-      "legendConversions": "Conversions, on a page or the route that led to them — bigger for more",
+      "legendConversions": "Orange dots show the routes to a conversion.",
       "legendUncounted": "A key event not counted as a conversion",
       "legendLeft": "Left without converting",
       "collecting": "Still being collected: the next collection keeps which visits converted for these dates.",
@@ -21167,7 +21200,7 @@
     "conversionsMap": {
       "title": "Conversions by classification, channel, device or country",
       "linesTitle": "Conversions over time by kind",
-      "timeTitle": "One conversion, day by day",
+      "timeTitle": "One conversion, {step, select, week {week by week} month {month by month} other {day by day}}",
       "count": "Count",
       "counts": {
         "visits": "Visits",
@@ -21229,9 +21262,9 @@
         "noPage": "No page recorded",
         "download": "Download CSV"
       },
-      "timeTitlePer": "Visits it took for one {event}, day by day",
-      "timeTitleRate": "{event}: the share of visits that did it, day by day",
-      "linesTitleFor": "{event} a day, a line per {column}",
+      "timeTitlePer": "Visits it took for one {event}, {step, select, week {week by week} month {month by month} other {day by day}}",
+      "timeTitleRate": "{event}: the share of visits that did it, {step, select, week {week by week} month {month by month} other {day by day}}",
+      "linesTitleFor": "{event} a {step, select, week {week} month {month} other {day}}, a line per {column}",
       "columnsLower": {
         "kind": "classification",
         "channel": "channel",
@@ -21239,16 +21272,34 @@
         "country": "country"
       },
       "hint": "Each square: the visits that did it, from that classification's pages. Click a square for the pages behind it.",
-      "timeHintPer": "How many visits it took for one {event}, each day. Fewer is better.",
-      "timeHintRate": "The share of each day's visits that did it. Compare it with {before}.",
-      "timeHintRateBought": "The share of each day's visits that bought. Compare it with {before}.",
-      "linesHintDid": "A line a day for each {column}, in visits that did it. Untick one to hide its line.",
-      "linesHintBought": "A line a day for each {column}, in visits that bought. Untick one to hide its line."
+      "datesHint": "{period}.",
+      "timeHintPer": "{period}. The fewer visits it takes, the better.",
+      "timeHintRate": "{period}. The share of visits that did this.",
+      "timeHintRateBought": "{period}. The share of visits that bought.",
+      "linesMenu": {
+        "kind": "Classifications",
+        "channel": "Channels",
+        "device": "Devices",
+        "country": "Countries"
+      },
+      "linesEvery": {
+        "kind": "Every classification",
+        "channel": "Every channel",
+        "device": "Every device",
+        "country": "All your countries"
+      },
+      "linesNothing": {
+        "kind": "Tick one in the Classifications menu to draw it here.",
+        "channel": "Tick a channel in the Channels menu to draw it here.",
+        "device": "Tick a device in the Devices menu to draw it here.",
+        "country": "Tick a country in the Countries menu to draw it here."
+      }
     },
     "seesAsk": {
       "visits": "visits {period}",
       "conversions": "conversions {period}",
       "kind": "{name} {period}",
+      "times": "every time {name} happened {period}",
       "rate": "{name} in every hundred visits {period}",
       "didIt": "visits that did {name} {period}",
       "siteVisits": "visits to the website {period}",
@@ -21403,7 +21454,7 @@
     },
     "chart": {
       "title": "Clicks and impressions over time",
-      "hint": "Tick the measures to draw. Each line has its own scale, so small and large numbers can be read together.",
+      "hint": "{dates}. Each line has its own scale.",
       "clicks": "Clicks",
       "impressions": "Impressions",
       "ctr": "Click-through rate (%)",

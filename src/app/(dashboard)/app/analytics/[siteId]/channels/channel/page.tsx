@@ -107,8 +107,6 @@ const VIEWS = ["pages", "groups", "events", "sources"] as const;
 type View = (typeof VIEWS)[number];
 /** AI assistants open on their assistants (CH8). */
 const ASSISTANT_VIEWS: readonly View[] = ["sources", "pages", "groups", "events"];
-/** The channels Google files assistants under, for AI assistants' "Filed as" filter. */
-const FILED_AS = [GOOGLE_AI_CHANNEL, "Referral", "Unassigned"] as const;
 const EVERY = "all";
 const COUNTED = ["all", "counted", "uncounted"] as const;
 type Counted = (typeof COUNTED)[number];
@@ -135,7 +133,9 @@ function ChannelTableViews({ channel, top, days, kindName }: {
   const [chosen, setView] = useSiteParam<View>("view", views[0], VIEWS);
   const view: View = views.includes(chosen) ? chosen : "pages";
   const [group, setGroup] = useSiteParam<string>("group", EVERY);
-  const [filed, setFiled] = useSiteParam<string>("filed", EVERY, [EVERY, ...FILED_AS]);
+  const [filed, setFiled] = useSiteParam<string>("filed", EVERY);
+  // The channels Google filed these visits under, Google's own AI Assistant first: whichever they are in these dates.
+  const filedAs = [...new Set([GOOGLE_AI_CHANNEL, ...(top?.assistants ?? []).flatMap((one) => one.filed.map((under) => under.channel)), ...(filed === EVERY ? [] : [filed])])];
   const [counted, setCounted] = useSiteParam<Counted>("counted", EVERY, COUNTED);
   const kinds = top?.kinds ?? [];
   const switcher = (
@@ -164,7 +164,7 @@ function ChannelTableViews({ channel, top, days, kindName }: {
           filters={filters(assistants ? (
             <Select aria-label={t("filedAs")} value={filed} onChange={setFiled} chip={{ label: t("filedAs"), choice: filed === EVERY ? null : filed }}>
               <option value={EVERY}>{t("everyChannel")}</option>
-              {FILED_AS.map((one) => <option key={one} value={one}>{one}</option>)}
+              {filedAs.map((one) => <option key={one} value={one}>{one}</option>)}
             </Select>
           ) : null)}
           emptyLabel={t("empty")}

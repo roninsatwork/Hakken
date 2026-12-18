@@ -18,6 +18,13 @@ type DaysRead = { points: readonly DayPoint[] } | null | undefined;
 type KindsRead = { kinds: ReadonlyArray<{ kind: string; name: string | null; views: number; pages: number }> } | null | undefined;
 type ListRead = { preparing?: boolean } | null | undefined;
 
+/** The table's rows with no conversions where Google held them back: not known, as the table's "–" says, never nought. */
+function withoutHidden<List>(list: List): List {
+  const { rows } = list as { rows?: ReadonlyArray<{ conversionsHidden?: boolean }> };
+  if (!rows?.some((row) => row.conversionsHidden)) return list;
+  return { ...list, rows: rows.map((row) => (row.conversionsHidden ? { ...row, conversions: null } : row)), conversionsHiddenByGoogle: "Where conversions is null, Google hid them because the numbers are small. It isn't nought." };
+}
+
 /** An interest by its last part: Google's "Travel/Travel Buffs" is "Travel Buffs". */
 export const shortInterest = (label: string) => label.split("/").at(-1)?.trim() || label;
 /** A group as the eye names it: an interest by its last part, an age with its dash; the rest as Google keeps them. */
@@ -35,7 +42,7 @@ export function visitsSeesData<List>(answer: VisitorsRead, list: List | undefine
       { name: names.returning, visits: figures.returningVisits, visitsBefore: figures.returningVisitsBefore },
     ],
     visitsAPerson: figures.people > 0 ? Math.round((figures.visits / figures.people) * 10) / 10 : null,
-    ...(list ? { table: list } : {}),
+    ...(list ? { table: withoutHidden(list) } : {}),
   };
 }
 
@@ -101,7 +108,7 @@ export function visitsEyeData(reads: VisitsEyeReads, words: VisitsEyeWords) {
 
 /** The row a group's own page reads from Visits' saved list (`analyticsListPage`), as much of it as the page shows. */
 type VisitorGroupRow = {
-  label: string; visits: number; people: number; engagementRate: number | null; conversions: number; conversionRate: number | null;
+  label: string; visits: number; people: number; engagementRate: number | null; conversions: number; conversionsHidden?: boolean; conversionRate: number | null;
   change: number | null; visitsBefore?: number | null; landsMost?: { share: number; visits?: number } | null;
 };
 
@@ -140,7 +147,8 @@ export function visitorGroupEyeData(
       visitsBefore,
       people: row.people,
       engagementRatePercent: row.engagementRate === null ? null : Math.round(row.engagementRate * 1000) / 10,
-      conversions: row.conversions,
+      // Held back by Google, so not known: the page's box says "–".
+      conversions: row.conversionsHidden ? null : row.conversions,
       // Conversions for every 100 visits, never a percentage: the list counts conversions as times, so it can pass 100.
       conversionsPerHundred: row.conversionRate === null ? null : Math.round(row.conversionRate * 1000) / 10,
     },

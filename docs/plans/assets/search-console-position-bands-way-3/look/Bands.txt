@@ -10,10 +10,7 @@ figures
   figure: # and below
 chart-card
   section-bar: Keywords in each band, week by week
-  checkbox: Top #
-  checkbox: #–#
-  checkbox: #–#
-  checkbox: # and below
+  filter: Show
 table-download
   download: Download all (CSV)
 table-controls

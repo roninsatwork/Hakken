@@ -11,7 +11,8 @@ import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/Si
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
 import { formatNumber, toCsv } from "../../../sites/_components/siteFormat";
-import { SearchConsoleChartCard, useSeriesTicks } from "../../_components/SearchConsoleChartCard";
+import { useSeriesTicks } from "@/src/ui/components/screens/SeriesTicks";
+import { SearchConsoleChartCard } from "../../_components/SearchConsoleChartCard";
 import { SearchConsoleListScreen } from "../../_components/SearchConsoleListTable";
 import { CountryNotReady } from "../../_components/SearchConsoleNotices";
 import { formatPosition } from "../../_components/searchConsoleFormat";
@@ -69,7 +70,7 @@ export default function SearchConsoleBandsPage() {
   // morehandles.co.uk, so Last 3 months misses nothing and Last 6 and 12 months still do.
   const linesFrom = useQuery(api.searchConsoleConnect.searchConsoleLinesFrom, { siteId: list.siteId });
   const short = typeof linesFrom === "string" && list.range.from < daysBefore(linesFrom, SHORT_WEEKS_GRACE_DAYS);
-  const ticks = useSeriesTicks(series, short ? ["rest"] : []);
+  const ticks = useSeriesTicks(series, { hidden: short ? ["rest"] : [], bars: true });
   const restShown = ticks.shown.some((entry) => entry.key === "rest");
   // The eye's figures: the list's own the page shows, the table's own columns, each band named as its boxes name it, and the
   // chart's days, weeks or months (`bandsEyeData`, which a chat app's question builds them with too).
@@ -121,7 +122,7 @@ export default function SearchConsoleBandsPage() {
         <SearchConsoleChartCard
           title={t("bands.chartTitle", { step: chart.step })}
           hint={t("bands.chartHint", { step: chart.step })}
-          controls={ticks.controls}
+          controls={ticks.menu}
           exportName={`${host}-search-console-position-bands-${list.range.from}-to-${list.range.to}`}
           host={host}
           from={chart.from}
@@ -144,12 +145,14 @@ export default function SearchConsoleBandsPage() {
                 {chart.note ? <span>{chart.note} </span> : null}
                 {short ? <span>{t(restShown ? "bands.restOn" : "bands.restOff")}</span> : null}
               </p>
-              <SiteBarChart
-                stacked
-                height={280}
-                series={ticks.shown}
-                data={chart.rows((period) => ({ top3: period.top3, top10: period.top10, top20: period.top20, rest: period.rest }))}
-              />
+              {ticks.nothing ?? (
+                <SiteBarChart
+                  stacked
+                  height={280}
+                  series={ticks.shown}
+                  data={chart.rows((period) => ({ top3: period.top3, top10: period.top10, top20: period.top20, rest: period.rest }))}
+                />
+              )}
             </>
           )}
         </SearchConsoleChartCard>

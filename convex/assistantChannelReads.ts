@@ -76,7 +76,7 @@ function squareFigures(figures: { visits: number; visitsBefore: number | null; b
   };
 }
 
-const columnWords = (key: string, name: string | null) => (name ?? (key === OTHER_KIND ? "Other groups" : key === NOT_SORTED_KIND ? "Not sorted yet" : key === NO_PAGE_KIND ? "No page recorded" : key.toLowerCase().replace(/_/g, " ")));
+const columnWords = (key: string, name: string | null) => (name ?? (key === OTHER_KIND ? "Other groups" : key === NOT_SORTED_KIND ? "Unclassified" : key === NO_PAGE_KIND ? "No page recorded" : key.toLowerCase().replace(/_/g, " ")));
 
 function onlyChannel<Row>(rows: readonly Row[], key: string | undefined, nameOf: (row: Row) => string): Row[] {
   if (!key) return [...rows];

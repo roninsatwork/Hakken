@@ -30,6 +30,6 @@ section-bar: Top pages
 table-controls
   search: Find a page
   filter: Classification
-table: Page | Visits | Up or down | Left straight away | Bought
+table: Page | Visits | Up or down | Left at once | Bought
   table-footer
     select: Rows per page

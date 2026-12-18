@@ -97,6 +97,38 @@ describe("what the flow keeps", () => {
     expect(built.onward[0].visits).toBe(10);
   });
 
+  describe("a visit that saw another page without a link from the first (ronins.co.uk, 18 December 2026)", () => {
+    // /about-us/ had 5 visits and no link followed: one typed or came back to another page, and Funnel said all 5 left.
+    const about = [route("/about-us/", "", "/about-us/", 5), route("/about-us/", "", "/team/", 1, new Map([["contact", 1]]))];
+
+    test("it went on, to the page it opened", () => {
+      const built = buildFlow(about, [], kindOf, new Map([["/about-us/", 1]]));
+      expect(built.onward).toEqual([{ landing: "/about-us/", next: "/team/", visits: 1, times: 1 }]);
+      expect(built.routes).toEqual([{ landing: "/about-us/", column: 1, from: "", to: "/team/", visits: 1, counts: new Map([["contact", 1]]) }]);
+      // Not asked, it counts by links alone, as before.
+      expect(buildFlow(about, [], kindOf).onward).toEqual([{ landing: "/about-us/", next: "", visits: 0, times: 0 }]);
+    });
+
+    test("only the visits the links leave out are added, the busiest page first", () => {
+      const steps = [route("/a", "", "/a", 50), route("/a", "/a", "/b", 10), route("/a", "", "/c", 4), route("/a", "", "/d", 2)];
+      const built = buildFlow(steps, [{ landing: "/a", before: "/a", visits: 10 }], kindOf, new Map([["/a", 15]]));
+      expect(built.onward).toEqual([{ landing: "/a", next: "/b", visits: 15, times: 10 }]);
+      expect(built.routes.map((row) => [row.to, row.visits])).toEqual([["/b", 10], ["/c", 4], ["/d", 1]]);
+    });
+
+    test("coming back from paying isn't a way in: a shop's own pages come last", () => {
+      const steps = [route("/a", "", "/a", 50), route("/a", "/a", "/basket", 10), route("/a", "", "/order-complete", 9), route("/a", "", "/c", 2)];
+      const built = buildFlow(steps, [{ landing: "/a", before: "/a", visits: 10 }], (page) => (page === "/order-complete" || page === "/basket" ? "SHOP_PAGES" : "other"), new Map([["/a", 12]]));
+      expect(built.routes.filter((row) => row.column === 1).map((row) => [row.to, row.visits])).toEqual([["/basket", 10], ["/c", 2]]);
+    });
+
+    test("a page from a tab left open counts too, and a page further on doesn't", () => {
+      const steps = [route("/a", "", "/a", 9), route("/a", "/a", "/b", 3), route("/a", "/b", "/c", 3), route("/a", "/old-tab", "/d", 1)];
+      const built = buildFlow(steps, [{ landing: "/a", before: "/a", visits: 3 }], kindOf, new Map([["/a", 4]]));
+      expect(built.routes.filter((row) => row.column === 1).map((row) => [row.to, row.visits])).toEqual([["/b", 3], ["/d", 1]]);
+    });
+  });
+
   test("a landing page keeps its routes against the chart's own boxes, with their conversions", () => {
     const built = buildFlow([...routes, route("/", "/", "/case/", 2, new Map([["contact", 2]]))], onward, kindOf);
     const own = built.routes.filter((row) => row.landing === "/");

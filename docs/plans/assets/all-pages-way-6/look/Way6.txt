@@ -24,7 +24,7 @@ table-controls
   search: Find a page…
   filter: Classification
   filter: Show
-table: On the chart | Page | Visits | Views | Conversions | Up or down
+table: On the chart | Page | Visits | Views | Up or down | Conversions
   table-bar
   table-footer
     select: Rows per page

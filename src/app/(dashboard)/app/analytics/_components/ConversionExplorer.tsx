@@ -9,7 +9,7 @@ import { ChartExplorer } from "@/src/ui/components/screens/ChartExplorer";
 import { spanWords } from "@/src/ui/components/screens/DatesMenu";
 import { useSpanName } from "@/src/hooks/useSpanName";
 import { whole } from "@/src/ui/components/screens/chartExplorerRule";
-import { CHART_SERIES_AMBER, CHART_SERIES_ROSE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
+import { CHART_SERIES_AMBER, CHART_SERIES_EMERALD, CHART_SERIES_MORE, CHART_SERIES_ROSE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
 import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { datedRow } from "../../sites/_components/datedRows";
 import { formatDay, formatMonth, formatNumber, formatShortDay, toCsv } from "../../sites/_components/siteFormat";
@@ -31,7 +31,7 @@ const AGAINST: readonly Against[] = ["none", "before", "year"];
  * Each line's colour, kept with its channel or kind whatever else is ticked: Channels' colours by how busy the
  * channel is, then more for a line past the fourth (Anthony, 2026-10-20: colours jumped as boxes were ticked).
  */
-const LINE_COLOURS = [...CHANNEL_COLOURS, CHART_SERIES_SLATE, CHART_SERIES_ROSE, CHART_SERIES_AMBER];
+export const LINE_COLOURS = [...CHANNEL_COLOURS, CHART_SERIES_SLATE, CHART_SERIES_ROSE, CHART_SERIES_AMBER, CHART_SERIES_EMERALD, ...CHART_SERIES_MORE];
 
 type Sums = { visits: number; conversions: number };
 

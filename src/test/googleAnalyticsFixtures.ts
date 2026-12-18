@@ -246,10 +246,10 @@ const NOTHING_COUNTED_KINDS = { ...CONVERSION_KINDS, kinds: [], fired: [{ eventN
 
 /** Every event, as Conversions' table reads it (ga-conversions-visitors-plan.md CV5): the counted ones, a key event not, the rest. */
 const EVENT_ROWS = [
-  { eventName: "page_view", kind: "automatic" as const, counted: false, keyEvent: false, times: 2431, people: 671, visits: 808, timesBefore: 2210 },
-  { eventName: "scroll", kind: "measured" as const, counted: false, keyEvent: false, times: 214, people: 160, visits: 180, timesBefore: 190 },
-  { eventName: "generate_lead", kind: "conversion" as const, counted: true, keyEvent: true, times: 14, people: 14, visits: 14, timesBefore: 11 },
-  { eventName: "sign_up", kind: "own" as const, counted: false, keyEvent: true, times: 5, people: 5, visits: 5, timesBefore: 4 },
+  { eventName: "page_view", kind: "automatic" as const, counted: false, keyEvent: false, times: 2431, people: 671, visits: 808, visitsBefore: 760, timesBefore: 2210, conversions: null, conversionsBefore: null },
+  { eventName: "scroll", kind: "measured" as const, counted: false, keyEvent: false, times: 214, people: 160, visits: 180, visitsBefore: 165, timesBefore: 190, conversions: null, conversionsBefore: null },
+  { eventName: "generate_lead", kind: "conversion" as const, counted: true, keyEvent: true, times: 16, people: 14, visits: 14, visitsBefore: 11, timesBefore: 13, conversions: 14, conversionsBefore: 11 },
+  { eventName: "sign_up", kind: "own" as const, counted: false, keyEvent: true, times: 5, people: 5, visits: 5, visitsBefore: 4, timesBefore: 4, conversions: null, conversionsBefore: null },
 ];
 export const EVENT_LIST = { preparing: false, live: false, rows: EVENT_ROWS, points: [], flags: { folded: false, thresholded: false, cut: false }, seen: { says: [], steps: [] } };
 export const NOTHING_COUNTED = { ...NOTHING_COUNTED_KINDS, seen: conversionsSees(NOTHING_COUNTED_KINDS) };

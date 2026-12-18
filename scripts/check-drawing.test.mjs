@@ -184,6 +184,22 @@ describe("check:drawing", () => {
     expect(check(`<!-- copied-from-app -->${views}`)).toEqual([]);
   });
 
+  it("refuses a row of tick boxes over a chart, and passes them in a drop-down, in a table or alone", () => {
+    const tick = (label) => `<label data-part="checkbox" data-part-label="${label}">${label}</label>`;
+    const chart = (controls) => `<section><div data-part="chart-card"><div>Added to basket a month</div>${controls}</div><div class="recharts-wrapper"></div></section>`;
+    const row = `<div>${tick("Organic Search")}${tick("Direct")}${tick("Email")}</div>`;
+    expect(check(chart(row))).toEqual([expect.stringContaining("3 tick boxes in a row over a chart")]);
+    // A drop-down drawn open holds them in its panel, and one after it is still seen.
+    const open = `<div data-part="filter" data-part-label="Channels"><button>Channels</button><div role="group" aria-label="Channels"><div>${row}</div></div></div>`;
+    expect(check(chart(open))).toEqual([]);
+    expect(check(chart(`${open}${row}`))).toEqual([expect.stringContaining("3 tick boxes in a row over a chart")]);
+    // One box alone is no row, and neither is a table's tick column, or a form's.
+    expect(check(chart(tick("Show the usual range")))).toEqual([]);
+    expect(check(`${chart("")}<table><tr><td>${tick("Draw / on the chart")}</td></tr><tr><td>${tick("Draw /a/ on the chart")}</td></tr></table>`)).toEqual([]);
+    expect(check(row)).toEqual([]);
+    expect(check(`<!-- copied-from-app -->${chart(row)}`)).toEqual([]);
+  });
+
   it("refuses a table's search box drawn inside the table's box, and passes one in its own box above it", () => {
     const search = `<div data-part="search"><input placeholder="Search questions…"></div>`;
     const chip = `<div data-part="filter" data-part-label="Show"><button>Show</button></div>`;

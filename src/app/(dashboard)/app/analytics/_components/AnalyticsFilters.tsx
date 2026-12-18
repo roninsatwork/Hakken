@@ -9,6 +9,7 @@ import { Select } from "@/src/ui/components/screens/Select";
 import { countryName } from "../../search-console/_components/countries";
 import { readerLanguage } from "../../search-console/_components/searchConsoleFormat";
 import { useOpeningPeriod } from "../../sites/_components/useCalendarPeriod";
+import { shiftDay } from "../../sites/_components/siteRange";
 import { useSetSiteParams } from "../../sites/_components/useSiteParam";
 import {
   DEVICES,
@@ -58,6 +59,7 @@ export function AnalyticsFilters() {
   const countries = page !== "live";
   // Live is the last 30 minutes, minute by minute (GA34): no dates, no chart step.
   const dated = page !== "live";
+  const newestDay = status?.connection?.newestDay ?? null;
   return (
     <div className="flex flex-wrap items-end gap-3">
       {countries ? (
@@ -71,7 +73,7 @@ export function AnalyticsFilters() {
       </Select>
       {dated ? (
         <>
-          <DatesMenu value={choice} newest={status?.connection?.newestDay ?? null} onChange={chooseDates} />
+          <DatesMenu value={choice} newest={newestDay} today={newestDay ? shiftDay(newestDay, 1) : undefined} onChange={chooseDates} />
           <Select aria-label={t("step")} value={step} onChange={(next) => setStep(next as Step)}>
             {STEPS.map((value) => <option key={value} value={value}>{t(`steps.${value}`)}</option>)}
           </Select>

@@ -29,7 +29,7 @@ table-download
   download: Download CSV
 table-controls
   search: Find a channel…
-table: Came from | Visits | Left straight away | Added to basket | Started checkout | Bought
+table: Came from | Visits | Left at once | Basket | Checkout | Bought
   table-bar
   table-footer
     select: Rows per page

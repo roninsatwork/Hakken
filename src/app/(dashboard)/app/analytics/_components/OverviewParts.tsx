@@ -23,7 +23,7 @@ import { formatNumber, toCsv } from "../../sites/_components/siteFormat";
 import { useSiteParam } from "../../sites/_components/useSiteParam";
 import { BeforeLine } from "./AnalyticsFigures";
 import { useEyeNames } from "./useEyeFigures";
-import { stepKey } from "./stepScale";
+import { splitAtMonths, stepKey } from "./stepScale";
 import { useAnalyticsArgs, useAnalyticsHref, useStep, type AnalyticsStatus } from "./useAnalytics";
 import { useEventName } from "./useEventName";
 import { useVisitorName } from "./useVisitorName";
@@ -83,8 +83,6 @@ export function useSplitNames() {
   }, [t, tf, visitor]);
 }
 
-/** "These dates", where the words start a sentence. */
-const capitalFirst = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 const per100 = (part: number, visits: number) => (visits > 0 ? (100 * part) / visits : 0);
 const oneDecimal = (value: number) => value.toFixed(1);
 const quiet = (words: string) => <span className="text-secondary">{words}</span>;
@@ -146,13 +144,13 @@ export function OverviewBoxes({ reads }: { reads: OverviewReads }) {
 }
 
 type ChartAnswer = FunctionReturnType<typeof api.googleAnalyticsChartReads.analyticsChart>;
-type DayRow = { day: string; lastDay?: string; visits: number; engaged: number; views: number; length: number; conversions: number; events: readonly number[] };
+type DayRow = { day: string; lastDay?: string; visits: number; engaged: number; views: number; length: number; conversions: number; events: readonly number[]; eventTimes?: readonly number[] };
 type Line = { id: string; name: string; plain?: (row: DayRow) => number; ratio?: { top: (row: DayRow) => number; bottom: (row: DayRow) => number; scale: number } };
 
 /** A figure that's a share of another, worked out for each step from its own sums. Adding up each day's share would mean nothing. */
 function ratioPoints(rows: readonly DayRow[], step: "day" | "week" | "month", ratio: NonNullable<Line["ratio"]>): DaysPoint[] {
   const buckets = new Map<string, { first: string; top: number; bottom: number }>();
-  for (const row of rows) {
+  for (const row of splitAtMonths(step, rows)) {
     const key = stepKey(step, row.day, row.lastDay);
     const held = buckets.get(key) ?? { first: row.day, top: 0, bottom: 0 };
     if (row.day < held.first) held.first = row.day;
@@ -178,6 +176,8 @@ export function OverviewDaysCard({ reads, status, onDays }: { reads: OverviewRea
     const at = events.indexOf(name);
     return (row: DayRow) => (at < 0 ? 0 : row.events[at] ?? 0);
   };
+  // A shop's sales are its orders, as the Bought box over this chart counts them, never the visits that bought.
+  const orders = (row: DayRow) => row.eventTimes?.[events.indexOf("purchase")] ?? timesOf("purchase")(row);
   const lines: Line[] = [
     { id: "visits", name: t("show.visits"), plain: (row) => row.visits },
     { id: "views", name: t("show.views"), plain: (row) => row.views },
@@ -189,8 +189,8 @@ export function OverviewDaysCard({ reads, status, onDays }: { reads: OverviewRea
       ...(events.includes("add_to_cart") ? [{ id: "added", name: t("show.added"), plain: timesOf("add_to_cart") }] : []),
       ...(events.includes("begin_checkout") ? [{ id: "checkout", name: t("show.checkout"), plain: timesOf("begin_checkout") }] : []),
       ...(events.includes("purchase") ? [
-        { id: "bought", name: t("show.bought"), plain: timesOf("purchase") },
-        { id: "boughtRate", name: t("show.boughtRate"), ratio: { top: timesOf("purchase"), bottom: (row: DayRow) => row.visits, scale: 100 } },
+        { id: "bought", name: t("show.bought"), plain: orders },
+        { id: "boughtRate", name: t("show.boughtRate"), ratio: { top: orders, bottom: (row: DayRow) => row.visits, scale: 100 } },
       ] : []),
       { id: "conversions", name: t("show.conversions"), plain: (row: DayRow) => row.conversions },
     ] : [
@@ -211,14 +211,14 @@ export function OverviewDaysCard({ reads, status, onDays }: { reads: OverviewRea
     : rows.map((row) => ({ day: row.day, ...(row.lastDay ? { lastDay: row.lastDay } : {}), value: line.plain!(row) })));
   // The before read lays each day over the same place in the dates chosen, so a day September didn't have has no figure.
   const drawn: DaysLine[] = [
-    { key: "now", name: inWords.now, colour: CHART_SERIES_ORANGE, points: pointsOf(chart?.points ?? []) },
-    ...(comparing && before ? [{ key: "before", name: inWords.before, colour: CHART_COMPARATOR_GREY, dashed: true, gaps: true, points: pointsOf(before.points as unknown as DayRow[]) }] : []),
+    { key: "now", name: spans.now, colour: CHART_SERIES_ORANGE, points: pointsOf(chart?.points ?? []) },
+    ...(comparing && before ? [{ key: "before", name: spans.beforeTitle, colour: CHART_COMPARATOR_GREY, dashed: true, gaps: true, points: pointsOf(before.points as unknown as DayRow[]) }] : []),
   ];
   onDays?.(chart);
   return (
     <DaysChart
       title={t("title", { name: line.name, step })}
-      hint={<span title={t("listsDiffer")}>{comparing ? t("hintAgainst", { now: capitalFirst(inWords.now), before: inWords.before }) : held ? t("hint", { now: capitalFirst(inWords.now) }) : t("hintNotHeld", { now: capitalFirst(inWords.now) })}</span>}
+      hint={<span title={t("listsDiffer")}>{comparing ? t("hintAgainst", { now: spans.now, before: inWords.before }) : held ? t("hint", { now: spans.now }) : t("hintNotHeld", { now: spans.now })}</span>}
       exportName="google-analytics-overview"
       csvDay={t("csvDay")}
       host={status.host}
@@ -228,7 +228,7 @@ export function OverviewDaysCard({ reads, status, onDays }: { reads: OverviewRea
         { kind: "select", key: "show", label: t("showLabel"), value: id, options: lines.map((one) => ({ value: one.id, label: one.name })), onChange: setShow },
         ...(held ? [{
           kind: "select" as const, key: "against", label: t("compareWith"), value: against,
-          options: [{ value: "before", label: spans.beforeNamed ?? spans.before }, { value: "none", label: t("nothing") }],
+          options: [{ value: "before", label: spans.beforeTitle }, { value: "none", label: t("nothing") }],
           onChange: (next: string) => setAgainst(next as "before" | "none"),
         }] : []),
       ]}
@@ -337,7 +337,7 @@ export function OverviewSquaresCard({ reads, status }: { reads: OverviewReads; s
   const countsAgainst = endsAgainst ? outOfTotal(endsAgainst, cells) : null;
   const totalNow = stepsNow[0] ?? 0;
   const againstWord = compare === "before" ? inWords.before : t("yourWebsite");
-  const wasLabel = compare === "none" ? "" : compare === "before" ? (stepsBefore ? spans.beforeNamed ?? spans.before : "") : t("yourWebsite");
+  const wasLabel = compare === "none" ? "" : compare === "before" ? (stepsBefore ? spans.beforeTitle : "") : t("yourWebsite");
   const startWord = t(`startWord.${String(start) as "0" | "1" | "2" | "3"}`);
   // A service website whose events are all the real thing has no clicks to show (Korda), so no such row.
   const stageGroups: HundredGroup[] = shownStages.map((stage, at) => ({
@@ -405,7 +405,7 @@ export function OverviewSquaresCard({ reads, status }: { reads: OverviewReads; s
         ...(shop
           ? [{ kind: "select" as const, key: "start", label: t("outOf"), value: String(start), options: (["0", "1", "2", "3"] as const).map((value) => ({ value, label: t(`startWord.${value}`) })), onChange: setStart }]
           : [{ kind: "select" as const, key: "mode", label: t("show"), value: mode, options: [{ value: "visits", label: t("showVisits") }, { value: "kinds", label: t("showKinds") }], onChange: (next: string) => setMode(next as "visits" | "kinds") }]),
-        { kind: "select", key: "compare", label: t("compareWith"), value: compare, options: [...(stepsBefore ? [{ value: "before", label: spans.beforeNamed ?? spans.before }] : []), { value: "website", label: t("yourWebsite") }, { value: "none", label: t("nothing") }], onChange: (next) => setCompare(next as "before" | "website" | "none") },
+        { kind: "select", key: "compare", label: t("compareWith"), value: compare, options: [...(stepsBefore ? [{ value: "before", label: spans.beforeTitle }] : []), { value: "website", label: t("yourWebsite") }, { value: "none", label: t("nothing") }], onChange: (next) => setCompare(next as "before" | "website" | "none") },
       ]}
       under={<MoreLink href={hrefFor(showingKinds || !shop ? "conversions" : "funnel")} words={showingKinds || !shop ? t("moreConversions") : t("moreFunnel")} />}
     >

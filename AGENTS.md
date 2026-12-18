@@ -899,6 +899,17 @@ drifted from the app: "We cannot go through this with every agent").
   `npm run check:screen-kit` freezes the one-choice filters left in the app
   (`singleFilters`, may shrink, never grow) and `npm run check:drawing`
   refuses one on a board.
+- **A chart's lines are picked in a drop-down** (Anthony, 18 December 2026, of
+  a conversion's chart with fifteen channels ticked in two rows over it: "Too
+  many boxes like this is banned these need to be in a multi select drop
+  down"). Tick boxes never stand in a row over a chart, however few. They go
+  in one `TickSelect` on the chart's toolbar, named for what its lines are
+  ("Channels: Every channel", "Days: Every day", or "Show: Every line"), every
+  one ticked to start. Take it from `useSeriesTicks`
+  (`src/ui/components/screens/SeriesTicks.tsx`). A chart with one line has no
+  menu. A tick column in a table that draws its rows on the chart stays.
+  `src/chart-ticks-drift.test.ts` fails a chart that draws its own boxes and
+  `npm run check:drawing` refuses them on a board.
 - **No view switches** (Anthony, 2026-12-01, on the Local redo canvas: "we
   dont allow these switches - remember this - its a mistake every agent
   makes", then "we dont do switches in charts or tables - we do drop downs").

@@ -12,8 +12,7 @@ figures
   figure: Readers
 chart-card
   section-bar: Views and reads, by day
-  checkbox: Views
-  checkbox: Reads
+  filter: Show
 table-download
   download: Download CSV
 table: Person | Views | Reads | Clicks | Read most | Last active

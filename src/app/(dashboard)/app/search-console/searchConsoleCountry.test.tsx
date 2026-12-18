@@ -554,6 +554,7 @@ describe("charts in the dates and step chosen (2026-10-04)", () => {
     render(<SearchConsoleBandsPage />);
     expect(screen.queryByText("searchConsole.bands.restOff")).toBeNull();
     expect(screen.queryByText("searchConsole.bands.restOn")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /ui\.seriesTicks\.show/ }));
     expect(screen.getByRole("checkbox", { name: "searchConsole.bands.below" })).toBeChecked();
   });
 

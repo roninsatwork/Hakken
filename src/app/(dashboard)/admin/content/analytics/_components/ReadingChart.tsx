@@ -5,7 +5,7 @@ import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { datedRow } from "../../../../app/sites/_components/datedRows";
 import { toCsv } from "../../../../app/sites/_components/siteFormat";
-import { useSeriesTicks } from "../../../../app/search-console/_components/SearchConsoleChartCard";
+import { useSeriesTicks } from "@/src/ui/components/screens/SeriesTicks";
 
 const DAY_MS = 86_400_000;
 
@@ -32,20 +32,20 @@ export function ReadingChart<Day extends { day: string }>({ title, hint, range, 
   exportName: string;
 }) {
   const t = useTranslations("admin.contentAnalytics.chart");
-  const { shown, controls } = useSeriesTicks(measures, hidden);
+  const { shown, menu, nothing } = useSeriesTicks(measures, { hidden });
   const byDay = new Map(days.map((day) => [day.day, day]));
   const data = everyDay(range.from, range.to).map((day) => datedRow({ day }, Object.fromEntries(measures.map((measure) => [measure.key, Number(byDay.get(day)?.[measure.key] ?? 0)]))));
   return (
     <ChartCard
       title={title}
       hint={hint}
-      controls={<div className="flex flex-wrap items-center gap-4">{controls}</div>}
+      controls={menu}
       exportName={exportName}
       csv={() => toCsv([t("day"), ...measures.map((measure) => measure.name)], data.map((row) => [String(row.day), ...measures.map((measure) => row[measure.key] as number)]))}
       enoughData={days.length > 0}
       emptyText={t("empty")}
     >
-      <SiteLineChart data={data} series={shown} sharedScale />
+      {nothing ?? <SiteLineChart data={data} series={shown} sharedScale />}
     </ChartCard>
   );
 }

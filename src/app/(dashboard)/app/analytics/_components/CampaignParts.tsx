@@ -154,18 +154,19 @@ export function CampaignDaysCard({ choice, campaigns }: { choice: CameFromChoice
   const seen = useMemo(() => campaignsByDayForEye(chart), [chart]);
   useSeesPart("campaignsByDay", seen);
   const valued = (points: readonly DayPoint[], which: Show) => points.map((point) => ({ day: point.day, ...(point.lastDay ? { lastDay: point.lastDay } : {}), value: figureOf(point, which) }));
-  // A day September didn't have, like 31 October's, has no figure rather than none.
+  const last = chart?.points[chart.points.length - 1]?.day ?? "";
+  // A day September didn't have, like 31 October's, has no figure rather than none. October's 31st has no day in November to sit on.
   const lines: DaysLine[] = [
-    { key: "now", name: inWords.now, colour: CHART_SERIES_ORANGE, points: valued(chart?.points ?? [], show) },
+    { key: "now", name: spans.now, colour: CHART_SERIES_ORANGE, points: valued(chart?.points ?? [], show) },
     ...(comparing && before ? [{
-      key: "before", name: inWords.before, colour: CHART_COMPARATOR_GREY, dashed: true, gaps: true,
-      points: valued(before.points, show).map((point) => ({ ...point, day: shiftDays(point.day, before.shift) })),
+      key: "before", name: spans.beforeTitle, colour: CHART_COMPARATOR_GREY, dashed: true, gaps: true,
+      points: valued(before.points, show).map((point) => ({ ...point, day: shiftDays(point.day, before.shift) })).filter((point) => point.day <= last),
     }] : []),
   ];
   return (
     <DaysChart
       title={t(`title.${said(show, sells)}.${step}`)}
-      hint={comparing ? t("hintAgainst", { now: inWords.now, before: inWords.before }) : t("hint", { now: inWords.now })}
+      hint={comparing ? t("hintAgainst", { now: spans.now, before: inWords.before }) : t("hint", { now: spans.now })}
       exportName="google-analytics-campaigns-each-day"
       csvDay={t("csvDay")}
       host={status?.host ?? ""}
@@ -175,7 +176,7 @@ export function CampaignDaysCard({ choice, campaigns }: { choice: CameFromChoice
         { kind: "select", key: "show", label: t("showLabel"), value: show, options: SHOWS.filter((one) => one !== "bought" || sells).map((one) => ({ value: one, label: t(`show.${said(one, sells)}`) })), onChange: (next) => setShow(next as Show) },
         ...(drawn ? [{
           kind: "select" as const, key: "against", label: t("compareWith"), value: against,
-          options: [{ value: "before", label: spans.beforeNamed ?? spans.before }, { value: "none", label: t("nothing") }],
+          options: [{ value: "before", label: spans.beforeTitle }, { value: "none", label: t("nothing") }],
           onChange: (next: string) => setAgainst(next as "before" | "none"),
         }] : []),
       ]}
@@ -300,11 +301,11 @@ export function CampaignSquaresCard({ choice }: { choice: CameFromChoice }) {
   }));
   const fullNames = new Map((answer?.rows ?? []).map((row) => [row.key, name(row)]));
   const words: ConversionsMapWords = {
-    rowTotal: (row) => t("rowTotal", { visits: formatNumber(visitsOf.get(row.eventName) ?? 0) }),
+    rowTotal: (row) => t("rowTotal", { visits: formatNumber(visitsOf.get(row.eventName) ?? 0), count: visitsOf.get(row.eventName) ?? 0 }),
     hover: (row, column, _, cell) => {
       const at = columns.indexOf(column);
       const did = didOf.get(row.eventName)?.[at];
-      return `${t("hover", { campaign: fullNames.get(row.eventName) ?? row.name, thing: column.name, times: formatNumber(cell.times), rate: rateWords(per100(cell.times, visitsOf.get(row.eventName) ?? 0)) })}${hasRates ? ` ${t("hoverVisits", { did: formatNumber(did ?? 0), visits: formatNumber(visitsOf.get(row.eventName) ?? 0), rate: pct(conversionRate(row.eventName, at) / 100) })}` : ""}`;
+      return `${t("hover", { campaign: fullNames.get(row.eventName) ?? row.name, thing: column.name, times: formatNumber(cell.times), count: cell.times, rate: rateWords(per100(cell.times, visitsOf.get(row.eventName) ?? 0)) })}${hasRates ? ` ${t("hoverVisits", { did: formatNumber(did ?? 0), visits: formatNumber(visitsOf.get(row.eventName) ?? 0), count: visitsOf.get(row.eventName) ?? 0, rate: pct(conversionRate(row.eventName, at) / 100) })}` : ""}`;
     },
     hoverBefore: () => "",
     figures: t(count === "rate" ? "keyRate" : "key"),
@@ -327,9 +328,9 @@ export function CampaignSquaresCard({ choice }: { choice: CameFromChoice }) {
         const did = didOf.get(row.eventName)?.[at] ?? 0;
         const shade = count === "rate" ? conversionRate(row.eventName, at) : rate;
         const square = count === "rate"
-          ? { text: pct(conversionRate(row.eventName, at) / 100), note: t("visitsNote", { visits: formatNumber(did) }) }
+          ? { text: pct(conversionRate(row.eventName, at) / 100), note: t("visitsNote", { visits: formatNumber(did), count: did }) }
           : count === "per100"
-            ? { text: rateWords(rate), note: t("timesNote", { times: formatNumber(cell.times) }) }
+            ? { text: rateWords(rate), note: t("timesNote", { times: formatNumber(cell.times), count: cell.times }) }
             : { text: formatNumber(cell.times), note: t("per100", { rate: rateWords(rate) }) };
         // The ramp's brightest for the campaign that does it most for its visits, column by column.
         return { ...square, share: tops[at] > 0 ? (shade / tops[at]) * 0.9 : 0 };

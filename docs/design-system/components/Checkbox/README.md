@@ -1,6 +1,6 @@
 # Checkbox
 
-A tick box, such as the one that draws a page on a chart.
+A tick box, such as the one in a table that draws a page on a chart, or a setting. A chart's own lines are picked in a `TickSelect`, never in a row of these (18 December 2026).
 
 - 16px and square. Ticked, it's solid cream with a dark tick.
 - Its words sit 10px to its right in Inter 13px.

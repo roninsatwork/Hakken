@@ -35,6 +35,6 @@ section-bar: Where visitors came from
     download: Download CSV
 table-controls
   search: Find a source…
-table: Source | Type | Visits | Pages seen | Time spent | Scrolled to bottom | Came back | Conversions
+table: Source | Type | Visits | Pages seen | Time spent | Conversions
   table-footer
     select: Rows per page

@@ -3,17 +3,19 @@
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
-import { CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_EMERALD, CHART_SERIES_ORANGE, CHART_SERIES_ROSE, CHART_SERIES_SLATE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
+import { CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_EMERALD, CHART_SERIES_MORE, CHART_SERIES_ORANGE, CHART_SERIES_ROSE, CHART_SERIES_SLATE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
 import { SITE_SERIES_COLOURS, SiteBarChart, SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
-import { datedRow } from "../../sites/_components/datedRows";
+import { datedRow, partMonth } from "../../sites/_components/datedRows";
 import { formatMonth, formatShortDay, toCsv } from "../../sites/_components/siteFormat";
-import { SearchConsoleChartCard, useSeriesTicks } from "../../search-console/_components/SearchConsoleChartCard";
+import { useSeriesTicks } from "@/src/ui/components/screens/SeriesTicks";
+import { useDates } from "@/src/hooks/useSpanName";
+import { SearchConsoleChartCard } from "../../search-console/_components/SearchConsoleChartCard";
 import { formatTime, pathOf } from "./analyticsFormat";
 import { useAnalyticsArgs, useAnalyticsStatus, usePeriod, useStep, type Step, periodWord } from "./useAnalytics";
 import { Select } from "@/src/ui/components/screens/Select";
 import { useSiteParam } from "../../sites/_components/useSiteParam";
 import type { VisitorList } from "./AnalyticsListScreen";
-import { coarserThanStep, perStep, stepKey } from "./stepScale";
+import { coarserThanStep, perStep, splitAtMonths, stepKey } from "./stepScale";
 
 /** One day of the chart: the website's figures, and each counted event's own count. */
 export type ChartDay = {
@@ -39,7 +41,7 @@ const MEASURE_COLOURS: Record<string, string> = {
 /** Days into the step chosen — each week or month added up from its days — dated by their first day. */
 export function stepped(days: readonly ChartDay[], step: Step, eventCount = 0): Array<Record<string, unknown>> {
   const buckets = new Map<string, ChartDay & { first: string; last: string }>();
-  for (const day of [...days].sort((left, right) => left.day.localeCompare(right.day))) {
+  for (const day of splitAtMonths(step, days).sort((left, right) => left.day.localeCompare(right.day))) {
     const key = stepKey(step, day.day, day.lastDay);
     const bucket = buckets.get(key) ?? { day: key, first: day.day, last: day.day, visits: 0, engaged: 0, views: 0, conversions: 0, events: Array<number>(eventCount).fill(0) };
     const last = day.lastDay ?? day.day;
@@ -56,7 +58,7 @@ export function stepped(days: readonly ChartDay[], step: Step, eventCount = 0): 
   return [...buckets.values()].map((bucket) => {
     const each = (value: number) => Math.round(perStep(value, bucket.first, bucket.last, step) * 10) / 10;
     return datedRow(
-      { day: step === "month" ? `${bucket.day}-01` : bucket.first, lastDay: bucket.last },
+      { day: step === "month" ? `${bucket.day}-01` : bucket.first, lastDay: bucket.last, ...partMonth(step, bucket.day, bucket.first, bucket.last) },
       {
         visits: each(bucket.visits),
         engaged: each(bucket.engaged),
@@ -96,13 +98,14 @@ export function AnalyticsChart({ days, host, from, to, exportName }: {
     name: t(key),
     colour: MEASURE_COLOURS[key],
   }));
-  const { shown, controls } = useSeriesTicks(series, ["engaged"]);
+  const datesOf = useDates();
+  const { shown, menu, nothing } = useSeriesTicks(series, { hidden: ["engaged"] });
   const data = stepped(days, step);
   return (
     <SearchConsoleChartCard
       title={t("title")}
-      hint={`${t("hint")}${data.some((row) => row.coarse === true) ? ` ${t(`coarse.${step}`)}` : ""}`}
-      controls={controls}
+      hint={`${from && to ? t("hint", { dates: datesOf(from, to) }) : ""}${data.some((row) => row.coarse === true) ? ` ${t(`coarse.${step}`)}` : ""}`}
+      controls={menu}
       exportName={exportName}
       csv={() => toCsv(["day", ...series.map((entry) => entry.name)], data.map((row) => [String(row.day), ...series.map((entry) => row[entry.key] as number)]))}
       host={host}
@@ -110,7 +113,7 @@ export function AnalyticsChart({ days, host, from, to, exportName }: {
       to={to}
       step={step}
     >
-      {data.length > 0 ? <SiteLineChart data={data} series={shown} /> : <p className="py-10 text-center text-[12px] text-muted">{t("empty")}</p>}
+      {data.length > 0 ? nothing ?? <SiteLineChart data={data} series={shown} /> : <p className="py-10 text-center text-[12px] text-muted">{t("empty")}</p>}
     </SearchConsoleChartCard>
   );
 }
@@ -148,7 +151,7 @@ export function VisitsChart({ days, host, from, to, exportName, viewsOnly = fals
   return (
     <SearchConsoleChartCard
       title={t(viewsOnly ? `viewsOnlyTitle.${step}` : `viewsTitle.${step}`)}
-      hint={`${t(viewsOnly ? "viewsOnlyHint" : "visitsHint", { period: viewsOnly ? tf(`periods.${periodWord(period)}`).toLowerCase() : tf(`periods.${periodWord(period)}`), step })}${data.some((row) => row.coarse === true) ? ` ${t(`coarse.${step}`)}` : ""}`}
+      hint={`${t(viewsOnly ? "viewsOnlyHint" : "visitsHint", { period: viewsOnly ? tf(`during.${periodWord(period)}`) : tf(`periods.${periodWord(period)}`), step })}${data.some((row) => row.coarse === true) ? ` ${t(`coarse.${step}`)}` : ""}`}
       exportName={exportName}
       csv={() => toCsv(["day", ...series.map((entry) => entry.name), t("conversions")], data.map((row) => [String(row.day), ...series.map((entry) => row[entry.key] as number), row.conversions as number]))}
       host={host}
@@ -180,12 +183,12 @@ export function PageViewsChart({ days, host, exportName }: { days: readonly Char
   const data = stepped(days, step).map((row): Record<string, unknown> => ({ ...row, time: row.time ?? null, converted: Number(row.conversions) > 0 }));
   const name = show === "views" ? t("viewsOnlyLine") : t(`pageShow.${show}`);
   const series: SiteSeries[] = [{ key: show, name, colour: CHART_SERIES_ORANGE, ...(show === "views" ? { marks: "converted" } : {}) }];
-  const format = (value: number) => (show === "time" ? formatTime(value) : show === "per100" ? `${value.toFixed(1)}%` : String(value));
+  const format = (value: number) => (show === "time" ? formatTime(value) : show === "per100" ? value.toFixed(1) : String(value));
   const titleOf = show === "views" ? t(`viewsOnlyTitle.${step}`) : t(`pageShowTitle.${show}.${step}`);
   return (
     <SearchConsoleChartCard
       title={titleOf}
-      hint={`${t(show === "views" ? "viewsOnlyHint" : `pageShowHint.${show}`, { period: tf(`periods.${periodWord(period)}`).toLowerCase(), step })}${data.some((row) => row.coarse === true) ? ` ${t(`coarse.${step}`)}` : ""}`}
+      hint={`${t(show === "views" ? "viewsOnlyHint" : `pageShowHint.${show}`, { period: tf(`during.${periodWord(period)}`), dates: tf(`periods.${periodWord(period)}`), step })}${data.some((row) => row.coarse === true) ? ` ${t(`coarse.${step}`)}` : ""}`}
       controls={
         <Select chip={{ label: `${t("pageShow.label")}: ${name}` }} aria-label={t("pageShow.label")} value={show} onChange={(value) => setShow(value as PageShow)}>
           {PAGE_SHOWS.map((one) => <option key={one} value={one}>{one === "views" ? t("viewsOnlyLine") : t(`pageShow.${one}`)}</option>)}
@@ -219,13 +222,13 @@ export function ConversionsChart({ days, events, names, host, from, to }: {
   const t = useTranslations("googleAnalytics.chart");
   const [step] = useStep();
   const series: SiteSeries[] = events.map((eventName, index) => ({ key: `event${index}`, name: names(eventName), colour: SITE_SERIES_COLOURS[index % SITE_SERIES_COLOURS.length] }));
-  const { shown, controls } = useSeriesTicks(series, []);
+  const { shown, menu, nothing } = useSeriesTicks(series);
   const data = stepped(days, step, events.length);
   return (
     <SearchConsoleChartCard
       title={t("conversionsTitle")}
       hint={`${t("conversionsHint")}${data.some((row) => row.coarse === true) ? ` ${t(`coarse.${step}`)}` : ""}`}
-      controls={controls}
+      controls={menu}
       exportName="google-analytics-conversions"
       csv={() => toCsv(["day", ...series.map((entry) => entry.name)], data.map((row) => [String(row.day), ...series.map((entry) => row[entry.key] as number)]))}
       host={host}
@@ -234,7 +237,7 @@ export function ConversionsChart({ days, events, names, host, from, to }: {
       step={step}
     >
       {data.length > 0
-        ? <SiteLineChart data={data} series={shown} sharedScale />
+        ? nothing ?? <SiteLineChart data={data} series={shown} sharedScale />
         : <p className="py-10 text-center text-[12px] text-muted">{t("empty")}</p>}
     </SearchConsoleChartCard>
   );
@@ -289,8 +292,8 @@ export function TopBars({ title, hint, rows, measure, exportName, host, from, to
  * "Visits needed for one conversion, by channel" draws its channels in the same colours.
  */
 export const CHANNEL_COLOURS = [CHART_SERIES_ORANGE, CHART_SERIES_BLUE, CHART_SERIES_VIOLET, CHART_SERIES_TEAL];
-/** Every channel's own colour on Channels' first chart, seven before they repeat. Slate stays Everything else's. */
-export const CHANNEL_LINE_COLOURS = [...CHANNEL_COLOURS, CHART_SERIES_ROSE, CHART_SERIES_AMBER, CHART_SERIES_EMERALD];
+/** Every channel's own colour on Channels' first chart, thirteen before they repeat. Slate stays Everything else's. */
+export const CHANNEL_LINE_COLOURS = [...CHANNEL_COLOURS, CHART_SERIES_ROSE, CHART_SERIES_AMBER, CHART_SERIES_EMERALD, ...CHART_SERIES_MORE];
 
 /**
  * Channels' chart (GA35; §18.2 board 16): each of the four busiest channels'
@@ -323,7 +326,7 @@ export function ChannelsChart({ channels, rest, points, host, from, to, exportNa
     ...(rest ? [{ key: `line${channels.length}`, name: t("everythingElse"), colour: CHART_SERIES_SLATE }] : []),
   ].map((entry, index) => (marked ? { ...entry, marks: `dot${index}` } : entry));
   const buckets = new Map<string, { first: string; last: string; visits: number[]; conversions: number[] }>();
-  for (const point of [...points].sort((left, right) => left.day.localeCompare(right.day))) {
+  for (const point of splitAtMonths(step, points).sort((left, right) => left.day.localeCompare(right.day))) {
     const key = stepKey(step, point.day, point.lastDay);
     const bucket = buckets.get(key) ?? { first: point.day, last: point.day, visits: series.map(() => 0), conversions: series.map(() => 0) };
     const last = point.lastDay ?? point.day;
@@ -335,7 +338,7 @@ export function ChannelsChart({ channels, rest, points, host, from, to, exportNa
   // A week or month held whole is drawn as its average for the step (SF2b), and the hint says so.
   const coarse = [...buckets.values()].some((bucket) => coarserThanStep(bucket.first, bucket.last, step));
   const data = [...buckets.entries()].map(([key, bucket]) => datedRow(
-    { day: step === "month" ? `${key}-01` : bucket.first, lastDay: bucket.last },
+    { day: step === "month" ? `${key}-01` : bucket.first, lastDay: bucket.last, ...partMonth(step, key, bucket.first, bucket.last) },
     {
       ...Object.fromEntries(series.map((entry, index) => [entry.key, Math.round(perStep(bucket.visits[index] ?? 0, bucket.first, bucket.last, step) * 10) / 10])),
       ...(marked ? Object.fromEntries(series.map((_entry, index) => [`dot${index}`, bucket.conversions[index] ?? 0])) : {}),

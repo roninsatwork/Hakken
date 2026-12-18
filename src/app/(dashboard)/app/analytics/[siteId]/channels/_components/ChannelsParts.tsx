@@ -71,7 +71,7 @@ export function ChannelBoxes({ channels }: { channels: Channels }) {
         label={t("mostVisits")}
         named
         value={mostVisits?.key ?? "–"}
-        detail={quiet(mostVisits ? t(mostVisits.sharePercent === null ? "visitsAlone" : "visitsLine", { visits: formatNumber(mostVisits.visits), share: Math.round(mostVisits.sharePercent ?? 0) }) : t("noVisits"))}
+        detail={quiet(mostVisits ? t(mostVisits.sharePercent === null ? "visitsAlone" : "visitsLine", { visits: formatNumber(mostVisits.visits), count: mostVisits.visits, share: Math.round(mostVisits.sharePercent ?? 0) }) : t("noVisits"))}
       />
       <Figure
         label={t(sells ? "mostBought" : "mostEvents")}
@@ -296,7 +296,7 @@ export function ChannelSquaresCard({ channels }: { channels: Channels }) {
     ].join("\n");
   };
   const mapWords: ConversionsMapWords = {
-    rowTotal: (row) => t("rowTotal", { visits: formatNumber(rawOf.get(row.eventName)?.visits ?? 0) }),
+    rowTotal: (row) => t("rowTotal", { visits: formatNumber(rawOf.get(row.eventName)?.visits ?? 0), count: rawOf.get(row.eventName)?.visits ?? 0 }),
     hover,
     hoverBefore: () => "",
     figures: compare ? t("keyCompare", { before: inWords.before }) : t(`key.${!sells && count === "conversions" ? "events" : count}`),
@@ -314,7 +314,7 @@ export function ChannelSquaresCard({ channels }: { channels: Channels }) {
     { kind: "select", key: "count", label: t("count"), value: count, options: counts.map((one) => ({ value: one, label: countName(one) })), onChange: (next) => setCount(next as SquareCount) },
     ...(answer?.hasBefore ? [{
       kind: "select" as const, key: "compare", label: t("compareWith"), value: compare ? "before" : "none",
-      options: [{ value: "none", label: t("noComparison") }, { value: "before", label: words.beforeNamed ?? words.before }],
+      options: [{ value: "none", label: t("noComparison") }, { value: "before", label: words.beforeTitle }],
       onChange: (next: string) => setCompare(next as "none" | "before"),
     }] : []),
   ];
@@ -340,7 +340,7 @@ export function ChannelSquaresCard({ channels }: { channels: Channels }) {
         if (isRate(count) && figures) {
           const rate = squareRate(figures, count) ?? 0;
           const was = squareRate(figures, count, "before");
-          const note = compare ? changeWords(rate, was, t("new")) ?? undefined : t(count === "boughtPer100" ? "boughtNote" : "eventsNote", { figure: formatNumber(part.now) });
+          const note = compare ? changeWords(rate, was, t("new")) ?? undefined : t(count === "boughtPer100" ? "boughtNote" : "eventsNote", { figure: formatNumber(part.now), count: part.now });
           return { text: per100Words(rate), note, share: tops[at] > 0 ? Math.min(1, rate / tops[at]) * 0.9 : 0 };
         }
         const note = compare ? changeWords(part.now, part.before, t("new")) ?? undefined : whole > 0 ? `${Math.round((100 * part.now) / whole)}%` : undefined;
@@ -395,7 +395,7 @@ export function ChannelStepsCard({ channels }: { channels: Channels }) {
     everyVisit: t("everyVisit"),
     ofAll: (percent) => t("ofAll", { percent }),
     stopped: (visits) => t("stopped", { visits }),
-    visits: (visits) => t("visits", { visits }),
+    visits: (visits, count) => t("visits", { visits, count }),
     visitsLabel: t("visitsLabel"),
     ofAllLabel: t("ofAllLabel"),
     stoppedLabel: t("stoppedLabel"),

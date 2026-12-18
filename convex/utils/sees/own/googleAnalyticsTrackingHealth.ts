@@ -19,16 +19,16 @@ const SCORE_ADDRESS_BELOW = 0.1;
 
 const figure = (row: Row, field: string): number | null => (isNumber(row[field]) ? (row[field] as number) : null);
 
-/** The visits whose channel and first page Google knows, out of the last 30 days': the page's "88 in 100" box. */
+/** The visits whose channel and first page Google knows, out of the visits the check read (the last 30 days', where they are held): the page's "88 in 100" box. */
 function knownVisits(name: string, known: number, all: number, score: number): OwnFound {
   const share = round1((known / all) * 100);
   return {
     id: `holdsMost:came:visits:${name}`, kind: "holdsMost", list: "came", score,
-    params: { name, measure: "visits", share, value: known, outOf: all, of: "the visits in the last 30 days" },
+    params: { name, measure: "visits", share, value: known, outOf: all, of: "the visits checked" },
     facts: [
-      { key: "value", value: known, unit: "count", label: "visits in the last 30 days whose channel and first page Google knows" },
-      { key: "whole", value: all, unit: "count", label: "visits in the last 30 days" },
-      { key: "share", value: share, unit: "percent", label: "share of the last 30 days' visits whose channel and first page Google knows" },
+      { key: "value", value: known, unit: "count", label: "visits checked whose channel and first page Google knows" },
+      { key: "whole", value: all, unit: "count", label: "visits checked, out of the latest 30 days" },
+      { key: "share", value: share, unit: "percent", label: "share of the visits checked whose channel and first page Google knows" },
     ],
   };
 }

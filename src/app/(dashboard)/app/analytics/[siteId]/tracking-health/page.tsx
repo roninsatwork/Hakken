@@ -196,7 +196,7 @@ function HealthBoxes({ checks, status, hrefFor }: { checks: readonly Check[]; st
 
   const unknown = find("TOO_MUCH_UNKNOWN");
   const known = 100 - Math.round((unknown?.share ?? 0) * 100);
-  const came = { value: t("boxes.cameValue", { known }), detail: unknown && !unknown.passing ? off(t("boxes.cameRest")) : good(t("boxes.cameAll")) };
+  const came = { value: t("boxes.cameValue", { known }), detail: unknown && !unknown.passing ? off(t("boxes.cameRest", { missing: unknown.names?.[0] ?? "" })) : good(t("boxes.cameAll")) };
 
   const total = (status.connection?.events ?? []).filter((event) => event.counted).length;
   const never = find("NEVER_HAPPENS");

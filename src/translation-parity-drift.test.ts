@@ -39,6 +39,7 @@ describe('the Italian catalogue is translated, not copied', () => {
   const IDENTICAL_ON_PURPOSE: ReadonlyMap<string, string> = new Map([
   ['ui.change.up', 'Only an arrow and a figure under a box\'s number, "▲ 12%", the same in both languages (docs/design-system/components/Figure)'],
   ['ui.change.down', 'Only an arrow and a figure under a box\'s number, "▼ 12%", the same in both languages (docs/design-system/components/Figure)'],
+  ['googleAnalytics.filters.devices.smart tv', 'Italian says it the same way (Smart TV), as it does Desktop and Tablet beside it: a device on a page\'s own screen'],
   ['googleAnalytics.conversionExplorer.compared', 'Only a line\'s name and its dates, joined as both languages join them: "Organic Search, October"'],
   ['usage.kinds.brandRadar', 'Product name (Brand radar): a kind of work in Usage, priced on its own since 26 November 2026'],
   ['ui.hakkenSees.measures.pageRank', 'SEO term Italian tools keep in English (page rank): the Backlinks pages, visibility-seo-terms-2026-11-30.md rule 4'],

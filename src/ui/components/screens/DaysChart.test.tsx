@@ -76,3 +76,13 @@ describe("a week's hover and its count", () => {
     expect(row[perKey("read")]).toBe(4);
   });
 });
+
+describe("a year's part months (18 December 2026)", () => {
+  test("a line laid under leaves out a month holding other days, and a part month's hover names its days", () => {
+    const now = line("now", [["2025-12-08", 900, "2025-12-31"], ["2026-01-01", 1_200, "2026-01-31"], ["2026-12-01", 400, "2026-12-10"]]);
+    const was = line("was", [["2024-12-01", 1_000, "2024-12-31"], ["2025-01-01", 1_100, "2025-01-31"], ["2025-12-01", 420, "2025-12-07"]], { under: true });
+    const rows = daysChartRows("month", [now, was]);
+    expect(rows.map((row) => row.was)).toEqual([null, 1_100, null]);
+    expect(rows.map((row) => row.readout)).toEqual(["8 Dec – 31 Dec", undefined, "1 Dec – 10 Dec"]);
+  });
+});

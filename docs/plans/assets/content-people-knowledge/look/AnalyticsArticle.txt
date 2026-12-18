@@ -12,8 +12,7 @@ figures
   figure: In answers
 chart-card
   section-bar: Views and reads, by day
-  checkbox: Views
-  checkbox: Reads
+  filter: Show
 table-download
   download: Download CSV
 table: Company | Readers | Views | Reads | Clicks | Last read

@@ -45,6 +45,7 @@ import {
   CHART_STRENGTH,
 } from "@/src/ui/components/charts/chartPalette";
 import { GoogleUpdateFrame, GoogleUpdateMarkers, googleKeyEntry, googleLegend, useGoogleUpdates, type GoogleUpdates } from "./GoogleUpdateMarkers";
+import { apartFrom } from "@/src/lib/tellApart";
 import { formatCompact, formatLogMark, formatMonthName, formatNumber, formatShortMonth } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 
 /**
@@ -591,7 +592,7 @@ export function SiteBarChart({
               <>
                 <XAxis type="number" {...scale} {...AXIS_PROPS} hide={unscaled} />
                 {ownScales.map((own) => <XAxis key={own} xAxisId={own} type="number" hide />)}
-                <YAxis type="category" dataKey={xKey} width={ALONG_NAMES} {...AXIS_PROPS} tick={<AlongTick />} interval={0} />
+                <YAxis type="category" dataKey={xKey} width={ALONG_NAMES} {...AXIS_PROPS} tick={<AlongTick names={data.map((row) => String(row[xKey]))} />} interval={0} />
               </>
             ) : (
               <>
@@ -684,10 +685,22 @@ export function wrapName(name: string, most: number = ALONG_NAME_LETTERS): strin
   return [name.slice(0, cut).trim(), rest.length <= most ? rest : `${rest.slice(0, most - 1)}…`];
 }
 
-/** A name beside its bars along, on one line or two (`wrapName`), centred on its row. */
-export function AlongTick({ x, y, payload }: { x?: number; y?: number; payload?: { value: unknown } }) {
+/**
+ * A name's lines beside the others in its chart: names cut to the same two lines keep their start on the first and say how
+ * each ends on the second, "Alexander and Wilks…" over "Antique Brass - 32mm" (`tellApart.ts`, 18 December 2026).
+ */
+export function wrapAmong(name: string, names: readonly string[]): string[] {
+  const lines = wrapName(name);
+  const drawn = lines.join("\n");
+  const alike = names.filter((other) => other === name || wrapName(other).join("\n") === drawn);
+  const apart = new Set(alike).size > 1 ? apartFrom(alike, ALONG_NAME_LETTERS).get(name) : undefined;
+  return apart ? [`${lines[0].replace(/[-–—·|/\s]+$/, "").slice(0, ALONG_NAME_LETTERS - 1)}…`, apart.end] : lines;
+}
+
+/** A name beside its bars along, on one line or two (`wrapAmong`), centred on its row. */
+export function AlongTick({ x, y, payload, names = [] }: { x?: number; y?: number; payload?: { value: unknown }; names?: readonly string[] }) {
   if (x === undefined || y === undefined || !payload) return null;
-  const lines = wrapName(String(payload.value ?? ""));
+  const lines = wrapAmong(String(payload.value ?? ""), names);
   return (
     <text x={x} y={y} textAnchor="end" fontSize={11} fill="currentColor">
       {lines.map((line, index) => (

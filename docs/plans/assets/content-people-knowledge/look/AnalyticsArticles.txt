@@ -7,9 +7,7 @@ tabs: Overview | Articles # | People # | Companies #
 page-header: Articles
 chart-card
   section-bar: Views, reads and clicks, by day
-  checkbox: Views
-  checkbox: Reads
-  checkbox: Clicks
+  filter: Show
 table-download
   download: Download CSV
 table-controls

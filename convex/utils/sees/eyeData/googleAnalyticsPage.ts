@@ -23,6 +23,16 @@ export function pageAnswerOf<Main extends object, Told extends object>(main: Mai
   return main === null || told === null ? null : main && told ? { ...main, ...told } : undefined;
 }
 
+/**
+ * A page opened by its number whose views must be kept under its other spelling, with or without the last slash: none in
+ * its dates, or fewer than the visits that started on it, each of which saw it. `analyticsPageKey` finds where they are
+ * (18 December 2026).
+ */
+export function viewsElsewhere(main: { row: { views: number } | null } | null | undefined, told: { story: { started: { visits: number } | null } } | null | undefined): boolean {
+  if (!main) return false;
+  return !main.row || main.row.views < (told?.story.started?.visits ?? 0);
+}
+
 // Names as people say them (Anthony, 2026-11-03: a reading age of 14), as the screen names them: Google's own device
 // names (Anthony, 2026-11-03: "the words the supplier uses").
 const DEVICE_NAMES: Record<string, string> = { mobile: "Mobile", desktop: "Desktop", tablet: "Tablet" };

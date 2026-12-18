@@ -45,6 +45,25 @@ export function allowedColours(theme, paletteSource) {
   return colours;
 }
 
+/** Each chart's tick boxes standing in the open between its title and its drawing, where there are two or more: how many. */
+export function chartTickRows(html) {
+  const starts = [...html.matchAll(/data-part="chart-card"/g)].map((match) => match.index);
+  return starts.map((start, at) => {
+    const card = html.slice(start, starts[at + 1] ?? html.length);
+    const drawing = card.search(/<table\b|recharts-|role="img"/);
+    const head = (drawing < 0 ? card : card.slice(0, drawing)).split(/(?=<\/?div\b)/);
+    let panel = 0;
+    let boxes = 0;
+    for (const piece of head) {
+      // Inside a drop-down drawn open (`role="group"`), until its own div closes.
+      if (panel > 0) panel += piece.startsWith("</div") ? -1 : 1;
+      else if (/^<div\b[^>]*\brole="group"/.test(piece)) panel = 1;
+      if (panel === 0) boxes += (piece.match(/data-part="checkbox"/g) ?? []).length;
+    }
+    return boxes;
+  }).filter((boxes) => boxes > 1);
+}
+
 /** A heading cell's words as a person sees them: no tags, and nothing kept for screen readers only. */
 const shown = (cell) => cell.replace(/<span\b[^>]*class="[^"]*\bsr-only\b[^"]*"[^>]*>[\s\S]*?<\/span>/g, "").replace(/<[^>]+>/g, "").trim();
 
@@ -207,6 +226,15 @@ export function checkDrawing(html, { kitCss, colours, appSource = "" }) {
     // A switch drawn by hand, its buttons without the group around them.
     if (groups.length === 0 && /<button\b[^>]*\brole="radio"/.test(html)) {
       problems.push(`a row of buttons picks one choice: a switch. Charts, tables and forms use drop-downs: a Select whose chip says "Show: …", or a TickSelect for a filter (AGENTS.md, "No view switches")`);
+    }
+  }
+
+  // A chart's lines are picked in one drop-down (Anthony, 18 December 2026, of fifteen channels ticked in two rows over a
+  // chart: "Too many boxes like this is banned these need to be in a multi select drop down"). A copy of today's page is let
+  // through. Tick boxes in a table, or in a drop-down drawn open, are where they belong.
+  if (!/<!--\s*copied-from-app/.test(html)) {
+    for (const row of chartTickRows(html)) {
+      problems.push(`${row} tick boxes in a row over a chart. Put them in one drop-down: TickSelect, as "Channels: Every channel" (AGENTS.md, "A chart's lines are picked in a drop-down")`);
     }
   }
 

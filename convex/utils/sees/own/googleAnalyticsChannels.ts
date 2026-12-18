@@ -35,7 +35,7 @@ const HIDDEN_FALL = 0.05;
 /** A rise this share of the dates before, for a channel nobody bought from. */
 const NONE_DONE_RISE = 0.1;
 
-/** Columns that are no one part of the website: Not sorted yet, Other groups and No page recorded. */
+/** Columns that are no one part of the website: Unclassified, Other groups and No page recorded. */
 const NOT_ONE_PLACE = new Set([...HOUSEKEEPING, OTHER_KIND]);
 
 export type Channel = { row: Row; name: string; visits: number; before: number | null; done: number; doneBefore: number | null };

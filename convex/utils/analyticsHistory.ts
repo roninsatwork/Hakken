@@ -115,6 +115,9 @@ export function pointsBetween(from: string, to: string, newest: string, daysFrom
     const end = next !== null && whole >= next ? shift(next, -1) : whole;
     // A coarse point mostly before the dates is the span before's, not these dates'.
     if (home.start < from && time(end) - time(from) < time(from) - time(home.start)) continue;
+    // Nor one with more days past their end than inside: the next span keeps it, by the line above. The week of 8 December 2025
+    // was drawn in the last 12 months and in the 12 months before them (18 December 2026). Split evenly, it stays here.
+    if (end > to && home.start >= from && time(end) - time(to) > time(to) - time(home.start) + DAY_MS) continue;
     out.push({ grain: home.grain, start: home.start, end });
   }
   return out;
