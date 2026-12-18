@@ -16,13 +16,13 @@ import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { HakkenSees } from "@/src/ui/components/screens/HakkenSees";
 import { RankRows, type RankDot } from "@/src/ui/components/screens/RankRows";
 import { SectionBar } from "@/src/ui/components/screens/SectionBar";
-import { PageLinkCell } from "../../../../sites/_components/SiteCells";
+import { ExternalUrlCell, PageLinkCell } from "../../../../sites/_components/SiteCells";
 import { formatNumber } from "../../../../sites/_components/siteFormat";
 import { useSitePager } from "../../../../sites/_components/useSitePagedTable";
 import { useSiteSearch } from "../../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../../sites/_components/useSiteSort";
 import { useQueryOrFailed } from "@/src/hooks/useQueryOrFailed";
-import { keywordEyeData, NotCheckedYet, rivalColours, theirPage, type KeywordRanks } from "../../../_components/pages/PageRanks";
+import { keywordEyeData, NotCheckedYet, rivalColours, theirPage, theirUrl, type KeywordRanks } from "../../../_components/pages/PageRanks";
 import { useKeywordPageBack, useKeywordPageLink, usePartHref } from "../../../_components/pages/pagesHrefs";
 import { useDayWithYear, useInsightsHost } from "../../../_components/pages/PagesWords";
 
@@ -34,7 +34,7 @@ const EYE_SCREEN = "insights.pageKeyword";
 
 type Ready = Extract<KeywordRanks, { state: "READY" }>;
 /** A row of the pages table: the website's own page, or a tracked website's. */
-type PageRow = { siteId: string; host: string; yours: boolean; position: number; address: string; key: string | null; day: string | null; aheadBy: number | null };
+type PageRow = { siteId: string; host: string; yours: boolean; position: number; address: string; url: string | null; key: string | null; day: string | null; aheadBy: number | null };
 type PageSort = "page" | "position" | "ahead" | "day";
 const PAGE_SORTS: SiteSortColumns<PageRow, PageSort> = {
   page: { value: (row) => row.address, first: "asc" },
@@ -112,13 +112,14 @@ function KeywordScreen({ read, host, header, day, siteId, back }: {
     ...(yours && mine !== null ? [{ key: "yours", name: host, position: mine, colour: CHART_SERIES_ORANGE, page: page ?? "/", yours: true, day: day(yours.day) }] : []),
   ];
   const rows: PageRow[] = [
-    ...(yours && mine !== null ? [{ siteId: "yours", host, yours: true, position: mine, address: page ?? "/", key: yours.key, day: yours.day, aheadBy: null }] : []),
+    ...(yours && mine !== null ? [{ siteId: "yours", host, yours: true, position: mine, address: page ?? "/", url: null, key: yours.key, day: yours.day, aheadBy: null }] : []),
     ...placed.map((standing) => ({
       siteId: standing.siteId,
       host: standing.host,
       yours: false,
       position: standing.position as number,
       address: theirPage(standing.host, standing.page, host) ?? standing.host,
+      url: theirUrl(standing.host, standing.page),
       key: null,
       day: standing.day,
       aheadBy: mine !== null && (standing.position as number) < mine ? mine - (standing.position as number) : null,
@@ -172,7 +173,7 @@ function KeywordScreen({ read, host, header, day, siteId, back }: {
   );
 }
 
-/** The page Google showed for each website, best first: yours opens its Insights page, a tracked website's opens nothing. */
+/** The page Google showed for each website, best first: yours opens its Insights page, a tracked website's its live page in a new tab. */
 function PagesTable({ rows: all, siteId, day, keyword, host }: { rows: PageRow[]; siteId: string; day: (day: string) => string; keyword: string; host: string }) {
   const t = useTranslations("insights.pages.keyword.pages");
   // Your page keeps the way back to the list this keyword was reached from.
@@ -196,8 +197,10 @@ function PagesTable({ rows: all, siteId, day, keyword, host }: { rows: PageRow[]
           header: t("page"),
           sortable: true,
           className: "w-full max-w-0 min-w-[160px]",
+          // Yours opens its Insights page; a tracked website's opens its live page in a new tab ("Open their page").
           cell: (row) => (row.yours && row.key ? <PageLinkCell href={pageLink(row.key)} page={row.address} />
-            : <span className="block truncate text-[12px] text-secondary" title={row.address}>{row.address}</span>),
+            : row.url ? <ExternalUrlCell url={row.url} label={row.address} cut />
+              : <span className="block truncate text-[12px] text-secondary" title={row.address}>{row.address}</span>),
         },
         { key: "position", header: <span title={t("positionHover", { keyword })}>{t("position")}</span>, sortable: true, align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px]">{formatNumber(row.position)}</span> },
         { key: "ahead", header: <span title={t("aheadHover", { host })}>{t("ahead")}</span>, sortable: true, align: "right", className: NARROW, cell: (row) => <span className="font-mono text-[12px]">{row.aheadBy === null ? "–" : formatNumber(row.aheadBy)}</span> },

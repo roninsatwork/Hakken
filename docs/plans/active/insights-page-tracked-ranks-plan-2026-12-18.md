@@ -22,8 +22,8 @@ rank". He chose "1) whats ahead of us 2) Insights against insights 3) latest che
   from by its address. Boxes Your position, Top position, Ahead of you, Volume. 01 "Where each website ranks", one
   `RankRows` row with every tracked website on Google for it. 02 "The page Google showed for each", a lean table:
   Page, Position, Ahead by, Checked. Your page opens its Insights page, keeping the way back to the list the keyword
-  was reached from. A tracked website's page is grey words that open nothing for now, as on Cannibalisation's
-  keyword page. That's still Anthony's question (below), not settled.
+  was reached from. A tracked website's page is a blue link to its live page, opened in a new tab (Anthony, 18
+  December 2026, question 2: "Open their page").
 - **The hover says the day each website was checked.** Websites are checked on their own days (chilliapple.co.uk's
   row for "app building company" is from 5 October), so `RankRows` takes a `day` for each dot.
 - **Each tracked website keeps one colour on the screen.** There are five rival colours and Ronins tracks seven, so
@@ -74,8 +74,8 @@ above it on 17, and "app designer uk" gave the same positions, pages and volume 
 ## Still to do
 
 - One real press of each eye, on Anthony's yes, with its cost said first.
-- **Anthony's question 2: a tracked website's page.** It's grey words that open nothing. Opening the page on the
-  tracked website's own site would leave Hakken.
+- **Anthony's question 2: a tracked website's page.** Answered 18 December 2026: "Open their page". It opens the live
+  page in a new tab (`theirUrl`, `ExternalUrlCell`), the one link on an Insights page that leaves Hakken, by his choice.
 
 ## Latest checks only, and the websites below (18 December 2026)
 
@@ -95,8 +95,7 @@ above it on 17, and "app designer uk" gave the same positions, pages and volume 
   shows there today.
 - **The canvas** (https://claude.ai/artifact/Fu73ucGGZ5cx9PjNuoYrEU) redraws boards 2 and 3 as built: the new name and
   words, a row for every keyword with dots above and below, each dot's day, and the keyword page's Checked column. The
-  tracked websites' pages stay drawn as blue links until question 2 is answered: the app shows them as grey words,
-  which `check:drawing` refuses.
+  tracked websites' pages are drawn as blue links, as the app now shows them.
 
 ## Audited
 

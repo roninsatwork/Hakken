@@ -12,7 +12,7 @@ import KeywordPage from "./[siteId]/pages/keyword/page";
  * Insights → Pages → a page's part 07 and a keyword's page hold to the boards Anthony approved on 18 December 2026
  * ("build part 07 and the keyword page"; docs/plans/assets/insights-page-tracked-ranks/, boards Page and Keyword;
  * insights-page-tracked-ranks-plan-2026-12-18.md): a row a keyword with a tracked website above the page, each opening
- * the keyword's page inside Insights, where your page opens its Insights page and a tracked website's opens nothing.
+ * the keyword's page inside Insights, where your page opens its Insights page and a tracked website's opens its live page in a new tab.
  */
 
 const nav = vi.hoisted(() => ({ pathname: "", search: "", params: { siteId: "site_1" } as Record<string, string> }));
@@ -256,9 +256,11 @@ describe("a keyword's page", () => {
     expect(container.querySelectorAll("[data-rank-dot]")).toHaveLength(3);
     const table = within(screen.getByRole("table"));
     expect(table.getAllByRole("row")).toHaveLength(4);
-    // Your page opens its Insights page; a tracked website's is grey words that open nothing.
+    // Your page opens its Insights page; a tracked website's opens its live page in a new tab ("Open their page").
     expect(table.getByRole("link", { name: "/mobile-app-developers/" }).getAttribute("href")).toContain("/app/insights/site_1/pages/page?key=%2Fmobile-app-developers");
-    expect(table.getByText("rival-a.example/apps/").closest("a")).toBeNull();
+    const theirs = table.getByRole("link", { name: "rival-a.example/apps/" });
+    expect(theirs).toHaveAttribute("href", "https://rival-a.example/apps/");
+    expect(theirs).toHaveAttribute("target", "_blank");
   });
 
   it("opens your page with the way back to the list this keyword was reached from", async () => {

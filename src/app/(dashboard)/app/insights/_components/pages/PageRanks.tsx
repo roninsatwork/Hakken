@@ -18,7 +18,7 @@ import { useDayWithYear } from "./PagesWords";
 import { aheadFigures, RANKS_SHOWN, rowsShown, shownOf, theirPage, type PageRanks, type RanksShown } from "./pageRanksFigures";
 import type { QueryRead } from "@/src/hooks/useQueryOrFailed";
 
-export { aheadFigures, keywordEyeData, rowsShown, shownOf, theirPage, type KeywordRanks, type PageRanks, type TrackedNames } from "./pageRanksFigures";
+export { aheadFigures, keywordEyeData, rowsShown, shownOf, theirPage, theirUrl, type KeywordRanks, type PageRanks, type TrackedNames } from "./pageRanksFigures";
 
 /**
  * Part 07, Visibility, of a page's own page, and the keyword page it opens (insights-page-tracked-ranks-plan-2026-12-18.md;

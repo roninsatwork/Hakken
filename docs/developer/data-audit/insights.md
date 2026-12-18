@@ -750,8 +750,8 @@ or Search Console's 30 days ending on its newest day (`searchConsoleDates`).
 | IN23.5 | Chart: Where each website ranks | A dot a website, yours orange, hover with position, page and checked day | as IN23.2 | as IN23.2 | IN19.10 |
 | IN23.6 | Table: the page Google showed for each website | Page, Position, Ahead by, Checked | as IN23.2 | as IN23.2 | Visibility → a keyword |
 
-- **Links:** the back row opens IN19 at part 07. Your page opens IN19. A tracked website's page opens nothing, as on
-  IN22.
+- **Links:** the back row opens IN19 at part 07. Your page opens IN19. A tracked website's page opens its live page in a new
+  tab (Anthony, 18 December 2026: "Open their page"). Check it opens that website, not Hakken.
 - **States:** Visibility off for the company; the website not on Google for it ("–", said in the (i)); no tracked
   website on Google for it.
 - **Against the source:** a Google search for the keyword in the website's country, on each website's check day.

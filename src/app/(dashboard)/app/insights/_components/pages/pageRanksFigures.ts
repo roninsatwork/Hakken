@@ -10,6 +10,13 @@ import { pageAddress } from "@/convex/utils/urlParts";
 export type PageRanks = FunctionReturnType<typeof api.insightsPageRanks.pageRanks>;
 export type KeywordRanks = FunctionReturnType<typeof api.insightsPageRanks.keywordRanks>;
 /** A tracked website's page as a page is named everywhere: with its website ("tomandco.co.uk/ai-agency-consultancy"). */
+/**
+ * A tracked website's page as a link to follow: its live page, opened in a new tab outside Hakken (Anthony, 18 December
+ * 2026, asked whether it should stay unclickable or open their page: "Open their page"). The one link in Insights that
+ * leaves it, by his choice, against "It stays inside Insights".
+ */
+export const theirUrl = (host: string, page: string | null) => (page === null ? null : `https://${host}${page || "/"}`);
+
 export const theirPage = (host: string, page: string | null, own: string) => (page === null ? undefined : pageAddress(`https://${host}${page || "/"}`, own));
 
 /** What the eye calls the tracked websites, as Visibility's keyword screen names them (`sites.seesNames`). */
