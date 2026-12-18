@@ -581,6 +581,8 @@ describe("a page's months (insightsPageMonths.ts)", () => {
     // On 1 October every section's newest day is 30 September: September is whole, so it's the last bar.
     expect(months.now).toBe("2026-09");
     expect(months.year).toBe("2025-09");
+    // September's last day is the newest held, so no month is still going.
+    expect(months.soFar).toBeNull();
     expect(months.months.map((one) => one.month)).toEqual([
       "2025-06", "2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01",
       "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09",
@@ -638,6 +640,27 @@ describe("a page's months (insightsPageMonths.ts)", () => {
     });
     const again = await t.withIdentity({ subject: userId }).action(api.insightsPageMonths.pageMonths, { siteId: holdId, key: "/ai-agency" });
     expect(again.months.at(-1)).toMatchObject({ month: "2026-09", searchMissing: "connectAgain" });
+  });
+
+  test("the month still going comes after the whole months, with the page's boxes on This month as its figures", async () => {
+    useFixedDay("2026-10-16");
+    const t = harness();
+    const { holdId, userId } = await seed(t, { clarity: false });
+    await keptMonths(t, holdId);
+    await t.run(async (ctx) => {
+      for (const table of ["searchConsoleConnections", "googleAnalyticsConnections"] as const) {
+        const connection = await ctx.db.query(table).withIndex("by_hold", (q) => q.eq("companyWebsiteId", holdId)).first();
+        await ctx.db.patch(connection!._id, { newestDay: "2026-10-14" });
+      }
+    });
+    const user = t.withIdentity({ subject: userId });
+    const months = await user.action(api.insightsPageMonths.pageMonths, { siteId: holdId, key: "/ai-agency" });
+    // September is still the last whole month, set against September 2025; October so far comes after it.
+    expect(months.now).toBe("2026-09");
+    expect(months.months.at(-1)?.month).toBe("2026-09");
+    const boxes = await user.query(api.insightsPages.pageDetail, { siteId: holdId, period: "thisMonth", key: "/ai-agency", against: "nothing" });
+    const { clicks, impressions, visits, conversions } = boxes!.figures;
+    expect(months.soFar).toEqual({ month: "2026-10", to: "2026-10-14", clicks, impressions, visits, conversions });
   });
 
   test("a month Google doesn't hold all of says so, and a section switched off gives nothing", async () => {

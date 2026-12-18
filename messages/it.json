@@ -23834,6 +23834,7 @@
         "analyticsNotIn": "{count, plural, one {I dati di Google Analytics per {month} non sono ancora tutti arrivati} other {I dati di Google Analytics da {month} a {last} non sono ancora tutti arrivati}}. Arrivano durante la notte.",
         "analyticsConnectAgain": "{count, plural, one {I dati di Google Analytics per {month} non sono tutti arrivati} other {I dati di Google Analytics da {month} a {last} non sono tutti arrivati}}. Non arriva niente di nuovo finché Google Analytics non viene ricollegato.",
         "span": "Da {from} a {to}",
+        "soFar": "Dall'1 al {day}",
         "noneYet": "Ancora niente da mostrare per gli ultimi 16 mesi."
       },
       "page": {

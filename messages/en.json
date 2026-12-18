@@ -23834,6 +23834,7 @@
         "analyticsNotIn": "{count, plural, one {Google Analytics' figures for {month} aren't all in yet} other {Google Analytics' figures from {month} to {last} aren't all in yet}}. They come in overnight.",
         "analyticsConnectAgain": "{count, plural, one {Google Analytics' figures for {month} aren't all in} other {Google Analytics' figures from {month} to {last} aren't all in}}. Nothing new comes in until Google Analytics is connected again.",
         "span": "{from} to {to}",
+        "soFar": "1 to {day}",
         "noneYet": "Nothing to draw for the last 16 months yet."
       },
       "page": {

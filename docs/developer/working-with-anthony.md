@@ -38,6 +38,9 @@ A new rule from Anthony goes into the repo the day he gives it: here, in
 - **"Commit and push everything" means every changed file**, another session's
   included. Fix a broken one and run its tests first ("i said everything", 23
   November).
+- **Finish the work, then agree the push with him** (18 December 2026: "no dont push", then "we fix the work first
+  then we agree the push together"). An earlier "commit and push" doesn't cover work he asks for after it. When he adds
+  work before a push lands, stop the push, finish the work, show him, and push only when he says so again.
 - **Make a commit wait on its tests.** Chain the commit on the test's exit code,
   or run the tests and commit in separate calls. Three commits went in with
   failing tests on 6 November.

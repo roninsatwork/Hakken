@@ -502,6 +502,13 @@ same day on dev. The drawing's source is in `docs/plans/assets/insights-page-mon
   figure's colour and the rest are grey. Show picks clicks, impressions, visits or conversions, from the sections
   switched on. Every bar has a hover, and the chart downloads.
 - **Always the last whole month**, whatever the Dates menu says, as the canvas's note said and he approved.
+- **Then the month still going, since 18 December 2026** (Anthony, of /ai-consultancy/ on This month with the bars
+  ending at November: "if the date range shows this month then surely we need show this month", then "Add December").
+  A 17th bar after the whole months, drawn lighter, its hover "1 to 17 December 2026". Its figures are the page's
+  boxes on This month (`soFar`, read through `pageDetail`), so the bar and the boxes agree: on dev, /ai-consultancy/'s
+  December so far is 6 clicks, 23,147 impressions, 5 visits and 2 conversions. It's never in colour and never set
+  against last December, as half a month beside a whole one would mislead. The hint's dates run to its last day
+  ("August 2025 to 17 December 2026"). The eye still reads the whole months only.
 - **Read from what the sections keep each night, for every page** (`pageMonths` in `insightsPageMonths.ts`): clicks
   and impressions from Search Console's months (`searchConsolePageMonths`), the main home country's as the Clicks box
   (every country's until 16 December, when the bars read 99 clicks beside a box of 60: Anthony, "Fix them"), and visits and conversions

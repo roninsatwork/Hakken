@@ -308,6 +308,20 @@ describe("A page's own page, as the Page board", () => {
     expect(screen.getByText("From 9,860 impressions").closest("[data-updating]")).toHaveAttribute("aria-busy", "true");
   });
 
+  it("draws the month still going after the whole months, and its dates run to the newest day", async () => {
+    // Anthony, 18 December 2026, of a page on This month whose bars stopped at November: "if the date range shows this
+    // month then surely we need show this month", then "Add December".
+    actions["insightsPageMonths:pageMonths"] = async () => ({ ...MONTHS, soFar: { month: "2026-12", to: "2026-12-17", clicks: 40, impressions: 5_000, visits: 120, conversions: 4 } });
+    try {
+      atPage("&period=thisMonth");
+      render(<PagePage />);
+      // November 2026 and November 2025 stay the two in colour: half a month is never set against a whole one.
+      expect(await screen.findByText("August 2025 to 17 December 2026. The bars in colour are November 2026 and November 2025.")).toBeInTheDocument();
+    } finally {
+      actions["insightsPageMonths:pageMonths"] = async () => MONTHS;
+    }
+  });
+
   it("sets the last whole month against the same month a year back in its bars, and no day chart has Compare with", async () => {
     // Anthony, 16 December 2026: "we should remove the compare figures off these charts i think if we are doing the
     // vertical bar charts thing", then of the drawing "this is good lets build this".
