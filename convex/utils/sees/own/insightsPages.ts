@@ -1,5 +1,6 @@
-import { apartFrom, isNumber, isRow, partOf, rowsOf, type OwnFound, type Row } from "./shared";
+import { apartFrom, isNumber, isRow, partOf, partWithFacts, rowsOf, type OwnFound, type Row } from "./shared";
 import { changeOf, wholeFrom, yearFrom } from "./wholeMoved";
+import { linksAndKeywords } from "./visibilityLinks";
 
 /**
  * Insights → Pages → one page's own findings (insights-pages-plan-2026-12-15.md; Anthony, 15 December 2026: "it needs an
@@ -189,6 +190,19 @@ function citedMostOf(data: Row): OwnFound | null {
   return partOf("answers", name, "cited", num(top.cited) ?? 0, total, 1 + (num(top.cited) ?? 0) / total / 2);
 }
 
+/**
+ * Part 07: the page's keywords where a tracked website is above it on Google at Visibility's newest check, as a share of
+ * all it ranks for. Said whenever there's one: a tracked website above the page is always worth knowing.
+ */
+function outrankedOf(data: Row): OwnFound | null {
+  const tracked = isRow(data.tracked) ? data.tracked : null;
+  const outranked = num(tracked?.outranked);
+  const all = num(tracked?.keywords);
+  if (!outranked || !all) return null;
+  // "17 of the keywords this page ranks for, 85%": said out of the page's keywords, never of a list (the audit, 18 December).
+  return partWithFacts("tracked", "Keywords where a tracked website is above this page", "keywords", outranked, all, 1 + outranked / all, { of: "the keywords this page ranks for" });
+}
+
 export function insightsPageFindings(data: Row): OwnFound[] {
   const keywords = rowsOf(data.keywords);
   const span = text(data.comparedWith) ?? "the dates before";
@@ -200,6 +214,17 @@ export function insightsPageFindings(data: Row): OwnFound[] {
     topKeywordOf(keywords, totalsOf(data, keywords).clicks),
     shownNotClickedOf(keywords, totalsOf(data, keywords)),
     citedMostOf(data),
+    outrankedOf(data),
   ].filter((one): one is OwnFound => one !== null);
   return found.sort((a, b) => b.score - a.score);
+}
+
+/**
+ * Insights → Pages → a page → a keyword's own findings (insights-page-tracked-ranks-plan-2026-12-18.md): Visibility's
+ * keyword screen's own rules (`visibility.keywordRecord`), read from the same shape at Visibility's newest check, so the
+ * two screens never say different things about one keyword: the website's position against the best tracked website's
+ * and a typical one's, how many tracked websites are above it, and how many Google didn't show. No database here.
+ */
+export function insightsPageKeywordFindings(data: Row): OwnFound[] {
+  return linksAndKeywords()["visibility.keywordRecord"].find(data);
 }

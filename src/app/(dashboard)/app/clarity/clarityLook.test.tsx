@@ -71,7 +71,7 @@ const PAGES = { rows: LINES, total: 4, page: 1, pages: 1, size: 25, cut: null, p
 const PAGE = {
   period: PERIOD, title: "AI Agency | London", kind: "SERVICE", kindName: "Service",
   now: m(43, 21.3, { quickBack: 4, errors: 3, errorClicks: 2 }), before: m(64, 27.9), website: m(251, 31.4), group: m(32, 24.1),
-  byDay: DAYS.map((day) => ({ day: day.day, page: day.scroll - 8, website: day.scroll, visits: 3 })),
+  byDay: DAYS.map((day) => ({ day: day.day, page: day.scroll - 8, website: day.scroll, visits: 3, websiteVisits: day.visits })),
   errors: [split("Safari|Mobile", 7, 13, { errors: 2, errorClicks: 2 })], browsersDays: 30,
   devices: [split("PC", 33, 23.6), split("Mobile", 9, 13.9, { quickBack: 4 })],
   websiteDevices: [split("PC", 221, 33.1), split("Mobile", 26, 20.7)],

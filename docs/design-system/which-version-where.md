@@ -14,7 +14,8 @@ The new look is drawn on the canvas "Hakken's new look, the Dashboard four ways"
 | `PageHeader` | Way4, Way4Parts | `src/ui/components/screens/PageHeader.tsx` | Cream icon beside the title. Dates sits on the right | Yes |
 | `SectionBar` | Way4, Way4Parts | `src/ui/components/screens/SectionBar.tsx` (new) | A bar with lines above and below, its number, icon and name | Yes |
 | `Figure` | Way4, Way4Parts | `src/ui/components/screens/Figure.tsx` | Four in a row inside thin lines, no box. Number 32px Mono | Yes |
-| `DayBars` | Way4, Way4Parts | `src/ui/components/screens/DayBars.tsx` (new). `Sparkline` stays for lines | A bar a day under a figure, with a hover | Yes |
+| `DayBars` | Way4, Way4Parts | `src/ui/components/screens/DayBars.tsx` (new). Every box's small chart since 18 December 2026; `Sparkline` taken out | A bar a day under a figure, with a hover | Yes |
+| `RankRows` | Insights page canvas, part 07 | `src/ui/components/screens/RankRows.tsx` (new, 18 December 2026) | A row per keyword, a dot per website at its position, yours orange, with a hover. No screen uses it yet | Yes |
 | `Button` | Way4Parts | `src/ui/components/screens/Button.tsx` | Square. Main is solid cream. Second, danger and download are outlined | Yes |
 | `Select` | Way4Parts | `src/ui/components/screens/Select.tsx` | Square. A label and value split by a line | Yes |
 | `TickSelect` | Way4Parts | `src/ui/components/screens/TickSelect.tsx` | Square, square tick boxes | Yes |

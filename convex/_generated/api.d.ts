@@ -376,6 +376,7 @@ import type * as insightsCounts from "../insightsCounts.js";
 import type * as insightsCountsSchema from "../insightsCountsSchema.js";
 import type * as insightsMigrations from "../insightsMigrations.js";
 import type * as insightsPageMonths from "../insightsPageMonths.js";
+import type * as insightsPageRanks from "../insightsPageRanks.js";
 import type * as insightsPages from "../insightsPages.js";
 import type * as insightsPagesRead from "../insightsPagesRead.js";
 import type * as insightsRetired from "../insightsRetired.js";
@@ -1627,6 +1628,7 @@ declare const fullApi: ApiFromModules<{
   insightsCountsSchema: typeof insightsCountsSchema;
   insightsMigrations: typeof insightsMigrations;
   insightsPageMonths: typeof insightsPageMonths;
+  insightsPageRanks: typeof insightsPageRanks;
   insightsPages: typeof insightsPages;
   insightsPagesRead: typeof insightsPagesRead;
   insightsRetired: typeof insightsRetired;

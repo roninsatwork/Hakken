@@ -612,7 +612,8 @@ or Search Console's 30 days ending on its newest day (`searchConsoleDates`).
 - **Reads:** `insightsPages.ts:pageDetail` (siteId, period, key, against "before") → `insightsPagesRead.ts:readPageDetail`;
   `insightsPageMonths.ts:pageMonths` (siteId, key); `pagesDays` (keys [key], against "nothing");
   `insightsPages.ts:pageKeywords` (siteId, period, key); `googleAnalyticsPageChannels.analyticsPageChannelExplorer`;
-  `clarityScreens.clarityPage`; `generativeSearch.generativeAnswer` when a row opens
+  `clarityScreens.clarityPage`; `generativeSearch.generativeAnswer` when a row opens;
+  `insightsPageRanks.ts:pageRanks` (siteId, key), part 07, whatever the dates
 - **Controls:** Dates. Month chart Show (only when more than one figure). Day chart Show. GA card Count menus as on
   Google Analytics, no Compare. Answers table: search, Assistants tick list, sorts (newest first), pager. Keywords
   table: search, sorts (Clicks first), pager.
@@ -626,11 +627,14 @@ or Search Console's 30 days ending on its newest day (`searchConsoleDates`).
 | IN19.3 | Chart: 16 months | Monthly clicks, impressions, visits or conversions; this month and the same month a year back in colour | Source: Search Console website · Report: Performance · Filters: Page exactly the address, no country · Dates: each whole month · Figure: Clicks, Impressions; and GA Sessions, Key events by month | Fetched: nightly `keepPageMonthsOf` · Saved: `searchConsolePageMonths`, GA months · Read: `insightsPageMonths.ts:pageMonths` · Worked out: last whole month of the newest data, 16 back; empty when settling (4 days), too old or not kept | none |
 | IN19.4 | Chart: day by day | as IN18.8 and IN18.9 for this page, no comparison | as IN18.8 | as IN18.8 | IN18.8 |
 | IN19.5 | Google Analytics card | Visits that began on the page and their conversions, by channel | Source: Google Analytics website · Report: Landing page · Filters: the path · Dates: the period · Figure: Sessions by channel | Read: `googleAnalyticsPageChannels.analyticsPageChannelExplorer` | GA9 |
-| IN19.6 | Clarity: where people got stuck and scroll by day | Rage, dead, quick back, excessive scroll and error clicks, against the website; scroll each day | Source: Microsoft Clarity website · Report: Dashboard · Filters: URL the page · Figure: Rage clicks, Dead clicks, Quick backs, Excessive scrolling, Script errors, Scroll depth | Saved: `clarityFigures` · Read: `readPageDetail` (`STUCK_KINDS`), `clarityScreens.clarityPage` | CL4 |
+| IN19.6 | Clarity: where people got stuck and scroll by week | Rage, dead, quick back, excessive scroll and error clicks, against the website; scroll a week as upright bars, this page beside the website, each weighted by its visits (Clarity's CL4.9 and CL4.10, since 18 December 2026) | Source: Microsoft Clarity website · Report: Dashboard · Filters: URL the page · Figure: Rage clicks, Dead clicks, Quick backs, Excessive scrolling, Script errors, Scroll depth | Saved: `clarityFigures` · Read: `readPageDetail` (`STUCK_KINDS`), `clarityScreens.clarityPage` | CL4 |
 | IN19.7 | Table: AI answers that cited this page | Question, Assistant, Asked on, Source place | Source: the saved answer · Check: the page's address is in the answer's sources, at that place | Saved: `aiAnswers` · Read: `readPageDetail` (`ANSWERS_A_PAIR` 60 an answer pair, first 40 sources) | Generative Search → a question |
+| IN19.9 | Part 07, Visibility: boxes Keywords, Outranked on, You lead on, Best position, and the chart's Show menu | Part 07's keywords (a tracked website on Google too); those a tracked website is above the page on; those no tracked website is above the page on; the page's best position on any of them. Keywords, Outranked on and You lead on open part 07 showing their keywords (`?ranks=`), and open nothing at 0; Best position opens its keyword | Source: a Google search for each keyword · Country: the website's · Figure: each website's position and page, on each website's own newest check | Fetched: Visibility's monthly collection · Saved: `siteKeywordRanks` (the page's keywords through the keyword copy; each tracked website's row), `siteSerpPages` for a tracked keyword a website's list lacks · Read: `insightsPageRanks.ts:pageRanks` via `trackedStandings` · Worked out: `pageRanksFigures.ts:aheadFigures`, `rowsShown`; the most searched first, `RANK_LOOKUPS_MOST` lookups | Visibility → a page's keywords; Visibility → a keyword's tracked websites |
+| IN19.10 | Part 07 chart: a row a keyword | Every keyword where a tracked website shows on Google, the most searched first, with its searches a month in the Volume column (Visibility's own volume, "–" when unknown; since 18 December 2026, "Add volume"): the page's dot (orange) and each tracked website above and below it, at its latest check, hover with position, page and checked day. A tracked website Visibility hasn't checked yet is named under the chart, never drawn | as IN19.9 | as IN19.9 | Visibility → a keyword |
 | IN19.8 | Table: keywords | Keywords Google showed the page for in the home country: Clicks, Impressions, Click rate, Position | Source: Search Console website · Report: Performance → Queries · Filters: Page exactly the address, Country home country · Dates: the period, back 90 days at most · Figure: Clicks, Impressions, CTR, Position | Fetched: `runStep` (pair, query and page) · Saved: `searchConsoleLists` pair DAY parts · Read: `insightsPages.ts:pageKeywords` via `forEachKeptPart` · Worked out: sums per keyword, position = positionSum / impressions to 1 place, first 8,000 | Search Console → Pages → a page (asked live) |
 
-- **Links:** Clicks opens the keywords, Conversions the GA card, scroll the Clarity part, Cited the answers. An answer
+- **Links:** Clicks opens the keywords, Conversions the GA card, scroll the Clarity part, Cited the answers. Part 07's
+  boxes jump to it, Best position opens IN23 for its keyword, and each row opens IN23. An answer
   row opens the answer under it; a cited page in it opens its Insights page. The back row returns to IN18 or IN21.
   Keyword names open nothing.
 - **States:** page not found (no own page, no refs, no Clarity rows); a section off (its box goes); no visits ("No
@@ -722,6 +726,36 @@ or Search Console's 30 days ending on its newest day (`searchConsoleDates`).
 - **States:** not on the Visibility list ("not tracked"); checked but not in the top 10 or 100.
 - **Against the source:** a Google search for the keyword in the website's country, on Visibility's check day.
 - **The eye:** not wired. Stand-in only.
+
+### IN23. Insights → Pages → a page → a keyword
+
+- **Address:** `/app/insights/<siteId>/pages/keyword?keyword=<words>&key=<pageKey>&…` · **Opened from:** IN19 part 07
+- **Reads:** `insightsPageRanks.ts:keywordRanks` (siteId, keyword, key) → `siteRecords.ts:readKeywordRecord`, the read
+  Visibility's keyword screen makes
+- **Controls:** no Dates: the newest check only. Pages table: search, sorts (Position first, best first), pager.
+- **Automated tests:** `pageRanksLook.test.tsx`, `convex/insightsPageRanks.test.ts`, the eye's
+  `convex/utils/sees/insightsPageKeywordFindings.test.ts`
+- **Order:** tracked websites best first (`bestFirst`), which Visibility's own keyword screen doesn't do
+- **Latest checks only:** a tracked website's row from before its own latest keyword check counts as no place, on
+  this page and on Visibility → a keyword alike (`trackedStandings`)
+- **Checked against the source:** 18 December 2026, `app designer uk` on ronins.co.uk against Visibility's own
+  `keywordRecord`: the same positions, pages and volume. Not against Google.
+
+| Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
+|---|---|---|---|---|---|
+| IN23.1 | Box: Your position | The website's position for the keyword | Source: a Google search · Country: the website's · Figure: its position | Saved: `siteKeywordRanks` · Read: `keywordRanks` (`record.rank`) | Visibility → a keyword |
+| IN23.2 | Box: Top position | The highest position of any tracked website | as IN23.1, each tracked website | Saved: `siteKeywordRanks`, `siteSerpPages` · Read: `keywordRanks` via `trackedStandings` | Visibility → a keyword |
+| IN23.3 | Box: Ahead of you | Tracked websites above the website | as IN23.2 | as IN23.2 | IN19.9 |
+| IN23.4 | Box: Volume | Searches a month. Opens nothing: there's no list behind one figure | Source: saved supplier answer · Figure: search volume | Saved: `siteKeywordRanks.volume`, else Google Ads' bought figure · Read: `keywordRanks` | Visibility → a keyword |
+| IN23.5 | Chart: Where each website ranks | A dot a website, yours orange, hover with position, page and checked day | as IN23.2 | as IN23.2 | IN19.10 |
+| IN23.6 | Table: the page Google showed for each website | Page, Position, Ahead by, Checked | as IN23.2 | as IN23.2 | Visibility → a keyword |
+
+- **Links:** the back row opens IN19 at part 07. Your page opens IN19. A tracked website's page opens nothing, as on
+  IN22.
+- **States:** Visibility off for the company; the website not on Google for it ("–", said in the (i)); no tracked
+  website on Google for it.
+- **Against the source:** a Google search for the keyword in the website's country, on each website's check day.
+- **The eye:** `insights.pageKeyword`, own findings `insightsPages.ts:insightsPageKeywordFindings`.
 
 ## Forwards
 

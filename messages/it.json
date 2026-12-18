@@ -23873,7 +23873,7 @@
         },
         "answers": {
           "title": "Risposte dell'AI che hanno citato questa pagina",
-          "lead": "{questions, plural, one {Una delle tue domande seguite ha citato} other {# delle tue domande seguite hanno citato}} questa pagina in {dates}. L'AI {questions, plural, one {le ha risposto} other {ha risposto loro}} {answers, plural, one {una volta} other {# volte}}. {cited, plural, one {Una di quelle risposte ha citato} other {# di quelle risposte hanno citato}} questa pagina. {questions, plural, one {La tabella mostra solo la più recente di quelle risposte per ogni assistente.} other {La tabella mostra solo la più recente di quelle risposte per ogni assistente e ogni domanda.}}",
+          "lead": "Ogni riga è la risposta più recente di un assistente che ha citato questa pagina in {dates}.{questions, plural, one {} other { Un assistente può avere una riga per ogni domanda.}}",
           "search": "Cerca domande…",
           "assistants": "Assistenti",
           "everyAssistant": "Ogni assistente",
@@ -23902,8 +23902,88 @@
           "rateHover": "Clic ogni 100 impressioni",
           "position": "Posizione",
           "positionHover": "La media di Google"
+        },
+        "ahead": {
+          "title": "Siti monitorati su Google",
+          "description": "Dove questa pagina e i tuoi siti monitorati si posizionano su Google per le sue parole chiave. Visibilità ha controllato il tuo sito l'ultima volta il {day}.",
+          "descriptionNoDay": "Dove questa pagina e i tuoi siti monitorati si posizionano su Google per le sue parole chiave.",
+          "keyword": "Parola chiave",
+          "volume": "Volume",
+          "volumeAbout": "Quante volte al mese le persone cercano la parola chiave su Google.",
+          "chartLabel": "Dove questa pagina e i tuoi siti monitorati si posizionano su Google, una riga per ogni parola chiave",
+          "position": "Posizione",
+          "page": "Pagina",
+          "checked": "Controllato",
+          "cut": "Queste cifre riguardano solo le {read} più cercate delle {keywords} parole chiave per cui questa pagina si posiziona.",
+          "noneTitle": "Nessun sito monitorato da mostrare",
+          "none": "Questa pagina si posiziona per {keywords, plural, one {# parola chiave} other {# parole chiave}}. Nessun sito monitorato è su Google per nessuna di esse.",
+          "noKeywords": "Nell'ultimo controllo di Visibilità su {host}, questa pagina non si posiziona per nessuna parola chiave.",
+          "boxes": {
+            "keywords": "Parole chiave",
+            "keywordsAbout": "Parole chiave per cui anche un sito monitorato è su Google. Questa pagina si posiziona per {keywords, plural, one {# parola chiave} other {# parole chiave}}.",
+            "outranked": "Superata su",
+            "outrankedAbout": "Parole chiave per cui un sito monitorato è sopra questa pagina.",
+            "lead": "Sei in testa su",
+            "leadAbout": "Parole chiave per cui nessun sito monitorato è sopra questa pagina.",
+            "best": "Posizione migliore",
+            "bestAbout": "La posizione più alta di questa pagina sulle parole chiave per cui anche un sito monitorato è su Google. È su {keyword}. La posizione 1 è la prima su Google.",
+            "bestNone": "La posizione più alta di questa pagina sulle parole chiave per cui anche un sito monitorato è su Google. La posizione 1 è la prima su Google."
+          },
+          "notCheckedTitle": "Non ancora controllato",
+          "notChecked": "Visibilità non ha ancora controllato {host} su Google. Ogni sito monitorato sopra questa pagina apparirà dopo quel primo controllo.",
+          "noneCut": "Questa pagina si posiziona per {keywords, plural, one {# parola chiave} other {# parole chiave}}. Nessun sito monitorato è su Google per le sue {read} parole chiave più cercate.",
+          "show": "Mostra",
+          "shown": {
+            "all": "Tutte le parole chiave",
+            "outranked": "Superata su",
+            "lead": "Sei in testa su"
+          },
+          "noneShown": "Nessuna parola chiave da mostrare per questa scelta."
         }
-      }
+      },
+      "keyword": {
+        "description": "Dove tu e i tuoi siti monitorati vi posizionate su Google per questa parola chiave.",
+        "checked": "Controllato il {day}",
+        "off": "Visibilità non è attiva per la tua azienda. Quindi non ci sono posizioni da mostrare.",
+        "boxes": {
+          "yours": "La tua posizione",
+          "yoursAbout": "Dove {page} si posiziona su Google per {keyword}.",
+          "yoursNone": "{host} non è nei risultati di Google per questa parola chiave.",
+          "top": "Posizione più alta",
+          "topAbout": "La posizione migliore tra i siti monitorati. È {host}.",
+          "topNone": "Nessun sito monitorato è nei risultati di Google per questa parola chiave.",
+          "ahead": "Davanti a te",
+          "aheadAbout": "Siti monitorati sopra {page} per questa parola chiave.",
+          "aheadAboutNone": "Siti monitorati nei risultati di Google per questa parola chiave.",
+          "volume": "Volume",
+          "volumeAbout": "Quante volte al mese le persone cercano {keyword} su Google."
+        },
+        "ranks": {
+          "title": "Dove si posiziona ogni sito",
+          "description": "Ogni sito monitorato che Google ha mostrato per {keyword}. Punta un punto per vedere la sua pagina.",
+          "keyword": "Parola chiave",
+          "label": "Dove il tuo sito e ogni sito monitorato si posizionano su Google per {keyword}",
+          "position": "Posizione",
+          "page": "Pagina",
+          "checked": "Controllato"
+        },
+        "pages": {
+          "title": "La pagina che Google ha mostrato per ogni sito",
+          "description": "La tua pagina accanto alle pagine dei siti monitorati, dalla posizione migliore.",
+          "search": "Cerca pagine…",
+          "noMatch": "Nessuna pagina corrisponde alla ricerca.",
+          "none": "Nessun sito è nei risultati di Google per {keyword}.",
+          "page": "Pagina",
+          "position": "Posizione",
+          "positionHover": "La posizione della pagina su Google per {keyword}",
+          "ahead": "Davanti di",
+          "aheadHover": "Di quanti posti questo sito è sopra {host}",
+          "day": "Controllato",
+          "dayHover": "Il giorno in cui Visibilità ha controllato l'ultima volta dove si posiziona ogni sito"
+        },
+        "notFound": "Nessuna parola chiave scelta. Scegli una pagina in Pagine, poi una parola chiave in Siti monitorati su Google."
+      },
+      "trackedNotChecked": "Visibilità non ha ancora controllato {hosts} su Google, quindi {count, plural, one {non ha} other {non hanno}} posizioni da mostrare."
     },
     "cannibalisation": {
       "title": "Cannibalizzazione",
@@ -24225,6 +24305,8 @@
       "read": "Fin dove leggono le persone",
       "readShort": "Profondità",
       "readEachDay": "Fin dove leggono le persone, giorno per giorno",
+      "readEachWeek": "Fin dove leggono le persone, settimana per settimana",
+      "readEachMonth": "Fin dove leggono le persone, mese per mese",
       "left": "Andate via in pochi secondi",
       "nothing": "Clic che non hanno fatto nulla",
       "nothingShort": "Clic a vuoto",
@@ -24453,7 +24535,7 @@
         "hint": "La parte della pagina scorsa, in media, rispetto a tutto il sito.",
         "website": "Il tuo sito",
         "empty": "Il grafico parte quando la pagina ha due giorni di dati.",
-        "hintBeside": "Questa pagina e tutto il tuo sito, {when}."
+        "hintBeside": "Questa pagina rispetto a tutto il tuo sito, {when}."
       },
       "errorsPanel": {
         "title": "Errori su questa pagina",

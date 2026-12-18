@@ -23873,7 +23873,7 @@
         },
         "answers": {
           "title": "AI answers that cited this page",
-          "lead": "{questions, plural, one {One of your tracked questions} other {# of your tracked questions}} cited this page in {dates}. AI answered {questions, plural, one {it} other {them}} {answers, plural, one {once} other {# times}}. {cited, plural, one {One of those answers} other {# of those answers}} cited this page. {questions, plural, one {The table shows only the newest of those answers from each assistant.} other {The table shows only the newest of those answers from each assistant to each question.}}",
+          "lead": "Each row is the newest answer from one assistant that cited this page in {dates}.{questions, plural, one {} other { An assistant can have a row for each question.}}",
           "search": "Search questions…",
           "assistants": "Assistants",
           "everyAssistant": "Every assistant",
@@ -23902,8 +23902,88 @@
           "rateHover": "Clicks for every 100 impressions",
           "position": "Position",
           "positionHover": "Google's own average"
+        },
+        "ahead": {
+          "title": "Tracked websites on Google",
+          "description": "Where this page and your tracked websites rank on Google for its keywords. Visibility last checked your website on {day}.",
+          "descriptionNoDay": "Where this page and your tracked websites rank on Google for its keywords.",
+          "keyword": "Keyword",
+          "volume": "Volume",
+          "volumeAbout": "How many times a month people search for the keyword on Google.",
+          "chartLabel": "Where this page and your tracked websites rank on Google, a row for each keyword",
+          "position": "Position",
+          "page": "Page",
+          "checked": "Checked",
+          "cut": "These figures cover only the {read} most searched of the {keywords} keywords this page ranks for.",
+          "noneTitle": "No tracked websites to show",
+          "none": "This page ranks for {keywords, plural, one {# keyword} other {# keywords}}. No tracked website is on Google for any of them.",
+          "noKeywords": "In Visibility's newest check of {host}, this page doesn't rank for any keyword.",
+          "boxes": {
+            "keywords": "Keywords",
+            "keywordsAbout": "Keywords where a tracked website is on Google too. This page ranks for {keywords, plural, one {# keyword} other {# keywords}}.",
+            "outranked": "Outranked on",
+            "outrankedAbout": "Keywords where a tracked website is above this page.",
+            "lead": "You lead on",
+            "leadAbout": "Keywords where no tracked website is above this page.",
+            "best": "Best position",
+            "bestAbout": "This page's highest position on the keywords where a tracked website is on Google too. It's on {keyword}. Position 1 is the top of Google.",
+            "bestNone": "This page's highest position on the keywords where a tracked website is on Google too. Position 1 is the top of Google."
+          },
+          "notCheckedTitle": "Not checked yet",
+          "notChecked": "Visibility hasn't checked {host} on Google yet. Any tracked website above this page will show after that first check.",
+          "noneCut": "This page ranks for {keywords, plural, one {# keyword} other {# keywords}}. No tracked website is on Google for its {read} most searched keywords.",
+          "show": "Show",
+          "shown": {
+            "all": "All keywords",
+            "outranked": "Outranked on",
+            "lead": "You lead on"
+          },
+          "noneShown": "No keywords to show for this choice."
         }
-      }
+      },
+      "keyword": {
+        "description": "Where you and your tracked websites rank on Google for this keyword.",
+        "checked": "Checked on {day}",
+        "off": "Visibility is off for your company. So there are no positions to show.",
+        "boxes": {
+          "yours": "Your position",
+          "yoursAbout": "Where {page} ranks on Google for {keyword}.",
+          "yoursNone": "{host} isn't in Google's results for this keyword.",
+          "top": "Top position",
+          "topAbout": "The best position of any tracked website. That's {host}.",
+          "topNone": "No tracked website is in Google's results for this keyword.",
+          "ahead": "Ahead of you",
+          "aheadAbout": "Tracked websites above {page} for this keyword.",
+          "aheadAboutNone": "Tracked websites in Google's results for this keyword.",
+          "volume": "Volume",
+          "volumeAbout": "How many times a month people search for {keyword} on Google."
+        },
+        "ranks": {
+          "title": "Where each website ranks",
+          "description": "Every tracked website Google showed for {keyword}. Point at a dot to see its page.",
+          "keyword": "Keyword",
+          "label": "Where your website and each tracked website rank on Google for {keyword}",
+          "position": "Position",
+          "page": "Page",
+          "checked": "Checked"
+        },
+        "pages": {
+          "title": "The page Google showed for each website",
+          "description": "Your page beside the tracked websites' pages, best position first.",
+          "search": "Search pages…",
+          "noMatch": "No page matches your search.",
+          "none": "No website is in Google's results for {keyword}.",
+          "page": "Page",
+          "position": "Position",
+          "positionHover": "The page's position on Google for {keyword}",
+          "ahead": "Ahead by",
+          "aheadHover": "How many places this website is above {host}",
+          "day": "Checked",
+          "dayHover": "The day Visibility last checked where each website ranks"
+        },
+        "notFound": "No keyword was chosen. Pick a page in Pages, then a keyword under Tracked websites on Google."
+      },
+      "trackedNotChecked": "Visibility hasn't checked {hosts} on Google yet, so {count, plural, one {it has} other {they have}} no positions to show."
     },
     "cannibalisation": {
       "title": "Cannibalisation",
@@ -24225,6 +24305,8 @@
       "read": "How far down people read",
       "readShort": "Scroll depth",
       "readEachDay": "How far down people read, each day",
+      "readEachWeek": "How far down people read, each week",
+      "readEachMonth": "How far down people read, each month",
       "left": "Left in seconds",
       "nothing": "Clicks that did nothing",
       "nothingShort": "Dead clicks",
@@ -24453,7 +24535,7 @@
         "hint": "The share of the page scrolled, on average, against the whole website's.",
         "website": "Your website",
         "empty": "The chart starts once the page has two days of figures.",
-        "hintBeside": "This page and your whole website, {when}."
+        "hintBeside": "This page against your whole website, {when}."
       },
       "errorsPanel": {
         "title": "Errors on this page",

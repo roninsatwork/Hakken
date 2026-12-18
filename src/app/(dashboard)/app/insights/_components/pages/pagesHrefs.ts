@@ -80,3 +80,42 @@ export function useOtherPageHref(): (page: string) => string {
     return `${pathname}?${link.toString()}`;
   }, [pathname, query]);
 }
+
+/**
+ * A keyword's own page in Insights → Pages, opened from a page's part 07 (insights-page-tracked-ranks-plan-2026-12-18.md):
+ * the keyword, the page it was opened from, the dates and the page's own way back to the list.
+ */
+export function useKeywordHref(siteId: string): (keyword: string) => string {
+  const query = useSearchParams().toString();
+  return useMemo(() => (keyword: string) => {
+    const params = new URLSearchParams(query);
+    const link = new URLSearchParams({ keyword, key: params.get("key") ?? "/" });
+    new URLSearchParams(sharedSiteQuery(params).replace(/^\?/, "")).forEach((value, name) => link.set(name, value));
+    const back = params.get(BACK_KEY);
+    if (back) link.set(BACK_KEY, back);
+    return `${pagesHref(siteId)}/keyword?${link.toString()}`;
+  }, [query, siteId]);
+}
+
+/**
+ * From a keyword's page, a page of the website with the same dates and the way back to the list the keyword's page was
+ * reached from, so its back row returns to that list as it was, filters and all (the audit, 18 December 2026). The page
+ * the keyword was opened from opens at part 07.
+ */
+export function useKeywordPageLink(siteId: string): (key?: string) => string {
+  const query = useSearchParams().toString();
+  return useMemo(() => (key?: string) => {
+    const params = new URLSearchParams(query);
+    const from = params.get("key") ?? "/";
+    const link = new URLSearchParams({ key: key ?? from });
+    new URLSearchParams(sharedSiteQuery(params).replace(/^\?/, "")).forEach((value, name) => link.set(name, value));
+    const back = params.get(BACK_KEY);
+    if (back) link.set(BACK_KEY, back);
+    return `${pagesHref(siteId)}/page?${link.toString()}${key === undefined || key === from ? "#ahead" : ""}`;
+  }, [query, siteId]);
+}
+
+/** From a keyword's page, the page it was opened from: the same dates and that page's own way back to the list. */
+export function useKeywordPageBack(siteId: string): string {
+  return useKeywordPageLink(siteId)();
+}

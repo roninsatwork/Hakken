@@ -8,8 +8,8 @@ import { ChartReveal } from "./ChartReveal";
 
 /**
  * A figure's days as small upright bars under it, one a day across the dates chosen (the new look,
- * docs/design-system/components/DayBars, 17 December 2026: Anthony chose Way 4, whose figures carry these). `Sparkline`
- * stays for the places a line is right.
+ * docs/design-system/components/DayBars, 17 December 2026: Anthony chose Way 4, whose figures carry these). Every small chart in a
+ * box is bars since 18 December 2026, and the line part, `Sparkline`, is gone.
  *
  * Drawn in real pixels at its measured width, never stretched (`src/chart-size-drift.test.ts`), in the figure's own chart
  * colour at full strength (`src/chart-brightness-drift.test.ts`). A day of nought keeps a 1px stub, so the gap still reads

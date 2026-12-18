@@ -33,7 +33,9 @@ import { ClarityScrollDaysCard } from "../../../../clarity/_components/ClaritySc
 import { ConversionExplorerCard } from "../../../../analytics/_components/ConversionExplorer";
 import { PagePart, StuckCard } from "../../../_components/pages/PageParts";
 import { AnswerInRow } from "../../../_components/pages/PageCitations";
-import { usePagesBack, usePartHref } from "../../../_components/pages/pagesHrefs";
+import { useKeywordHref, usePagesBack, usePartHref } from "../../../_components/pages/pagesHrefs";
+import { TrackedAbove } from "../../../_components/pages/PageRanks";
+import { useQueryOrFailed } from "@/src/hooks/useQueryOrFailed";
 import { PageMonthsChart } from "../../../_components/pages/PageMonthsChart";
 import { PagesChart } from "../../../_components/pages/PagesChart";
 import { Updating } from "../../../_components/pages/Updating";
@@ -96,6 +98,11 @@ export default function InsightsPagePage() {
   // The page's last 16 whole months, whatever the dates: its bars and its eye read them.
   const months = useActionRead(api.insightsPageMonths.pageMonths, detail && (detail.sections.searchConsole || detail.sections.analytics) ? { siteId: id, key } : null);
   const monthsRead = months === "FAILED" ? undefined : months;
+  // Visibility's part: where the tracked websites rank for the page's keywords, at its newest check, whatever the dates.
+  // Part 07's read fails in its part alone: the boxes, the charts and every other part stay (useQueryOrFailed).
+  const ranksRead = useQueryOrFailed(api.insightsPageRanks.pageRanks, { siteId: id, key });
+  const ranks = ranksRead === "FAILED" ? undefined : ranksRead;
+  const keywordHref = useKeywordHref(siteId);
   const names = useComparedNames(shown.period, detail?.span ?? null);
   const stuckWords = useTranslations("insights.pages.page.stuck");
   const engineName = useEngineLabel();
@@ -106,8 +113,8 @@ export default function InsightsPagePage() {
   const nowName = names.now;
   const comparedName = names.before;
   const eyeData = useMemo(
-    () => (detail ? pageEyeData(detail, keywordsRead, { now: nowName, comparedWith: comparedName }, { stuck: (kind) => stuckWords(kind), engine: engineName, month: formatMonth }, monthsRead) : null),
-    [detail, keywordsRead, nowName, comparedName, stuckWords, engineName, monthsRead],
+    () => (detail ? pageEyeData(detail, keywordsRead, { now: nowName, comparedWith: comparedName }, { stuck: (kind) => stuckWords(kind), engine: engineName, month: formatMonth }, monthsRead, ranks) : null),
+    [detail, keywordsRead, nowName, comparedName, stuckWords, engineName, monthsRead, ranks],
   );
 
   const path = detail ? pathOfUrl(detail.address) : key;
@@ -145,6 +152,7 @@ export default function InsightsPagePage() {
     ...(sections.analytics ? [{ label: te("title", { measure: "visits", step: "day" }), href: partHref("analytics") }] : []),
     ...(sections.clarity ? [{ label: t("stuck.title"), href: partHref("clarity") }] : []),
     ...(sections.generative ? [{ label: t("answers.title"), href: partHref("answers") }] : []),
+    ...(ranks?.state === "READY" ? [{ label: t("ahead.title"), href: partHref("ahead") }] : []),
     { label: back.from === "cannibalisation" ? tCannibalisation("title") : t("back"), href: back.href },
   ];
 
@@ -230,6 +238,11 @@ export default function InsightsPagePage() {
               <CitationsCard citations={detail.citations} dates={(detail.span ? nameOf(detail.span) : null) ?? tf("theseDates")} answer={(row) => <AnswerInRow siteId={id} row={row} />} />
             </Updating>
           </div>
+        </PagePart>
+      ) : null}
+      {ranks?.state !== "OFF" ? (
+        <PagePart name={menu("sites")} id="ahead">
+          <TrackedAbove read={ranksRead} host={host} keywordHref={keywordHref} />
         </PagePart>
       ) : null}
       {sections.searchConsole ? (

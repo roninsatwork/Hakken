@@ -5,13 +5,13 @@ page-header: Overview
 figures
   figure: Visits
     figure-foot
-      sparkline
+      day-bars
   figure: Scroll depth
     figure-foot
-      sparkline
+      day-bars
   figure: Error visits →
     figure-foot
-      sparkline
+      day-bars
 chart-card
   section-bar: How far down people read your busiest pages
 scroll-pages

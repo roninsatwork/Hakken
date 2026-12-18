@@ -18,7 +18,7 @@ import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { ScrollPages } from "@/src/ui/components/screens/ScrollPages";
 import { Select } from "@/src/ui/components/screens/Select";
-import { Sparkline } from "@/src/ui/components/screens/Sparkline";
+import { DayBars } from "@/src/ui/components/screens/DayBars";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { formatNumber, formatShortDay } from "../../../sites/_components/siteFormat";
@@ -562,7 +562,7 @@ const percent = (value: number | null) => (value === null ? "–" : `${Math.roun
 
 /**
  * How people read your pages, from Microsoft Clarity, as its Overview draws it (Anthony's screenshot is the spec): three
- * boxes with their small lines, then the busiest pages' shapes, with no colour key as their hover names each page.
+ * boxes with their small bars (lines until 18 December 2026), then the busiest pages' shapes, with no colour key as their hover names each page.
  */
 export function HowPeopleRead() {
   const t = useTranslations("insights.reports.reading");
@@ -598,20 +598,20 @@ export function HowPeopleRead() {
           value={formatNumber(read.visits.now)}
           detail={<ThanBefore figure={read.visits} before={spans.before} />}
           href="#how-people-read-details"
-          foot={<Sparkline values={read.byDay.map((day) => day.visits)} colour={CHART_SERIES_ORANGE} label={tc("visits")} hover={{ days, figure: formatNumber, name: tc("visits") }} />}
+          foot={<DayBars values={read.byDay.map((day) => day.visits)} colour={CHART_SERIES_ORANGE} label={tc("visits")} hover={{ days, figure: formatNumber, name: tc("visits") }} />}
         />
         <Figure
           label={tc("readShort")} about={tc("read")}
           value={read.scroll.now === null ? <NoFigure /> : `${read.scroll.now.toFixed(1)}%`}
           detail={<ThanBefore figure={read.scroll} before={spans.before} points />}
           href="#how-people-read-details"
-          foot={<Sparkline values={read.byDay.map((day) => day.scroll ?? 0)} colour={CHART_SERIES_VIOLET} label={tc("read")} hover={{ days, figure: (value) => percent(value), name: tc("read") }} />}
+          foot={<DayBars values={read.byDay.map((day) => day.scroll ?? 0)} colour={CHART_SERIES_VIOLET} label={tc("read")} hover={{ days, figure: (value) => percent(value), name: tc("read") }} />}
         />
         <Figure
           label={tc("brokeShort")} about={tc("broke")}
           value={formatNumber(read.broke.now)}
           detail={<ThanBefore figure={read.broke} before={spans.before} fewerIsBetter />}
-          foot={<Sparkline values={read.byDay.map((day) => day.broke)} colour={CHART_SERIES_ROSE} label={tc("broke")} hover={{ days, figure: formatNumber, name: tc("broke") }} />}
+          foot={<DayBars values={read.byDay.map((day) => day.broke)} colour={CHART_SERIES_ROSE} label={tc("broke")} hover={{ days, figure: formatNumber, name: tc("broke") }} />}
         />
       </FigureRow>
       <ReportChartCard part="how-people-read" title={shapes("title")} hint={shapes("hint")} enoughData={read.busiest.length > 0} emptyText={shapes("empty")}>

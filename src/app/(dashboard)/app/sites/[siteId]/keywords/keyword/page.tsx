@@ -19,7 +19,7 @@ import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { CUT_COLUMN, ExternalUrlCell, IntentLabel, PageLinkCell, PositionCell, RecordLinkCell, useFeatureLabel } from "../../../_components/SiteCells";
-import { Sparkline } from "@/src/ui/components/screens/Sparkline";
+import { DayBars } from "@/src/ui/components/screens/DayBars";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { CHART_SERIES_BLUE } from "@/src/ui/components/charts/chartPalette";
 import { SiteChartCard } from "../../../_components/SiteChartCard";
@@ -44,10 +44,10 @@ import { SearchAnswers } from "./SearchAnswers";
 import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
- * A search's last year of monthly searches as the kit's small line, at a fact's size: it was drawn by hand here, thinner
+ * A search's last year of monthly searches as the kit's small bars (`DayBars`, a line until 18 December 2026), at a fact's size: drawn by hand here, thinner
  * and in another blue, until 2 December 2026 (Anthony: "replace them"). Nothing for fewer than two months.
  *
- * Pointing along it shows each month's searches, as every chart does (Anthony, 6 December 2026: "every chart needs a
+ * Pointing at a bar shows that month's searches, as every chart does (Anthony, 6 December 2026: "every chart needs a
  * hover"). Google gives the months oldest first and the line keeps no dates, so a month is named by how far it sits
  * before the newest, never by a calendar month it can't be sure of.
  */
@@ -57,7 +57,7 @@ function TrendLine({ trend, label }: { trend: readonly number[]; label: string }
   const months = trend.map((_, at) => (at === trend.length - 1 ? t("trendNewest") : t("trendBefore", { count: trend.length - 1 - at })));
   return (
     <span className="block w-16">
-      <Sparkline values={trend} colour={CHART_SERIES_BLUE} height={18} label={label} hover={{ days: months, figure: formatNumber, name: t("trendSearches") }} />
+      <DayBars values={trend} colour={CHART_SERIES_BLUE} height={18} label={label} hover={{ days: months, figure: formatNumber, name: t("trendSearches") }} />
     </span>
   );
 }

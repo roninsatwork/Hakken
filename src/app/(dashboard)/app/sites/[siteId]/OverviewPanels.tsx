@@ -7,7 +7,7 @@ import { ChangeLine } from "@/src/ui/components/screens/Change";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { Figure, FigureNote } from "@/src/ui/components/screens/Figure";
 import { Ring } from "@/src/ui/components/screens/Ring";
-import { Sparkline } from "@/src/ui/components/screens/Sparkline";
+import { DayBars } from "@/src/ui/components/screens/DayBars";
 import { CHART_SERIES_BLUE, CHART_SERIES_ROSE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
 import { SITE_SERIES_COLOURS } from "@/src/ui/components/charts/SiteCharts";
 import { formatMonth, formatMonthInWords, formatNumber } from "../_components/siteFormat";
@@ -48,7 +48,7 @@ function Versus({ now, then, thenDay }: { now: number | null | undefined; then: 
 
 type YearValue = { month: string; value: number };
 
-/** A figure in a card: its number, its change, a second figure under that, and its last 12 months as a small line. */
+/** A figure in a card: its number, its change, a second figure under that, and its last 12 months as small upright bars (`DayBars`, since 18 December 2026). */
 function YearFigure({ label, about, href, value, shown, then, thenDay, extra, year, colour }: {
   label: string;
   /** The whole name when `label` is its short form, said in the (i). */
@@ -79,7 +79,7 @@ function YearFigure({ label, about, href, value, shown, then, thenDay, extra, ye
         </span>
       }
       foot={year.length > 1 ? (
-        <Sparkline
+        <DayBars
           values={year.map((entry) => entry.value)}
           colour={colour}
           label={t("eachMonth", { name: label })}
@@ -90,7 +90,7 @@ function YearFigure({ label, about, href, value, shown, then, thenDay, extra, ye
   );
 }
 
-/** A strength out of 1,000, its ring at the figure's foot where the other figures have their line. */
+/** A strength out of 1,000, its ring at the figure's foot where the other figures have their bars. */
 function StrengthFigure({ label, about, href, value, then, thenDay, colour }: {
   label: string;
   /** The whole name when `label` is its short form, said in the (i). */
@@ -136,7 +136,7 @@ function StrengthFigure({ label, about, href, value, then, thenDay, colour }: {
 /**
  * The Overview's top (docs/plans/active/visibility-overview-way-1-plan-2026-11-28.md, drawn and approved 28 November
  * 2026): two full-width cards, Search and AI answers, and Backlink profile. Each figure is the newest in the dates
- * chosen, beside the check before them, with its last 12 months as a small line under it (Anthony: "wanted what we had
+ * chosen, beside the check before them, with its last 12 months as small bars under it (Anthony: "wanted what we had
  * but better laid out with more charts and graphs"). Paid searches, paid visits and each assistant's list left the top
  * at his word; Paid search's own pages came off on 30 November 2026 (paid-search-removal-2026-11-30.md).
  */
@@ -146,7 +146,7 @@ export function OverviewPanels({ latest, before, beforeAi = null, extras, year }
   /** The check before the dates read on its own day, which carries its AI answers. */
   beforeAi?: Point | null;
   extras: Extras | undefined;
-  /** The website's last 12 months, a point a month, for the small lines. */
+  /** The website's last 12 months, a point a month, for the small bars. */
   year: readonly Point[];
 }) {
   const t = useTranslations("sites.overview.cards");

@@ -63,6 +63,23 @@ day, beside the whole website (`ClarityScrollDaysChart`, shared with Clarity →
 own read (`clarityScreens.clarityPage`) for the page as Clarity names it (`clarityPage` on the page read). Nothing new
 is kept. The chart has no Compare with, as on Clarity's screen.
 
+## The scroll chart goes week by week (18 December 2026)
+
+Anthony, of the line a day: "Empty lines are a bad thing - what can we do to make this visually better - is there a bar
+chart or what else could happen". /ai-consultancy/ gets 0 to 3 Clarity visits a day, so the line had gaps on every day
+without a visit, and a day with one visit swung from 4% (3 December) to 100% (6 December). Three ways were drawn
+(https://claude.ai/artifact/B2rBii9oHdWLYDBd8kGDCU) and he picked the third: "WAY 3".
+
+- **Built**: upright bars a week from Monday, orange for this page beside grey for the whole website, no key under them
+  (the hover names each bar). A month a bar once the dates pass 186 days (`WEEKS_UP_TO_DAYS`).
+- **Each week is weighted by its visits**: the page's by its own, the website's by the website's (`scrollLines`), so one
+  visitor reading to the bottom doesn't make the week. The hover gives each one's visits beside how far down they read.
+- **New in the read**: Clarity's page read (`clarityPage.byDay`) now gives the website's visits each day
+  (`websiteVisits`), which it already worked out and left out. Nothing new is fetched or kept.
+- **Shared**: `DaysChart` takes `upright` and `perColumn`, and `ChartExplorer`'s bars take `keyless`. The same chart is on
+  Clarity → Pages → a page, which changes with it.
+- The website's line was dashed, which means an earlier period; the bars are solid.
+
 ## What it is
 
 - A new Insights menu item, **Pages**, under Topics Compared.

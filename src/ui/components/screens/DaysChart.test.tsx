@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { daysChartRows, type DaysLine } from "./DaysChart";
+import { daysChartRows, perKey, type DaysLine } from "./DaysChart";
 
 const line = (key: string, points: Array<[string, number, string?]>, extra: Partial<DaysLine> = {}): DaysLine => ({
   key, name: key, colour: "#000", points: points.map(([day, value, lastDay]) => ({ day, value, ...(lastDay ? { lastDay } : {}) })), ...extra,
@@ -64,5 +64,15 @@ describe("a chart's rows", () => {
     expect(week.place).toBe(8);
     const rows = daysChartRows("day", [line("now", [["2026-10-05", 1]]), line("was", [["2026-09-05", 4 * 50]], { under: true, per: per([["2026-09-05", 50]]), perScale: 1 })]);
     expect(rows[0].was).toBe(4);
+  });
+});
+
+describe("a week's hover and its count", () => {
+  test("a week names its days, and a line weighed by another keeps its count for the hover", () => {
+    const per = line("x", [["2026-12-01", 3], ["2026-12-03", 1]]).points;
+    const [row] = daysChartRows("week", [line("read", [["2026-12-01", 220.8], ["2026-12-03", 4]], { per, perScale: 1 })]);
+    expect(row.readout).toBe("1 Dec – 3 Dec");
+    expect(row.read).toBe(56.2);
+    expect(row[perKey("read")]).toBe(4);
   });
 });

@@ -8,10 +8,11 @@ import { MENU_FEATURES } from "./utils/coreModules";
 import { appError } from "./utils/appError";
 import { aiEngineValidator } from "./seoAiEngines";
 import { normaliseKeyword } from "./seoJudgments";
-import { listHold, listWebsiteId, myRivals, requireMySite, type SiteReader } from "./siteAccess";
+import { listHold, listWebsiteId, myRivals, requireMySite, type MyRival, type SiteReader } from "./siteAccess";
+import type { Site } from "./websiteSiteRows";
 import { holdFirstCheck, holdSearch } from "./holdLists";
 import { asOfListCheck, searchStats } from "./siteGoogle";
-import { keywordStanding, readKeywordCopy } from "./siteKeywordCopy";
+import { keywordCheckDay, keywordStanding, readKeywordCopy } from "./siteKeywordCopy";
 import { heldTo, listOrder, listPageArgs, listPageSeenResult, pageOfList, preparingPage, sortDirectionArg, type ListSorts } from "./siteListPages";
 import { seen } from "./utils/hakkenSees";
 import { featureRecordSees } from "./utils/sees/google";
@@ -133,6 +134,97 @@ function rankOf(row: Doc<"siteKeywordRanks">, host: string) {
   };
 }
 
+/** A search's standing figures for a site: a competitor's as of its list's newest check (`asOfListCheck`). */
+export async function standingStatsOf(ctx: SiteReader, site: Site, keyword: string) {
+  const websiteId = site.website._id;
+  const [own, list] = await Promise.all([
+    searchStats(ctx, websiteId, keyword, site.place),
+    listWebsiteId(site) === websiteId ? Promise.resolve(null) : searchStats(ctx, listWebsiteId(site), keyword, site.place),
+  ]);
+  return listWebsiteId(site) === websiteId ? own : asOfListCheck(own, list);
+}
+
+/** Google's newest page kept for a search from a place, whoever's list it's on: read only through `serpShown`. */
+export async function newestSerpPage(ctx: SiteReader, keyword: string, place: number) {
+  return await ctx.db
+    .query("siteSerpPages")
+    .withIndex("by_keyword_place_day", (q) => q.eq("keyword", keyword).eq("locationCode", place))
+    .order("desc")
+    .first();
+}
+
+/**
+ * Whether the company may see Google's page for a search, and so the page. A first check is the company's own asking,
+ * so its result is the company's to read, as the fan-out queries screen reads it (`ownCheck`). Google's page exists
+ * because somebody tracks the search, so it's shown only when this company does.
+ */
+export function serpShown<Serp>(listed: unknown, firstCheck: unknown, stats: { lastPosition?: number; lastCheckedDay: string } | null, serp: Serp | null) {
+  const checkedOnce = !listed && firstCheck && stats ? { position: stats.lastPosition ?? null, day: stats.lastCheckedDay } : null;
+  return { checkedOnce, shownSerp: serp && (listed || checkedOnce) ? serp : null };
+}
+
+/** Each competitor's own latest ranking for the same search, from the same place. */
+export async function rivalRanksOf(ctx: SiteReader, rivals: MyRival[], place: number, keyword: string, checkDays?: ReadonlyMap<string, string | null>) {
+  const days = checkDays ?? await rivalCheckDays(ctx, rivals, place);
+  return await Promise.all(rivals.map(async (rival) => ({
+    rival,
+    checkDay: days.get(rival.hold._id) ?? null,
+    row: await ctx.db
+      .query("siteKeywordRanks")
+      .withIndex("by_site_keyword", (q) => q.eq("websiteId", rival.website._id).eq("locationCode", place).eq("keyword", keyword))
+      .first(),
+  })));
+}
+
+/** Each tracked website's latest keyword check, by its hold: read once for a screen of many keywords (`keywordCheckDay`). */
+export async function rivalCheckDays(ctx: SiteReader, rivals: MyRival[], place: number): Promise<Map<string, string | null>> {
+  const days = await Promise.all(rivals.map(async (rival) => [rival.hold._id as string, await keywordCheckDay(ctx, rival.website._id, place)] as const));
+  return new Map(days);
+}
+
+/**
+ * Where each of the company's other websites stands on a search, best first, as a search's own page lists them: its
+ * keyword list's row, or, off its list, where Google's page shown for the search put it (or that it wasn't on it).
+ * Visibility's keyword screen and Insights → Pages read the same rows.
+ */
+export function trackedStandings(
+  rivalRanks: ReadonlyArray<{ rival: MyRival; row: Doc<"siteKeywordRanks"> | null; checkDay?: string | null }>,
+  shownSerp: Doc<"siteSerpPages"> | null,
+) {
+  return rivalRanks.map(({ rival, row, checkDay }) => {
+    // Its latest check only (Anthony, 18 December 2026: "this should be latest checks only"): a row from before the
+    // website's latest check wasn't seen at it, so it doesn't rank there now, as a website's own Keywords list reads it.
+    const older = Boolean(row && checkDay && row.day < checkDay);
+    const ranking = row && row.status !== "LOST" && !older ? row : null;
+    if (!ranking && shownSerp) {
+      // Not in its keyword list, but the results page shown below says
+      // where it stood that day, or that it was not on it.
+      const found = shownSerp.results.find((result) => isHost(result.domain, rival.website.host));
+      return {
+        siteId: rival.hold._id,
+        host: rival.summary.host,
+        relationship: rival.summary.relationship,
+        position: found?.position ?? null,
+        page: found?.url ? pagePath(found.url) : null,
+        day: shownSerp.day,
+        traffic: null,
+        checked: true,
+      };
+    }
+    return {
+      siteId: rival.hold._id,
+      host: rival.summary.host,
+      relationship: rival.summary.relationship,
+      position: ranking?.position ?? null,
+      page: ranking?.page ?? null,
+      // An older row's day isn't when it was last looked for: its latest check is.
+      day: older ? (checkDay as string) : row?.day ?? null,
+      traffic: ranking?.traffic ?? null,
+      checked: false,
+    };
+  }).sort((left, right) => (left.position ?? 999) - (right.position ?? 999) || left.host.localeCompare(right.host));
+}
+
 const keywordRecordArgs = { siteId: v.id("companyWebsites"), keyword: v.string() };
 
 /**
@@ -245,65 +337,19 @@ export const readKeywordRecord = seeing(async (ctx: SiteReader, args: { siteId: 
     // On this company's own list, or not: never another company's.
     holdSearch(ctx, holdId, keyword),
     holdFirstCheck(ctx, holdId, keyword),
-    // A competitor's as of the list's newest check (`asOfListCheck`).
-    Promise.all([
-      searchStats(ctx, websiteId, keyword, place),
-      listWebsiteId(site) === websiteId ? Promise.resolve(null) : searchStats(ctx, listWebsiteId(site), keyword, place),
-    ]).then(([own, list]) => (listWebsiteId(site) === websiteId ? own : asOfListCheck(own, list))),
-    ctx.db
-      .query("siteSerpPages")
-      .withIndex("by_keyword_place_day", (q) => q.eq("keyword", keyword).eq("locationCode", place))
-      .order("desc")
-      .first(),
+    standingStatsOf(ctx, site, keyword),
+    newestSerpPage(ctx, keyword, place),
   ]);
 
-  // A first check is the company's own asking, so its result is the
-  // company's to read, as the fan-out queries screen reads it (`ownCheck`).
-  const checkedOnce = !listed && firstCheck && stats ? { position: stats.lastPosition ?? null, day: stats.lastCheckedDay } : null;
-  const shownSerp = serp && (listed || checkedOnce) ? serp : null;
+  const { checkedOnce, shownSerp } = serpShown(listed, firstCheck, stats, serp);
   const serpNotKept = !shownSerp && (listed || checkedOnce) && stats && stats.lastCheckedDay < serpPagesKeptFrom(site.today)
     ? { day: stats.lastCheckedDay, position: stats.lastPosition ?? null }
     : null;
 
-  // Each competitor's own latest ranking for the same search, from the same place.
-  const rivalRanks = await Promise.all(rivals.map(async (rival) => ({
-    rival,
-    row: await ctx.db
-      .query("siteKeywordRanks")
-      .withIndex("by_site_keyword", (q) =>
-        q.eq("websiteId", rival.website._id).eq("locationCode", place).eq("keyword", keyword))
-      .first(),
-  })));
+  const rivalRanks = await rivalRanksOf(ctx, rivals, place, keyword);
   const facts = rank ?? rivalRanks.find((entry) => entry.row !== null)?.row ?? null;
   const bought = facts?.volumeKnown ? null : await searchVolumeOf(ctx, keyword, place);
-  const rivalRows = rivalRanks.map(({ rival, row }) => {
-    const ranking = row && row.status !== "LOST" ? row : null;
-    if (!ranking && shownSerp) {
-      // Not in its keyword list, but the results page shown below says
-      // where it stood that day, or that it was not on it.
-      const found = shownSerp.results.find((result) => isHost(result.domain, rival.website.host));
-      return {
-        siteId: rival.hold._id,
-        host: rival.summary.host,
-        relationship: rival.summary.relationship,
-        position: found?.position ?? null,
-        page: found?.url ? pagePath(found.url) : null,
-        day: shownSerp.day,
-        traffic: null,
-        checked: true,
-      };
-    }
-    return {
-      siteId: rival.hold._id,
-      host: rival.summary.host,
-      relationship: rival.summary.relationship,
-      position: ranking?.position ?? null,
-      page: ranking?.page ?? null,
-      day: row?.day ?? null,
-      traffic: ranking?.traffic ?? null,
-      checked: false,
-    };
-  });
+  const rivalRows = trackedStandings(rivalRanks, shownSerp);
 
   return {
     keyword,
@@ -330,7 +376,7 @@ export const readKeywordRecord = seeing(async (ctx: SiteReader, args: { siteId: 
       page: row.page ?? null,
       day: row.day,
     })),
-    rivals: rivalRows.sort((left, right) => (left.position ?? 999) - (right.position ?? 999) || left.host.localeCompare(right.host)),
+    rivals: rivalRows,
     // The tracked facts and the results page exist because somebody tracks
     // the search, so they are shown only when this company does — they
     // would otherwise say that someone else tracks it

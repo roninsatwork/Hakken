@@ -979,12 +979,18 @@ drifted from the app: "We cannot go through this with every agent").
   count. A kit part's hover is never a choice a screen can leave off: the
   Dashboard's AI squares, scroll shapes and small lines had none for two
   weeks because `cellTooltips`, `readout` and `hover` were optional. Now
-  `Sparkline`, `ScrollPages` and `Ring` take theirs by type, `ChannelMap`
+  `DayBars`, `ScrollPages` and `Ring` take theirs by type, `ChannelMap`
   always shows its own, and a `Meter` in parts needs `lit` and `bind`.
   `src/chart-hover-drift.test.ts` fails a Recharts chart with no `Tooltip`, a
   hand-drawn chart with no readout, and a kit chart whose hover is optional.
   It can't spot a bar drawn from plain boxes on one page, so point at every
   chart you build before handing it back.
+- **A box's small chart is upright bars, never a line** (Anthony, 18 December
+  2026, of an SEO Report's Clarity boxes: "can we make these hero boxes
+  vertical bar charts instead of lien graphs", then "Everywhere"). A figure's
+  days or months under its number are drawn with the kit's `DayBars`, a bar a
+  day, with its hover. The line part, `Sparkline`, was taken out that day and
+  its five screens moved to `DayBars`. Draw boards the same way.
 - **A chart with a comparison always offers the same period last year**
   (Anthony, 2026-12-15: "every chart that has a comparison needs to have
   the same period last year", then "if a chart has a comparison it needs

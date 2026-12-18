@@ -13,4 +13,4 @@ chart-card
   section-bar: This page beside your whole website
 against-bars
 chart-card
-  section-bar: How far down people read, each day
+  section-bar: How far down people read, each week

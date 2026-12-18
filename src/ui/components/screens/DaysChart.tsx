@@ -5,7 +5,7 @@ import { coarserThanStep, perStep, stepKey } from "@/src/app/(dashboard)/app/ana
 import { datedRow } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
 import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { formatMonth, formatNumber, formatShortDay, toCsv } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
-import type { ChartReadoutTableProps } from "@/src/ui/components/charts/ChartReadoutTable";
+import type { ChartReadoutTableProps, ReadoutCell } from "@/src/ui/components/charts/ChartReadoutTable";
 import { ChartExplorer, type ExplorerControl } from "./ChartExplorer";
 import type { ExplorerStep } from "./chartExplorerRule";
 
@@ -65,6 +65,9 @@ const shown = (bucket: Bucket, step: ExplorerStep) => Math.round(perStep(bucket.
 /** Some count for every 100 of another (or every `scale`), to one place: null with none of the other. */
 const perHundred = (count: number, of: number, scale = 100) => (of > 0 ? Math.round((10 * scale * count) / of) / 10 : null);
 
+/** Where a row keeps a `per` line's own count for the step. */
+export const perKey = (key: string) => `${key}:per`;
+
 /** A chart's rows: each step's first and last day, and each line's figure. Plain code, so a chart and its tests share one sum. */
 export function daysChartRows(step: ExplorerStep, lines: readonly DaysLine[]): Array<Record<string, unknown>> {
   const steps = new Map<string, { first: string; last: string; sums: Map<string, number>; pers: Map<string, number> }>();
@@ -89,7 +92,11 @@ export function daysChartRows(step: ExplorerStep, lines: readonly DaysLine[]): A
     for (const line of lines) {
       if (line.under) continue;
       const sum = held.sums.get(line.key);
-      if (line.per) values[line.key] = perHundred(sum ?? 0, held.pers.get(line.key) ?? 0, line.perScale);
+      if (line.per) {
+        values[line.key] = perHundred(sum ?? 0, held.pers.get(line.key) ?? 0, line.perScale);
+        // What the figure is per, added up for the step: the hover's `perColumn` says it (a week's visits beside how far down they read).
+        values[perKey(line.key)] = held.pers.get(line.key) ?? 0;
+      }
       else values[line.key] = sum === undefined && line.gaps ? null : Math.round(perStep(sum ?? 0, held.first, held.last, step) * 10) / 10;
     }
     for (const line of underneath) {
@@ -98,15 +105,17 @@ export function daysChartRows(step: ExplorerStep, lines: readonly DaysLine[]): A
       values[line.key] = !bucket ? null : line.pers ? perHundred(bucket.sum, per?.sum ?? 0, line.scale) : shown(bucket, step);
     }
     if (coarserThanStep(held.first, held.last, step)) values.coarse = true;
+    // A week's hover names its days, as Search Console's charts do: "1 Dec – 6 Dec", never its Monday alone.
+    const readout = step === "week" && held.last !== held.first ? { readout: `${formatShortDay(held.first)} – ${formatShortDay(held.last)}` } : {};
     return datedRow(
-      { day: step === "month" ? `${key}-01` : held.first, lastDay: held.last },
+      { day: step === "month" ? `${key}-01` : held.first, lastDay: held.last, ...readout },
       values,
       step === "month" ? formatMonth(key) : formatShortDay(held.first),
     );
   });
 }
 
-export function DaysChart({ title, hint, exportName, csvDay, host, step, waiting, controls, nothingTicked = null, lines, figure, plain = false, anything, empty, height, format = formatNumber }: {
+export function DaysChart({ title, hint, exportName, csvDay, host, step, waiting, controls, nothingTicked = null, lines, figure, plain = false, anything, empty, height, format = formatNumber, perColumn = null, upright = false }: {
   title: string;
   /** What the chart shows. Given as a function, told whether a step stands for more than the step drawn, for the words that say so. */
   hint: ReactNode | ((coarse: boolean) => ReactNode);
@@ -131,19 +140,33 @@ export function DaysChart({ title, hint, exportName, csvDay, host, step, waiting
   height?: number;
   /** How the hover writes a figure: whole numbers, unless the lines are a figure for every 100 ("1.6"). */
   format?: (value: number) => string;
+  /**
+   * A second column in the hover: each `per` line's count for the step, under this name. Clarity's "How far down people
+   * read, each week" shows each week's visits beside how far down they read (Anthony, 18 December 2026, "WAY 3").
+   */
+  perColumn?: string | null;
+  /**
+   * Upright bars side by side, a pair a step, in place of lines, with no key under them as the hover names each bar. For a
+   * figure that breaks into gaps as a line: a page with a few visits a day (Anthony, 18 December 2026: "Empty lines are a
+   * bad thing", then "WAY 3").
+   */
+  upright?: boolean;
 }) {
   const data = daysChartRows(step, lines);
   const series: SiteSeries[] = lines.map((line) => ({ key: line.key, name: line.name, colour: line.colour, ...(line.dashed ? { dashed: true } : {}) }));
   const coarse = data.some((row) => row.coarse === true);
   const readout = ({ row, heading }: { row: Record<string, unknown>; heading: ReactNode }): ChartReadoutTableProps => ({
     heading,
-    columns: [{ key: "figure", label: figure, ...(plain ? {} : { tone: "band" as const, drawn: true }) }],
+    columns: [{ key: "figure", label: figure, ...(plain ? {} : { tone: "band" as const, drawn: true }) }, ...(perColumn ? [{ key: "per", label: perColumn }] : [])],
     rows: lines.map((line) => {
       const value = row[line.key];
       const cell = plain
         ? { text: format(typeof value === "number" ? value : 0), quiet: !value }
         : typeof value === "number" ? { text: format(value) } : { text: "–", quiet: true };
-      return { key: line.key, name: line.name, colour: line.colour, cells: { figure: cell } };
+      const count = row[perKey(line.key)];
+      const cells: Record<string, ReadoutCell> = { figure: cell };
+      if (perColumn && line.per) cells.per = { text: formatNumber(typeof count === "number" ? count : 0), quiet: !count };
+      return { key: line.key, name: line.name, colour: line.colour, cells };
     }),
   });
   return (
@@ -165,6 +188,7 @@ export function DaysChart({ title, hint, exportName, csvDay, host, step, waiting
       anything={anything ? anything(data) : data.length > 0}
       empty={empty}
       height={height}
+      {...(upright ? { bars: { upright: true, keyless: true, labels: () => null, formatScale: format } } : {})}
     />
   );
 }

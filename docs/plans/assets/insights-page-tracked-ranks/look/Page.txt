@@ -1,4 +1,4 @@
-# Insights → Pages → a page — the approved look (board "Months" of docs/plans/assets/insights-page-month-against-last-year/).
+# Insights → Pages → a page — the approved look (board "Page" of docs/plans/assets/insights-page-tracked-ranks/).
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 detail-header
@@ -31,6 +31,18 @@ table-controls
 table: Question | Assistant | Asked on | Source
   table-footer
     select: Rows per page
+section-label
+section-bar: Tracked websites on Google
+figures
+  figure: Keywords →
+  figure: Outranked on →
+  figure: You lead on
+  figure: Best position →
+select: Show
+rank-rows
+  rank-figure-heading
+  rank-row
+    rank-figure
 section-label
 section-bar: Keywords Google showed this page for in your home country
 table-controls

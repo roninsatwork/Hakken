@@ -6,16 +6,16 @@ chart-card
   section-bar: Search and AI answers
 figure: Keywords →
   figure-foot
-    sparkline
+    day-bars
 figure: Traffic →
   figure-foot
-    sparkline
+    day-bars
 figure: AI Overviews →
   figure-foot
-    sparkline
+    day-bars
 figure: Named by AI →
   figure-foot
-    sparkline
+    day-bars
 chart-card
   section-bar: Backlink profile
 figure: Site strength →
@@ -26,10 +26,10 @@ figure: Home strength →
     ring
 figure: Links to you →
   figure-foot
-    sparkline
+    day-bars
 figure: Ref. domains →
   figure-foot
-    sparkline
+    day-bars
 chart-card
   section-bar: Performance
   filter: Compare: Your website only

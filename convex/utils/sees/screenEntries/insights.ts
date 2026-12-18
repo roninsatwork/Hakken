@@ -36,13 +36,32 @@ export const INSIGHTS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { a
       "bars of its last 16 whole months, whatever the dates chosen: one figure at a time, the last whole month and the same month a year back in colour, clicks and impressions from Search Console in the home country, as the boxes, visits and conversions from Google Analytics",
       "the chart of its clicks, impressions, visits and conversions each day in the dates chosen",
       "Google Analytics' chart of the visits that started on the page, one line for each channel",
-      "Microsoft Clarity's view of where visitors get stuck, beside the whole website, and how far down they scroll each day",
+      "Microsoft Clarity's view of where visitors get stuck, beside the whole website, and how far down they scroll each week, as bars weighted by visits",
       "the newest AI answer from each assistant to each question that cited the page, with how many answers cited it in all",
+      "the tracked websites on Google for the page's keywords, from each website's newest check in Visibility whatever the dates chosen: how many of the page's keywords a tracked website is on Google for, how many a tracked website is above the page on, how many the page leads every tracked website on, the page's best position on any of them, and a row for each keyword with the page and the websites above and below it",
       "the searches Google showed the page for: clicks, impressions, share clicked and average place",
     ],
     never: [
       "money: what the page, a visit or a conversion is worth",
       "another page of the website, or a figure the page doesn't show",
+      "writing the page for them: the eye says what to change and where, and the client changes it",
+    ],
+  },
+  // Insights → Pages → a page → a keyword (insights-page-tracked-ranks-plan-2026-12-18.md, 18 December 2026): opened from
+  // the page's part 07, where the website and every tracked website rank on Google for one keyword.
+  "insights.pageKeyword": {
+    writer: "INSIGHTS_PAGE_DECISIONS",
+    about: "one keyword a page of the website ranks for, with where the website and each of its tracked websites rank on Google for it at Visibility's newest check, whatever the dates chosen",
+    // Read with Visibility's keyword screen's rules, from the same shape, so the two never disagree (`keywordEyeData`).
+    parts: [
+      "the four boxes: the website's position, the top position of any tracked website, how many tracked websites are above the website, and how many times a month people search for it on Google",
+      "a dot for each website at its position on Google, the website's own in orange",
+      "a table of the page Google showed for each website, its position, how many places it's above the website and the day Visibility checked it",
+    ],
+    never: [
+      "money: what the keyword, a visit or a conversion is worth",
+      "another keyword, or a figure the page doesn't show",
+      "a tracked website's page as one the client can change: only the client's own page is theirs",
       "writing the page for them: the eye says what to change and where, and the client changes it",
     ],
   },

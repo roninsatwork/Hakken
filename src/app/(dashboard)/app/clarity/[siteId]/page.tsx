@@ -15,7 +15,7 @@ import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { ScrollPages } from "@/src/ui/components/screens/ScrollPages";
 import { ShiftLines } from "@/src/ui/components/screens/ShiftLines";
-import { Sparkline } from "@/src/ui/components/screens/Sparkline";
+import { DayBars } from "@/src/ui/components/screens/DayBars";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { usePageKinds } from "../../_components/usePageKinds";
 import { formatDay, formatNumber, toCsv } from "../../sites/_components/siteFormat";
@@ -40,7 +40,7 @@ const KIND_COLOURS = [CHART_SERIES_ORANGE, CHART_SERIES_VIOLET, CHART_SERIES_TEA
 
 /**
  * Clarity's Overview, Way 1 of "Microsoft Clarity, redrawn" (docs/plans/active/clarity-picks-build-plan-2026-11-23.md;
- * Anthony, 23 November 2026, "love way 1"): three boxes, each with its days as a small line; the busiest pages as shapes
+ * Anthony, 23 November 2026, "love way 1"): three boxes, each with its days as small upright bars (a line until 18 December 2026); the busiest pages as shapes
  * filled as far down as people read; then each Classification's pages, the dates chosen beside the dates before. Every
  * chart shows its figures when pointed at, and the eye reads only what the screen shows.
  */
@@ -121,20 +121,20 @@ export default function ClarityOverviewPage() {
           label={tc("visits")}
           value={formatNumber(now.visits)}
           detail={<ThanLine now={now.visits} before={before?.visits} beforeWords={beforeWords} />}
-          foot={<Sparkline values={data.byDay.map((day) => day.visits)} colour={CHART_SERIES_ORANGE} label={tc("visits")} hover={{ days: dayNames, figure: formatNumber, name: tc("visits") }} />}
+          foot={<DayBars values={data.byDay.map((day) => day.visits)} colour={CHART_SERIES_ORANGE} label={tc("visits")} hover={{ days: dayNames, figure: formatNumber, name: tc("visits") }} />}
         />
         <Figure
           label={tc("readShort")} about={tc("read")}
           value={percent(now.scroll)}
           detail={<ThanLine now={now.scroll} before={before?.scroll} beforeWords={beforeWords} kind="share" />}
-          foot={<Sparkline values={data.byDay.map((day) => day.scroll ?? 0)} colour={CHART_SERIES_VIOLET} label={tc("read")} hover={{ days: dayNames, figure: (value) => `${Math.round(value)}%`, name: tc("read") }} />}
+          foot={<DayBars values={data.byDay.map((day) => day.scroll ?? 0)} colour={CHART_SERIES_VIOLET} label={tc("read")} hover={{ days: dayNames, figure: (value) => `${Math.round(value)}%`, name: tc("read") }} />}
         />
         <Figure
           label={tc("brokeShort")} about={tc("broke")}
           href={errorsHref}
           value={formatNumber(now.errors)}
           detail={<ThanLine now={now.errors} before={before?.errors} beforeWords={beforeWords} better="down" />}
-          foot={<Sparkline values={data.byDay.map((day) => day.errors ?? 0)} colour={CHART_SERIES_ROSE} label={tc("broke")} hover={{ days: dayNames, figure: formatNumber, name: tc("broke") }} />}
+          foot={<DayBars values={data.byDay.map((day) => day.errors ?? 0)} colour={CHART_SERIES_ROSE} label={tc("broke")} hover={{ days: dayNames, figure: formatNumber, name: tc("broke") }} />}
         />
       </FigureRow>
 
