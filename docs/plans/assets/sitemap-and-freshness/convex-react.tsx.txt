@@ -1,0 +1,21 @@
+// The board's database: who is signed in, and the stand-in answers the boards hand the page's own parts. An entry may be
+// a function of what was asked, as the chart's read is (its Compare with changes what it asks).
+import { getFunctionName } from "convex/server";
+
+export const FIXTURES: Record<string, unknown> = {
+  "users:getMe": { _id: "user", name: "Anthony Basker", email: "anthony@example.com", role: "ADMIN", image: null, companyId: "company" },
+  "notifications:countMineUnread": 0,
+};
+
+const answer = (ref: unknown, args: unknown) => {
+  try {
+    const found = FIXTURES[getFunctionName(ref as never)];
+    return typeof found === "function" ? (found as (args: unknown) => unknown)(args) : found;
+  } catch { return undefined; }
+};
+export const useQuery = (ref: unknown, args?: unknown) => (args === "skip" ? undefined : answer(ref, args));
+export const useMutation = () => async () => undefined;
+export const useAction = (ref: unknown) => async (args: unknown) => answer(ref, args);
+export const useConvex = () => ({});
+export const useConvexAuth = () => ({ isAuthenticated: true, isLoading: false });
+export const usePaginatedQuery = () => ({ results: [], status: "Exhausted", loadMore() {}, isLoading: false });
