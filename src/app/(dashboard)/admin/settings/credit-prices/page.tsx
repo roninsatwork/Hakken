@@ -136,14 +136,14 @@ export default function CreditPricesPage() {
       </SettingsCard>
 
       <FigureRow>
-        <Figure label={t("figures.charged")} value={report ? number(charged) : "…"} detail={report ? t("figures.chargedDetail", { date: new Date(Math.min(openedAt, lastDay)).toLocaleDateString(locale) }) : null} />
-        <Figure label={t("figures.real")} value={report ? dollars(real) : "…"} detail={t("figures.realDetail")} />
+        <Figure label={t("figures.chargedShort")} about={t("figures.charged")} value={report ? number(charged) : "…"} detail={report ? t("figures.chargedDetail", { date: new Date(Math.min(openedAt, lastDay)).toLocaleDateString(locale) }) : null} />
+        <Figure label={t("figures.realShort")} about={t("figures.real")} value={report ? dollars(real) : "…"} detail={t("figures.realDetail")} />
         <Figure
           label={t("figures.perCredit")}
           value={report && charged > 0 ? cents(real / charged) : "–"}
           detail={report && charged > 0 ? t(real / charged <= coverValue ? "figures.under" : "figures.over", { cover: cents(coverValue) }) : t("figures.nothingYet")}
         />
-        <Figure label={t("figures.notCovered")} value={report ? number(notCovered.length) : "…"} detail={report ? (notCovered.length ? notCovered.map((line) => kindName(line.kind)).join(", ") : t("figures.allCovered")) : null} />
+        <Figure label={t("figures.notCoveredShort")} about={t("figures.notCovered")} value={report ? number(notCovered.length) : "…"} detail={report ? (notCovered.length ? notCovered.map((line) => kindName(line.kind)).join(", ") : t("figures.allCovered")) : null} />
       </FigureRow>
 
       <DataTable

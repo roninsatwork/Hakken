@@ -180,7 +180,7 @@ export function PageViewsChart({ days, host, exportName }: { days: readonly Char
   const data = stepped(days, step).map((row): Record<string, unknown> => ({ ...row, time: row.time ?? null, converted: Number(row.conversions) > 0 }));
   const name = show === "views" ? t("viewsOnlyLine") : t(`pageShow.${show}`);
   const series: SiteSeries[] = [{ key: show, name, colour: CHART_SERIES_ORANGE, ...(show === "views" ? { marks: "converted" } : {}) }];
-  const format = (value: number) => (show === "time" ? formatTime(value) : show === "per100" ? value.toFixed(1) : String(value));
+  const format = (value: number) => (show === "time" ? formatTime(value) : show === "per100" ? `${value.toFixed(1)}%` : String(value));
   const titleOf = show === "views" ? t(`viewsOnlyTitle.${step}`) : t(`pageShowTitle.${show}.${step}`);
   return (
     <SearchConsoleChartCard

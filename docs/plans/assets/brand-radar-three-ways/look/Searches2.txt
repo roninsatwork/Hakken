@@ -3,9 +3,9 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: AI Overview gaps
 figures
-  figure: With an AI Overview
+  figure: Has AI Overview
   figure: Cites you
-  figure: Top # on Google but the AI Overview cites others
+  figure: Top # not cited
   figure: Cites others
 chart-card
   section-bar: Where you rank for your searches

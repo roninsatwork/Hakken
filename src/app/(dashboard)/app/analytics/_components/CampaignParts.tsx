@@ -117,10 +117,10 @@ export function CampaignBoxes({ campaigns }: { campaigns: Campaigns }) {
     : [totals.conversions, totals.conversionsBefore, now.conversions, before?.conversions];
   return (
     <FigureRow columns={4}>
-      <Figure label={t("visits")} value={formatNumber(totals.visits)} detail={against(totals.visits, totals.visitsBefore)} />
-      <Figure label={t("share")} value={share(totals.visits, now.visits)} detail={was(totals.visitsBefore, before?.visits)} />
-      <Figure label={t(sells ? "bought" : "events")} value={formatNumber(done)} detail={against(done, doneBefore)} />
-      <Figure label={t(sells ? "boughtShare" : "eventsShare")} value={share(done, siteDone)} detail={was(doneBefore, siteDoneBefore)} />
+      <Figure label={t("visitsShort")} about={t("visits")} value={formatNumber(totals.visits)} detail={against(totals.visits, totals.visitsBefore)} />
+      <Figure label={t("shareShort")} about={t("share")} value={share(totals.visits, now.visits)} detail={was(totals.visitsBefore, before?.visits)} />
+      <Figure label={t(sells ? "boughtShort" : "eventsShort")} about={t(sells ? "bought" : "events")} value={formatNumber(done)} detail={against(done, doneBefore)} />
+      <Figure label={t(sells ? "boughtShareShort" : "eventsShareShort")} about={t(sells ? "boughtShare" : "eventsShare")} value={share(done, siteDone)} detail={was(doneBefore, siteDoneBefore)} />
     </FigureRow>
   );
 }

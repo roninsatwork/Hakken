@@ -314,7 +314,7 @@ export default function AdminDashboardPage() {
           {/* Revenue against what it costs to serve. A bare revenue figure hides
               the margin, which is the number that decides whether this works. */}
           <Figure
-            label={t("cards.revenueTitle")}
+            label={t("cards.revenueTitleShort")} about={t("cards.revenueTitle")}
             href="/admin/settings/plans"
             value={formatRevenue(overview.money.projectedMrrGBP)}
             detail={
@@ -332,7 +332,7 @@ export default function AdminDashboardPage() {
             detail={<span className="text-secondary">{t("cards.seatsUsed", { utilisation: overview.seats.utilisation, days: overview.windowDays })}</span>}
           />
           <Figure
-            label={t("cards.attentionTitle")}
+            label={t("cards.attentionTitleShort")} about={t("cards.attentionTitle")}
             href="/admin/companies"
             value={clients!.needsAttention}
             detail={<span className="text-secondary">{t("cards.attentionSub", { platformName })}</span>}

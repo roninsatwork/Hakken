@@ -85,7 +85,7 @@ export function FunnelBoxes({ answer }: { answer: ListPageAnswer | undefined }) 
   return (
     <FigureRow columns={4}>
       <Figure label={t("visits")} value={formatNumber(website.visits)} detail={<BeforeLine now={website.visits} before={website.visitsBefore} named={spans.before} />} />
-      <Figure label={t("leftAtOnce")} value={leftNow} detail={leftBefore ? quiet(t("was", { figure: leftBefore, before: inWords.before })) : undefined} />
+      <Figure label={t("leftAtOnceShort")} about={t("leftAtOnce")} value={leftNow} detail={leftBefore ? quiet(t("was", { figure: leftBefore, before: inWords.before })) : undefined} />
       <Figure label={t("pagesAVisit")} value={formatPerVisit(pagesNow)} detail={pagesBefore !== null ? quiet(t("pagesBefore", { figure: formatPerVisit(pagesBefore), before: inWords.before })) : undefined} />
       <Figure label={t(shop ? "conversions" : "events")} value={formatNumber(website.conversions)} detail={<BeforeLine now={website.conversions} before={website.conversionsBefore} named={spans.before} />} />
     </FigureRow>

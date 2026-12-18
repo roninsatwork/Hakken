@@ -5,9 +5,9 @@ page-header: Countries and devices
 filter: Show
 figures
   figure: Clicks
-  figure: Out of every # clicks
-  figure: From other countries
-  figure: Countries with a click
+  figure: Of # clicks
+  figure: Other countries
+  figure: Countries
 chart-card
   section-bar: Clicks each day
 filter: Show

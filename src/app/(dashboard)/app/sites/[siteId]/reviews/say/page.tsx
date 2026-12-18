@@ -101,7 +101,7 @@ export default function ReviewSentimentPage() {
             detail={<span className="text-secondary">{complaints === 0 || !complained ? t("figures.complaintsNone", { total: data.reviews }) : t("figures.complaintsTop", { topic: complained.topic })}</span>}
           />
           <Figure
-            label={t("figures.competitorsTop")}
+            label={t("figures.competitorsTopShort")} about={t("figures.competitorsTop")}
             named
             value={theirs?.topCompetitor ? capital(theirs.topic) : "–"}
             detail={<span className="text-secondary">{theirs?.topCompetitor ? t("figures.competitorsTopDetail", { name: theirs.topCompetitor.name, count: theirs.topCompetitor.reviews }) : data.competitors === 0 ? t("figures.noCompetitors") : t("figures.noCompetitorTopics")}</span>}

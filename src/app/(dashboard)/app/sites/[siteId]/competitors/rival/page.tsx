@@ -177,8 +177,8 @@ export default function SiteRivalPage() {
 
       <FigureRow>
         <Figure label={t("figures.traffic")} value={formatNumber(theirs?.estimatedTraffic)} detail={yoursLine(yours?.estimatedTraffic)} />
-        <Figure label={t("figures.keywords")} value={formatNumber(theirs?.keywords)} detail={yoursLine(yours?.keywords)} />
-        <Figure label={t("figures.linking")} value={formatNumber(theirs?.referringDomains)} detail={yoursLine(yours?.referringDomains)} />
+        <Figure label={t("figures.keywordsShort")} about={t("figures.keywords")} value={formatNumber(theirs?.keywords)} detail={yoursLine(yours?.keywords)} />
+        <Figure label={t("figures.linkingShort")} about={t("figures.linking")} value={formatNumber(theirs?.referringDomains)} detail={yoursLine(yours?.referringDomains)} />
         <Figure label={t("figures.rank")} value={formatNumber(theirs?.domainRank)} detail={yoursLine(yours?.domainRank)} />
       </FigureRow>
 
@@ -199,12 +199,12 @@ export default function SiteRivalPage() {
 
       {mine ? (
         <FigureRow>
-          <Figure label={t("month.new")} value={formatNumber(mine.newSearches)} detail={averageLine(averages.newSearches)} />
-          <Figure label={t("month.climbed")} value={formatNumber(mine.climbed)} detail={averageLine(averages.climbed)} />
-          <Figure label={t("month.fell")} value={formatNumber(mine.fell)} detail={averageLine(averages.fell)} />
+          <Figure label={t("month.newShort")} about={t("month.new")} value={formatNumber(mine.newSearches)} detail={averageLine(averages.newSearches)} />
+          <Figure label={t("month.climbedShort")} about={t("month.climbed")} value={formatNumber(mine.climbed)} detail={averageLine(averages.climbed)} />
+          <Figure label={t("month.fellShort")} about={t("month.fell")} value={formatNumber(mine.fell)} detail={averageLine(averages.fell)} />
           <Figure
             named
-            label={t("month.biggest")}
+            label={t("month.biggestShort")} about={t("month.biggest")}
             value={mine.biggestNew?.keyword ?? "–"}
             detail={mine.biggestNew ? <span className="text-muted">{t("month.biggestDetail", { position: mine.biggestNew.position ?? "–", volume: formatNumber(mine.biggestNew.volume) })}</span> : undefined}
           />

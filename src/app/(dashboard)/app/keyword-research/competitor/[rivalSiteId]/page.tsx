@@ -153,7 +153,7 @@ export default function CompetitorStartPage() {
             detail={<span className="text-secondary">{t("gapDetail")}</span>}
           />
           <Figure
-            label={t("ranksFor")}
+            label={t("ranksForShort")} about={t("ranksFor")}
             value={gap?.ranksFor == null ? <NoFigure /> : formatNumber(gap.ranksFor)}
             detail={<span className="text-secondary">{t("ranksForDetail", { country: setup?.countries.find((entry) => entry.code === website?.homeCountry)?.label ?? "" })}</span>}
           />

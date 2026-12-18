@@ -5,10 +5,10 @@ detail-header
   back: Back to Pages
   page-header: ‹the record's name›
 figures
-  figure: Organic keywords
+  figure: Keywords
   figure: Best position
   figure: Organic traffic
-  figure: Referring domains
+  figure: Ref. domains
 chart-card
   section-bar: Keywords in the top #
   filter: Tracked websites

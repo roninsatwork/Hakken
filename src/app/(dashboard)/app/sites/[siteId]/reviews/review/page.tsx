@@ -96,7 +96,7 @@ export default function ReviewPage() {
         {review.replyDay ? (
           <Figure label={t("figures.reply")} value={t("replied")} detail={<span className="text-secondary">{review.replyRough ? t("figures.repliedRough") : t("figures.repliedOn", { day: formatDay(review.replyDay) })}</span>} />
         ) : (
-          <Figure label={t("figures.waiting")} value={waitWords(waitedDays, tw)} detail={<span className="text-secondary">{t("figures.since", { day: formatDay(review.day) })}</span>} />
+          <Figure label={t("figures.waitingShort")} about={t("figures.waiting")} value={waitWords(waitedDays, tw)} detail={<span className="text-secondary">{t("figures.since", { day: formatDay(review.day) })}</span>} />
         )}
         {praised ? <Figure label={t("figures.topic")} named value={capital(praised.topic)} detail={<span className="text-secondary">{t("figures.topicDetail", { count: praised.praisedIn, total: data.reviews })}</span>} /> : null}
       </FigureRow>

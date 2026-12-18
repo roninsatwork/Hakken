@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { ChangeLine } from "@/src/ui/components/screens/Change";
-import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figure";
 import { formatNumber } from "../../sites/_components/siteFormat";
 import type { PlacesFigures } from "./placesSees";
 import { formatRate } from "./searchConsoleFormat";
@@ -22,17 +22,19 @@ export function percentOf(share: number): string {
 }
 
 /**
- * A move fewer or more than the dates before, as the redone boxes say it: 5% fewer than September; a count's move as a
- * count, 2 more. Position bands' boxes share it (search-console-position-bands-way-3-plan-2026-11-19.md), and `neutral` is
+ * A move fewer or more than the dates before, as the redone boxes say it: 5% fewer; a count's move as a count, 2 more.
+ * What it's set against, "Compared with September.", goes in the box's (i) (docs/design-system/components/Figure). Position bands' boxes share it (search-console-position-bands-way-3-plan-2026-11-19.md), and `neutral` is
  * for a move that's neither good nor bad (fewer keywords at 21 and below).
  */
 export function MoveLine({ now, before, against, count = false, neutral = false }: { now: number; before: number | null; against: string; count?: boolean; neutral?: boolean }) {
   const t = useTranslations("searchConsole.places.boxes");
-  if (before === null) return <ChangeLine by={null}>{t("nothingBefore", { before: against })}</ChangeLine>;
+  const tc = useTranslations("ui.change");
+  if (before === null) return <ChangeLine by={null} against={t("nothingBefore", { before: against })} />;
   const by = now - before;
-  if (by === 0) return <ChangeLine by={0}>{t("same", { before: against })}</ChangeLine>;
+  const compared = tc("against", { before: against });
+  if (by === 0) return <ChangeLine by={0} against={compared}>{tc("noChange")}</ChangeLine>;
   const size = count || before === 0 ? formatNumber(Math.abs(by)) : percentOf(Math.abs(by) / before);
-  return <ChangeLine by={by} neutral={neutral}>{t(by > 0 ? "more" : "fewer", { change: size, before: against })}</ChangeLine>;
+  return <ChangeLine by={by} neutral={neutral} against={compared}>{tc(by > 0 ? "more" : "fewer", { change: size })}</ChangeLine>;
 }
 
 /**
@@ -54,15 +56,15 @@ export function PlacesBoxes({ figures, country, against }: { figures: PlacesFigu
         value={formatNumber(figures.clicks)}
         detail={(
           <>
-            <span className="block text-secondary">{t("inCountry", { country })}</span>
+            <FigureNote>{t("inCountry", { country })}</FigureNote>
             <MoveLine now={figures.clicks} before={figures.clicksBefore} against={against} />
           </>
         )}
       />
-      <Figure label={t("outOf100")} value={formatNumber(share)} detail={<MoveLine now={share} before={shareBefore} against={against} count />} />
-      <Figure label={t("others")} value={formatNumber(figures.others)} detail={<MoveLine now={figures.others} before={figures.othersBefore} against={against} />} />
+      <Figure label={t("outOf100Short")} about={t("outOf100")} value={formatNumber(share)} detail={<MoveLine now={share} before={shareBefore} against={against} count />} />
+      <Figure label={t("othersShort")} about={t("others")} value={formatNumber(figures.others)} detail={<MoveLine now={figures.others} before={figures.othersBefore} against={against} />} />
       <Figure
-        label={t("clicked")}
+        label={t("clickedShort")} about={t("clicked")}
         value={t("clickedOf", { count: formatNumber(figures.clicked), of: formatNumber(figures.countries) })}
         detail={<MoveLine now={figures.clicked} before={figures.clickedBefore} against={against} count />}
       />

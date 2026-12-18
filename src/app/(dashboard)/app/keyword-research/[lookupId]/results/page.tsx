@@ -240,12 +240,12 @@ function ResultsFigures({ lookup, results }: { lookup: LookupOverview; results: 
         detail={positionDetail ? <OneLine>{positionDetail}</OneLine> : undefined}
       />
       <Figure
-        label={t("competitors")}
+        label={t("competitorsShort")} about={t("competitors")}
         value={forWebsite && competitors > 0 ? formatNumber(inTopTen) : <NoFigure />}
         detail={<OneLine>{competitorsDetail}</OneLine>}
       />
       <Figure
-        label={t("highestRank")}
+        label={t("highestRankShort")} about={t("highestRank")}
         value={strongest ? formatNumber(pageRankOf(strongest.strength)) : <NoFigure />}
         detail={strongest ? <OneLine>{strongest.domain}</OneLine> : undefined}
       />

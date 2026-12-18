@@ -5,8 +5,8 @@ page-header: All pages
 figures
   figure: Page views
   figure: Pages a visit
-  figure: Busy pages, fewer views
-  figure: Quiet pages, more views
+  figure: Busy, falling
+  figure: Quiet, rising
 chart-card
   section-bar: A map of your pages
 filter: Count

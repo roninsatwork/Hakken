@@ -6,9 +6,9 @@ detail-header
   page-header: ‹the record's name›
 figures
   figure: Views
-  figure: Started on this page
-  figure: Visitors who converted
-  figure: Scrolled to the bottom
+  figure: Entrances
+  figure: Converted
+  figure: Read to end
 chart-card
   section-bar: Views each day
   filter: Show: Views

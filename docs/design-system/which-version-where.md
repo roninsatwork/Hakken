@@ -53,7 +53,7 @@ Drawn on every lean and row board of "Seven tables made lean" (https://claude.ai
 |---|---|---|
 | Download above the search and filter box, outside the table's box | `DataTable` | Built 17 December 2026. The look tests of 90 screens hold it |
 | A thin line under each side menu heading | `SectionMenu` (`src/app/(dashboard)/app/_components/SectionMenu.tsx`) | Built 17 December 2026 |
-| Hero boxes just numbers, with an (i) holding what the number means, no wash behind one | `Figure` | Being built |
+| Hero boxes just numbers, with an (i) holding what the number means, no wash behind one. Under the number only the move; every name on one line, said short with the whole name in the (i) | `Figure`, `ChangeLine`, `FigureNote` | Built on dev 17 December 2026, every box on the site; tests hold it (`figureRule.ts`) |
 | Every drop-down labelled, as Dates is | `Select` in page headers and charts | Not yet |
 | A numbered bar over every chart and table, with Download on its right | `SectionBar`, `ChartCard` | Not yet |
 | One line a row. A dash means not checked, and "Not on the map" is "Off map" | `DataTable` cells | Drawn. Screens that break it are fixed as each is redone |

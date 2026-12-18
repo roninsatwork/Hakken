@@ -5,10 +5,10 @@ detail-header
   back: Mobile apps
   page-header: ‹the record's name›
 figures
-  figure: Pages in your plan →
+  figure: Pages →
   figure: Months →
   figure: First month →
-  figure: Searches in your plan →
+  figure: Searches →
 chart-card
   section-bar: Searches in your plan, month by month
   filter: # pages a month

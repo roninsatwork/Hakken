@@ -34,7 +34,7 @@ import { ConnectionLines, lastUpdate } from "../../../sites/_components/Connecti
 import { AnalyticsConnectCard, useBeginAnalyticsConnect } from "../../_components/AnalyticsNotices";
 import { currencySign, formatMoney } from "../../_components/analyticsFormat";
 import { useEventName } from "../../_components/useEventName";
-import { useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, type AnalyticsStatus } from "../../_components/useAnalytics";
+import { useAnalyticsHref, useFromHere, useAnalyticsSiteId, useAnalyticsStatus, type AnalyticsStatus } from "../../_components/useAnalytics";
 import { TickCell } from "@/src/ui/components/screens/TableTicks";
 
 type Connection = NonNullable<AnalyticsStatus["connection"]>;
@@ -265,6 +265,8 @@ function EventsAndAddresses({ status, editing, first }: { status: AnalyticsStatu
   const router = useRouter();
   const siteId = useAnalyticsSiteId();
   const hrefFor = useAnalyticsHref(siteId);
+  // An event opened here comes back here (17 December 2026).
+  const fromHere = useFromHere();
   const nameOf = useEventName();
   const save = useMutation(api.googleAnalyticsConnect.saveWhatCounts);
   const { run, isBusy } = useAdminAction({ scope: "google-analytics-counts" });
@@ -381,7 +383,7 @@ function EventsAndAddresses({ status, editing, first }: { status: AnalyticsStatu
         rowKey={(row) => row.event.eventName}
         // Each event opens its own page, where what's worth knowing about it is said (Seven tables made lean,
         // 17 December 2026). Not while ticking and typing values, so a press on a tick never leaves the page.
-        onRowClick={editing ? undefined : (row) => router.push(hrefFor("events/event", { key: row.event.eventName }))}
+        onRowClick={editing ? undefined : (row) => router.push(hrefFor("events/event", { key: row.event.eventName, from: fromHere }))}
         actions={<>{!editing && status.canManage && connection.status === "CONNECTED" ? <Button variant="quiet" className="px-3 py-2 text-[12px]" onClick={() => router.push(hrefFor("connection", { change: "1" }))}>{t("change")}</Button> : null}{download}</>}
         search={{ value: text, onChange: setText, placeholder: t("search") }}
         filters={(

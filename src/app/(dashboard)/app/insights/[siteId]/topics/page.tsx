@@ -64,10 +64,10 @@ function TopicsFigures({ model, siteId, map }: { model: TopicsModel; siteId: str
   const rivals = model.tracked.length > 0;
   return (
     <FigureRow columns={4}>
-      <Figure arrow={false} label={t("keyRankIn")} value={fmt(ranks(model.host))} href={shownGroups(["LEAD", "BEHIND"], asked)} detail={rivals ? <RivalLine model={model} count={ranks} words="rankInRival" /> : undefined} />
-      <Figure arrow={false} label={t("keyCoverBest")} value={fmt(best(model.host))} href={shownGroups(["LEAD"], asked)} detail={rivals ? <RivalLine model={model} count={best} words="coverBestRival" /> : undefined} />
-      <Figure label={t("missing")} value={fmt(missing)} href={`${everyTopicHref(siteId)}#topics`} detail={t("missingSearched", { volume: fmt(missingVolume) })} />
-      <Figure label={t("yourPages")} value={fmt(pages(model.host))} href={`${yourPagesHref(siteId)}?show=ranks#pages`} detail={rivals ? <RivalLine model={model} count={pages} words="pagesRival" /> : undefined} />
+      <Figure arrow={false} label={t("keyRankInShort")} about={t("keyRankIn")} value={fmt(ranks(model.host))} href={shownGroups(["LEAD", "BEHIND"], asked)} detail={rivals ? <RivalLine model={model} count={ranks} words="rankInRival" /> : undefined} />
+      <Figure arrow={false} label={t("keyCoverBestShort")} about={t("keyCoverBest")} value={fmt(best(model.host))} href={shownGroups(["LEAD"], asked)} detail={rivals ? <RivalLine model={model} count={best} words="coverBestRival" /> : undefined} />
+      <Figure label={t("missingShort")} about={t("missing")} value={fmt(missing)} href={`${everyTopicHref(siteId)}#topics`} detail={t("missingSearched", { volume: fmt(missingVolume) })} />
+      <Figure label={t("yourPagesShort")} about={t("yourPages")} value={fmt(pages(model.host))} href={`${yourPagesHref(siteId)}?show=ranks#pages`} detail={rivals ? <RivalLine model={model} count={pages} words="pagesRival" /> : undefined} />
     </FigureRow>
   );
 }

@@ -21,7 +21,8 @@ import { landsMostName, type VisitorList } from "../../../_components/AnalyticsL
 import { useFlowKindName } from "../../../_components/ConversionParts";
 import { useVisitorName } from "../../../_components/useVisitorName";
 import { spansOfList, useSpanWords } from "../../../_components/VisitsCharts";
-import { formatPercent, formatPerVisit } from "../../../_components/analyticsFormat";
+import { formatPercent } from "../../../_components/analyticsFormat";
+import { useBackTo } from "../../../_components/useBackTo";
 import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, useDevice } from "../../../_components/useAnalytics";
 
 /** The lists a group can come from, as Visits' Show menu offers them. */
@@ -56,6 +57,8 @@ function VisitorGroup({ newestDay, currency }: { newestDay: string | null; curre
   const key = params.get("key") ?? "";
   const args = useAnalyticsArgs();
   const hrefFor = useAnalyticsHref(args.siteId);
+  // Back to Visits as it was, its table page, sort and search (17 December 2026); else Visits on this list.
+  const backTo = useBackTo(args.siteId, { label: tv("title"), href: hrefFor("visits", { view: list }) });
   const nameOf = useVisitorName();
   const kindName = useFlowKindName([]);
   const asks = newestDay && key ? { ...args, list, q: key, ...GROUP_LOOKUP } : null;
@@ -95,7 +98,7 @@ function VisitorGroup({ newestDay, currency }: { newestDay: string | null; curre
   return (
     <div className="flex flex-col gap-9">
       <DetailHeader
-        back={{ label: tv("title"), href: hrefFor("visits", { view: list }) }}
+        back={backTo}
         icon={<Users className="h-6 w-6 text-brand" />}
         title={name}
         description={about}
@@ -128,7 +131,7 @@ function VisitorGroup({ newestDay, currency }: { newestDay: string | null; curre
             label={t("conversions")}
             value={formatNumber(row.conversions)}
             href={hrefFor("conversions")}
-            about={row.conversionRate === null ? t("conversionsAboutNone") : t("conversionsAbout", { rate: formatPerVisit(row.conversionRate * 100) })}
+            about={row.conversionRate === null ? t("conversionsAboutNone") : t("conversionsAbout", { rate: formatPercent(row.conversionRate) })}
           />
           <Figure
             label={t("landsMost")}

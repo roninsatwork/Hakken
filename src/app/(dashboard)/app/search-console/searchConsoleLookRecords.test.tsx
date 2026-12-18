@@ -108,7 +108,7 @@ describe("Search Console's approved looks: pages and keywords", () => {
     );
     const { container } = render(<SearchConsolePagesPage />);
     await screen.findByText("/ai-agency/");
-    await screen.findByText("Click-through rate");
+    await screen.findAllByText("CTR");
     await screen.findByText("Clicks each day");
     // It opens with its busiest pages ticked: here the one page with clicks.
     expect(screen.getAllByRole("checkbox").filter((box) => (box as HTMLInputElement).checked)).toHaveLength(1);
@@ -130,7 +130,7 @@ describe("Search Console's approved looks: pages and keywords", () => {
     // bands and in the table, and where the clicks came from is gone, so its countries aren't asked.
     expect(await screen.findAllByText("ai agency")).toHaveLength(2);
     // In its box, and among the day chart's Show choices.
-    expect(await screen.findAllByText("Click-through rate")).toHaveLength(2);
+    expect(await screen.findAllByText("CTR")).toHaveLength(2);
     await screen.findByText("Which keywords Google shows this page for, and which get clicked");
     await expectApprovedLook(container, PLAN, "Page", "Search Console → Pages → a page");
   });
@@ -150,7 +150,7 @@ describe("Search Console's approved looks: pages and keywords", () => {
     // and where the clicks came from is gone, so its countries aren't asked.
     expect(await screen.findAllByText("/ai-agency/")).toHaveLength(2);
     // In its box, and among the day chart's Show choices.
-    expect(await screen.findAllByText("Click-through rate")).not.toHaveLength(0);
+    expect(await screen.findAllByText("CTR")).not.toHaveLength(0);
     expect(screen.queryByText("United Kingdom")).toBeNull();
     await expectApprovedLook(container, PLAN, "Keyword", "Search Console → Keywords → a keyword");
   });
@@ -165,14 +165,14 @@ describe("Search Console's approved looks: pages and keywords", () => {
     });
     const { container } = render(<SearchConsoleKeywordsPage />);
     await screen.findByText("ai agency");
-    await screen.findByText("Click-through rate");
+    await screen.findAllByText("CTR");
     await expectApprovedLook(container, PLAN, "Keywords", "Search Console → Keywords");
   });
 });
 
 describe("the boxes' click-through rate", () => {
   /** The rate box, by its label: the words name a chart's Show choice too. */
-  const rateBox = () => screen.getAllByText("Click-through rate").map((one) => one.closest("[data-part='figure']")).find(Boolean) as HTMLElement;
+  const rateBox = () => screen.getAllByText("CTR").map((one) => one.closest("[data-part='figure']")).find(Boolean) as HTMLElement;
 
   it("reads a move under 0.05 points as no change, never \"▼ 0.0 points\" (ronins.co.uk's November, data audit 16 December 2026)", async () => {
     // 296 clicks of 311,268 impressions against 341 of 279,239: 0.095% against 0.122%, 0.027 points lower.
@@ -187,7 +187,8 @@ describe("the boxes' click-through rate", () => {
     });
     render(<SearchConsoleKeywordsPage />);
     await screen.findByText("ai agency");
-    expect(rateBox().textContent).toMatch(/No change since July$/);
+    expect(rateBox().querySelector("[data-figure-about]")?.textContent).toBe("Click-through rate. Compared with July.");
+    expect(rateBox().textContent).toContain("No change");
     expect(rateBox().textContent).not.toMatch(/points/);
   });
 
@@ -203,9 +204,10 @@ describe("the boxes' click-through rate", () => {
     await screen.findByText("ai agency");
     // 1.55% against 1.43%: 0.12 points higher. The month set against by its name, as Classifications and Tracked pages
     // say it, never "on the month before" (data audit, 16 December 2026).
-    expect(rateBox().textContent).toMatch(/▲ 0\.1 points higher than July$/);
+    expect(rateBox().textContent).toContain("▲ 0.1 points higher");
+    expect(rateBox().querySelector("[data-figure-about]")?.textContent).toBe("Click-through rate. Compared with July.");
     const clicksBox = screen.getAllByText("Clicks").map((one) => one.closest("[data-part='figure']")).find(Boolean) as HTMLElement;
-    expect(clicksBox.textContent).toMatch(/(more|fewer) than July$/);
+    expect(clicksBox.textContent).toMatch(/(more|fewer)Compared with July\.$/);
     expect(document.body.textContent).not.toMatch(/the month before/);
   });
 });

@@ -110,6 +110,10 @@ function useHrefWith() {
 
 /**
  * Four boxes, one for each group, in All pages' format (Anthony, 2026-11-07: "heading, number, description"): a short heading, how
+ * many services as the number, and the group's own numbers in its (i). The headings stay the facts, "More visits, more events", never
+ * busy or quiet (Anthony, 7 November: "Dont call them busy or quiet"), and fit on one line as every box's name does (Anthony,
+ * 17 December 2026: "we cant have [titles too long] on any box on the site"): so the four stand two by two, as the map's quarters
+ * do, where each has room. Below, as it was:
  * many services as the number, and the group's own numbers under it, as All pages' "Out of 1 pages with 50 visits or more." The
  * heading says which side of each line the group is on; the numbers stay in the description ("just show the facts in the numbers").
  * Pressing one shows just that group on the map and in the table, and pressing it again shows them all.
@@ -119,7 +123,7 @@ export function ServiceBoxes({ groups }: { groups: ServiceGroups }) {
   const hrefWith = useHrefWith();
   const unit = groups.across === "views" ? "views" : "visits";
   return (
-    <FigureRow columns={4}>
+    <FigureRow columns={2}>
       {SERVICE_GROUPS.map((key) => {
         const list = groups.split.groups[key];
         const heading = t("heading", {

@@ -5,9 +5,9 @@ detail-header
   back: Mobile apps
   page-header: ‹the record's name›
 figures
-  figure: Searches a month →
-  figure: Searches Google showed you for →
-  figure: It sends readers to →
+  figure: Volume →
+  figure: Shown for →
+  figure: Links to →
   figure: In your plan →
 chart-card
   section-bar: Links for this page

@@ -5,7 +5,7 @@ page-header: Classifications
 figures
   figure: Clicks
   figure: Impressions
-  figure: Click-through rate
+  figure: CTR
   figure: Average position
 chart-card
   section-bar: What Google shows, and what gets clicked

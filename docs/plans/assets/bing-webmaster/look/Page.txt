@@ -7,7 +7,7 @@ detail-header
 figures
   figure: Clicks
   figure: Impressions
-  figure: Click-through rate
+  figure: CTR
   figure: Position
 chart-card
   section-bar: Clicks each week on Bing

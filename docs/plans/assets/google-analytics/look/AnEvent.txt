@@ -8,7 +8,7 @@ figures
   figure: Times
   figure: People
   figure: Visits with one
-  figure: People who converted after it
+  figure: Converted after
 chart-card
   section-bar: Times a day
 chart-card

@@ -82,7 +82,7 @@ export default function ResearchListsPage() {
         <Figure label={t("lists.figures.lists")} value={lists ? formatNumber(all.length) : "…"} detail={t("lists.figures.listsDetail")} />
         <Figure label={t("lists.figures.keywords")} value={sum((row) => row.keywords)} detail={t("lists.figures.keywordsDetail")} />
         <Figure label={t("lists.figures.volume")} value={sum((row) => row.volume)} detail={t("lists.figures.volumeDetail")} />
-        <Figure label={t("lists.figures.tracked")} value={sum((row) => row.tracked)} detail={t("lists.figures.trackedDetail")} />
+        <Figure label={t("lists.figures.trackedShort")} about={t("lists.figures.tracked")} value={sum((row) => row.tracked)} detail={t("lists.figures.trackedDetail")} />
       </FigureRow>
       <DataTable
         rows={page.pageRows}

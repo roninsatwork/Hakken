@@ -203,7 +203,7 @@ describe("Usage's approved looks", () => {
     await act(async () => {
       ({ container } = render(<UsageByWebsitePage />));
     });
-    await screen.findByText("Credits this month");
+    await screen.findByText("Credits used");
     await expectApprovedLook(container, PLAN, "ByWebsite", "Usage → By website");
   });
 

@@ -119,10 +119,10 @@ function PlanScreen({ model, groupKey, name }: { model: MapsModel; groupKey: str
       />
       {model.full ? null : <Notice>{t("plan.oldMap")}</Notice>}
       <FigureRow columns={4}>
-        <Figure label={t("plan.pages")} value={fmt(list.length)} href="#plan" detail={t("plan.pagesDetail", { write: toWrite(list).length, improve: toImprove(list).length })} />
+        <Figure label={t("plan.pagesShort")} about={t("plan.pages")} value={fmt(list.length)} href="#plan" detail={t("plan.pagesDetail", { write: toWrite(list).length, improve: toImprove(list).length })} />
         <Figure label={t("plan.months")} value={fmt(months.length)} href="#plan" detail={t("plan.monthsDetail", { pace: model.pace })} />
         <Figure named label={t("plan.first")} value={months.length ? longMonth(months[0]) : "–"} href="#plan" detail={months.length ? t("plan.firstDetail", { count: first.length, searches: fmt(searchesOf(first)) }) : model.full ? t("plan.none") : t("plan.notPlanned")} />
-        <Figure label={t("plan.reaches")} value={fmt(searchesOf(list))} href="#plan" detail={t("plan.reachesDetail")} />
+        <Figure label={t("plan.reachesShort")} about={t("plan.reaches")} value={fmt(searchesOf(list))} href="#plan" detail={t("plan.reachesDetail")} />
       </FigureRow>
       <MapChartCard
         title={t("plan.chartTitle")}

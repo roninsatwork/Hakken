@@ -173,7 +173,7 @@ export default function InsightsPagePage() {
             ) : null}
             {sections.clarity ? (
               <Figure
-                label={t("figures.scrolled")}
+                label={t("figures.scrolledShort")} about={t("figures.scrolled")}
                 value={scrolledWords(figures.scrolled)}
                 detail={t("figures.wholeWebsite", { share: scrolledWords(figures.siteScrolled) })}
                 href={partHref("clarity")}

@@ -139,9 +139,9 @@ function GroupScreen({ model, siteId, group }: { model: TopicsModel; siteId: str
       />
       <FigureRow columns={4}>
         <Figure label={t("youCover")} value={pct(group.sites[host]?.share ?? null)} href="#topics" detail={top ? t("leaderCovers", { host: top, share: pct(group.sites[top]?.share ?? null) }) : undefined} />
-        <Figure label={t("rankIn")} value={fmt(ranks(host))} href={`${groupHref(siteId, group.id)}${showStands(["LEAD", "BEHIND"])}#topics`} detail={rivals ? <RivalLine model={model} count={ranks} words="rankInRival" /> : undefined} />
-        <Figure label={t("missing")} value={fmt(group.missing)} href="#topics" detail={t("missingSearched", { volume: fmt(group.missingVolume) })} />
-        <Figure label={t("yourPages")} value={fmt(pages(host))} href={`${groupSiteHref(siteId, group.id, host)}#its`} detail={rivals ? <RivalLine model={model} count={pages} words="pagesRival" /> : undefined} />
+        <Figure label={t("rankInShort")} about={t("rankIn")} value={fmt(ranks(host))} href={`${groupHref(siteId, group.id)}${showStands(["LEAD", "BEHIND"])}#topics`} detail={rivals ? <RivalLine model={model} count={ranks} words="rankInRival" /> : undefined} />
+        <Figure label={t("missingShort")} about={t("missing")} value={fmt(group.missing)} href="#topics" detail={t("missingSearched", { volume: fmt(group.missingVolume) })} />
+        <Figure label={t("yourPagesShort")} about={t("yourPages")} value={fmt(pages(host))} href={`${groupSiteHref(siteId, group.id, host)}#its`} detail={rivals ? <RivalLine model={model} count={pages} words="pagesRival" /> : undefined} />
       </FigureRow>
       <CoverBars model={model} group={group} siteId={siteId} />
       <div id="topics">

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { outOfTotal } from "@/convex/utils/outOfTotal";
 import { BarsCard } from "@/src/ui/components/screens/BarsCard";
-import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figure";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
 import { formatMonth, formatNumber, toCsv } from "../../sites/_components/siteFormat";
 import { useSiteParam } from "../../sites/_components/useSiteParam";
@@ -46,7 +46,7 @@ export function LookBoxes({ looks, all, against, pagesShown }: {
         value={share === null ? "–" : formatNumber(share)}
         detail={(
           <>
-            <span className="block text-secondary">{t("fromRich")}</span>
+            <FigureNote>{t("fromRich")}</FigureNote>
             {share !== null ? <MoveLine now={share} before={shareBefore} against={against} count /> : null}
           </>
         )}
@@ -56,8 +56,8 @@ export function LookBoxes({ looks, all, against, pagesShown }: {
         value={most ? formatNumber(most.pages) : "–"}
         detail={(
           <>
-            {most ? <span className="block text-secondary">{t("shownAs", { kind: most.name })}</span> : null}
-            {pagesShown !== null ? <span className="block text-secondary">{t("outOf", { count: formatNumber(pagesShown) })}</span> : null}
+            {most ? <FigureNote>{t("shownAs", { kind: most.name })}</FigureNote> : null}
+            {pagesShown !== null ? <FigureNote>{t("outOf", { count: formatNumber(pagesShown) })}</FigureNote> : null}
           </>
         )}
       />

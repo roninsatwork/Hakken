@@ -91,7 +91,7 @@ export default function BrandRadarQuestionPage() {
         <FigureRow>
           <Figure named label={t("figures.first")} value={first ? (first.you ? t("you") : first.host) : t("figures.firstNone")} detail={<span className="text-secondary">{first ? (first.you ? t("figures.firstYou") : t("figures.firstRival")) : "–"}</span>} />
           <Figure named label={t("figures.you")} value={you ? t("figures.youAt", { place: you.place ?? 0 }) : t("figures.youNo")} detail={<span className="text-secondary">{you?.page ? t("figures.yourPage", { page: you.page }) : t("figures.noPage")}</span>} />
-          <Figure label={t("figures.searched")} value={formatNumber(data.volume)} detail={<span className="text-secondary">{t("figures.searchedDetail", { place: site?.placeLabel ?? "" })}</span>} />
+          <Figure label={t("figures.searchedShort")} about={t("figures.searched")} value={formatNumber(data.volume)} detail={<span className="text-secondary">{t("figures.searchedDetail", { place: site?.placeLabel ?? "" })}</span>} />
           <Figure label={t("figures.pages")} value={formatNumber(data.pages.length)} detail={<span className="text-secondary">{byKind.slice(0, 2).map(([kind, count]) => t("figures.kindCount", { count, kind: tk(`${count === 1 ? "one" : "many"}.${kind}`).toLowerCase() })).join(t("figures.and"))}</span>} />
         </FigureRow>
       ) : null}

@@ -4,7 +4,7 @@
 page-header: Site audit
 figures
   figure: Site health
-  figure: Crawled pages
+  figure: Pages
   figure: Errors
   figure: Warnings
   figure: Notices

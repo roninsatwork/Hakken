@@ -5,7 +5,7 @@ page-header: Tracking health
 notice (info)
 figures
   figure: Visits
-  figure: Where visitors came from
+  figure: Sources
   figure: Events
   figure: Pages
 table-download

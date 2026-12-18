@@ -97,9 +97,9 @@ export default function ClarityPageScreen() {
       <HakkenSees says={says} steps={steps} page={{ screen: "clarity.page", siteId, data: seen }} />
       <FigureRow columns={4}>
         <Figure label={tc("visits")} value={formatNumber(now.visits)} detail={<ThanLine now={now.visits} before={before?.visits} beforeWords={beforeWords} />} />
-        <Figure label={tc("read")} value={percent(now.scroll)} detail={<ThanLine now={now.scroll} before={before?.scroll} beforeWords={beforeWords} kind="share" />} />
+        <Figure label={tc("readShort")} about={tc("read")} value={percent(now.scroll)} detail={<ThanLine now={now.scroll} before={before?.scroll} beforeWords={beforeWords} kind="share" />} />
         <Figure label={tc("left")} value={formatNumber(now.quickBack)} detail={<ThanLine now={now.quickBack} before={before?.quickBack} beforeWords={beforeWords} better="down" />} />
-        <Figure label={tc("nothing")} value={formatNumber(now.dead)} detail={<ThanLine now={now.dead} before={before?.dead} beforeWords={beforeWords} better="down" />} />
+        <Figure label={tc("nothingShort")} about={tc("nothing")} value={formatNumber(now.dead)} detail={<ThanLine now={now.dead} before={before?.dead} beforeWords={beforeWords} better="down" />} />
       </FigureRow>
 
       <ChartCard title={t("beside.title")} exportName={`${status?.host ?? "site"}-clarity-page-beside`}>

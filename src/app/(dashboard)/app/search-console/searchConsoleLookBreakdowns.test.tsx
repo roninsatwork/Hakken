@@ -167,7 +167,7 @@ describe("Search Console's approved looks: pages competing and the breakdowns", 
     });
     const { container } = render(<SearchConsoleBrandPage />);
     await screen.findByText("ai agency");
-    await screen.findByText("Clicks from brand searches");
+    await screen.findByText("Brand clicks");
     await expectApprovedLook(container, BREAKDOWNS, "Brand", "Search Console → Brand and non-brand");
   });
 

@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import type { CurvePoint } from "@/convex/utils/searchConsoleViews";
 import { BarsCard } from "@/src/ui/components/screens/BarsCard";
 import { ChangeLine } from "@/src/ui/components/screens/Change";
-import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figure";
 import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 import { formatNumber, toCsv } from "../../sites/_components/siteFormat";
 import { useSiteParam } from "../../sites/_components/useSiteParam";
@@ -30,6 +30,7 @@ export function groupRate(points: readonly CurvePoint[] | null | undefined, from
 }
 
 export function CurveBoxes({ points, before, against }: { points: readonly CurvePoint[] | undefined; before: readonly CurvePoint[] | null; against: string }) {
+  const tc = useTranslations("ui.change");
   const t = useTranslations("searchConsole.ctrCurve.boxes");
   const tp = useTranslations("searchConsole.places.boxes");
   if (!points) return <LoadingBlock className="h-[104px]" />;
@@ -47,13 +48,13 @@ export function CurveBoxes({ points, before, against }: { points: readonly Curve
             value={formatPer100(now)}
             detail={(
               <>
-                <span className="block text-secondary">{t("per100")}</span>
+                <FigureNote>{t("per100")}</FigureNote>
                 {by === null ? (
-                  <ChangeLine by={null}>{tp("nothingBefore", { before: against })}</ChangeLine>
+                  <ChangeLine by={null} against={tp("nothingBefore", { before: against })} />
                 ) : by === 0 ? (
-                  <ChangeLine by={0}>{tp("same", { before: against })}</ChangeLine>
+                  <ChangeLine by={0} against={tc("against", { before: against })}>{tc("noChange")}</ChangeLine>
                 ) : (
-                  <ChangeLine by={by}>{tp(by > 0 ? "more" : "fewer", { change: formatPer100(Math.abs(by) / 100), before: against })}</ChangeLine>
+                  <ChangeLine by={by} against={tc("against", { before: against })}>{tc(by > 0 ? "more" : "fewer", { change: formatPer100(Math.abs(by) / 100) })}</ChangeLine>
                 )}
               </>
             )}

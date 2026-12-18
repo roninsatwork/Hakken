@@ -109,8 +109,8 @@ export default function SiteOrganicCompetitorPage() {
         <>
           <FigureRow>
             <Figure label={t("figures.traffic")} value={formatNumber(website.traffic)} detail={yours(you?.traffic)} />
-            <Figure label={t("figures.keywords")} value={formatNumber(website.keywords)} detail={yours(you?.keywords)} />
-            <Figure label={t("figures.shared")} value={formatNumber(website.sharedKeywords)} detail={<span className="text-muted">{t("figures.sharedDetail")}</span>} />
+            <Figure label={t("figures.keywordsShort")} about={t("figures.keywords")} value={formatNumber(website.keywords)} detail={yours(you?.keywords)} />
+            <Figure label={t("figures.sharedShort")} about={t("figures.shared")} value={formatNumber(website.sharedKeywords)} detail={<span className="text-muted">{t("figures.sharedDetail")}</span>} />
             <Figure
               label={t("figures.position")}
               value={website.averagePosition === null ? "–" : website.averagePosition.toFixed(1)}

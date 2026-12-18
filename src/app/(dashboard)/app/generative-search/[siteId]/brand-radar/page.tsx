@@ -92,8 +92,8 @@ export default function BrandRadarOverviewPage() {
         <FigureRow>
           <Figure label={t("figures.named")} value={you?.mentions === null || !you ? "–" : formatNumber(you.mentions)} detail={<span className="text-secondary">{month ? t("figures.namedDetail", { month }) : "–"}</span>} />
           <Figure label={t("figures.share")} value={you && total > 0 ? `${Math.round(((you.mentions ?? 0) / total) * 100)}%` : "–"} detail={<span className="text-secondary">{place ? t("figures.shareDetail", { place, of: ranked.length }) : "–"}</span>} />
-          <Figure label={t("figures.rivalsOnly")} value={formatNumber(rivalsOnly.length)} detail={<span className="text-secondary">{rivalsOnly.length > 0 ? t("figures.rivalsOnlyDetail", { searched: formatNumber(roundAbout(rivalsOnly.reduce((sum, row) => sum + row.volume, 0))) }) : "–"}</span>} />
-          <Figure label={t("figures.pages")} href={links.websites} value={formatNumber(you?.pagesCited ?? 0)} detail={<span className="text-secondary">{t("figures.pagesDetail", { count: data.yourCitedAnswers })}</span>} />
+          <Figure label={t("figures.rivalsOnlyShort")} about={t("figures.rivalsOnly")} value={formatNumber(rivalsOnly.length)} detail={<span className="text-secondary">{rivalsOnly.length > 0 ? t("figures.rivalsOnlyDetail", { searched: formatNumber(roundAbout(rivalsOnly.reduce((sum, row) => sum + row.volume, 0))) }) : "–"}</span>} />
+          <Figure label={t("figures.pagesShort")} about={t("figures.pages")} href={links.websites} value={formatNumber(you?.pagesCited ?? 0)} detail={<span className="text-secondary">{t("figures.pagesDetail", { count: data.yourCitedAnswers })}</span>} />
         </FigureRow>
       ) : null}
 

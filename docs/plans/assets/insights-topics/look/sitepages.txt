@@ -5,10 +5,10 @@ detail-header
   back: Websites in Web design
   page-header: ‹the record's name›
 figures
-  figure: Keywords it ranks for →
-  figure: Its pages that rank →
+  figure: Keywords →
+  figure: Pages →
   figure: In the top # →
-  figure: Keywords you're missing →
+  figure: Missing →
 chart-card
   section-bar: Its places and yours
 section-bar: Its pages

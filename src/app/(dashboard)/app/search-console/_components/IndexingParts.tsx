@@ -136,7 +136,7 @@ export function IndexingBoxes({ boxes, loadingClicks }: { boxes: Boxes; loadingC
       <FigureRow>
         <Figure label={t("notIndexed")} value="–" detail={note(t("notChecked"))} />
         <Figure label={t("indexed")} value="–" detail={note(t("notChecked"))} />
-        <Figure label={t("clicks")} value="–" detail={note("")} />
+        <Figure label={t("clicksShort")} about={t("clicks")} value="–" detail={note("")} />
       </FigureRow>
     );
   }
@@ -149,9 +149,9 @@ export function IndexingBoxes({ boxes, loadingClicks }: { boxes: Boxes; loadingC
       />
       <Figure label={t("indexed")} value={formatNumber(boxes.indexed)} detail={note(t("indexedDetail"))} />
       {boxes.biggest ? (
-        <Figure label={boxes.biggest.name} value={formatNumber(boxes.biggest.pages)} detail={note(t("biggest", { pages: formatNumber(boxes.biggest.pages), all: formatNumber(boxes.notIndexed) }))} />
+        <Figure label={boxes.biggest.name} nameFromData value={formatNumber(boxes.biggest.pages)} detail={note(t("biggest", { pages: formatNumber(boxes.biggest.pages), all: formatNumber(boxes.notIndexed) }))} />
       ) : null}
-      <Figure label={t("clicks")} value={loadingClicks ? "–" : formatNumber(boxes.clicks)} detail={note(loadingClicks ? "" : clicksLine)} />
+      <Figure label={t("clicksShort")} about={t("clicks")} value={loadingClicks ? "–" : formatNumber(boxes.clicks)} detail={note(loadingClicks ? "" : clicksLine)} />
     </FigureRow>
   );
 }
@@ -313,7 +313,7 @@ export function ReasonBoxes({ boxes }: { boxes: readonly ReasonBox[] }) {
   const { inNow } = usePerformanceDates();
   const longDay = useLongDay();
   const monthName = useMonthName();
-  const figure = (box: ReasonBox): { label: string; value: string; detail: string } => {
+  const figure = (box: ReasonBox): { label: string; about?: string; value: string; detail: string } => {
     switch (box.key) {
       case "pages": return { label: t("pages"), value: formatNumber(box.value), detail: t("pagesDetail", { checked: formatNumber(box.checked) }) };
       case "lastShown": return { label: t("lastShown"), value: box.loading ? "–" : day(box.day), detail: box.loading ? "" : box.day ? t("lastShownDetail", { day: longDay(box.day) }) : t("neverShown") };
@@ -325,11 +325,12 @@ export function ReasonBoxes({ boxes }: { boxes: readonly ReasonBox[] }) {
         return { label: t("clicks"), value: formatNumber(box.value), detail: said };
       }
       case "lastVisited": return { label: t("lastVisited"), value: day(box.day), detail: box.day ? t("lastVisitedDetail") : t("neverVisited") };
-      case "picked": return { label: t("picked"), value: formatNumber(box.value), detail: t("pickedDetail") };
-      case "inGoogle": return { label: t("inGoogle"), value: formatNumber(box.value), detail: elsewhereLine(t, box) };
+      case "picked": return { label: t("pickedShort"), about: t("picked"), value: formatNumber(box.value), detail: t("pickedDetail") };
+      case "inGoogle": return { label: t("inGoogleShort"), about: t("inGoogle"), value: formatNumber(box.value), detail: elsewhereLine(t, box) };
       case "linked": return { label: t("linked"), value: formatNumber(box.value), detail: t("linkedDetail") };
       case "stillShown": return {
-        label: t("stillShown", { month: monthName(box.month) }),
+        label: t("stillShownShort"),
+        about: t("stillShown", { month: monthName(box.month) }),
         value: box.value === null ? "–" : formatNumber(box.value),
         detail: box.rest === null ? "" : t("stillShownDetail", { count: box.rest, month: monthName(box.month) }),
       };
@@ -337,7 +338,7 @@ export function ReasonBoxes({ boxes }: { boxes: readonly ReasonBox[] }) {
   };
   return (
     <FigureRow>
-      {boxes.map((box) => { const shown = figure(box); return <Figure key={box.key} label={shown.label} value={shown.value} detail={note(shown.detail)} />; })}
+      {boxes.map((box) => { const shown = figure(box); return <Figure key={box.key} label={shown.label} about={shown.about} value={shown.value} detail={note(shown.detail)} />; })}
     </FigureRow>
   );
 }

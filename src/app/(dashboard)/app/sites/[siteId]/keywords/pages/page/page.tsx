@@ -10,7 +10,7 @@ import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
-import { Change } from "@/src/ui/components/screens/Change";
+import { Change, ChangeLine } from "@/src/ui/components/screens/Change";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { CUT_COLUMN, ExternalUrlCell, PageTypeLabel, RecordLinkCell } from "../../../../_components/SiteCells";
@@ -71,6 +71,7 @@ const lastOfMonth = (day: string) => new Date(Date.UTC(Number(day.slice(0, 4)), 
  */
 export default function SitePageRecordPage() {
   const t = useTranslations("sites.pageRecord");
+  const tChange = useTranslations("ui.change");
   const tr = useTranslations("sites.record");
   const tk = useTranslations("sites.keywordRecord");
   const tc = useTranslations("sites.audit.checks");
@@ -129,18 +130,21 @@ export default function SitePageRecordPage() {
   const visitsDay = checks?.visitsDay ?? null;
   const onlyNewest = rank ? t("figures.onlyNewest", { day: formatDayInWords(rank.day) }) : null;
 
-  /** A box's line under a count: the move since the first check in the dates, in the redone screens' words. */
+  /**
+   * A box's line under a count: the move since the first check in the dates, "▲ 3 more". The check it's set against goes
+   * in the box's (i) (docs/design-system/components/Figure).
+   */
   const countLine = (now: number, then: number) => {
-    if (!first || !last || first.day === last.day) return t("figures.checkedOnce", { day: formatDayInWords(last?.lastDay ?? range.to) });
-    const before = formatDayInWords(first.lastDay);
-    if (now === then) return t("figures.same", { before });
-    return now > then ? t("figures.more", { change: formatNumber(now - then), before }) : t("figures.fewer", { change: formatNumber(then - now), before });
+    if (!first || !last || first.day === last.day) return <ChangeLine by={null} against={t("figures.checkedOnce", { day: formatDayInWords(last?.lastDay ?? range.to) })} />;
+    const against = tChange("against", { before: formatDayInWords(first.lastDay) });
+    if (now === then) return <ChangeLine by={0} against={against}>{tChange("noChange")}</ChangeLine>;
+    return <ChangeLine by={now - then} against={against}>{tChange(now > then ? "more" : "fewer", { change: formatNumber(Math.abs(now - then)) })}</ChangeLine>;
   };
   const placeLine = (now: number | null, then: number | null) => {
-    if (!first || !last || first.day === last.day || now === null || then === null) return t("figures.checkedOnce", { day: formatDayInWords(last?.lastDay ?? range.to) });
-    const before = formatDayInWords(first.lastDay);
-    if (now === then) return t("figures.same", { before });
-    return now < then ? t("figures.better", { change: then - now, before }) : t("figures.worse", { change: now - then, before });
+    if (!first || !last || first.day === last.day || now === null || then === null) return <ChangeLine by={null} against={t("figures.checkedOnce", { day: formatDayInWords(last?.lastDay ?? range.to) })} />;
+    const against = tChange("against", { before: formatDayInWords(first.lastDay) });
+    if (now === then) return <ChangeLine by={0} against={against}>{tChange("noChange")}</ChangeLine>;
+    return <ChangeLine by={then - now} against={against}>{tChange(now < then ? "better" : "worse", { change: formatNumber(Math.abs(then - now)), count: Math.abs(then - now) })}</ChangeLine>;
   };
 
   // The competitors with a top-10 place on these searches over the last 12 months, the most first, each keeping its
@@ -211,14 +215,14 @@ export default function SitePageRecordPage() {
 
           <FigureRow columns={4}>
             <Figure
-              label={t("figures.keywords")}
+              label={t("figures.keywordsShort")} about={t("figures.keywords")}
               value={last ? formatNumber(last.ranking) : "–"}
-              detail={<span className="text-muted">{cutLine ?? (last && first ? countLine(last.ranking, first.ranking) : t("figures.notChecked", { when }))}</span>}
+              detail={cutLine ? <span className="text-muted">{cutLine}</span> : last && first ? countLine(last.ranking, first.ranking) : <span className="text-muted">{t("figures.notChecked", { when })}</span>}
             />
             <Figure
               label={t("figures.best")}
               value={last?.best ?? "–"}
-              detail={<span className="text-muted">{last ? placeLine(last.best, first?.best ?? null) : t("figures.notChecked", { when })}</span>}
+              detail={last ? placeLine(last.best, first?.best ?? null) : <span className="text-muted">{t("figures.notChecked", { when })}</span>}
             />
             <Figure
               label={t("figures.traffic")}
@@ -228,7 +232,7 @@ export default function SitePageRecordPage() {
             {/* The websites whose links still point at the page. Its list was All backlinks, filtered to the page, until the
                 Backlinks trim (backlinks-trim-2026-11-30.md): no page lists one page's links now. */}
             <Figure
-              label={t("figures.linking")}
+              label={t("figures.linkingShort")} about={t("figures.linking")}
               value={checks.links.preparing ? "–" : formatNumber(checks.links.websites)}
               detail={<span className="text-muted">{checks.links.preparing ? tr("loading") : t("figures.links", { count: checks.links.live })}</span>}
             />

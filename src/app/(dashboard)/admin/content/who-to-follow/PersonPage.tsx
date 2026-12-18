@@ -111,7 +111,7 @@ export function PersonPage({ followId }: { followId: Id<"newsFollows"> }) {
           detail={<span className="text-secondary">{t("person.figures.channelsDetail", { collecting, shown: shownOnly })}</span>}
         />
         <Figure
-          label={t("person.figures.collected")}
+          label={t("person.figures.collectedShort")} about={t("person.figures.collected")}
           value={follow.collected.toLocaleString("en-GB")}
           detail={<span className="text-secondary">{t("person.figures.added", { when: formatDate(follow.createdAt) })}</span>}
         />

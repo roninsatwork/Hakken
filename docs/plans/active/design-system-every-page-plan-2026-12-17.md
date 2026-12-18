@@ -27,7 +27,7 @@ Each step changes a shared part first, then the page files that don't use it. Ea
 |---|---|---|---|---|
 | 1 | Download above the search box, outside the table's box | `DataTable`, every table | done | Yes, 17 December. 90 look tests updated |
 | 2 | A thin line under each side menu heading | `SectionMenu` | done | Yes, 17 December |
-| 3 | Figures just numbers, an (i) holding what the number means, an arrow where it opens a list, no wash behind a picked one | `Figure`, then the 9 files with figures outside `FigureRow` | 1.5 | Yes, 17 December, in `Figure`: a grey line, plain words included, goes into the (i). The other files followed the same evening: the site audit, a page's audit, a linking website, a competitor's pages and Keyword bands now use `FigureRow` (`columns={5}` added for the audit). The Overview panels and Search Console's table columns were never hero boxes |
+| 3 | Figures just numbers, an (i) holding what the number means, an arrow where it opens a list, no wash behind a picked one | `Figure`, then the 9 files with figures outside `FigureRow` | 1.5 | Yes, 17 December, in `Figure`: a grey line, plain words included, goes into the (i). The other files followed the same evening: the site audit, a page's audit, a linking website, a competitor's pages and Keyword bands now use `FigureRow` (`columns={5}` added for the audit). The Overview panels and Search Console's table columns were never hero boxes. Later that evening (Anthony: "there are still a lot of pages that dont use the standard hero box", "we cant have [titles too long] on any box on the site"): every change line on the site says only the move, with what it's compared with in the (i), and about 160 box names, client and admin, are said short with the whole name in the (i). The tests fail any box that breaks either rule (`figureRule.ts`). Not committed |
 | 4 | A numbered bar over every chart and every table, with Download on its right. The page counts them 01, 02 and on | `ChartCard` draws `SectionBar`. `DataTable` takes a bar when its page has them. The 71 files with a plain chart title | 2 | Yes, 17 December, in `ChartCard`, `PageSection`, the Insights reports and Search Console's record screens. A titled table's title is its numbered bar since the evening of 17 December (`DataTable`), and Calls, a call's page and Conversions too. 88 tables on 73 pages have no title, so no bar, and stay so (Anthony, 17 December 2026, asked whether they should take their page's menu name: "leave") |
 | 5 | Every drop-down wears its label, and a header's drop-downs and buttons sit in one row on the right | `Select`, `PageHeader` | 1 | Yes, 17 December. A drop-down in a table row or a settings row stays bare |
 | 6 | One line a row in every table. "Not on the map" is "Off map", whole on hover. A dash means not checked. Words in Inter, cut with "…" and whole on hover | `DataTable`'s cells, then each table that breaks it | 1 | Yes, 17 December, for figures, the offices table and Off map. Google Analytics' cells went to one line the same evening (a share after a dot, a rate or percent on hover). Site structure's two share bars kept, approved earlier |
@@ -66,12 +66,12 @@ Five tables came off the frozen list (`scripts/table-columns-allowlist.json`). A
 
 Six fresh reads of the new words found 27 faults, all fixed. For example a group Google couldn't name read "Visits made in Unknown." It now has its own line. The tests that were failing from other work that day pass too.
 
-**Outstanding**
-1. **The group page's eye**: one real press on ronins.co.uk, on his yes. It costs a few pence.
-2. **Site structure's two bars in one cell** (Visibility → Site structure). He asked what it means. Reply "keep" or "one bar".
-3. **Every office's second table** has one column per office: 4 offices make 7 columns. Reply "leave" or "make it lean".
-4. **One rate said two ways.** Visits' table says a group's conversions are "7.9%", and its page says "7.9 for every 100 visits". Reply "per 100 both", "percent both" or "leave".
-5. **Small, not done.** A Connection row opens the event's page, whose Back goes to Conversions, not Connection. Back from a group's page keeps Visits' list but not its page, sort or search.
+**His answers, 17 December 2026** ("1 ok / 2 1 bar / 3 ok / 4 I don't mind you standardise maybe % is better / 5 ok fix it"). Built the same day:
+- **Site structure** shows one bar a row, the folder's share of the visits. Its share of the searches is in the hover.
+- **Every office side by side**: its searches table is lean. Search, Volume, Best rank, Best from, Local pack and Top of the map. A row opens the search's page from its best office, and the download keeps each office's place.
+- **Conversion rate as a %**: a group's page and a page's chart say "Conversion rate" in %, as Visits' table does. The rest of the app's "for every 100 visits" lines are unchanged.
+- **Back links**: an event opened from Connection goes back to Connection. A group's page goes back to Visits on the same table page, sort and search. Both use `useBackTo`, which a page's own screen uses too.
+- **The group page's eye**: one real press on ronins.co.uk, on his "ok".
 
 ## How each step is checked
 
@@ -225,3 +225,12 @@ Paths are under `src/app/(dashboard)/app/`.
 - `sites/_components/SiteViewSwitch.tsx`
 
 Figures are just numbers now (Anthony, 17 December 2026: "we don't have to overuse the bars for all hero boxes"), so no figure needs `DayBars` added. The Dashboard keeps its bars.
+
+### Where the box work stands, 18 December 2026
+
+Not committed. Every change line is split and about 160 box names are short, with the whole name in the (i). Two fresh
+reads signed every new name; their 20 fixes are in (Cost a month, Most searched, Linked least, Avg. keywords, More than
+you and the rest). Services keeps its factual names ("More visits, more events", never busy or quiet, 7 November), two
+boxes a row so each fits. The full screen-test run passes (3,775 tests) with no box name too long, and the type check,
+lint, check:words and check:reading pass. Every snapshot updated differs only in a box name. Left: a look at the pages
+in Anthony's Chrome at 1,330 and 3,200 wide.

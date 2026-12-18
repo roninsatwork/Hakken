@@ -77,6 +77,7 @@ type Totals = { clicks: number; impressions: number };
  */
 export function BingFigures({ bing, google }: { bing: Totals | null; google: Totals | null }) {
   const t = useTranslations("bingWebmaster.figures");
+  const tChange = useTranslations("ui.change");
   if (!bing) return <LoadingBlock className="h-24" />;
   const ctr = bing.impressions > 0 ? bing.clicks / bing.impressions : null;
   const googleCtr = google && google.impressions > 0 ? google.clicks / google.impressions : null;
@@ -95,16 +96,16 @@ export function BingFigures({ bing, google }: { bing: Totals | null; google: Tot
         detail={<span className="text-secondary">{google ? t("google", { value: formatNumber(google.impressions) }) : t("noGoogle")}</span>}
       />
       <Figure
-        label={t("ctr")}
+        label={t("ctrShort")} about={t("ctr")}
         value={formatCtr(ctr)}
         detail={points !== null && googleCtr !== null ? (
-          <ChangeLine by={points}>
-            {t(points >= 0 ? "ctrAbove" : "ctrBelow", { points: Math.abs(points).toLocaleString("en-GB", { maximumFractionDigits: 2 }), google: formatCtr(googleCtr) })}
+          <ChangeLine by={points} against={t("againstGoogle", { google: formatCtr(googleCtr) })}>
+            {tChange(points >= 0 ? "higher" : "lower", { change: Math.abs(points).toLocaleString("en-GB", { maximumFractionDigits: 2 }), count: Math.abs(points) })}
           </ChangeLine>
         ) : <span className="text-secondary">{t("noGoogle")}</span>}
       />
       <Figure
-        label={t("share")}
+        label={t("shareShort")} about={t("share")}
         value={formatShare(share)}
         detail={<span className="text-secondary">{google ? t("shareOf", { bing: formatNumber(bing.clicks), total: formatNumber(bing.clicks + google.clicks) }) : t("noGoogle")}</span>}
       />
@@ -117,6 +118,7 @@ export function BingRecordFigures({ row }: {
   row: { clicks: number; impressions: number; ctr: number | null; position: number | null; googleClicks: number | null; googleImpressions: number | null; googlePosition: number | null } | null;
 }) {
   const t = useTranslations("bingWebmaster.figures");
+  const tChange = useTranslations("ui.change");
   if (!row) return <LoadingBlock className="h-24" />;
   const googleCtr = row.googleImpressions && row.googleClicks !== null ? row.googleClicks / row.googleImpressions : null;
   const points = row.ctr !== null && googleCtr !== null ? Math.round((row.ctr - googleCtr) * 10_000) / 100 : null;
@@ -128,11 +130,11 @@ export function BingRecordFigures({ row }: {
       <Figure label={t("clicks")} value={formatNumber(row.clicks)} detail={plain(row.googleClicks, formatNumber)} />
       <Figure label={t("impressions")} value={formatNumber(row.impressions)} detail={plain(row.googleImpressions, formatNumber)} />
       <Figure
-        label={t("ctr")}
+        label={t("ctrShort")} about={t("ctr")}
         value={formatRate(row.ctr)}
         detail={points !== null && googleCtr !== null ? (
-          <ChangeLine by={points}>
-            {t(points >= 0 ? "ctrAbove" : "ctrBelow", { points: Math.abs(points).toLocaleString("en-GB", { maximumFractionDigits: 1 }), google: formatRate(googleCtr) })}
+          <ChangeLine by={points} against={t("againstGoogle", { google: formatRate(googleCtr) })}>
+            {tChange(points >= 0 ? "higher" : "lower", { change: Math.abs(points).toLocaleString("en-GB", { maximumFractionDigits: 1 }), count: Math.abs(points) })}
           </ChangeLine>
         ) : plain(null, formatNumber)}
       />
@@ -140,8 +142,8 @@ export function BingRecordFigures({ row }: {
         label={t("position")}
         value={formatPosition(row.position)}
         detail={places !== null ? (
-          <ChangeLine by={places}>
-            {t(places >= 0 ? "positionHigher" : "positionLower", { places: Math.abs(places).toLocaleString("en-GB"), google: formatPosition(row.googlePosition) })}
+          <ChangeLine by={places} against={t("againstGoogle", { google: formatPosition(row.googlePosition) })}>
+            {tChange(places >= 0 ? "better" : "worse", { change: Math.abs(places).toLocaleString("en-GB"), count: Math.abs(places) })}
           </ChangeLine>
         ) : plain(null, formatNumber)}
       />

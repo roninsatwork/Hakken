@@ -120,19 +120,19 @@ afterEach(() => {
 describe("the four boxes", () => {
   it("say what campaigns brought and their share of the whole website, against the dates before", () => {
     open();
-    expect(figure("Visits from campaigns")).toContain("5,597");
-    expect(figure("Share of all your visits")).toContain("56.0%");
-    expect(figure("Share of all your visits")).toContain("47.0%");
-    expect(figure("Bought from campaigns")).toContain("275");
-    expect(figure("Share of everything bought")).toContain("55.0%");
-    expect(figure("Share of everything bought")).toContain("66.0%");
+    expect(figure("Campaign visits")).toContain("5,597");
+    expect(figure("Share of visits")).toContain("56.0%");
+    expect(figure("Share of visits")).toContain("47.0%");
+    expect(figure("Campaign sales")).toContain("275");
+    expect(figure("Share of sales")).toContain("55.0%");
+    expect(figure("Share of sales")).toContain("66.0%");
   });
 
   it("speak in events for a website that has never sold anything, and the table has no Bought", () => {
     open("", { overview: { ...OVERVIEW, now: { ...OVERVIEW.now, purchases: 0 }, before: { ...OVERVIEW.before, purchases: 0 } } });
-    expect(screen.queryByText("Bought from campaigns")).toBeNull();
-    expect(figure("Events from campaigns")).toContain("5,505");
-    expect(figure("Share of all your events")).toContain("50.0%");
+    expect(screen.queryByText("Campaign sales")).toBeNull();
+    expect(figure("Campaign events")).toContain("5,505");
+    expect(figure("Share of events")).toContain("50.0%");
     expect(within(screen.getByRole("table")).queryByText("Bought")).toBeNull();
   });
 });
@@ -322,9 +322,9 @@ describe("how many campaigns a website has", () => {
   it("none: four boxes at nought and one line in place of the charts, with no how-to", () => {
     const none = { visits: 0, visitsBefore: 0, engaged: 0, engagedBefore: 0, bought: 0, boughtBefore: 0, conversions: 0, conversionsBefore: 0 };
     open("", { rows: [], totals: none, chart: { live: false, points: [], before: null }, actions: { live: false, events: [], rows: [] } });
-    expect(figure("Visits from campaigns")).toContain("0");
-    expect(figure("Share of all your visits")).toContain("0.0%");
-    expect(figure("Visits from campaigns")).toMatch(/None in .* either/);
+    expect(figure("Campaign visits")).toContain("0");
+    expect(figure("Share of visits")).toContain("0.0%");
+    expect(figure("Campaign visits")).toMatch(/None in .* either/);
     expect(screen.queryByLabelText("the day chart")).toBeNull();
     expect(screen.queryByLabelText("the map")).toBeNull();
     expect(screen.queryByText("What people did after they arrived")).toBeNull();

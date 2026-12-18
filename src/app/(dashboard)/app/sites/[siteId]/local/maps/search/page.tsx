@@ -8,7 +8,7 @@ import { MapPin } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { Change } from "@/src/ui/components/screens/Change";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
-import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
@@ -124,7 +124,7 @@ export default function LocalSearchPage() {
             label={t("figures.rank")}
             value={data.place > 0 ? String(data.place) : "–"}
             detail={data.place > 0
-              ? (data.change === null ? <span className="text-secondary">{t("figures.firstCheck")}</span> : <><Change by={data.change} kind="places" same /> <span className="text-secondary">{t("figures.sinceBefore")}</span></>)
+              ? (data.change === null ? <span className="text-secondary">{t("figures.firstCheck")}</span> : <><Change by={data.change} kind="places" same /><FigureNote>{t("figures.againstBefore")}</FigureNote></>)
               : <span className="text-secondary">{t("figures.notInFirst", { count: data.businesses.length })}</span>}
           />
           <Figure label={t("figures.position")} value={data.googlePosition === null ? "–" : String(data.googlePosition)} detail={<span className="text-secondary">{data.googlePosition === null ? t("figures.positionNone") : t("figures.positionDetail")}</span>} />

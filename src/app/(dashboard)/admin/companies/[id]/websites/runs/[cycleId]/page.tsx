@@ -235,7 +235,7 @@ export default function CollectionRunPage() {
           detail={<span className="text-muted">{tDetail("figures.requestsHint", { count: websites })}</span>}
         />
         <Figure
-          label={tDetail("figures.held")}
+          label={tDetail("figures.heldShort")} about={tDetail("figures.held")}
           value={count(data.reused)}
           detail={<span className="text-muted">{tDetail("figures.heldHint")}</span>}
         />

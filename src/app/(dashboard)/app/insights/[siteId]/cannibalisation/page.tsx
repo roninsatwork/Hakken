@@ -98,9 +98,9 @@ export default function InsightsCannibalisationPage() {
       {answer?.state === "READY" && totals ? (
         <FigureRow>
           <Figure label={t("figures.pairs")} value={formatNumber(answer.rows.length + (answer.cut ?? 0))} detail={t("figures.pairsDetail")} href={partHref("pairs")} />
-          <Figure label={t("figures.keywords")} value={formatNumber(totals.keywords)} detail={t("figures.keywordsDetail")} href={partHref("pairs")} />
+          <Figure label={t("figures.keywordsShort")} about={t("figures.keywords")} value={formatNumber(totals.keywords)} detail={t("figures.keywordsDetail")} href={partHref("pairs")} />
           <Figure label={t("figures.swaps")} value={totals.swaps === null ? "–" : formatNumber(totals.swaps)} detail={totals.swaps === null ? t("figures.swapsNotCounted") : t("figures.swapsDetail")} href={partHref("pairs")} />
-          <Figure label={t("figures.clicks")} value={formatNumber(totals.clicks)} detail={t("figures.clicksDetail", { impressions: formatNumber(totals.impressions) })} href={partHref("pairs")} />
+          <Figure label={t("figures.clicksShort")} about={t("figures.clicks")} value={formatNumber(totals.clicks)} detail={t("figures.clicksDetail", { impressions: formatNumber(totals.impressions) })} href={partHref("pairs")} />
         </FigureRow>
       ) : null}
       {answer && answer.state !== "READY" ? null : <div id="pairs" className="scroll-mt-6">

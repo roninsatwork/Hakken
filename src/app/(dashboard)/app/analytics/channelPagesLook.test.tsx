@@ -126,7 +126,7 @@ describe("a channel's own page: the approved looks", () => {
     const { container } = render(<AnalyticsChannelPage />);
     await openHakkenSees();
     await findSaid(/Organic Search brought 192 visits, up from 150, but no conversions, down from 3\./);
-    await screen.findByText("Conversions it started");
+    await screen.findByText("Started");
     await expectApprovedLook(container, PLAN, "Organic", "Google Analytics → a channel's page, its landing pages");
   });
 

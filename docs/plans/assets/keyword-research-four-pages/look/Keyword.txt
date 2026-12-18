@@ -7,7 +7,7 @@ detail-header
 select: Keyword research
 figures
   figure: Search volume
-  figure: Keyword difficulty
+  figure: KD
   figure: Search intent
   figure: Position
 settings-card: Add to a list

@@ -4,10 +4,10 @@
 page-header: Low click rate
 filter: Show
 figures
-  figure: Shown a lot, clicked a little
-  figure: Times Google showed them
-  figure: Clicks they got
-  figure: Clicks you'd usually get
+  figure: Low CTR
+  figure: Impressions
+  figure: Clicks
+  figure: Expected clicks
 chart-card
   section-bar: Clicks at each position in Google
 filter: Count

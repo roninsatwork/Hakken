@@ -175,7 +175,7 @@ describe("the menu's Tracked group", () => {
   });
 });
 
-describe("Tracked keywords", () => {
+describe("Tracked", () => {
   it("asks for the tracked view and shows the four figures for them together, a search box and no chips", () => {
     at("/app/search-console/site_1/tracked/keywords");
     answer({
@@ -191,13 +191,13 @@ describe("Tracked keywords", () => {
     // The four boxes Pages shows, for the tracked keywords together, each against the dates before: 118 clicks against 99,
     // 7,603 impressions against 6,000, a click rate of 1.6% against 1.7%, and place 5.9 against 6.4.
     expect(screen.getByText("118")).toBeInTheDocument();
-    expect(screen.getByText(/^searchConsole\.services\.boxes\.more 19% /)).toBeInTheDocument();
+    expect(screen.getByText(/^ui\.change\.more 19%( |$)/)).toBeInTheDocument();
     expect(screen.getByText("7,603")).toBeInTheDocument();
-    expect(screen.getByText(/^searchConsole\.services\.boxes\.more 27% /)).toBeInTheDocument();
+    expect(screen.getByText(/^ui\.change\.more 27%( |$)/)).toBeInTheDocument();
     expect(screen.getByText("1.6%")).toBeInTheDocument();
-    expect(screen.getByText(/^searchConsole\.services\.boxes\.lower 0\.1 /)).toBeInTheDocument();
+    expect(screen.getByText(/^ui\.change\.lower 0\.1( |$)/)).toBeInTheDocument();
     expect(screen.getByText("5.9")).toBeInTheDocument();
-    expect(screen.getByText(/^searchConsole\.services\.boxes\.better 0\.5 /)).toBeInTheDocument();
+    expect(screen.getByText(/^ui\.change\.better 0\.5( |$)/)).toBeInTheDocument();
 
     expect(screen.getByPlaceholderText("searchConsole.tracked.keywords.searchPlaceholder")).toBeInTheDocument();
     // No filter menus: the only menu is the table footer's rows per page, on every table since 24 November 2026.
@@ -232,7 +232,7 @@ describe("Tracked keywords", () => {
     });
     render(<SearchConsoleTrackedKeywordsPage />);
     expect(screen.getAllByText(/^searchConsole\.services\.boxes\.nothingBefore /)).toHaveLength(4);
-    expect(screen.queryByText(/searchConsole\.services\.boxes\.more/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ui\.change\.more/)).not.toBeInTheDocument();
   });
 
   it("says nothing of the days before when Google showed none of the tracked keywords then, rather than a place of nought", () => {
@@ -244,7 +244,7 @@ describe("Tracked keywords", () => {
     });
     render(<SearchConsoleTrackedKeywordsPage />);
     expect(screen.getAllByText(/^searchConsole\.services\.boxes\.nothingBefore /)).toHaveLength(4);
-    expect(screen.queryByText(/searchConsole\.services\.boxes\.worse/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ui\.change\.worse/)).not.toBeInTheDocument();
   });
 
   it("says so when nothing is tracked", () => {
@@ -324,9 +324,9 @@ describe("Tracked keywords", () => {
     expect(screen.queryByText("bad websites")).not.toBeInTheDocument();
     // The figures are the one row left's: 44 clicks against 38 the dates before, 1,564 impressions against 1,400.
     expect(screen.getByText("44", { selector: "div" })).toBeInTheDocument();
-    expect(screen.getByText(/^searchConsole\.services\.boxes\.more 16% /)).toBeInTheDocument();
+    expect(screen.getByText(/^ui\.change\.more 16%( |$)/)).toBeInTheDocument();
     expect(screen.getByText("1,564", { selector: "div" })).toBeInTheDocument();
-    expect(screen.getByText(/^searchConsole\.services\.boxes\.more 12% /)).toBeInTheDocument();
+    expect(screen.getByText(/^ui\.change\.more 12%( |$)/)).toBeInTheDocument();
   });
 });
 

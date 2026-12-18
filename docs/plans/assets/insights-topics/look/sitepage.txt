@@ -5,8 +5,8 @@ detail-header
   back: lightflows.co.uk in Web design
   page-header: ‹the record's name›
 figures
-  figure: Keywords it ranks for →
-  figure: Topics it ranks in →
+  figure: Keywords →
+  figure: Topics →
   figure: In the top # →
   figure: Your page →
 chart-card

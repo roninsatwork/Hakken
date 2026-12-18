@@ -91,7 +91,7 @@ export default function GenerativeBuyerQuestionsPage() {
           detail={data?.writtenAt ? t("boxes.questionsDetail", { day: dayMonth(data.writtenAt, locale) }) : undefined}
         />
         <Figure label={t("boxes.credits")} value={data ? (all.length * data.perCheck).toLocaleString() : "–"} detail={data ? t("boxes.creditsDetail", { each: data.perCheck }) : undefined} />
-        <Figure label={t("boxes.named")} value={data ? namedSome.toLocaleString() : "–"} detail={data ? t("boxes.namedDetail", { count: all.length }) : undefined} />
+        <Figure label={t("boxes.namedShort")} about={t("boxes.named")} value={data ? namedSome.toLocaleString() : "–"} detail={data ? t("boxes.namedDetail", { count: all.length }) : undefined} />
       </FigureRow>
       {data ? <Notice>{t("notice", { limit: data.trackLimit })}</Notice> : null}
 

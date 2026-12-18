@@ -5,8 +5,8 @@ page-header: Businesses
 figures
   figure: Your share
   figure: Your place
-  figure: Cards showing you
-  figure: In the map box, not in AI answers
+  figure: Your cards
+  figure: Map box only
 chart-card
   section-bar: Your share against your tracked websites
   filter: Tracked websites

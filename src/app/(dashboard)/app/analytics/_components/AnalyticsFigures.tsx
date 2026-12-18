@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figure";
 import { Change, ChangeLine } from "@/src/ui/components/screens/Change";
 import { formatNumber } from "../../sites/_components/siteFormat";
 import { changeOf, formatPercent, formatPerVisit, formatTime } from "./analyticsFormat";
@@ -19,48 +19,51 @@ type Figures = {
 };
 
 /**
- * The change on the span before, its arrow in the words ("up 8.4% on the 30 days before"), or nothing to compare.
- * `lowerIsBetter` for a count where fewer is the good news — Products' products added and never bought
- * (products-screen-4-plan-2026-11-02.md) — so its colour says so; the words stay the same. `named`, the span before by
- * its own name where it has one ("September"), says it as a person would: "4.7% fewer than September" (Visits,
- * visits-redo-plan-2026-11-03.md; the other screens keep "on the month before" until Anthony says otherwise).
+ * The change on the span before, as a box says it under its number: "▲ 8.4% more", or nothing under it when there's
+ * nothing to compare. What it's set against, "Compared with September.", goes in the box's (i)
+ * (docs/design-system/components/Figure). `lowerIsBetter` for a count where fewer is the good news — Products' products
+ * added and never bought (products-screen-4-plan-2026-11-02.md) — so its colour says so; the words stay the same.
+ * `named` is the span before by its own name where it has one ("September"), else the period's own words ("the month
+ * before").
  */
 export function BeforeLine({ now, before, lowerIsBetter = false, named }: { now: number; before: number | null | undefined; lowerIsBetter?: boolean; named?: string }) {
   const t = useTranslations("googleAnalytics.figures");
-  const tf = useTranslations("googleAnalytics.filters");
-  const [period] = usePeriod();
+  const tc = useTranslations("ui.change");
+  const against = useAgainst(named);
   const change = changeOf(now, before);
-  if (change === null) return <span className="text-[12px] text-muted">{t("nothingBefore")}</span>;
-  const key = named !== undefined
-    ? (change > 0 ? "moreThan" : change < 0 ? "fewerThan" : "sameAs")
-    : (change > 0 ? "onBeforeUp" : change < 0 ? "onBeforeDown" : "onBeforeSame");
-  return (
-    <ChangeLine by={lowerIsBetter ? -change : change}>
-      {t(key, { change: formatPercent(Math.abs(change)), before: named ?? tf(`before.${periodWord(period)}`) })}
-    </ChangeLine>
-  );
+  if (change === null) return <ChangeLine by={null} against={t("nothingBefore")} />;
+  const words = change === 0 ? tc("noChange") : tc(change > 0 ? "more" : "fewer", { change: formatPercent(Math.abs(change)) });
+  return <ChangeLine by={lowerIsBetter ? -change : change} against={against}>{words}</ChangeLine>;
 }
 
-/** A figure a visit — pages, seconds — on the span before, as its own move (up 0.1 on the 30 days before); a rate in points. Visitors' visits a person too. */
+/** "Compared with September.": the span before, by its own name where it has one, for a box's (i). */
+function useAgainst(named: string | undefined): string {
+  const tc = useTranslations("ui.change");
+  const tf = useTranslations("googleAnalytics.filters");
+  const [period] = usePeriod();
+  return tc("against", { before: named ?? tf(`before.${periodWord(period)}`) });
+}
+
+/** A figure a visit — pages, seconds — on the span before, as its own move ("▲ 0.1"); a rate in points. Visitors' visits a person too. */
 export function PerVisitLine({ now, before, format, points = false, lowerIsBetter = false, named }: {
   now: number | null;
   before: number | null;
   format: (value: number) => string;
   points?: boolean;
   lowerIsBetter?: boolean;
-  /** The span before by its own name ("September"), said as `BeforeLine` says it: "The same as September". Not for points. */
+  /** The span before by its own name ("September"), for the (i). */
   named?: string;
 }) {
   const t = useTranslations("googleAnalytics.figures");
-  const tf = useTranslations("googleAnalytics.filters");
-  const [period] = usePeriod();
-  if (now === null || before === null) return <span className="text-[12px] text-muted">{t("nothingBefore")}</span>;
+  const tc = useTranslations("ui.change");
+  const against = useAgainst(named);
+  if (now === null || before === null) return <ChangeLine by={null} against={t("nothingBefore")} />;
   const by = Math.round((now - before) * (points ? 1000 : 10)) / (points ? 1000 : 10);
-  const words = { change: format(Math.abs(by)), before: named ?? tf(`before.${periodWord(period)}`) };
-  const key = named !== undefined && !points
-    ? (by === 0 ? "sameAs" : by > 0 ? "moreThan" : "fewerThan")
-    : by === 0 ? "onBeforeSame" : points ? (by > 0 ? "pointsUp" : "pointsDown") : by > 0 ? "onBeforeUp" : "onBeforeDown";
-  return <ChangeLine by={lowerIsBetter ? -by : by}>{t(key, words)}</ChangeLine>;
+  const size = Math.abs(by);
+  const words = by === 0
+    ? tc("noChange")
+    : points ? tc(by > 0 ? "higher" : "lower", { change: format(size), count: size }) : tc(by > 0 ? "up" : "down", { change: format(size) });
+  return <ChangeLine by={lowerIsBetter ? -by : by} against={against}>{words}</ChangeLine>;
 }
 
 const perVisit = (total: number, visits: number) => (visits > 0 ? total / visits : null);
@@ -85,24 +88,24 @@ export function AnalyticsFigures({ now, before, conversionsHref, counting }: {
   const viewsChange = changeOf(now.views, before?.views);
   const peopleChange = changeOf(now.people, before?.people);
   const bounce = (figures: Figures | null) => (figures && figures.visits > 0 ? 1 - figures.engaged / figures.visits : null);
-  const share = (by: number | null) => (by !== null ? <> · <Change by={Math.round(by * 1000) / 10} format={(value) => `${value.toFixed(1)}%`} /></> : null);
+  const share = (by: number | null) => (by !== null ? <Change by={Math.round(by * 1000) / 10} format={(value) => `${value.toFixed(1)}%`} /> : null);
   return (
     <FigureRow>
       <Figure label={t("visits")} value={formatNumber(now.visits)} detail={<BeforeLine now={now.visits} before={before?.visits} />} />
       <Figure
         label={t("views")}
         value={formatNumber(now.views)}
-        detail={<span className="text-[12px] text-secondary">{t("viewsLine")}{share(viewsChange)}</span>}
+        detail={<><FigureNote>{t("viewsLine")}</FigureNote>{share(viewsChange)}</>}
       />
       <Figure
         label={t("people")}
         value={formatNumber(now.people)}
-        detail={<span className="text-[12px] text-secondary">{t("newShare", { rate: formatPercent(now.people > 0 ? now.newPeople / now.people : null) })}{share(peopleChange)}</span>}
+        detail={<><FigureNote>{t("newShare", { rate: formatPercent(now.people > 0 ? now.newPeople / now.people : null) })}</FigureNote>{share(peopleChange)}</>}
       />
       <Figure
         label={t("engaged")}
         value={formatNumber(now.engaged)}
-        detail={<span className="text-[12px] text-secondary">{t("ofVisits", { rate: formatPercent(engagedRate) })}{share(engagedChange)}</span>}
+        detail={<><FigureNote>{t("ofVisits", { rate: formatPercent(engagedRate) })}</FigureNote>{share(engagedChange)}</>}
       />
       <Figure
         label={t("length")}
@@ -118,9 +121,10 @@ export function AnalyticsFigures({ now, before, conversionsHref, counting }: {
         label={t("bounce")}
         value={formatPercent(bounce(now))}
         detail={(
-          <span className="text-[12px] text-secondary">
-            {t("bounceLine")} · <PerVisitLine now={bounce(now)} before={bounce(before)} format={(value) => (value * 100).toFixed(1)} points lowerIsBetter />
-          </span>
+          <>
+            <FigureNote>{t("bounceLine")}</FigureNote>
+            <PerVisitLine now={bounce(now)} before={bounce(before)} format={(value) => (value * 100).toFixed(1)} points lowerIsBetter />
+          </>
         )}
       />
       <Figure

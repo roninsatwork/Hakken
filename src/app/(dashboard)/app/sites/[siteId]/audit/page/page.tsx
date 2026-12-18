@@ -134,7 +134,7 @@ export default function SiteAuditPagePage() {
         <Figure label={t("speed")} value={seconds(audit?.loadMs ?? null) ?? "–"} detail={typical(seconds(audit?.typical.loadMs ?? null))} />
         <Figure label={t("size")} value={kilobytes(audit?.sizeBytes ?? null) ?? "–"} detail={typical(kilobytes(audit?.typical.sizeBytes ?? null))} />
         <Figure label={t("words")} value={whole(audit?.words ?? null) ?? "–"} detail={typical(whole(audit?.typical.words ?? null))} />
-        <Figure label={t("incoming")} value={whole(audit?.inboundLinks ?? null) ?? "–"} detail={typical(whole(audit?.typical.inboundLinks ?? null))} />
+        <Figure label={t("incomingShort")} about={t("incoming")} value={whole(audit?.inboundLinks ?? null) ?? "–"} detail={typical(whole(audit?.typical.inboundLinks ?? null))} />
       </FigureRow>
 
       <YearBars

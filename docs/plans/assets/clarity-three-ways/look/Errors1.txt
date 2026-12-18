@@ -3,10 +3,10 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Errors
 figures
-  figure: Visits where the page broke
-  figure: Clicks that broke the page
+  figure: Error visits
+  figure: Error clicks
   figure: Pages that broke
-  figure: Days a page broke
+  figure: Error days
 chart-card
   section-bar: Visits where the page broke, each day
 mirror-bars

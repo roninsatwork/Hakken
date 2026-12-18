@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, renderWithProviders as render, screen, within } from "@/src/test/renderWithProviders";
+import { cleanup, fireEvent, renderWithProviders as render, screen, waitFor, within } from "@/src/test/renderWithProviders";
+import { figureAbout } from "@/src/test/figureAbout";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useScreenDay } from "@/src/test/realTime";
 import { useAction, useMutation, useQuery } from "convex/react";
@@ -185,10 +186,10 @@ describe("Google Analytics' second-round looks", () => {
     expect(screen.queryByText(/Every figure here is for views of this page/)).toBeNull();
     // Four boxes on any other page, never money, people or time (Anthony, 2026-11-03: "we should only have 4 max").
     const boxes = [...container.querySelectorAll("[data-part='figure'] [data-part-title]")].map((label) => label.textContent);
-    expect(boxes).toEqual(["Views", "Started on this page", "Visitors who converted", "Scrolled to the bottom"]);
-    await screen.findByText("2.0% of them");
-    screen.getByText("Whole website: 2.0%");
-    screen.getByText("Similar pages: 31.0%");
+    expect(boxes).toEqual(["Views", "Entrances", "Converted", "Read to end"]);
+    // What each number means is in its box's (i) (docs/design-system/components/Figure).
+    await waitFor(() => expect(figureAbout("Converted")).toContain("2.0% of them. Whole website: 2.0%."));
+    expect(figureAbout("Read to end")).toContain("Similar pages: 31.0%");
     expect(screen.queryByText(/£/)).toBeNull();
     expect(screen.queryByText("Google held back some small groups in these figures to protect people's privacy.")).toBeNull();
     // Visitors each day, opening on Visits (Anthony, 2026-11-03: "can we default this to visits please").
@@ -227,14 +228,14 @@ describe("Google Analytics' second-round looks", () => {
     render(<AnalyticsPageScreen />);
     const card = (await screen.findByText("Time on page each day")).closest("[data-part='chart-card']")!.parentElement as HTMLElement;
     expect(within(card).getByRole("combobox", { name: "Show" })).toHaveValue("time");
-    expect(within(card).getAllByRole("option").map((option) => option.textContent)).toEqual(["Views", "Time on page", "Conversions for every 100 visits"]);
+    expect(within(card).getAllByRole("option").map((option) => option.textContent)).toEqual(["Views", "Time on page", "Conversion rate"]);
     within(card).getByText(/Time spent on this page in a visit, each day/);
 
     cleanup();
     at("/app/analytics/site_1/all-pages/page", "key=~0&show=per100");
     answer(pageScreenAnswers({ product: null, sale: { eventName: "generate_lead", shop: false, visits: 12, startedVisits: 593, websiteVisits: 4494, websiteEventVisits: 90 } }));
     render(<AnalyticsPageScreen />);
-    await screen.findByText("Conversions for every 100 visits each day");
+    await screen.findByText("Conversion rate each day");
   });
 
   it("21 · a product's own page: its items added and bought, the box the eye lands on first", async () => {
@@ -244,11 +245,10 @@ describe("Google Analytics' second-round looks", () => {
       sale: { eventName: "purchase", shop: true, visits: 12, startedVisits: 593, websiteVisits: 4494, websiteEventVisits: 90 },
     }));
     const { container } = render(<AnalyticsPageScreen />);
-    await screen.findByText("1 in 4 were bought");
+    await waitFor(() => expect(figureAbout("Added to basket")).toBe("1 in 4 were bought. All 3 sizes and finishes."));
     const boxes = [...container.querySelectorAll("[data-part='figure'] [data-part-title]")].map((label) => label.textContent);
-    expect(boxes).toEqual(["Views", "Added to basket", "Bought", "Started on this page"]);
-    screen.getByText("All 3 sizes and finishes");
-    screen.getByText("About 1 in 7 of everything you sold");
+    expect(boxes).toEqual(["Views", "Added to basket", "Bought", "Entrances"]);
+    expect(figureAbout("Bought")).toBe("About 1 in 7 of everything you sold.");
   });
 
   it("23 · an event's own screen", async () => {
@@ -300,8 +300,8 @@ describe("Google Analytics' second-round looks", () => {
     await screen.findByText("New and returning visits by day");
     await screen.findByText("What people looked at, by classification");
     await screen.findByText("New and returning visits");
-    // Each box against September by its name (the plan's question 3: on this page only).
-    expect(await screen.findAllByText(/fewer than September|more than September|The same as September/)).not.toHaveLength(0);
+    // Each box against September by its name (the plan's question 3: on this page only), said in its (i).
+    await waitFor(() => expect(document.querySelector("[data-figure-about]")?.textContent).toContain("Compared with September."));
     // The page group too small to label is named under the treemap (question 4).
     screen.getByText(/Also: Blog 20 views/);
     // Never people as a box, and no squares.
@@ -336,12 +336,12 @@ describe("Google Analytics' second-round looks", () => {
     expect(opens[1]).toContain("/app/analytics/site_1/conversions");
     expect(opens[2]).toContain("classification=brand");
     screen.getByText("63");
-    screen.getByText("▼ 33.7% fewer than September");
+    screen.getByText("▼ 33.7% fewer");
     screen.getByText("55.6%");
     screen.getByText("Brand");
-    // What came off the table is in each box's (i): the people, conversions for every 100 visits and the share.
-    expect(screen.getByRole("button", { name: "About Visits" })).toHaveAccessibleDescription("63 people made these visits.");
-    expect(screen.getByRole("button", { name: "About Conversions" })).toHaveAccessibleDescription("The conversions in these visits. That is 7.9 for every 100 visits.");
+    // What came off the table is in each box's (i): the people, the conversion rate and the share.
+    expect(screen.getByRole("button", { name: "About Visits" })).toHaveAccessibleDescription("63 people made these visits. Compared with September.");
+    expect(screen.getByRole("button", { name: "About Conversions" })).toHaveAccessibleDescription("The conversions in these visits. The conversion rate is 7.9%.");
     expect(screen.getByRole("button", { name: "About Lands most on" })).toHaveAccessibleDescription("The Classification these visits start on most. Brand pages had 41.5% of them.");
     // The way back keeps the list it came from.
     expect(screen.getByRole("link", { name: /^Visits$|Back to Visits/ })).toHaveAttribute("href", expect.stringContaining("/app/analytics/site_1/visits?"));
@@ -382,7 +382,7 @@ describe("Google Analytics' second-round looks", () => {
     await openHakkenSees();
     await findSaid(/of the 412 visits that added to the basket left without buying/);
     // The baskets left behind, of the visits that added something, in points on the period before; no money anywhere.
-    await screen.findByText("Baskets left behind");
+    await screen.findByText("Baskets left");
     await screen.findByText(/71.4% of visits that added something didn't buy/);
     expect(container.textContent ?? "").not.toMatch(/£/);
     await expectApprovedLook(container, "products-screen-4", "Products", "Google Analytics → Products");

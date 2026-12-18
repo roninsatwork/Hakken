@@ -175,9 +175,9 @@ export default function GenerativeQuestionPage() {
       </SiteChartCard>
 
       <FigureRow columns={3}>
-        <Figure label={t("boxes.rivalsOnly")} value={String(countOf("rivalsOnly"))} detail={t("boxes.outOf", { count: all.length })} />
+        <Figure label={t("boxes.rivalsOnlyShort")} about={t("boxes.rivalsOnly")} value={String(countOf("rivalsOnly"))} detail={t("boxes.outOf", { count: all.length })} />
         <Figure label={t("boxes.namedYou")} value={String(countOf("both") + countOf("youOnly"))} detail={t("boxes.namedYouDetail", { count: all.length, only: countOf("youOnly") })} />
-        <Figure label={t("boxes.none")} value={String(countOf("none"))} detail={t("boxes.outOf", { count: all.length })} />
+        <Figure label={t("boxes.noneShort")} about={t("boxes.none")} value={String(countOf("none"))} detail={t("boxes.outOf", { count: all.length })} />
       </FigureRow>
 
       <DataTable

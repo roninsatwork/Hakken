@@ -4,10 +4,10 @@
 page-header: Brand and non-brand
 filter: Show
 figures
-  figure: Clicks from brand searches
-  figure: Clicks from other searches
-  figure: Out of every # clicks
-  figure: Searches Google hides
+  figure: Brand clicks
+  figure: Non-brand clicks
+  figure: Of # clicks
+  figure: Hidden searches
 chart-card
   section-bar: Clicks each week
 filter: Show

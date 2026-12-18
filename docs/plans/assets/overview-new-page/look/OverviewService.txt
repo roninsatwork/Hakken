@@ -5,8 +5,8 @@ page-header: Overview
 figures
   figure: Visits →
   figure: Events →
-  figure: Biggest change →
-  figure: Best for events →
+  figure: Biggest move →
+  figure: Top for events →
 chart-card
   section-bar: Visits each day
 filter: Show

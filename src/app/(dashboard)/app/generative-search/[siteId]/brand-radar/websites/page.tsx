@@ -114,8 +114,8 @@ export default function BrandRadarWebsitesPage() {
         <FigureRow>
           <Figure label={t("figures.cited")} value={formatNumber(websites.length)} detail={<span className="text-secondary">{month ? t("figures.citedDetail", { month }) : "–"}</span>} />
           <Figure label={t("figures.there")} value={formatNumber(there)} detail={<span className="text-secondary">{t("figures.thereDetail")}</span>} />
-          <Figure label={t("figures.missing")} value={formatNumber(missing)} detail={<span className="text-secondary">{t("figures.missingDetail")}</span>} />
-          <Figure label={t("figures.yours")} value={formatNumber(data.yourTimes)} detail={<span className="text-secondary">{month ? t("figures.yoursDetail", { pages: data.yourPages, month }) : "–"}</span>} />
+          <Figure label={t("figures.missingShort")} about={t("figures.missing")} value={formatNumber(missing)} detail={<span className="text-secondary">{t("figures.missingDetail")}</span>} />
+          <Figure label={t("figures.yoursShort")} about={t("figures.yours")} value={formatNumber(data.yourTimes)} detail={<span className="text-secondary">{month ? t("figures.yoursDetail", { pages: data.yourPages, month }) : "–"}</span>} />
         </FigureRow>
       ) : null}
 

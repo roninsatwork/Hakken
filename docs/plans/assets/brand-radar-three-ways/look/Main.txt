@@ -5,8 +5,8 @@ page-header: Brand radar
 figures
   figure: Named you
   figure: Your share
-  figure: Named only your tracked websites
-  figure: Your pages cited →
+  figure: Competitors only
+  figure: Your pages →
 chart-card
   section-bar: Who AI Overviews name most
 section-bar: Who AI Overviews named for each question

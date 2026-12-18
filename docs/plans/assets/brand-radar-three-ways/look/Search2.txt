@@ -7,8 +7,8 @@ detail-header
 figures
   figure: Your place
   figure: Cites you
-  figure: Searched a month
-  figure: A tracked website it cites
+  figure: Volume
+  figure: Competitor cited
 settings-card: The AI Overview, at the top of the page
   site-names
 section-bar: Then Google's results

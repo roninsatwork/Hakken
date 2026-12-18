@@ -165,7 +165,7 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
       "the four boxes: page views and pages a visit for the whole website, then busy pages with fewer views and quiet pages with more views",
       "a map of the 40 most viewed or visited pages: orange went up and grey went down, deeper for a bigger move",
       "views each day: the whole website's line, with a line added for each page the reader ticks in the table, or visits or conversions if the reader chooses",
-      "the table: each page with its visits, views, conversions and whether its views went up or down. Its time on page and conversions for every 100 visits are on the page's own screen",
+      "the table: each page with its visits, views, conversions and whether its views went up or down. Its time on page and conversion rate are on the page's own screen",
       "a Show menu narrowing the table to the pages that gained views, lost views, kept the same or had none",
     ],
     never: [
@@ -179,7 +179,7 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
     about: "one page's own screen: how often it was seen, the visitors who started on it and where they came from, who looks at it, and on a product's page the items added to baskets and bought",
     parts: [
       "the four boxes: on a product's page views, items added to basket, items bought and visits that started here; on any other page views, visits that started here, visitors who bought and how many scrolled to the bottom",
-      "views each day, or, as the reader chooses, its time on page or its conversions for every 100 visits each day",
+      "views each day, or, as the reader chooses, its time on page or its conversion rate each day",
       "visitors each day, a line for each channel they came by",
       "the websites that sent visitors",
       "who looks at the page: by device, country, age or gender, against the whole website",
@@ -221,12 +221,11 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
     about: "one group of visitors' own page, opened from Visits' table: new or returning visitors, a browser, an operating system, an age, a gender or an interest, in the dates, device and country chosen",
     parts: [
       "the title: the group's name, and who its visits come from",
-      "the four boxes: its visits against the dates before, from how many people; the share of its visits that were engaged; its conversions, with how many for every 100 visits; and the Classification its visits start on most, with its share. A group with no visits in the dates shows none",
+      "the four boxes: its visits against the dates before, from how many people; the share of its visits that were engaged; its conversions, with its conversion rate, as Visits' table shows it: conversions out of visits as a percentage, counting every conversion, not visits that converted; and the Classification its visits start on most, with its share. A group with no visits in the dates shows none",
     ],
     never: [
       ...NO_MONEY,
       "where visits came from: channels, sources and campaigns are on their own pages, never on this one",
-      "conversions as a percentage of visits: the list counts every conversion, not visits that converted, so it's said for every 100 visits",
       "how this group compares with other groups or the whole website: this page doesn't show them",
     ],
   },

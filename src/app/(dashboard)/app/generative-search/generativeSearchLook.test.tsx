@@ -226,7 +226,9 @@ describe("Businesses, as drawn on 25 November 2026", () => {
     expect(screen.getAllByText("47%").length).toBeGreaterThan(0);
     expect(screen.getByText("1st")).toBeInTheDocument();
     expect(screen.getByText("Out of 3 businesses you watch")).toBeInTheDocument();
-    expect(screen.getByText("44% on 15 November, down from 50% on 5 October")).toBeInTheDocument();
+    // Under the number the move, and the two days it's between in the box's (i) (docs/design-system/components/Figure).
+    expect(screen.getByText("▼ Down from 50%")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "About Your share" })).toHaveAccessibleDescription(/Your share on 15 November, compared with 5 October\./);
     expect(screen.getByText("Out of the 5 newest answers that showed cards")).toBeInTheDocument();
     const rows = (await screen.findAllByRole("row")).map((row) => row.textContent ?? "");
     expect(rows.findIndex((text) => text.includes("More Handles"))).toBeLessThan(rows.findIndex((text) => text.includes("Screwfix")));
@@ -424,7 +426,7 @@ describe("A question's own page, as drawn on 25 November 2026", () => {
 
   it("counts the answers in the three boxes, and says the assistant not asked yet", async () => {
     open();
-    await screen.findByText("Named only your tracked websites");
+    await screen.findByText("Competitors only");
     expect(screen.getByText("Out of 4 answers, 1 named only you.")).toBeInTheDocument();
     expect(screen.getByText(/Google AI Mode hasn't been asked this question yet\./)).toBeInTheDocument();
     expect(screen.getByText("Checked 2 times since 15 October")).toBeInTheDocument();

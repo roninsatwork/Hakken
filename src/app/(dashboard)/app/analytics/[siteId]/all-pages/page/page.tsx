@@ -27,7 +27,7 @@ import { AnalyticsSees } from "../../../_components/AnalyticsSees";
 import { PageViewsChart } from "../../../_components/AnalyticsChart";
 import { formatPercent, formatPerVisit, formatTime, pathOf } from "../../../_components/analyticsFormat";
 import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, usePeriod, type AnalyticsStatus, periodWord } from "../../../_components/useAnalytics";
-import { backTarget } from "../../../_components/analyticsBack";
+import { useBackTo } from "../../../_components/useBackTo";
 import { useEyeNames } from "../../../_components/useEyeFigures";
 import { PageStoryCharts, useSourceName } from "../../../_components/PageStory";
 import { PageBoxes, type PageAnswer } from "../../../_components/PageBoxes";
@@ -73,14 +73,9 @@ function PageBody({ status }: { status: AnalyticsStatus }) {
   const args = useAnalyticsArgs();
   const [period] = usePeriod();
   const hrefFor = useAnalyticsHref(args.siteId);
+  const backTo = useBackTo(args.siteId, { label: t("back"), href: hrefFor("all-pages") });
   // Back to the screen this page was opened from, as it was (landing-pages-flow-plan.md LF9); else All pages.
-  const back = backTarget(useSearchParams().get("from"));
   const tm = useTranslations("googleAnalytics.menu");
-  const backLabel = (to: NonNullable<typeof back>) => to.screen === "page" ? t("backToPage")
-    : to.screen === "conversionPages" ? t("backToConversionPages")
-    : to.screen === "channel" ? to.name ?? tm("channels")
-      : to.screen === "event" ? to.name ?? tm("events")
-        : tm(to.screen);
   // Pages are named by number here. Live's table only has a page's address, so it's found first; none in these dates reads as no views.
   const asked = useSearchParams().get("key") ?? "";
   const byNumber = !asked || asked.startsWith("~");
@@ -113,7 +108,7 @@ function PageBody({ status }: { status: AnalyticsStatus }) {
   return (
     <div className="flex flex-col gap-9">
       <DetailHeader
-        back={back ? { label: backLabel(back), href: `/app/analytics/${args.siteId}/${back.path}` } : { label: t("back"), href: hrefFor("all-pages") }}
+        back={backTo}
         icon={<FileText className="h-5 w-5 text-brand" />}
         title={answer ? pathOf(address) : "…"}
         size="small"

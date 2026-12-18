@@ -43,7 +43,7 @@ export default function MapSearchPage() {
         pills={model ? <MapLabels model={model} /> : undefined}
       />
       <FigureRow columns={3}>
-        <Figure label={t("figures.searchesAMonth")} value={search.volume === null ? t("noneYet") : fmt(search.volume)} detail={search.volume === null ? t("noneYetHover") : t("search.onGoogle")} />
+        <Figure label={t("figures.searchesAMonthShort")} about={t("figures.searchesAMonth")} value={search.volume === null ? t("noneYet") : fmt(search.volume)} detail={search.volume === null ? t("noneYetHover") : t("search.onGoogle")} />
         <Figure label={t("columns.place")} value={search.place === null ? "–" : fmt(search.place)} detail={!read.searchConsole ? t("searches.noSearchConsole") : search.page ? t("searches.shows", { page: search.page }) : t("searches.notShown", { day: dayOf(read.finishedAt) })} />
         <Figure named label={t("search.onMapFor")} value={read.page.name} href={mapPageHref(siteId, groupKey, key)} detail={t(`status.${read.page.status === "HAVE" ? "have" : read.page.status === "IMPROVE" ? "improve" : "write"}`)} />
       </FigureRow>

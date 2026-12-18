@@ -213,7 +213,7 @@ function HealthBoxes({ checks, status, hrefFor }: { checks: readonly Check[]; st
   const boxes = { visits, came, events, pages };
   return (
     <FigureRow columns={4}>
-      {HEALTH_AREAS.map((one) => <Figure key={one} label={t(`areas.${one}`)} value={boxes[one].value} detail={boxes[one].detail} href={hrefFor(one)} arrow={false} />)}
+      {HEALTH_AREAS.map((one) => <Figure key={one} label={t(one === "came" ? "areas.cameShort" : `areas.${one}`)} about={one === "came" ? t("areas.came") : undefined} value={boxes[one].value} detail={boxes[one].detail} href={hrefFor(one)} arrow={false} />)}
     </FigureRow>
   );
 }

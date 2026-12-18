@@ -93,14 +93,14 @@ export default function BrandRadarGapsPage() {
 
       {data ? (
         <FigureRow>
-          <Figure label={t("figures.withBox")} value={formatNumber(withBox.length)} detail={<span className="text-secondary">{t("figures.withBoxDetail", { count: data.searches })}</span>} />
+          <Figure label={t("figures.withBoxShort")} about={t("figures.withBox")} value={formatNumber(withBox.length)} detail={<span className="text-secondary">{t("figures.withBoxDetail", { count: data.searches })}</span>} />
           <Figure
             label={t("figures.citesYou")}
             value={formatNumber(citesYou.length)}
             detail={<span className="text-secondary">{before !== null && data.beforeDay ? t(before === citesYou.length ? "figures.citesYouSame" : "figures.citesYouBefore", { count: before, day: formatDay(data.beforeDay) }) : t("figures.citesYouFirst")}</span>}
           />
           <Figure
-            label={t("figures.pageOne")}
+            label={t("figures.pageOneShort")} about={t("figures.pageOne")}
             value={formatNumber(pageOne.length)}
             detail={<span className="text-secondary">{pageOne.length > 0 ? pageOne.slice(0, 3).map((row) => t("figures.pageOneRow", { search: row.keyword, place: row.position ?? 0 })).join(", ") : t("figures.pageOneNone")}</span>}
           />

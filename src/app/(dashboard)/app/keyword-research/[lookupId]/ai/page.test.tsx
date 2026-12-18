@@ -88,9 +88,9 @@ describe("a lookup's What the AI says", () => {
 
     expect(box("keywordResearch.ai.aiMentions")).toHaveTextContent("keywordResearch.ai.ofAnswered 1 4");
     expect(box("keywordResearch.ai.aiMentions")).toHaveTextContent(`keywordResearch.ai.place aiEngines.${PERPLEXITY} 4 7`);
-    expect(box("keywordResearch.ai.nameARival")).toHaveTextContent("keywordResearch.ai.ofAnswered 3 4");
+    expect(box("keywordResearch.ai.nameARivalShort")).toHaveTextContent("keywordResearch.ai.ofAnswered 3 4");
     // Three platforms name a competitor, joined without a comma before the and.
-    expect(box("keywordResearch.ai.nameARival")).toHaveTextContent(
+    expect(box("keywordResearch.ai.nameARivalShort")).toHaveTextContent(
       `keywordResearch.ai.joinAnd aiEngines.${AI_ENGINE_KEYS[0]}, aiEngines.${AI_ENGINE_KEYS[1]} aiEngines.${AI_ENGINE_KEYS[2]}`,
     );
     expect(box("keywordResearch.ai.brandsNamed")).toHaveTextContent("14");

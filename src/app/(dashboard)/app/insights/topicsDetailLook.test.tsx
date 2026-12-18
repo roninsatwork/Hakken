@@ -140,18 +140,18 @@ describe("Your pages, as drawn on 6 December 2026", () => {
     await expectApprovedLook(container, PLAN, "yourpages", "Insights → Topical Authority → Your pages");
 
     expect(screen.getByRole("link", { name: "Topics Compared" })).toHaveAttribute("href", topicsHref(SITE));
-    expect(figure("Pages that open")).toHaveTextContent("4");
+    expect(figure("Live pages")).toHaveTextContent("4");
     expect(screen.getByText("Out of 6 pages the site audit found on 2 December")).toBeInTheDocument();
     // The home page ranks in a topic like any page (8 December 2026: "home in").
-    expect(figure("Pages that rank in a topic")).toHaveTextContent("3");
+    expect(figure("Ranking")).toHaveTextContent("3");
     expect(screen.getByText("In 1 topic")).toBeInTheDocument();
-    expect(figure("Pages that rank in none")).toHaveTextContent("2");
-    expect(figure("3 clicks or more from home")).toHaveTextContent("1");
+    expect(figure("Not ranking")).toHaveTextContent("2");
+    expect(figure("Deep pages")).toHaveTextContent("1");
     // Each box opens the table narrowed to what it counts.
-    expect(figure("Pages that open")).toHaveAttribute("href", `${yourPagesHref(SITE)}?reach=near,deep#pages`);
-    expect(figure("Pages that rank in a topic")).toHaveAttribute("href", `${yourPagesHref(SITE)}?show=ranks#pages`);
-    expect(figure("Pages that rank in none")).toHaveAttribute("href", `${yourPagesHref(SITE)}?show=none#pages`);
-    expect(figure("3 clicks or more from home")).toHaveAttribute("href", `${yourPagesHref(SITE)}?reach=deep#pages`);
+    expect(figure("Live pages")).toHaveAttribute("href", `${yourPagesHref(SITE)}?reach=near,deep#pages`);
+    expect(figure("Ranking")).toHaveAttribute("href", `${yourPagesHref(SITE)}?show=ranks#pages`);
+    expect(figure("Not ranking")).toHaveAttribute("href", `${yourPagesHref(SITE)}?show=none#pages`);
+    expect(figure("Deep pages")).toHaveAttribute("href", `${yourPagesHref(SITE)}?reach=deep#pages`);
     const table = screen.getByRole("table");
     expect(within(table).getByRole("link", { name: "/" })).toHaveAttribute("href", yourPageHref(SITE, "/"));
     expect(within(table).getByRole("link", { name: "/web-application-development/" })).toHaveAttribute("href", yourPageHref(SITE, "/web-application-development/"));
@@ -199,7 +199,7 @@ describe("Your page, as drawn on 6 December 2026", () => {
     expect(screen.getByRole("heading", { name: "ronins.co.uk/web-application-development/" })).toBeInTheDocument();
     expect(screen.getByText("Your page in App development. See every keyword it ranks for, its length and the links to it from your other pages.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Your pages" })).toHaveAttribute("href", yourPagesHref(SITE));
-    expect(figure("Keywords it ranks for")).toHaveTextContent("2");
+    expect(figure("Keywords")).toHaveTextContent("2");
     expect(screen.getByText("In the top three for 1")).toBeInTheDocument();
     expect(figure("Words")).toHaveTextContent("1,800");
     expect(screen.getByText("Your home page links to it")).toBeInTheDocument();

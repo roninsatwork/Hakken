@@ -101,7 +101,7 @@ describe("Admin Analytics", () => {
 
     expect(lastArgs("analyticsOverview")).toEqual({ period: "90" });
     expect(screen.getByText("3,068")).toBeInTheDocument();
-    expect(screen.getByText("admin.contentAnalytics.overview.up")).toBeInTheDocument();
+    expect(screen.getByText("ui.change.up")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /admin\.contentAnalytics\.tabs\.articles 64/ })).toHaveAttribute("href", "/admin/content/analytics/articles?period=90");
     expect(screen.getByRole("link", { name: /admin\.contentAnalytics\.measures\.readers/ })).toHaveAttribute("href", "/admin/content/analytics/companies?period=90");
 
@@ -150,7 +150,7 @@ describe("Admin Analytics", () => {
 
     expect(lastArgs("analyticsArticle")).toEqual({ itemKey: "WEB:article_1", period: "30" });
     expect(screen.getByText(/Glenn Gabe · gsqi\.com/)).toBeInTheDocument();
-    expect(screen.getByText("admin.contentAnalytics.overview.nothingBefore")).toBeInTheDocument();
+    expect(screen.getByText("admin.contentAnalytics.overview.nothingBefore.")).toBeInTheDocument();
     const korda = screen.getByText("Korda").closest("tr") as HTMLElement;
     expect(within(korda).getByText("31")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Korda"));

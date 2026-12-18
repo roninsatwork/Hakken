@@ -9,7 +9,7 @@ filter: Show
 figures
   figure: Clicks
   figure: Impressions
-  figure: Click-through rate
+  figure: CTR
   figure: Average position
 chart-card
   section-bar: Clicks each day

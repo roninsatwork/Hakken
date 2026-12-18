@@ -5,8 +5,8 @@ page-header: Pages
 figures
   figure: Clicks
   figure: Impressions
-  figure: Click-through rate
-  figure: Bing's share of your search clicks
+  figure: CTR
+  figure: Bing's share
 chart-card
   section-bar: Clicks and impressions each week
   checkbox: Clicks

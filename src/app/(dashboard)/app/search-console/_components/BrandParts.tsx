@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { ChangeLine } from "@/src/ui/components/screens/Change";
 import { DaysChart, type DaysLine, type DaysPoint } from "@/src/ui/components/screens/DaysChart";
-import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figure";
 import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 import { formatNumber } from "../../sites/_components/siteFormat";
 import { useSiteParam } from "../../sites/_components/useSiteParam";
@@ -44,6 +44,7 @@ export function hiddenClicksOf(split: Split["now"], allClicks: number): number {
 }
 
 export function BrandBoxes({ split, figures, against }: { split: Split | null; figures: SiteFigures | undefined; against: string }) {
+  const tc = useTranslations("ui.change");
   const t = useTranslations("searchConsole.brand.boxes");
   const tp = useTranslations("searchConsole.places.boxes");
   if (!split || !figures?.totals) return <LoadingBlock className="h-[104px]" />;
@@ -55,26 +56,26 @@ export function BrandBoxes({ split, figures, against }: { split: Split | null; f
   const hidden = hiddenClicksOf(split.now, all);
   return (
     <FigureRow>
-      <Figure label={t("brand")} value={formatNumber(split.now.brandClicks)} detail={<MoveLine now={split.now.brandClicks} before={before?.brandClicks ?? null} against={against} />} />
-      <Figure label={t("other")} value={formatNumber(split.now.nonBrandClicks)} detail={<MoveLine now={split.now.nonBrandClicks} before={before?.nonBrandClicks ?? null} against={against} />} />
+      <Figure label={t("brandShort")} about={t("brand")} value={formatNumber(split.now.brandClicks)} detail={<MoveLine now={split.now.brandClicks} before={before?.brandClicks ?? null} against={against} />} />
+      <Figure label={t("otherShort")} about={t("other")} value={formatNumber(split.now.nonBrandClicks)} detail={<MoveLine now={split.now.nonBrandClicks} before={before?.nonBrandClicks ?? null} against={against} />} />
       <Figure
-        label={t("outOf100")}
+        label={t("outOf100Short")} about={t("outOf100")}
         value={share === null ? "–" : oneDecimal(share)}
         detail={(
           <>
-            <span className="block text-secondary">{t("fromBrand")}</span>
+            <FigureNote>{t("fromBrand")}</FigureNote>
             {shareBy === null ? (
-              <ChangeLine by={null}>{tp("nothingBefore", { before: against })}</ChangeLine>
+              <ChangeLine by={null} against={tp("nothingBefore", { before: against })} />
             ) : shareBy === 0 ? (
-              <ChangeLine by={0}>{tp("same", { before: against })}</ChangeLine>
+              <ChangeLine by={0} against={tc("against", { before: against })}>{tc("noChange")}</ChangeLine>
             ) : (
-              <ChangeLine by={shareBy}>{tp(shareBy > 0 ? "more" : "fewer", { change: oneDecimal(Math.abs(shareBy)), before: against })}</ChangeLine>
+              <ChangeLine by={shareBy} against={tc("against", { before: against })}>{tc(shareBy > 0 ? "more" : "fewer", { change: oneDecimal(Math.abs(shareBy)) })}</ChangeLine>
             )}
           </>
         )}
       />
       <Figure
-        label={t("hidden")}
+        label={t("hiddenShort")} about={t("hidden")}
         value={formatNumber(hidden)}
         detail={<span className="text-secondary">{t("hiddenShare", { count: all > 0 ? Math.round((100 * hidden) / all) : 0 })}</span>}
       />

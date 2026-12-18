@@ -92,7 +92,7 @@ export default function PastLookupsPage() {
     >
       <ResearchSees screen="start" seen={lookups && lists && researchStartSees(lookups, lists)} eye="past" data={lookups ? pastEye(lookups, names, rows ?? lookups) : undefined} />
       <FigureRow columns={4}>
-        <Figure label={t("past.figures.lookedUp")} value={figure(all.length)} detail={oldest ? t("past.figures.since", { day: formatDate(oldest, { options: { day: "numeric", month: "long" } }) }) : null} />
+        <Figure label={t("past.figures.lookedUpShort")} about={t("past.figures.lookedUp")} value={figure(all.length)} detail={oldest ? t("past.figures.since", { day: formatDate(oldest, { options: { day: "numeric", month: "long" } }) }) : null} />
         <Figure label={t("past.figures.top10")} value={figure(all.filter((row) => row.position !== null && row.position <= TOP_TEN).length)} detail={t("past.figures.top10Detail")} />
         <Figure label={t("past.figures.notInTop100")} value={figure(all.filter((row) => row.notInTop100).length)} detail={t("past.figures.notInTop100Detail")} />
         <Figure label={t("past.figures.easy")} value={figure(all.filter((row) => row.difficulty !== null && row.difficulty < EASY_UNDER).length)} detail={t("past.figures.easyDetail")} />

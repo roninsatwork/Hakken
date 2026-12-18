@@ -148,7 +148,7 @@ export default function SiteAnswerPage() {
                 value={you ? t("placeOf", { place: ordinal(you.place), of: businesses.length }) : placeValue}
                 detail={<span className="text-secondary">{businesses[0] && !businesses[0].you ? t("figures.cameFirst", { name: businesses[0].name }) : placeDetail}</span>}
               />
-              <Figure label={t("figures.businessesShown")} value={businesses.length} detail={<span className="text-secondary">{t("figures.businessesShownDetail")}</span>} />
+              <Figure label={t("figures.businessesShownShort")} about={t("figures.businessesShown")} value={businesses.length} detail={<span className="text-secondary">{t("figures.businessesShownDetail")}</span>} />
               <Figure label={t("figures.pagesRead")} value={shown.read.length} detail={<span className="text-secondary">{t("figures.pagesReadDetail", { count: cited })}</span>} />
               <Figure label={t("figures.searchesRan")} value={shown.searches.length} detail={<span className="text-secondary">{t("figures.searchesRanDetail")}</span>} />
             </FigureRow>
@@ -156,7 +156,7 @@ export default function SiteAnswerPage() {
             <FigureRow>
               <Figure label={t("figures.whereYouCame")} value={placeValue} detail={<span className="text-secondary">{placeDetail}</span>} />
               <Figure label={t("figures.sourcesCited")} value={sources.length} detail={<span className="text-secondary">{yourSources > 0 ? t("figures.yoursOf", { count: yourSources }) : t("figures.noneYours")}</span>} />
-              <Figure label={t("figures.googlePosition")} value="–" detail={<span className="text-secondary">{t("figures.notTracked")}</span>} />
+              <Figure label={t("figures.googlePositionShort")} about={t("figures.googlePosition")} value="–" detail={<span className="text-secondary">{t("figures.notTracked")}</span>} />
               <Figure label={t("figures.mapPlace")} value="–" detail={<span className="text-secondary">{t("figures.notTracked")}</span>} />
             </FigureRow>
           ) : (

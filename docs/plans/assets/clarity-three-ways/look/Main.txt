@@ -6,10 +6,10 @@ figures
   figure: Visits
     figure-foot
       sparkline
-  figure: How far down people read
+  figure: Scroll depth
     figure-foot
       sparkline
-  figure: Visits where the page broke →
+  figure: Error visits →
     figure-foot
       sparkline
 chart-card

@@ -5,7 +5,7 @@ page-header: Overview
 figures
   figure: Visits →
   figure: Bought →
-  figure: Biggest change →
+  figure: Biggest move →
   figure: Sells best →
 chart-card
   section-bar: Visits each day

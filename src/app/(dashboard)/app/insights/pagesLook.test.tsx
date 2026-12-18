@@ -233,7 +233,7 @@ describe("A page's own page, as the Page board", () => {
     // Each box jumps to the part behind its number, on this page.
     expect(screen.getByRole("link", { name: /^Clicks →/ }).getAttribute("href")).toMatch(/\?key=%2Fmobile-app-developers#keywords$/);
     expect(screen.getByRole("link", { name: /^Conversions →/ }).getAttribute("href")).toMatch(/#analytics$/);
-    expect(screen.getByRole("link", { name: /^Average scroll depth →/ }).getAttribute("href")).toMatch(/#clarity$/);
+    expect(screen.getByRole("link", { name: /^Scroll depth →/ }).getAttribute("href")).toMatch(/#clarity$/);
     expect(screen.getByRole("link", { name: /^Cited by AI →/ }).getAttribute("href")).toMatch(/#answers$/);
     expect(container.querySelector("#keywords")).not.toBeNull();
     // The way back is the list.

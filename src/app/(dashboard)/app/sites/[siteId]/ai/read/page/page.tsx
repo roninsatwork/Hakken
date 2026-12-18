@@ -121,9 +121,9 @@ export default function OnePagePage() {
         <>
           <FigureRow>
             <Figure label={t("figures.read")} value={formatNumber(data.read)} detail={<span className="text-secondary">{t("figures.readDetail", { count: data.cited })}</span>} />
-            <Figure label={t("figures.wins")} value={percent(data.cited, data.read)} detail={<span className="text-secondary">{top && top.wins !== null ? t("figures.winsDetail", { page: address(top.url), wins: percent(top.wins, 1) }) : t("figures.winsNone")}</span>} />
+            <Figure label={t("figures.winsShort")} about={t("figures.wins")} value={percent(data.cited, data.read)} detail={<span className="text-secondary">{top && top.wins !== null ? t("figures.winsDetail", { page: address(top.url), wins: percent(top.wins, 1) }) : t("figures.winsNone")}</span>} />
             <Figure label={t("figures.instead")} value={top ? top.host : "–"} detail={<span className="text-secondary">{top ? t("figures.insteadDetail", { count: top.times }) : t("figures.insteadNone")}</span>} />
-            <Figure label={t("figures.google")} value={formatNumber(data.questions.length)} detail={<span className="text-secondary">{t("figures.googleDetail")}</span>} />
+            <Figure label={t("figures.googleShort")} about={t("figures.google")} value={formatNumber(data.questions.length)} detail={<span className="text-secondary">{t("figures.googleDetail")}</span>} />
           </FigureRow>
 
           {view === "answers" ? (

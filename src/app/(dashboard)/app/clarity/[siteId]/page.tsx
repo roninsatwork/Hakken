@@ -124,13 +124,13 @@ export default function ClarityOverviewPage() {
           foot={<Sparkline values={data.byDay.map((day) => day.visits)} colour={CHART_SERIES_ORANGE} label={tc("visits")} hover={{ days: dayNames, figure: formatNumber, name: tc("visits") }} />}
         />
         <Figure
-          label={tc("read")}
+          label={tc("readShort")} about={tc("read")}
           value={percent(now.scroll)}
           detail={<ThanLine now={now.scroll} before={before?.scroll} beforeWords={beforeWords} kind="share" />}
           foot={<Sparkline values={data.byDay.map((day) => day.scroll ?? 0)} colour={CHART_SERIES_VIOLET} label={tc("read")} hover={{ days: dayNames, figure: (value) => `${Math.round(value)}%`, name: tc("read") }} />}
         />
         <Figure
-          label={tc("broke")}
+          label={tc("brokeShort")} about={tc("broke")}
           href={errorsHref}
           value={formatNumber(now.errors)}
           detail={<ThanLine now={now.errors} before={before?.errors} beforeWords={beforeWords} better="down" />}

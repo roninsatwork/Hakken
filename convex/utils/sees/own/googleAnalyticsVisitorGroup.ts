@@ -30,12 +30,17 @@ export function visitorGroupFindings(data: Row): OwnFound[] {
   const lands = isRow(data.landsMost) ? data.landsMost : null;
   if (lands && typeof lands.name === "string" && isNumber(lands.sharePercent) && visits > 0) {
     const share = round1(lands.sharePercent);
+    // The count and the whole the share was worked out from (the landing grid), never the share multiplied by the
+    // list's visits: that made "26 of the 63 visits" beside 41.5% (the real press of 17 December 2026).
+    const counted = isNumber(lands.visits) && isNumber(lands.of) ? { value: lands.visits, of: lands.of } : null;
     found.push({
       id: `holdsMost:landsMost:visits:${lands.name}`, kind: "holdsMost", list: "landsMost", score: 1 + share / 100,
-      params: { name: lands.name, measure: "visits", share, value: Math.round((visits * share) / 100), outOf: visits, of: name },
+      params: counted ? { name: lands.name, measure: "visits", share, value: counted.value, outOf: counted.of, of: name } : { name: lands.name, measure: "visits", share, of: name },
       facts: [
-        { key: "value", value: Math.round((visits * share) / 100), unit: "count", label: `${lands.name}: visits that started there` },
-        { key: "whole", value: visits, unit: "count", label: `${name}: visits` },
+        ...(counted ? [
+          { key: "value", value: counted.value, unit: "count" as const, label: `${lands.name}: visits that started there` },
+          { key: "whole", value: counted.of, unit: "count" as const, label: `${name}: visits counted by where they started` },
+        ] : []),
         { key: "share", value: share, unit: "percent", label: `${lands.name}'s share of ${name}'s visits` },
       ],
     });

@@ -7,10 +7,10 @@ chart-card
 figure: Keywords →
   figure-foot
     sparkline
-figure: Estimated visits a month →
+figure: Traffic →
   figure-foot
     sparkline
-figure: In Google's AI Overviews →
+figure: AI Overviews →
   figure-foot
     sparkline
 figure: Named by AI →
@@ -18,16 +18,16 @@ figure: Named by AI →
     sparkline
 chart-card
   section-bar: Backlink profile
-figure: Website strength →
+figure: Site strength →
   figure-foot
     ring
-figure: Home page strength →
+figure: Home strength →
   figure-foot
     ring
 figure: Links to you →
   figure-foot
     sparkline
-figure: Linking websites →
+figure: Ref. domains →
   figure-foot
     sparkline
 chart-card

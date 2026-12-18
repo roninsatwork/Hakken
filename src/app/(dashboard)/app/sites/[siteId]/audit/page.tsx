@@ -144,7 +144,7 @@ export default function SiteAuditPage() {
         <FigureRow columns={5}>
           <Figure label={t("score")} value={formatNumber(audit?.onPageScore)} detail={<span className="text-muted">{t("scoreScale")}</span>} />
           <Figure
-            label={t("pages")}
+            label={t("pagesShort")} about={t("pages")}
             value={formatNumber(audit?.pagesCrawled)}
             detail={pagesDetail === null ? undefined : <span className="text-muted">{pagesDetail}</span>}
           />

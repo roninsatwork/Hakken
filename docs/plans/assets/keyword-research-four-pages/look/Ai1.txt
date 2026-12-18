@@ -9,7 +9,7 @@ chart-card
   section-bar: The prompt
 figures
   figure: AI mentions
-  figure: Name a tracked website
+  figure: Competitors
   figure: Brands named
   figure: AI citations
 table: AI platform | You | Named | Citations

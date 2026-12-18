@@ -6,7 +6,7 @@ page-header: Review sentiment
 figures
   figure: Praised most
   figure: Complaints
-  figure: Competitors' top topic
+  figure: Competitor topic
   figure: Reviews read
 chart-card
   section-bar: Topics in reviews

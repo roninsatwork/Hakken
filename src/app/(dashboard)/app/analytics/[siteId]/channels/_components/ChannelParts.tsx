@@ -74,7 +74,7 @@ export function ChannelFigures({ figures, assistants }: { figures: ChannelTop["f
         detail={quiet(t("conversionsDetail", { rate: formatPercent(rate), siteRate: formatPercent(siteRate) }))}
       />
       <Figure
-        label={t("started")}
+        label={t("startedShort")} about={t("started")}
         value={figures.started === null ? "–" : formatNumber(figures.started)}
         detail={quiet(figures.startedBefore === null ? t("startedFirst") : t("startedDetail", { before: formatNumber(figures.startedBefore) }))}
       />

@@ -28,10 +28,10 @@ export function CannibalisationBoxes({ summary }: { summary: Summary | null }) {
   const figure = (value: number | null | undefined) => (summary && value !== null && value !== undefined ? formatNumber(value) : "…");
   return (
     <FigureRow>
-      <Figure label={t("keywords")} value={figure(summary?.rows)} detail={quiet(t("rule"))} />
+      <Figure label={t("keywordsShort")} about={t("keywords")} value={figure(summary?.rows)} detail={quiet(t("rule"))} />
       <Figure label={t("pages")} value={figure(summary?.pagesInvolved)} detail={quiet(t("ofShown", { count: formatNumber(summary?.pagesShown ?? 0) }))} />
-      <Figure label={t("shown")} value={figure(summary?.impressions)} detail={quiet(t("leftOut"))} />
-      <Figure label={t("clicks")} value={figure(summary?.clicks)} />
+      <Figure label={t("shownShort")} about={t("shown")} value={figure(summary?.impressions)} detail={quiet(t("leftOut"))} />
+      <Figure label={t("clicksShort")} about={t("clicks")} value={figure(summary?.clicks)} />
     </FigureRow>
   );
 }

@@ -6,7 +6,7 @@ detail-header
   page-header: ‹the record's name›
 figures
   figure: Position
-  figure: Estimated searches a month
+  figure: Searches a month
   figure: Estimated visits a month
 chart-card
   section-bar: Position over time

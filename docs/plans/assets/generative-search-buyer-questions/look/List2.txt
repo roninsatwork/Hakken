@@ -5,7 +5,7 @@ page-header: Buyer questions
 figures
   figure: Buyer questions
   figure: Credits a check
-  figure: Questions where an assistant named you
+  figure: Named you
 notice (info)
 section-bar: Every buyer question
 table-controls

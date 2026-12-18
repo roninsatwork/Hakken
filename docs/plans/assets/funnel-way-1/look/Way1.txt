@@ -4,7 +4,7 @@
 page-header: Funnel
 figures
   figure: Visits
-  figure: Left straight away
+  figure: Left at once
   figure: Pages a visit
   figure: Events
 chart-card

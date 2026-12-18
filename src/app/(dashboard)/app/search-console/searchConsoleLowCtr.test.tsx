@@ -72,7 +72,7 @@ describe("Shown but not clicked", () => {
     render(<SearchConsoleLowCtrPage />);
     await screen.findByText("/door-locks/");
     const boxes = within(document.querySelector('[data-part="figures"]') as HTMLElement);
-    for (const label of ["Shown a lot, clicked a little", "Times Google showed them", "Clicks they got", "Clicks you'd usually get"]) {
+    for (const label of ["Low CTR", "Impressions", "Clicks", "Expected clicks"]) {
       expect(boxes.getByText(label)).toBeInTheDocument();
     }
     expect(boxes.getByText("Out of 40 pages Google showed")).toBeInTheDocument();

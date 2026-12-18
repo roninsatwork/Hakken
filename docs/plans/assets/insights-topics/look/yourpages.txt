@@ -5,10 +5,10 @@ detail-header
   back: Topics Compared
   page-header: ‹the record's name›
 figures
-  figure: Pages that open →
-  figure: Pages that rank in a topic →
-  figure: Pages that rank in none →
-  figure: # clicks or more from home →
+  figure: Live pages →
+  figure: Ranking →
+  figure: Not ranking →
+  figure: Deep pages →
 chart-card
   section-bar: How far each page is from your home page
 section-bar: Pages

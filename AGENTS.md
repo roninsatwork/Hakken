@@ -936,6 +936,16 @@ drifted from the app: "We cannot go through this with every agent").
   search inside its table's box. Headings are small capitals on every table,
   and a row that opens a page is opened by the whole row, which ends in an
   arrow, its words plain. `docs/design-system/components/ControlsBox`.
+- **A box's name is one line and the line under its number is only the move, on every box on the site**
+  (Anthony, 17 December 2026: "there are still a lot of pages that dont use the standard hero box", then "we cant
+  have [titles too long] on any box on the site", "this is across the site please"). When the (i) came in, only a
+  plain grey line moved into it, and nothing checked the rest: Search Console's keyword screen still said "▼ 6.2
+  places worse than the same days last month · Google's own average", and Countries' names were cut ("OUT OF EVERY
+  100 CLICK…"). Under the number goes "▲ 4 more" alone; what it's compared with goes in the (i) (`ChangeLine`'s
+  `against`, `FigureNote`). A name that doesn't fit at 1,330 is said short, the industry's short name where there is
+  one (CTR, KD, Volume, Traffic), with the whole name in the (i) through `about`. Only a name from the client's own
+  data (a conversion's name) may be cut, with `nameFromData`. Every screen's tests fail a box that breaks either
+  rule (`src/ui/components/screens/figureRule.ts`). `docs/design-system/components/Figure/README.md` has the widths.
 - **No count line over a table** (Anthony, 17 December 2026, of "1 website" over
   AI search's list: "i dont want the 1 website line on the table going
   forward"). The footer's "Showing 1-25 of 11,353" says it. `TableBar` draws no

@@ -7,7 +7,7 @@ detail-header
 select: Keyword research
 figures
   figure: Content gap
-  figure: Organic keywords
+  figure: Keywords
   figure: Gap traffic
 table-download
   filter: Tick keywords to add them

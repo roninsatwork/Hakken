@@ -165,7 +165,7 @@ export function GovernanceActivity({ riskMix, systems }: GovernanceActivityProps
             }
           />
           <Figure
-            label={t("tiles.oversight.label")}
+            label={t("tiles.oversight.labelShort")} about={t("tiles.oversight.label")}
             value={oversight.decided.toLocaleString()}
             detail={
               oversight.medianMinutes === null

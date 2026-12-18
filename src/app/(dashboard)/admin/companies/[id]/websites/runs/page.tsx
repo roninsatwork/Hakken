@@ -70,7 +70,7 @@ export default function CompanyCollectionRunsPage() {
           detail={<span className="text-muted">{summary?.lastRun ? when(summary.lastRun.startedAt) : ""}</span>}
         />
         <Figure
-          label={t("figures.estimate")}
+          label={t("figures.estimateShort")} about={t("figures.estimate")}
           value={summary?.estimate ? dollars(summary.estimate.perMonthUsd) : "–"}
           detail={<span className="text-muted">{summary?.estimate ? t("figures.estimateHint") : t("figures.estimateOff")}</span>}
         />

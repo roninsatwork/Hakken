@@ -1,4 +1,5 @@
 import { cleanup, renderWithProviders as render, screen, waitFor, within } from "@/src/test/renderWithProviders";
+import { figureAbout } from "@/src/test/figureAbout";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAction, useMutation, useQuery } from "convex/react";
 import { useScreenDay } from "@/src/test/realTime";
@@ -97,17 +98,16 @@ function box(label: string) {
 describe("Countries and devices, Way 1", () => {
   it("the four boxes are about the country chosen, each against the dates before, and no line says how they are counted", async () => {
     render(<SearchConsolePlacesPage />);
-    await screen.findByText("In the United Kingdom");
+    await waitFor(() => expect(figureAbout("Clicks")).toBe("In the United Kingdom. Compared with July."));
     expect(within(box("Clicks")).getByText("7,124")).toBeInTheDocument();
-    expect(within(box("Clicks")).getByText("In the United Kingdom")).toBeInTheDocument();
-    expect(within(box("Clicks")).getByText("▼ 5% fewer than July")).toBeInTheDocument();
+    expect(within(box("Clicks")).getByText("▼ 5% fewer")).toBeInTheDocument();
     // 7,124 of 7,973 clicks is 89 in 100; 7,518 of 8,540 was 88.
-    expect(within(box("Out of every 100 clicks")).getByText("89")).toBeInTheDocument();
-    expect(within(box("Out of every 100 clicks")).getByText("▲ 1 more than July")).toBeInTheDocument();
-    expect(within(box("From other countries")).getByText("849")).toBeInTheDocument();
-    expect(within(box("From other countries")).getByText("▼ 17% fewer than July")).toBeInTheDocument();
-    expect(within(box("Countries with a click")).getByText("7 of 8")).toBeInTheDocument();
-    expect(within(box("Countries with a click")).getByText("▼ 2 fewer than July")).toBeInTheDocument();
+    expect(within(box("Of 100 clicks")).getByText("89")).toBeInTheDocument();
+    expect(within(box("Of 100 clicks")).getByText("▲ 1 more")).toBeInTheDocument();
+    expect(within(box("Other countries")).getByText("849")).toBeInTheDocument();
+    expect(within(box("Other countries")).getByText("▼ 17% fewer")).toBeInTheDocument();
+    expect(within(box("Countries")).getByText("7 of 8")).toBeInTheDocument();
+    expect(within(box("Countries")).getByText("▼ 2 fewer")).toBeInTheDocument();
     expect(screen.queryByText(/count every country/i)).not.toBeInTheDocument();
     // Every country, whatever the country chosen; the devices in the country chosen.
     expect(splitAsks.filter((ask) => ask.dimension === "country").every((ask) => !("country" in ask))).toBe(true);
@@ -118,10 +118,10 @@ describe("Countries and devices, Way 1", () => {
   it("another home country chosen: the boxes and the devices follow it, and the countries table still lists every country", async () => {
     nav.search = "country=moz";
     render(<SearchConsolePlacesPage />);
-    await screen.findByText("In Mozambique");
+    await waitFor(() => expect(figureAbout("Clicks")).toContain("In Mozambique."));
     expect(within(box("Clicks")).getByText("20")).toBeInTheDocument();
-    expect(within(box("Clicks")).getByText("▲ 100% more than July")).toBeInTheDocument();
-    expect(within(box("From other countries")).getByText("7,953")).toBeInTheDocument();
+    expect(within(box("Clicks")).getByText("▲ 100% more")).toBeInTheDocument();
+    expect(within(box("Other countries")).getByText("7,953")).toBeInTheDocument();
     expect(screen.getByText("Devices in Mozambique")).toBeInTheDocument();
     expect(splitAsks.filter((ask) => ask.dimension === "device").at(-1)).toMatchObject({ country: "moz" });
     expect(screen.getByText("United Kingdom")).toBeInTheDocument();

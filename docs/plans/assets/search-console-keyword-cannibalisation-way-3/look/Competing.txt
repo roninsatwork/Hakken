@@ -4,10 +4,10 @@
 page-header: Keyword cannibalisation
 filter: Show
 figures
-  figure: Keywords two pages share
+  figure: Keywords
   figure: Pages competing
-  figure: Times Google showed them
-  figure: Clicks they got
+  figure: Impressions
+  figure: Clicks
 chart-card
   section-bar: Which page Google showed for ai agency each day
 table-download

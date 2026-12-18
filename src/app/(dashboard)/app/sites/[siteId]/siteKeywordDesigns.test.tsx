@@ -97,8 +97,10 @@ describe("Site structure", () => {
     expect(screen.getByRole("columnheader", { name: "sites.structure.columns.traffic" })).toHaveAttribute("aria-sort", "descending");
     const folders = screen.getAllByRole("row").slice(1).map((row) => row.querySelector("a")?.textContent);
     expect(folders).toEqual(["sites.structure.home", "/services/", "/blog/"]);
-    // Each folder's share of the searches beside its share of the visits: the blog holds most searches and few visits.
-    expect(screen.getAllByRole("row")[3].getAttribute("title") ?? screen.getAllByRole("row")[3].innerHTML).toContain("60%");
+    // One bar a row, the folder's share of the visits (17 December 2026): the blog holds 60% of the searches but 3% of
+    // the visits, and its row shows the 3% alone, its searches share left to the hover.
+    const blog = screen.getAllByRole("row")[3].querySelector("[data-part='structure-shares']");
+    expect(blog?.textContent).toBe("3%");
 
     fireEvent.change(screen.getByRole("combobox", { name: "sites.structure.measure" }), { target: { value: "keywords" } });
     expect(String(nav.replace.mock.calls.at(-1)?.[0])).toContain("size=keywords");

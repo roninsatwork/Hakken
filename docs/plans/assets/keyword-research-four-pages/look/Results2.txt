@@ -7,8 +7,8 @@ detail-header
 select: Keyword research
 figures
   figure: Your position
-  figure: Tracked websites in the top #
-  figure: Highest page rank
+  figure: Tracked in top #
+  figure: Best page rank
   figure: Top # traffic
 table-download
   download: Download CSV

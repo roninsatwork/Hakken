@@ -7,7 +7,7 @@ select: Usage
 section
   section-bar: ronins.co.uk
   figures
-    figure: Credits this month
+    figure: Credits used
     figure: Runs
     figure: Checks
     figure: Each run

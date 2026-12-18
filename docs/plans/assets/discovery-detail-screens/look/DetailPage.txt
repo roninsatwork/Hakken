@@ -6,9 +6,9 @@ detail-header
   page-header: ‹the record's name›
 figures
   figure: Read by ChatGPT
-  figure: How often it wins
+  figure: Win rate
   figure: Cited instead
-  figure: Quoted by Google's AI
+  figure: AI Overviews
 table-download
   download: Download CSV
 table-controls

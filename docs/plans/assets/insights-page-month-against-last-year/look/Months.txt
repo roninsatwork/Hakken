@@ -8,7 +8,7 @@ detail-header
 figures
   figure: Clicks →
   figure: Conversions →
-  figure: Average scroll depth →
+  figure: Scroll depth →
   figure: Cited by AI →
 chart-card
   section-bar: Clicks each month

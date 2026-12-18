@@ -73,15 +73,15 @@ afterEach(() => {
 describe("the four boxes", () => {
   it("name the busiest things, with what makes them busiest", async () => {
     shows({});
-    await screen.findByText("On the website now");
-    expect(figure("On the website now").getByText("9")).toBeTruthy();
-    expect(figure("On the website now").getByText("In the last 5 minutes.")).toBeTruthy();
+    await screen.findByText("Online now");
+    expect(figure("Online now").getByText("9")).toBeTruthy();
+    expect(figure("Online now").getByText("In the last 5 minutes.")).toBeTruthy();
     // The home page by its address, "/", as every screen names a page since 16 December 2026: "Home page" until then.
     expect(figure("Busiest page").getByText("/")).toHaveAttribute("title", `${HOME.name}\n/`);
     expect(figure("Busiest page").getByText("4 people and 11 views.")).toBeTruthy();
     expect(figure("Busiest town").getByText("London")).toBeTruthy();
     expect(figure("Busiest town").getByText("5 of 26 people.")).toBeTruthy();
-    expect(figure("Newest conversion").getByText("1 minute ago.")).toBeTruthy();
+    expect(figure("Newest").getByText("1 minute ago.")).toBeTruthy();
   });
 
   it("give any other page its address, its title and whole address on hover", async () => {
@@ -107,7 +107,7 @@ describe("the four boxes", () => {
 
   it("skip a town Google can't name", async () => {
     shows({ places: [{ name: "(not set)", people: 9, views: 0, times: 0 }, { name: "Leeds", people: 2, views: 0, times: 0 }] });
-    await screen.findByText("On the website now");
+    await screen.findByText("Online now");
     expect(figure("Busiest town").getByText("Leeds")).toBeTruthy();
   });
 });

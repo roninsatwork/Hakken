@@ -5,10 +5,10 @@ detail-header
   back: Topical Maps
   page-header: ‹the record's name›
 figures
-  figure: Searches you cover →
+  figure: Covered →
   figure: You have →
   figure: To write →
-  figure: Changed by you →
+  figure: Changed →
 chart-card
   section-bar: How much of Mobile apps you cover
 map-pages

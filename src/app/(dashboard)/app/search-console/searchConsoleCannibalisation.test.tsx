@@ -76,7 +76,7 @@ describe("Keyword cannibalisation", () => {
     await screen.findByText("door hinges");
     expect(listAsked()).toMatchObject({ dimension: "query", view: "competing", sort: "impressions", direction: "desc" });
     const boxes = within(document.querySelector('[data-part="figures"]') as HTMLElement);
-    for (const label of ["Keywords two pages share", "Pages competing", "Times Google showed them", "Clicks they got"]) expect(boxes.getByText(label)).toBeInTheDocument();
+    for (const label of ["Keywords", "Pages competing", "Impressions", "Clicks"]) expect(boxes.getByText(label)).toBeInTheDocument();
     expect(boxes.getByText("Out of 31 pages Google showed")).toBeInTheDocument();
     expect(boxes.getByText("Your home page and searches for your name are left out")).toBeInTheDocument();
   });

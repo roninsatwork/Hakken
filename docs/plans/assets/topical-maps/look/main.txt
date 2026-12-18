@@ -3,10 +3,10 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Topical Maps
 figures
-  figure: Searches you cover →
+  figure: Covered →
   figure: You have →
   figure: To write →
-  figure: Changed by you →
+  figure: Changed →
 chart-card
   section-bar: Your website's map
 section-bar: Your key topics

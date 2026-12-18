@@ -3,6 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
+import { ChangeLine } from "@/src/ui/components/screens/Change";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { periodSpan, spanBefore, ukDay, type MenuPeriod } from "@/convex/utils/calendarPeriods";
@@ -48,6 +49,7 @@ export function DashboardNumbers({ period, siteId, firstSite, websites }: {
   websites: readonly string[];
 }) {
   const t = useTranslations("dashboard.numbers");
+  const tChange = useTranslations("ui.change");
   const ts = useTranslations("dashboard.sections");
   const figures = useQuery(api.dashboard.dashboardFigures, { period, ...(siteId ? { siteId } : {}) });
   const websitesKey = websites.join(",");
@@ -65,12 +67,12 @@ export function DashboardNumbers({ period, siteId, firstSite, websites }: {
   const tp = useTranslations("common.periods");
   const words = { before: spanName(before ? { from: before.from, to: before.to } : null) ?? tp(`before.${period}`) };
   if (!figures || (!figures.analytics && !figures.searchConsole)) return null;
+  // Under each number, only its move; what it's set against goes in the box's (i) (docs/design-system/components/Figure).
   const versus = (now: number, then: number | null) => {
     if (then === null || then === 0) return undefined;
-    if (now === then) return <span className="text-secondary">{t("same", { before: words.before })}</span>;
-    return now > then
-      ? <span className="text-success">{t("more", { change: percentChange(now, then), before: words.before })}</span>
-      : <span className="text-destructive">{t("fewer", { change: percentChange(now, then), before: words.before })}</span>;
+    const against = tChange("against", { before: words.before });
+    if (now === then) return <ChangeLine by={0} against={against}>{tChange("noChange")}</ChangeLine>;
+    return <ChangeLine by={now - then} against={against}>{tChange(now > then ? "more" : "fewer", { change: percentChange(now, then) })}</ChangeLine>;
   };
   // A bar for each day under each number, in the new look (docs/design-system/components/DayBars). Each shows its day's
   // figure when pointed at, as every chart does (Anthony, 6 December 2026: "every chart needs a hover").

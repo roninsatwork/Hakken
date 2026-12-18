@@ -84,15 +84,16 @@ describe("a page's own screen, Way 3", () => {
     expect(screen.getByRole("heading", { name: PAGE })).toBeInTheDocument();
     expect(screen.getByText("sites.pageRecord.description morehandles.co.uk")).toBeInTheDocument();
     expect(screen.getByText("271")).toBeInTheDocument();
-    expect(screen.getByText("sites.pageRecord.figures.fewer 51 5 October")).toBeInTheDocument();
-    expect(screen.getByText("sites.pageRecord.figures.worse 1 5 October")).toBeInTheDocument();
+    expect(screen.getByText("ui.change.fewer 51")).toBeInTheDocument();
+    expect(screen.getAllByText(/^ui\.change\.against 5 October\./).length).toBeGreaterThan(0);
+    expect(screen.getByText("ui.change.worse 1 1")).toBeInTheDocument();
     expect(screen.getByText("558")).toBeInTheDocument();
     expect(screen.getByText("sites.pageRecord.figures.visitsOn 15 November")).toBeInTheDocument();
   });
 
   it("on dates holding one older check says so, and leaves out the visits known for the newest check alone", () => {
     open("period=custom&from=2026-10-01&to=2026-10-31", OCTOBER);
-    expect(screen.getAllByText("sites.pageRecord.figures.checkedOnce 5 October").length).toBe(2);
+    expect(screen.getAllByText("sites.pageRecord.figures.checkedOnce 5 October.").length).toBe(2);
     expect(screen.queryByText("558")).not.toBeInTheDocument();
     expect(screen.getByText("sites.pageRecord.figures.onlyNewest 15 November")).toBeInTheDocument();
     expect(screen.getByText("sites.pageRecord.searches.at 5 October")).toBeInTheDocument();
@@ -103,8 +104,8 @@ describe("a page's own screen, Way 3", () => {
   it("counts the websites whose links still point at it", () => {
     open("period=last6Months");
     expect(screen.getByText("sites.pageRecord.figures.links 5")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /sites\.pageRecord\.figures\.linking/ })).toBeNull();
-    expect(screen.getByText("sites.pageRecord.figures.linking")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /sites\.pageRecord\.figures\.linkingShort/ })).toBeNull();
+    expect(screen.getByText("sites.pageRecord.figures.linkingShort")).toBeInTheDocument();
   });
 
   it("draws the page beside its tracked websites, behind a tick list that says only Tracked websites", () => {

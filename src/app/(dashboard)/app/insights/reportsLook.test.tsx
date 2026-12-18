@@ -198,12 +198,12 @@ describe("The SEO Report", () => {
     const summary = document.querySelector('[data-part="executive-summary"]') as HTMLElement;
     expect(within(summary).getByText("Your guides did best. They brought most of the new visits.")).toBeInTheDocument();
     expect(within(summary).getByText("Organic Search visits")).toBeInTheDocument();
-    expect(within(summary).getByText("▲ 120 more than 5 Oct to 3 Nov")).toBeInTheDocument();
+    expect(within(summary).getByText("▲ 120 more")).toBeInTheDocument();
     // Search Console ends on its own newest day, 1 December.
-    expect(within(summary).getByText("▲ 90 more than 3 Oct to 1 Nov")).toBeInTheDocument();
+    expect(within(summary).getByText("▲ 90 more")).toBeInTheDocument();
     expect(within(summary).getByText("Named in AI answers")).toBeInTheDocument();
     // Set against the AI check before the newest, as the AI answers part is, never the 30 days before.
-    expect(within(summary).getByText("▲ 30 more than the October check")).toBeInTheDocument();
+    expect(within(summary).getByText("▲ 30 more")).toBeInTheDocument();
     expect(within(summary).queryAllByRole("link")).toHaveLength(0);
   });
 
@@ -507,7 +507,7 @@ describe("The SEO Report", () => {
     render(<ReportPage />);
 
     const part = document.querySelector('[data-part="site-health"]') as HTMLElement;
-    expect(within(part).getByText(/^▲ 1 point higher than/)).toBeInTheDocument();
+    expect(within(part).getByText("▲ 1 point higher")).toBeInTheDocument();
     expect(within(part).queryByText(/1 points/)).not.toBeInTheDocument();
   });
 

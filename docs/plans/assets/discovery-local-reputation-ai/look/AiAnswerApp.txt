@@ -7,7 +7,7 @@ detail-header
     filter: Where it was asked
 figures
   figure: Where you came
-  figure: Businesses it showed
+  figure: Businesses
   figure: Pages it read
   figure: Searches it ran
 settings-card: The answer, as ChatGPT app showed it

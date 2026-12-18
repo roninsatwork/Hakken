@@ -66,13 +66,13 @@ export default function BingVersusPage() {
             {summary ? (
               <FigureRow>
                 <Figure
-                  label={tf("share")}
+                  label={tf("shareShort")} about={tf("share")}
                   value={formatShare(share)}
                   detail={<span className="text-secondary">{bing && google ? tf("shareOf", { bing: formatNumber(bing.clicks), total: formatNumber(bing.clicks + google.clicks) }) : tf("noGoogle")}</span>}
                 />
-                <Figure label={t("bingHigher")} value={formatNumber(summary.bingHigher)} detail={<span className="text-secondary">{t("ofBoth", { count: formatNumber(summary.onBoth) })}</span>} />
-                <Figure label={t("googleHigher")} value={formatNumber(summary.googleHigher)} detail={<span className="text-secondary">{t("ofBoth", { count: formatNumber(summary.onBoth) })}</span>} />
-                <Figure label={t("onlyBing")} value={formatNumber(summary.onlyBing)} detail={<span className="text-secondary">{t("ofBing", { count: formatNumber(summary.rows) })}</span>} />
+                <Figure label={t("bingHigherShort")} about={t("bingHigher")} value={formatNumber(summary.bingHigher)} detail={<span className="text-secondary">{t("ofBoth", { count: formatNumber(summary.onBoth) })}</span>} />
+                <Figure label={t("googleHigherShort")} about={t("googleHigher")} value={formatNumber(summary.googleHigher)} detail={<span className="text-secondary">{t("ofBoth", { count: formatNumber(summary.onBoth) })}</span>} />
+                <Figure label={t("onlyBingShort")} about={t("onlyBing")} value={formatNumber(summary.onlyBing)} detail={<span className="text-secondary">{t("ofBing", { count: formatNumber(summary.rows) })}</span>} />
               </FigureRow>
             ) : <LoadingBlock className="h-24" />}
             {google ? <BingShareChart weeks={figures?.weeks ?? []} host={status?.host ?? ""} from={figures?.from ?? null} to={figures?.to ?? null} /> : null}

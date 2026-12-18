@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, renderWithProviders as render, screen, waitFor, within } from "@/src/test/renderWithProviders";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { figureAbout } from "@/src/test/figureAbout";
 import { useScreenDay } from "@/src/test/realTime";
 import { useAction, useMutation, useQuery } from "convex/react";
 
@@ -237,9 +238,10 @@ describe("Google Analytics' approved looks", () => {
     const { container } = render(<AnalyticsAllPagesPage />);
     await screen.findAllByText("/ai-agency/");
     // The boxes: the whole website's page views and pages a visit, then busy and quiet out of how many.
-    const figures = (await screen.findByText("Busy pages, fewer views")).closest("[data-part='figures']") as HTMLElement;
+    const figures = (await screen.findByText("Busy, falling")).closest("[data-part='figures']") as HTMLElement;
     expect(within(figures).getByText("152,926")).toBeInTheDocument();
-    expect(within(figures).getByText("▼ 8.9% fewer than September")).toBeInTheDocument();
+    // Under the number only the move; what it's set against is in the box's (i) (docs/design-system/components/Figure).
+    expect(within(figures).getByText("▼ 8.9% fewer")).toBeInTheDocument();
     expect(within(figures).getByText("4.5 in September")).toBeInTheDocument();
     expect(within(figures).getByText("Out of 170 pages with 50 visits or more.")).toBeInTheDocument();
     expect(within(figures).getByText("Out of 9,134 pages with under 50 visits.")).toBeInTheDocument();
@@ -287,13 +289,14 @@ describe("Google Analytics' approved looks", () => {
     // The figures: every conversion, the biggest (no shop here), its rate in every hundred visits, the next biggest.
     const figures = screen.getByText("Conversions", { selector: "[data-part='figure'] *" }).closest("[data-part='figures']") as HTMLElement;
     expect(within(figures).getByText("23")).toBeInTheDocument();
-    expect(within(figures).getByText("▲ 21.1% on the month before")).toBeInTheDocument();
+    expect(within(figures).getByText("▲ 21.1% more")).toBeInTheDocument();
+    expect(figureAbout("Conversions", figures)).toContain("Compared with the month before.");
     expect(within(figures).getAllByText("Contact form sent")).toHaveLength(1);
     expect(within(figures).getByText("14")).toBeInTheDocument();
     // 14 of 2,412 visits, from 11 of 2,225 the month before.
     expect(within(figures).getByText("Conversion rate")).toBeInTheDocument();
     expect(within(figures).getByText("0.6%")).toBeInTheDocument();
-    expect(within(figures).getByText("▲ from 0.5% the month before")).toBeInTheDocument();
+    expect(within(figures).getByText("▲ Up from 0.5%")).toBeInTheDocument();
     expect(within(figures).getByText("Phone number clicked")).toBeInTheDocument();
     // The line opens on the visits it took for one of the biggest conversion.
     await screen.findByText("Visits it took for one contact form sent, day by day");
@@ -434,9 +437,9 @@ describe("Google Analytics' approved looks", () => {
     const figures = screen.getByText("Visits that did it").closest("[data-part='figures']") as HTMLElement;
     expect(within(figures).getAllByText("14").length).toBeGreaterThanOrEqual(2);
     // Times 11 to 14 and visits 11 to 14: the same rise twice.
-    expect(within(figures).getAllByText("▲ 27.3% on the month before")).toHaveLength(2);
+    expect(within(figures).getAllByText("▲ 27.3% more")).toHaveLength(2);
     expect(within(figures).getByText("0.6%")).toBeInTheDocument();
-    expect(within(figures).getByText("▲ from 0.5% the month before")).toBeInTheDocument();
+    expect(within(figures).getByText("▲ Up from 0.5%")).toBeInTheDocument();
     expect(within(figures).queryByText(/£/)).toBeNull();
     // The share of each day's visits that did it (with Show and Compare), a line per channel, and when people convert, Monday first.
     await screen.findByText("Contact form sent, day by day");

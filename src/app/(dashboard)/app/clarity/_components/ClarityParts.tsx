@@ -260,9 +260,9 @@ export function useClaritySpanWords(): (span: { from: string; to: string } | nul
 }
 
 /**
- * A box's line against the dates before, as the redone boxes write it (googleAnalytics.page.boxes): a count says how many
- * more or fewer than 19 to 25 October, a share says where it was, down from 37% on 19 to 25 October, each with its arrow in
- * the words (clarity.common). `better` says which way is good news, for the colour: errors are better fewer. Drawn on
+ * A box's line against the dates before: a count says how many more or fewer, a share says where it was, "▼ Down from
+ * 37%", each with its arrow in the words. What it's set against, "Compared with 19 to 25 October.", goes in the box's
+ * (i) (docs/design-system/components/Figure). `better` says which way is good news, for the colour: errors are better fewer. Drawn on
  * ChangeLine, the kit's line for a figure's sentence.
  */
 export function ThanLine({ now, before, beforeWords, kind = "count", better = "up" }: {
@@ -273,11 +273,14 @@ export function ThanLine({ now, before, beforeWords, kind = "count", better = "u
   better?: "up" | "down";
 }) {
   const t = useTranslations("clarity.common");
+  const tc = useTranslations("ui.change");
   if (!beforeWords) return null;
-  if (now === null || before === null || before === undefined) return <ChangeLine by={null}>{t("nothingBefore", { before: beforeWords })}</ChangeLine>;
+  if (now === null || before === null || before === undefined) return <ChangeLine by={null} against={t("nothingBefore", { before: beforeWords })} />;
   const by = kind === "share" ? Math.round(now) - Math.round(before) : now - before;
   const good = better === "up" ? by : -by;
-  if (by === 0) return <ChangeLine by={0}>{t("sameAs", { before: beforeWords })}</ChangeLine>;
-  if (kind === "share") return <ChangeLine by={good}>{t(by > 0 ? "upFrom" : "downFrom", { figure: `${Math.round(before)}%`, before: beforeWords })}</ChangeLine>;
-  return <ChangeLine by={good}>{t(by > 0 ? "moreThan" : "fewerThan", { change: formatNumber(Math.abs(by)), before: beforeWords })}</ChangeLine>;
+  // Under the number, only the move; what it's set against goes in the box's (i) (docs/design-system/components/Figure).
+  const against = tc("against", { before: beforeWords });
+  if (by === 0) return <ChangeLine by={0} against={against}>{tc("noChange")}</ChangeLine>;
+  if (kind === "share") return <ChangeLine by={good} against={against}>{tc(by > 0 ? "upFrom" : "downFrom", { figure: `${Math.round(before)}%` })}</ChangeLine>;
+  return <ChangeLine by={good} against={against}>{tc(by > 0 ? "more" : "fewer", { change: formatNumber(Math.abs(by)) })}</ChangeLine>;
 }

@@ -11,7 +11,7 @@ import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { useCanWriteHere } from "@/src/ui/components/screens/AccessLevel";
 import { useSeesPart } from "@/src/ui/components/screens/hakkenSeesStore";
 import { DownloadButton, saveTextFile } from "@/src/ui/components/screens/DownloadButton";
-import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figure";
 import { Meter } from "@/src/ui/components/screens/Meter";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
@@ -141,14 +141,18 @@ function ShopBoxes({ answer, choice }: { answer: Answer; choice: ShopChoice }) {
     const share = leftWithout(step.visits, sale.visits);
     const before = step.visitsBefore !== null && sale.visitsBefore !== null ? leftWithout(step.visitsBefore, sale.visitsBefore) : null;
     const rate = share === null ? "–" : formatPercent(share);
-    const label = step.eventName === BASKET ? t("basketsLeft") : step.eventName === CHECKOUT ? t("checkoutsLeft") : t("stepLeft", { step: nameOf(step.eventName) });
+    // Baskets and checkouts are said short, with the whole name in the (i); another step is named from the shop's own data.
+    const label = step.eventName === BASKET ? t("basketsLeftShort") : step.eventName === CHECKOUT ? t("checkoutsLeftShort") : t("stepLeft", { step: nameOf(step.eventName) });
+    const whole = step.eventName === BASKET ? t("basketsLeft") : step.eventName === CHECKOUT ? t("checkoutsLeft") : undefined;
     const words = step.eventName === BASKET ? t("basketsLeftDetail", { rate }) : step.eventName === CHECKOUT ? t("checkoutsLeftDetail", { rate }) : t("stepLeftDetail", { rate, step: nameOf(step.eventName), sale: saleName });
     return (
       <Figure
         key={step.eventName}
         label={label}
+        about={whole}
+        nameFromData={whole === undefined}
         value={formatNumber(Math.max(0, step.visits - sale.visits))}
-        detail={<span className="flex flex-col"><span className="text-secondary">{words}</span><PerVisitLine now={share} before={before} format={inPoints} points lowerIsBetter /></span>}
+        detail={<><FigureNote>{words}</FigureNote><PerVisitLine now={share} before={before} format={inPoints} points lowerIsBetter /></>}
       />
     );
   };
@@ -158,19 +162,21 @@ function ShopBoxes({ answer, choice }: { answer: Answer; choice: ShopChoice }) {
     <FigureRow columns={steps.length > 1 ? 4 : 3}>
       {steps.slice(0, 2).map(left)}
       <Figure
-        label={sale.eventName === PURCHASE ? t("boughtVisits") : t("saleVisits", { sale: saleName })}
+        label={sale.eventName === PURCHASE ? t("boughtVisitsShort") : t("saleVisits", { sale: saleName })}
+        about={sale.eventName === PURCHASE ? t("boughtVisits") : undefined}
+        nameFromData={sale.eventName !== PURCHASE}
         value={formatNumber(sale.visits)}
         detail={(
           <span className="flex flex-col">
-            <span className="text-secondary">{first.eventName === BASKET ? t("boughtOfBasket", { rate: of(sale.visits, first.visits) }) : t("boughtDetail", { rate: of(sale.visits, first.visits), step: nameOf(first.eventName) })}</span>
+            <FigureNote>{first.eventName === BASKET ? t("boughtOfBasket", { rate: of(sale.visits, first.visits) }) : t("boughtDetail", { rate: of(sale.visits, first.visits), step: nameOf(first.eventName) })}</FigureNote>
             <BeforeLine now={sale.visits} before={sale.visitsBefore} />
           </span>
         )}
       />
       <Figure
-        label={t("neverBought")}
+        label={t("neverBoughtShort")} about={t("neverBought")}
         value={t("neverBoughtValue", { count: never.count })}
-        detail={<span className="flex flex-col"><span className="text-secondary">{t("neverBoughtDetail", { rate: of(never.count, never.of) })}</span><BeforeLine now={never.count} before={never.countBefore} lowerIsBetter /></span>}
+        detail={<><FigureNote>{t("neverBoughtDetail", { rate: of(never.count, never.of) })}</FigureNote><BeforeLine now={never.count} before={never.countBefore} lowerIsBetter /></>}
       />
     </FigureRow>
   );

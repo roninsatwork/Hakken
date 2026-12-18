@@ -4,7 +4,7 @@
 page-header: Past lookups
 select: Keyword research
 figures
-  figure: Keywords looked up
+  figure: Looked up
   figure: Top #
   figure: Not in the top #
   figure: Easy to reach

@@ -174,7 +174,7 @@ describe("Performance", () => {
     expect(screen.getByText("1,284")).toBeInTheDocument();
     expect(screen.getByText("61,920")).toBeInTheDocument();
     // The month set against by its name, as Classifications and Tracked pages say it, never "the month before" (data audit, 16 December 2026).
-    expect(screen.getByText(/^searchConsole\.services\.boxes\.more 9\.0% July$/)).toBeInTheDocument();
+    expect(screen.getByText(/^ui\.change\.more 9\.0% /)).toBeInTheDocument();
     expect(screen.queryByText(/common\.periods\.versus/)).not.toBeInTheDocument();
     expect(screen.getByText(/^searchConsole\.performance\.days\.title/)).toBeInTheDocument();
     // Out of every 100 clicks: brand searches, the others Google names, and the 243 Google hides.
@@ -223,7 +223,7 @@ describe("Performance", () => {
     render(<SearchConsolePerformancePage />);
     expect(screen.getAllByText(/^searchConsole\.figures\.heldFrom /).length).toBeGreaterThan(0);
     expect(screen.queryByText(/^searchConsole\.figures\.nothingBefore /)).not.toBeInTheDocument();
-    expect(screen.queryByText("searchConsole.figures.noBefore")).not.toBeInTheDocument();
+    expect(screen.queryByText(/^searchConsole\.figures\.noBefore/)).not.toBeInTheDocument();
     const asked = vi.mocked(useQuery).mock.calls.filter(([reference]) => convexPath(reference).endsWith("searchConsoleFirstDayHeld")).map(([, args]) => args).filter((args) => args !== "skip");
     expect(asked.at(-1)).toMatchObject({ siteId: "site_1", to: "2026-09-26" });
   });
@@ -249,7 +249,7 @@ describe("Performance", () => {
       "searchConsoleSpans:searchConsoleFirstDayHeld": { day: "2026-04-23", days: 157 },
     });
     render(<SearchConsolePerformancePage />);
-    expect(screen.getAllByText("searchConsole.figures.noBefore").length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/^searchConsole\.figures\.noBefore/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/^searchConsole\.figures\.heldFrom /)).not.toBeInTheDocument();
   });
 

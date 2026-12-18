@@ -80,6 +80,7 @@ function NothingCountedBody({ status }: { status: AnalyticsStatus }) {
 
 function ConversionsBody({ status }: { status: AnalyticsStatus }) {
   const t = useTranslations("googleAnalytics.conversions");
+  const tChange = useTranslations("ui.change");
   const tf = useTranslations("googleAnalytics.filters");
   const args = useAnalyticsArgs();
   const [period] = usePeriod();
@@ -132,21 +133,21 @@ function ConversionsBody({ status }: { status: AnalyticsStatus }) {
       {answer ? (
         <FigureRow>
           <Figure label={t("conversions")} value={formatNumber(total)} detail={<BeforeLine now={total} before={totalBefore} />} />
-          {second ? <Figure label={purchase && shop ? t("purchases") : nameOf(second.eventName)} value={formatNumber(second.count)} detail={<BeforeLine now={second.count} before={second.countBefore} />} /> : null}
+          {second ? <Figure label={purchase && shop ? t("purchases") : nameOf(second.eventName)} nameFromData={!(purchase && shop)} value={formatNumber(second.count)} detail={<BeforeLine now={second.count} before={second.countBefore} />} /> : null}
           <Figure
             label={t("conversionRate")}
             value={formatPercent(rate)}
             detail={
               rateBefore !== null && rateChange !== null ? (
-                <ChangeLine by={rateChange}>
-                  {t(rateChange > 0 ? "rateFromUp" : rateChange < 0 ? "rateFromDown" : "rateFromSame", { rate: formatPercent(rateBefore), before: tf(`before.${periodWord(period)}`) })}
+                <ChangeLine by={rateChange} against={tChange("against", { before: tf(`before.${periodWord(period)}`) })}>
+                  {rateChange === 0 ? tChange("noChange") : tChange(rateChange > 0 ? "upFrom" : "downFrom", { figure: formatPercent(rateBefore) })}
                 </ChangeLine>
               ) : (
                 <span className="text-[12px] text-secondary">{t("ofVisits", { visits: formatNumber(answer.visits) })}</span>
               )
             }
           />
-          {fourth ? <Figure label={nameOf(fourth.eventName)} value={formatNumber(fourth.count)} detail={<BeforeLine now={fourth.count} before={fourth.countBefore} />} /> : null}
+          {fourth ? <Figure label={nameOf(fourth.eventName)} nameFromData value={formatNumber(fourth.count)} detail={<BeforeLine now={fourth.count} before={fourth.countBefore} />} /> : null}
         </FigureRow>
       ) : <LoadingBlock className="h-24" />}
 

@@ -6,7 +6,7 @@ import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { FolderTree } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import { CHART_SERIES_BLUE, CHART_SERIES_TEAL } from "@/src/ui/components/charts/chartPalette";
+import { CHART_SERIES_TEAL } from "@/src/ui/components/charts/chartPalette";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Meter } from "@/src/ui/components/screens/Meter";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
@@ -191,12 +191,9 @@ export default function SiteStructurePage() {
           {
             key: "share",
             className: "w-[26%]",
-            header: (
-              <span>
-                {/* The key to the two bars below, in the bars' own colours. */}
-                {t("columns.share")}: <span style={{ color: CHART_SERIES_BLUE }}>{t("shareOf.keywords")}</span> · <span style={{ color: CHART_SERIES_TEAL }}>{t("shareOf.traffic")}</span>
-              </span>
-            ),
+            // One bar, the folder's share of the visits, so every row is one line (Anthony, 17 December 2026: "1 bar").
+            // Its share of the searches is in the hover.
+            header: t("columns.share"),
             sortable: true,
             cell: (row) => {
               const searches = percent(row.keywords, siteTotals.keywords);
@@ -205,9 +202,7 @@ export default function SiteStructurePage() {
               // needs a hover").
               return (
                 <Tooltip label={`${shareLine(searches, t("shareOf.keywords"))} · ${shareLine(visits, t("shareOf.traffic"))}`} className="relative flex w-full">
-                  <span data-part="structure-shares" className="grid w-full grid-cols-[minmax(0,1fr)_36px] items-center gap-x-2 gap-y-1 text-[11px]">
-                    <Meter value={searches / 100} colour={CHART_SERIES_BLUE} className="w-full" />
-                    <span className="text-right font-mono text-secondary">{Math.round(searches)}%</span>
+                  <span data-part="structure-shares" className="grid w-full grid-cols-[minmax(0,1fr)_36px] items-center gap-x-2 text-[11px]">
                     <Meter value={visits / 100} colour={CHART_SERIES_TEAL} className="w-full" />
                     <span className="text-right font-mono text-secondary">{Math.round(visits)}%</span>
                   </span>

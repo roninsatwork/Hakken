@@ -4,9 +4,9 @@
 page-header: Volatility
 figures
   figure: Latest day, # Oct
-  figure: During Google's update
-  figure: Moved # places or more
-  figure: Clicks, last # days to # Oct
+  figure: During update
+  figure: Big movers
+  figure: Clicks, # days
 chart-card
   section-bar: Volatility, day by day
   filter: Show

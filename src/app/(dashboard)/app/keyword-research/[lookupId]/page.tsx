@@ -121,7 +121,7 @@ function KeywordFigures({ lookup, figures }: { lookup: LookupOverview; figures: 
         detail={<OneLine>{t("volumeDetail")}</OneLine>}
       />
       <Figure
-        label={t("kd")}
+        label={t("kdShort")} about={t("kd")}
         value={figures.difficulty === null ? <NoFigure /> : formatNumber(figures.difficulty)}
         detail={figures.difficulty === null ? undefined : <OneLine>{tk(`difficulty.${difficultyWord(figures.difficulty)}`)}</OneLine>}
       />

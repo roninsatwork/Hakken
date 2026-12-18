@@ -102,7 +102,7 @@ export function visitsEyeData(reads: VisitsEyeReads, words: VisitsEyeWords) {
 /** The row a group's own page reads from Visits' saved list (`analyticsListPage`), as much of it as the page shows. */
 type VisitorGroupRow = {
   label: string; visits: number; people: number; engagementRate: number | null; conversions: number; conversionRate: number | null;
-  change: number | null; visitsBefore?: number | null; landsMost?: { share: number } | null;
+  change: number | null; visitsBefore?: number | null; landsMost?: { share: number; visits?: number } | null;
 };
 
 /**
@@ -144,6 +144,12 @@ export function visitorGroupEyeData(
       // Conversions for every 100 visits, never a percentage: the list counts conversions as times, so it can pass 100.
       conversionsPerHundred: row.conversionRate === null ? null : Math.round(row.conversionRate * 1000) / 10,
     },
-    landsMost: context.landsMost === null || !row.landsMost ? null : { name: context.landsMost, sharePercent: Math.round(row.landsMost.share * 1000) / 10 },
+    // The visits counted where it lands, and the group's visits in that count, when kept (17 December 2026). They come
+    // from the landing grid, whose visits can differ a little from the list's, so its share is never multiplied out.
+    landsMost: context.landsMost === null || !row.landsMost ? null : {
+      name: context.landsMost,
+      sharePercent: Math.round(row.landsMost.share * 1000) / 10,
+      ...(row.landsMost.visits !== undefined && row.landsMost.share > 0 ? { visits: row.landsMost.visits, of: Math.round(row.landsMost.visits / row.landsMost.share) } : {}),
+    },
   };
 }

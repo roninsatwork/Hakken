@@ -6,7 +6,7 @@ figures
   figure: Not indexed
   figure: Indexed
   figure: URL is unknown to Google
-  figure: Clicks on pages not indexed
+  figure: Clicks
 chart-card
   section-bar: Pages not indexed each day
 filter: Show

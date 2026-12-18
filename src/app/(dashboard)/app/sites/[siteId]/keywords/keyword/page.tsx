@@ -116,6 +116,7 @@ const lastOfMonth = (day: string) => new Date(Date.UTC(Number(day.slice(0, 4)), 
  */
 export default function SiteKeywordPage() {
   const t = useTranslations("sites.keywordRecord");
+  const tChange = useTranslations("ui.change");
   const tv = useTranslations("sites.aiSearched.pageVerdict");
   const engineLabel = useEngineLabel();
   const tr = useTranslations("sites.record");
@@ -194,10 +195,12 @@ export default function SiteKeywordPage() {
     if (newestCheck.lastDay === rank?.day && rank.status === "NEW" && checks.length === 1) return <span className="text-muted">{t("figures.newAtCheck")}</span>;
     if (!firstCheck || firstCheck.lastDay === newestCheck.lastDay) return <span className="text-muted">{t("figures.checkedOnce", { day: formatDayInWords(newestCheck.lastDay) })}</span>;
     const moved = firstCheck.position - newestCheck.position;
-    if (moved === 0) return <span className="text-muted">{t("figures.unchangedSince", { day: formatDayInWords(firstCheck.lastDay) })}</span>;
+    // Under the number, only the move; the check it's set against goes in the box's (i) (docs/design-system/components/Figure).
+    const against = t("figures.againstCheck", { day: formatDayInWords(firstCheck.lastDay) });
+    if (moved === 0) return <ChangeLine by={0} against={against}>{tChange("noChange")}</ChangeLine>;
     return (
-      <ChangeLine by={moved}>
-        {t(moved > 0 ? "figures.upSince" : "figures.downSince", { count: Math.abs(moved), day: formatDayInWords(firstCheck.lastDay) })}
+      <ChangeLine by={moved} against={against}>
+        {tChange(moved > 0 ? "better" : "worse", { change: formatNumber(Math.abs(moved)), count: Math.abs(moved) })}
       </ChangeLine>
     );
   })();
@@ -458,7 +461,7 @@ export default function SiteKeywordPage() {
         <>
           <FigureRow columns={3}>
             <Figure label={t("figures.position")} value={positionValue} detail={positionDetail} />
-            <Figure label={t("figures.volume")} value={formatNumber(search?.volume ?? bought?.volume)} detail={<span className="text-muted">{t("figures.volumeDetail")}</span>} />
+            <Figure label={t("figures.volumeShort")} about={t("figures.volume")} value={formatNumber(search?.volume ?? bought?.volume)} detail={<span className="text-muted">{t("figures.volumeDetail")}</span>} />
             <Figure
               label={t("figures.traffic")}
               value={visitsKnown ? formatNumber(rank?.traffic) : "–"}

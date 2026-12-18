@@ -336,7 +336,7 @@ export function AiAnswers() {
         <>
           <FigureRow columns={2}>
             <Figure
-              label={t("named")}
+              label={t("namedShort")} about={t("named")}
               value={t("namedValue", { named: formatNumber(ai.named.now), questions: formatNumber(ai.questions) })}
               detail={<ThanBefore figure={named.figure} before={t("theCheck", { month: previousMonth ?? newestMonth })} {...(named.thin === "now" ? { none: t("thin") } : !previousMonth ? { none: t("noEarlierCheck") } : named.thin ? { none: t("thinBefore", { month: previousMonth }) } : {})} />}
               href="#ai-answers-details"
@@ -601,14 +601,14 @@ export function HowPeopleRead() {
           foot={<Sparkline values={read.byDay.map((day) => day.visits)} colour={CHART_SERIES_ORANGE} label={tc("visits")} hover={{ days, figure: formatNumber, name: tc("visits") }} />}
         />
         <Figure
-          label={tc("read")}
+          label={tc("readShort")} about={tc("read")}
           value={read.scroll.now === null ? <NoFigure /> : `${read.scroll.now.toFixed(1)}%`}
           detail={<ThanBefore figure={read.scroll} before={spans.before} points />}
           href="#how-people-read-details"
           foot={<Sparkline values={read.byDay.map((day) => day.scroll ?? 0)} colour={CHART_SERIES_VIOLET} label={tc("read")} hover={{ days, figure: (value) => percent(value), name: tc("read") }} />}
         />
         <Figure
-          label={tc("broke")}
+          label={tc("brokeShort")} about={tc("broke")}
           value={formatNumber(read.broke.now)}
           detail={<ThanBefore figure={read.broke} before={spans.before} fewerIsBetter />}
           foot={<Sparkline values={read.byDay.map((day) => day.broke)} colour={CHART_SERIES_ROSE} label={tc("broke")} hover={{ days, figure: formatNumber, name: tc("broke") }} />}

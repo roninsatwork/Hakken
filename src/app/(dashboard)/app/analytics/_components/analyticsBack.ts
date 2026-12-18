@@ -30,6 +30,8 @@ export const BACK_SCREENS = {
   visits: "visitors",
   visitors: "visitors",
   "tracking-health": "trackingHealth",
+  // Connection's events open an event's page, which comes back to it (17 December 2026).
+  connection: "connection",
 } as const;
 
 export type BackScreen = (typeof BACK_SCREENS)[keyof typeof BACK_SCREENS];

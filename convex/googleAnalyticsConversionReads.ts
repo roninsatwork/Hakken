@@ -355,7 +355,7 @@ export const visitorMapValidator = v.union(v.null(), v.object({
     visits: v.number(),
     cells: v.array(v.object({ visits: v.number(), conversions: v.number() })),
     /** The classification most of the group's visits started on, and its share; null with none. */
-    lands: v.union(v.null(), v.object({ kind: v.string(), share: v.number() })),
+    lands: v.union(v.null(), v.object({ kind: v.string(), share: v.number(), visits: v.optional(v.number()) })),
   })),
 }));
 
@@ -434,7 +434,8 @@ export async function readVisitorMap(ctx: SiteReader, args: ObjectType<typeof vi
       key,
       visits,
       cells: shown.map(cellOf),
-      lands: most && visits > 0 ? { kind: most[0], share: most[1].visits / visits } : null,
+      // Its visits too, so a count said beside the share is the one counted (17 December 2026), never share × visits.
+      lands: most && visits > 0 ? { kind: most[0], share: most[1].visits / visits, visits: most[1].visits } : null,
     };
   }).filter((row) => row.visits > 0);
   return {

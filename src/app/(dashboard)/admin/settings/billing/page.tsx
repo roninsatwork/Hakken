@@ -19,6 +19,8 @@ import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 
 type Overview = FunctionReturnType<typeof api.billingMetrics.overview>;
 /** Every billing status a company can show, "manual" being a company with no billing account. */
+/** The boxes whose names are said short ("Paid users"), each with its whole name in its (i). */
+const SHORT_NAMES = new Set(["paidUsers", "cancelling", "pending", "canceled"]);
 const BILLING_STATUSES = ["active", "trialing", "pending", "incomplete", "incomplete_expired", "past_due", "unpaid", "paused", "unsupported", "canceled", "manual"];
 /** The figure boxes that are a list of statuses open the table narrowed to them (AGENTS.md: "a figure box opens the list behind its number"). */
 const FIGURE_STATUSES: Partial<Record<string, string[]>> = {
@@ -65,7 +67,9 @@ export default function BillingOverviewPage() {
       <FigureRow>
         {(["paidCompanies", "paidUsers", "paymentIssues", "cancelling", "totalCompanies", "totalUsers", "pending", "canceled"] as const).map(key => {
           const opens = FIGURE_STATUSES[key];
-          return <Figure key={key} label={t(key)} value={report[key].toLocaleString(locale)} href={opens ? `/admin/settings/billing?show=${opens.join(",")}` : undefined} />;
+          // A name too long for its box is said short, with the whole name in the (i) (docs/design-system/components/Figure).
+          const short = SHORT_NAMES.has(key);
+          return <Figure key={key} label={t(short ? `${key}Short` : key)} about={short ? t(key) : undefined} value={report[key].toLocaleString(locale)} href={opens ? `/admin/settings/billing?show=${opens.join(",")}` : undefined} />;
         })}
       </FigureRow>
       <FigureRow columns={1}>

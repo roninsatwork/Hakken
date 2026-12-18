@@ -32,6 +32,7 @@ import { useEventFunnel } from "../../../_components/AnalyticsListScreen";
 import { formatPercent, pathOf } from "../../../_components/analyticsFormat";
 import { useEventName } from "../../../_components/useEventName";
 import { useEventNoteFor } from "../../../_components/useEventNote";
+import { useBackTo } from "../../../_components/useBackTo";
 import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, useDevice, usePageHref, usePeriod, type AnalyticsStatus, periodWord } from "../../../_components/useAnalytics";
 
 type Answer = NonNullable<FunctionReturnType<typeof api.googleAnalyticsEventReads.analyticsEvent>>;
@@ -97,6 +98,7 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
   const [period] = usePeriod();
   const [device] = useDevice();
   const hrefFor = useAnalyticsHref(args.siteId);
+  const backTo = useBackTo(args.siteId, { label: t("back"), href: hrefFor("conversions") });
   const pageHref = usePageHref();
   const nameOf = useEventName();
   const event = useSearchParams().get("key") ?? "";
@@ -129,8 +131,9 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
   return (
     <div className="flex flex-col gap-9">
       <DetailHeader
-        // Every event is listed on Conversions (ga-conversions-visitors-plan.md CV1).
-        back={{ label: t("back"), href: hrefFor("conversions") }}
+        // Back to where it was opened from, Connection's list of events included; else Conversions, which lists every
+        // event (ga-conversions-visitors-plan.md CV1).
+        back={backTo}
         icon={<MousePointerClick className="h-5 w-5 text-brand" />}
         title={event ? name : "…"}
         description={what ? t("descriptionWhat", { google: event, what }) : t("description", { google: event })}
@@ -147,7 +150,7 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
           <Figure label={t("visits")} value={formatNumber(figures.visits)} detail={<span className="text-secondary">{figures.visitsShare === null ? "–" : t("visitsShare", { rate: formatPercent(figures.visitsShare) })}</span>} />
           {/* People, not visits: Google cannot join an event to conversions in the same visit (Anthony, 2026-10-11). */}
           <Figure
-            label={t("after")}
+            label={t("afterShort")} about={t("after")}
             value={answer?.after ? formatNumber(answer.after.converted) : "–"}
             detail={(
               <span className="text-secondary">

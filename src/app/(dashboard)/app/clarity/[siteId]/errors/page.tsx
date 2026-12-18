@@ -122,10 +122,10 @@ export default function ClarityErrorsPage() {
       {period.countedFrom ? <Notice>{tc("countedFrom", { day: formatDay(period.countedFrom) })}</Notice> : null}
       <HakkenSees says={says} steps={steps} page={{ screen: "clarity.errors", siteId: args.siteId, data: seen, links: pageLinks(data.pages.slice(0, 3).map((row) => row.line.page), pageHref) }} />
       <FigureRow columns={4}>
-        <Figure label={tc("broke")} value={formatNumber(now.errors)} detail={<ThanLine now={now.errors} before={before?.errors} beforeWords={beforeWords} better="down" />} />
-        <Figure label={t("figures.clicksPlain")} value={formatNumber(now.errorClicks)} detail={<ThanLine now={now.errorClicks} before={before?.errorClicks} beforeWords={beforeWords} better="down" />} />
+        <Figure label={tc("brokeShort")} about={tc("broke")} value={formatNumber(now.errors)} detail={<ThanLine now={now.errors} before={before?.errors} beforeWords={beforeWords} better="down" />} />
+        <Figure label={t("figures.clicksPlainShort")} about={t("figures.clicksPlain")} value={formatNumber(now.errorClicks)} detail={<ThanLine now={now.errorClicks} before={before?.errorClicks} beforeWords={beforeWords} better="down" />} />
         <Figure label={t("figures.pagesPlain")} value={formatNumber(data.pages.length)} detail={<ThanLine now={data.pages.length} before={data.errorPages?.before} beforeWords={beforeWords} better="down" />} />
-        <Figure label={t("figures.daysPlain")} value={formatNumber(daysBroke(data.byDay))} detail={<ThanLine now={daysBroke(data.byDay)} before={data.beforeByDay.length > 0 ? daysBroke(data.beforeByDay) : null} beforeWords={beforeWords} better="down" />} />
+        <Figure label={t("figures.daysPlainShort")} about={t("figures.daysPlain")} value={formatNumber(daysBroke(data.byDay))} detail={<ThanLine now={daysBroke(data.byDay)} before={data.beforeByDay.length > 0 ? daysBroke(data.beforeByDay) : null} beforeWords={beforeWords} better="down" />} />
       </FigureRow>
 
       <ChartCard

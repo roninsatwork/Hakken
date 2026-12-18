@@ -99,13 +99,13 @@ function CrawlingBody({ status }: { status: BingStatus }) {
       {crawling ? (
         <FigureRow>
           <Figure
-            label={t("inIndex")}
+            label={t("inIndexShort")} about={t("inIndex")}
             value={asked.length > 0 ? t("ofTotal", { count: formatNumber(inIndex), total: formatNumber(asked.length) }) : "–"}
             detail={<span className="text-secondary">{pages.some((row) => row.googleIndexed !== null) ? t("googleIndexed", { count: formatNumber(googleIndexed), total: formatNumber(pages.length) }) : t("notAsked")}</span>}
           />
           <Figure label={t("read")} value={formatNumber(crawling.totals.crawled)} detail={<span className="text-secondary">{t("inDays")}</span>} />
-          <Figure label={t("errors")} value={formatNumber(crawling.totals.errors)} detail={<span className="text-secondary">{t("inDays")}</span>} />
-          <Figure label={t("blocked")} value={formatNumber(crawling.totals.blocked)} detail={<span className="text-secondary">{crawling.totals.blocked === 0 ? t("none") : t("inDays")}</span>} />
+          <Figure label={t("errorsShort")} about={t("errors")} value={formatNumber(crawling.totals.errors)} detail={<span className="text-secondary">{t("inDays")}</span>} />
+          <Figure label={t("blockedShort")} about={t("blocked")} value={formatNumber(crawling.totals.blocked)} detail={<span className="text-secondary">{crawling.totals.blocked === 0 ? t("none") : t("inDays")}</span>} />
         </FigureRow>
       ) : <LoadingBlock className="h-24" />}
       <BingCrawlChart

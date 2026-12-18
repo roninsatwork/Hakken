@@ -36,6 +36,7 @@ type EventAnswer = NonNullable<FunctionReturnType<typeof api.googleAnalyticsEven
  */
 export function ConversionScreen({ status, event, answer }: { status: AnalyticsStatus; event: string; answer: EventAnswer }) {
   const t = useTranslations("googleAnalytics.eventScreen");
+  const tChange = useTranslations("ui.change");
   const tc = useTranslations("googleAnalytics.conversions");
   const tf = useTranslations("googleAnalytics.filters");
   const tmap = useTranslations("googleAnalytics.conversionsMap");
@@ -85,16 +86,16 @@ export function ConversionScreen({ status, event, answer }: { status: AnalyticsS
       {note ? <Notice>{note}</Notice> : null}
 
       <FigureRow columns={3}>
-        <Figure label={label} value={formatNumber(figures.times)} detail={<BeforeLine now={figures.times} before={figures.timesBefore} />} />
-        <Figure label={t(isPurchase ? "bought" : "didIt")} value={formatNumber(figures.visits)} detail={<BeforeLine now={figures.visits} before={figures.visitsBefore} />} />
+        <Figure label={label} nameFromData value={formatNumber(figures.times)} detail={<BeforeLine now={figures.times} before={figures.timesBefore} />} />
+        <Figure label={t(isPurchase ? "boughtShort" : "didIt")} about={isPurchase ? t("bought") : undefined} value={formatNumber(figures.visits)} detail={<BeforeLine now={figures.visits} before={figures.visitsBefore} />} />
         <Figure
           label={t("rate")}
           value={formatPercent(rate)}
           detail={
             rateBefore !== null && rateChange !== null ? (
-              <ChangeLine by={rateChange}>
-                {tc(rateChange > 0 ? "rateFromUp" : rateChange < 0 ? "rateFromDown" : "rateFromSame", { rate: formatPercent(rateBefore), before })}
-              </ChangeLine>
+              <ChangeLine by={rateChange} against={tChange("against", { before: before })}>
+                  {rateChange === 0 ? tChange("noChange") : tChange(rateChange > 0 ? "upFrom" : "downFrom", { figure: formatPercent(rateBefore) })}
+                </ChangeLine>
             ) : (
               <span className="text-[12px] text-secondary">{t("ofSiteVisits", { visits: formatNumber(figures.siteVisits) })}</span>
             )

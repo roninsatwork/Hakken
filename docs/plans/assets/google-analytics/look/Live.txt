@@ -4,11 +4,11 @@
 page-header: Live
 live-dot
 figures
-  figure: On the website now
+  figure: Online now
     live-dot
   figure: Busiest page
   figure: Busiest town
-  figure: Newest conversion
+  figure: Newest
 chart-card
   section-bar: People each minute
 minute-bars

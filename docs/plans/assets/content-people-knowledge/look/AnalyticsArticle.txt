@@ -8,7 +8,7 @@ detail-header
 figures
   figure: Views
   figure: Reads
-  figure: Clicks to the original
+  figure: Clicks out
   figure: In answers
 chart-card
   section-bar: Views and reads, by day

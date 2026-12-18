@@ -125,12 +125,12 @@ export function AllPagesBoxes({ answer, choice }: { answer: ListPageAnswer | und
         detail={<span className="text-secondary">{one ? t("wholeWebsite", { words: beforeWords }) : beforeWords}</span>}
       />
       <Figure
-        label={t("busyFewer")}
+        label={t("busyFewerShort")} about={t("busyFewer")}
         value={bands ? formatNumber(bands.busyFewer) : "–"}
         detail={bands ? <span className="text-secondary">{t("busyOutOf", { count: formatNumber(bands.busy), visits: formatNumber(bands.busyVisits) })}</span> : undefined}
       />
       <Figure
-        label={t("quietMore")}
+        label={t("quietMoreShort")} about={t("quietMore")}
         value={bands ? formatNumber(bands.quietMore) : "–"}
         detail={bands ? <span className="text-secondary">{t("quietOutOf", { count: formatNumber(bands.quiet), visits: formatNumber(bands.busyVisits) })}</span> : undefined}
       />

@@ -128,14 +128,14 @@ export function OverviewBoxes({ reads }: { reads: OverviewReads }) {
       <Figure label={t("visits")} href={hrefFor("visits")} value={formatNumber(now.visits)} detail={<BeforeLine now={now.visits} before={before?.visits} named={spans.before} />} />
       <Figure label={t(shop ? "bought" : "events")} href={hrefFor(shop ? "products" : "conversions")} value={formatNumber(done)} detail={quiet(doneDetail())} />
       <Figure
-        label={t("biggest")}
+        label={t("biggestShort")} about={t("biggest")}
         href={moved ? hrefFor("channels/channel", { key: moved.key }) : hrefFor("channels")}
         named
         value={moved ? moved.key : "–"}
         detail={quiet(moved ? t(moved.change < 0 ? "fewerVisits" : "moreVisits", { count: formatNumber(Math.abs(moved.change)), before: inWords.before }) : t("nothingMoved"))}
       />
       <Figure
-        label={t(shop ? "sellsBest" : "bestForEvents")}
+        label={t(shop ? "sellsBest" : "bestForEventsShort")} about={shop ? undefined : t("bestForEvents")}
         href={best ? hrefFor("channels/channel", { key: best.key }) : hrefFor("channels")}
         named
         value={best ? best.key : "–"}

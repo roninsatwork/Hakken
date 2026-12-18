@@ -86,7 +86,6 @@ export function DaysBeforeChange({ by, write, neutral = false, still = 0, isNew 
   points?: boolean;
 }) {
   const t = useTranslations("searchConsole.figures");
-  const tb = useTranslations("searchConsole.services.boxes");
   const status = useSearchConsoleStatus();
   const range = useSearchConsoleRange(status?.connection?.newestDay);
   const before = useInBefore();
@@ -101,18 +100,22 @@ export function DaysBeforeChange({ by, write, neutral = false, still = 0, isNew 
     api.searchConsoleSpans.searchConsoleFirstDayHeld,
     by === null && status?.connection?.historyDone && status.connection.historyWhole && range.days > 0 && !range.waiting ? { siteId, from: beforeFrom, to: range.to } : "skip",
   );
-  if (isNew) return <ChangeLine by={1}>{t("new")}</ChangeLine>;
+  const tc = useTranslations("ui.change");
+  // Under the number, only the move; what it's set against goes in the box's (i) (docs/design-system/components/Figure).
+  const against = tc("against", { before });
+  if (isNew) return <ChangeLine by={1} against={t("new")}>{tc("new")}</ChangeLine>;
   if (by === null) {
-    if (status && beforeFrom < status.historyFrom) return <ChangeLine by={null}>{t("beforeTooOld")}</ChangeLine>;
+    if (status && beforeFrom < status.historyFrom) return <ChangeLine by={null} against={t("beforeTooOld")} />;
     if (firstHeld && firstHeld.day > beforeFrom) {
-      if (partHeldSaid(range.from, firstHeld.day)) return <ChangeLine by={null}>{t("nothingBefore", { before })}</ChangeLine>;
-      return <ChangeLine by={null}>{t("heldFrom", { day: formatDay(firstHeld.day), before })}</ChangeLine>;
+      if (partHeldSaid(range.from, firstHeld.day)) return <ChangeLine by={null} against={t("nothingBefore", { before })} />;
+      return <ChangeLine by={null} against={t("heldFrom", { day: formatDay(firstHeld.day), before })} />;
     }
-    return <ChangeLine by={null}>{t("noBefore")}</ChangeLine>;
+    return <ChangeLine by={null} against={t("noBefore")} />;
   }
-  if (by === 0 || Math.abs(by) < still) return <ChangeLine by={0}>{tb("same", { before })}</ChangeLine>;
+  if (by === 0 || Math.abs(by) < still) return <ChangeLine by={0} against={against}>{tc("noChange")}</ChangeLine>;
+  const size = Math.abs(by);
   const words = points ? (by > 0 ? "higher" : "lower") : by > 0 ? "more" : "fewer";
-  return <ChangeLine by={by} neutral={neutral}>{tb(words, { change: write(Math.abs(by)), before })}</ChangeLine>;
+  return <ChangeLine by={by} neutral={neutral} against={against}>{tc(words, { change: write(size), count: size })}</ChangeLine>;
 }
 
 /** A move too small to be one, after the sums of rates. */
@@ -138,21 +141,19 @@ export function SearchConsoleFigures({ totals, previous, days, isNew = false }: 
   isNew?: boolean;
 }) {
   const t = useTranslations("searchConsole.figures");
-  const tb = useTranslations("searchConsole.services.boxes");
   const before = useInBefore();
   const growth = (before: number) => (change: number) => (before > 0 ? formatRate(change / before) : formatNumber(change));
   const against = (now: number, before: number | undefined) => (before === undefined ? null : now - before);
+  const tc = useTranslations("ui.change");
   const positionChange = () => {
-    if (isNew) return <ChangeLine by={1}>{t("new")}</ChangeLine>;
-    if (!previous || !totals) return <ChangeLine by={null}>{t("positionNote")}</ChangeLine>;
+    if (isNew) return <ChangeLine by={1} against={t("new")}>{tc("new")}</ChangeLine>;
+    if (!previous || !totals) return <DaysBeforeChange by={null} write={formatPosition} />;
     // Lower is better: the change is how many places it rose.
     const change = previous.position - totals.position;
-    if (Math.abs(change) < 0.05) return <ChangeLine by={0}>{tb("same", { before })} · {t("positionNote")}</ChangeLine>;
-    return (
-      <ChangeLine by={change}>
-        {tb(change > 0 ? "better" : "worse", { change: formatPosition(Math.abs(change)), before })} · {t("positionNote")}
-      </ChangeLine>
-    );
+    const against = tc("against", { before });
+    if (Math.abs(change) < 0.05) return <ChangeLine by={0} against={against}>{tc("noChange")}</ChangeLine>;
+    const size = Math.abs(change);
+    return <ChangeLine by={change} against={against}>{tc(change > 0 ? "better" : "worse", { change: formatPosition(size), count: size })}</ChangeLine>;
   };
   return (
     <FigureRow>
@@ -167,7 +168,7 @@ export function SearchConsoleFigures({ totals, previous, days, isNew = false }: 
         detail={<DaysBeforeChange isNew={isNew} by={against(totals?.impressions ?? 0, previous?.impressions)} days={days} still={ROUNDING} write={growth(previous?.impressions ?? 0)} />}
       />
       <Figure
-        label={t("ctr")}
+        label={t("ctrShort")} about={t("ctr")}
         value={formatRate(totals?.ctr ?? null)}
         detail={
           <DaysBeforeChange
@@ -180,7 +181,7 @@ export function SearchConsoleFigures({ totals, previous, days, isNew = false }: 
           />
         }
       />
-      <Figure label={t("position")} value={formatPosition(totals?.position ?? null)} detail={positionChange()} />
+      <Figure label={t("position")} value={formatPosition(totals?.position ?? null)} about={t("positionNote")} detail={positionChange()} />
     </FigureRow>
   );
 }

@@ -8,7 +8,7 @@ import { Store } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { Change } from "@/src/ui/components/screens/Change";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
-import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figure";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
@@ -130,7 +130,7 @@ export default function GoogleBusinessProfilePage() {
               label={t("figures.reviews")}
               href={listHref("reviews", { office: office.row.listingId })}
               value={office.row.reviews ?? "–"}
-              detail={office.figures.reviewsGained === null ? <span className="text-secondary">{t("figures.reviewsNoWeeks")}</span> : office.figures.reviewsGained === 0 ? <span className="text-secondary">{t("figures.reviewsNone")}</span> : <><Change by={office.figures.reviewsGained} arrow={office.figures.reviewsGained >= 0 ? "up" : "down"} /> <span className="text-secondary">{t("figures.inThirtyDays")}</span></>}
+              detail={office.figures.reviewsGained === null ? <span className="text-secondary">{t("figures.reviewsNoWeeks")}</span> : office.figures.reviewsGained === 0 ? <span className="text-secondary">{t("figures.reviewsNone")}</span> : <><Change by={office.figures.reviewsGained} arrow={office.figures.reviewsGained >= 0 ? "up" : "down"} /><FigureNote>{t("figures.inThirtyDays")}</FigureNote></>}
             />
             <Figure
               label={t("figures.localPack")}

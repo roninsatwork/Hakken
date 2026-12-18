@@ -126,10 +126,10 @@ function PageFigures({ read, model, siteId, fed }: { read: MapPageRead; model: M
   const t = useTranslations("insights.topicalMaps");
   const { page, topic } = read;
   const count = read.searches.length;
-  const searches = <Figure label={t("figures.searchesAMonth")} value={!count ? "–" : page.volume === null ? t("noneYet") : fmt(page.volume)} href="#searches" detail={t("figures.forSearches", { count })} />;
+  const searches = <Figure label={t("figures.searchesAMonthShort")} about={t("figures.searchesAMonth")} value={!count ? "–" : page.volume === null ? t("noneYet") : fmt(page.volume)} href="#searches" detail={t("figures.forSearches", { count })} />;
   const shown = (
     <Figure
-      label={t("figures.shownFor")}
+      label={t("figures.shownForShort")} about={t("figures.shownFor")}
       value={read.searchConsole ? t("figures.shownOf", { shown: fmt(page.shown), count: fmt(count) }) : "–"}
       href="#searches"
       detail={read.searchConsole ? t("figures.shownDetail", { day: dayOf(read.finishedAt) }) : t("figures.noSearchConsole")}
@@ -166,10 +166,10 @@ function PageFigures({ read, model, siteId, fed }: { read: MapPageRead; model: M
   if (page.status === "IMPROVE") return <FigureRow columns={4}>{searches}{place}{yours}{plan}</FigureRow>;
   // A page to write: for a guide or a case study, the page it sends readers to; for a page that sells, your closest page.
   const third = fed && page.kind !== "SELLS"
-    ? <Figure named label={t(page.kind === "CASE_STUDY" ? "figures.backsUp" : "figures.sendsTo")} value={fed.name} href={mapPageHref(siteId, topic.key, fed.key)} detail={t("figures.sellsPage")} />
+    ? <Figure named label={t(page.kind === "CASE_STUDY" ? "figures.backsUp" : "figures.sendsToShort")} about={page.kind === "CASE_STUDY" ? undefined : t("figures.sendsTo")} value={fed.name} href={mapPageHref(siteId, topic.key, fed.key)} detail={t("figures.sellsPage")} />
     : page.page
-      ? <Figure named label={t("figures.closestPage")} value={page.page} href="#searches" detail={page.from === "PERSON" ? t("figures.youSaidWrite") : t("figures.notForThis")} />
-      : <Figure named label={t("figures.closestPage")} value={t("figures.noPage")} href="#searches" detail={t("figures.noPageDetail")} />;
+      ? <Figure named label={t("figures.closestPageShort")} about={t("figures.closestPage")} value={page.page} href="#searches" detail={page.from === "PERSON" ? t("figures.youSaidWrite") : t("figures.notForThis")} />
+      : <Figure named label={t("figures.closestPageShort")} about={t("figures.closestPage")} value={t("figures.noPage")} href="#searches" detail={t("figures.noPageDetail")} />;
   return <FigureRow columns={4}>{searches}{shown}{third}{plan}</FigureRow>;
 }
 

@@ -111,7 +111,7 @@ export default function GenerativeTrackedPage() {
       <FigureRow columns={3}>
         <Figure label={t("boxes.tracked")} value={data ? String(all.length) : "–"} detail={data ? t("boxes.trackedDetail", { limit: data.limit }) : undefined} />
         <Figure label={t("boxes.credits")} value={data ? credits.toLocaleString() : "–"} detail={data ? t("boxes.creditsDetail", { each: data.perCheck }) : undefined} />
-        <Figure label={t("boxes.named")} value={data ? String(namedSome) : "–"} detail={data ? t("boxes.namedDetail", { count: all.length }) : undefined} />
+        <Figure label={t("boxes.namedShort")} about={t("boxes.named")} value={data ? String(namedSome) : "–"} detail={data ? t("boxes.namedDetail", { count: all.length }) : undefined} />
       </FigureRow>
 
       <DataTable

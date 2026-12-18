@@ -135,16 +135,16 @@ export default function CannibalisationPairPage() {
       {eyeData ? <HakkenSees says={[]} steps={[]} advice={EYE_SCREEN} page={{ screen: EYE_SCREEN, siteId: id, data: eyeData, period, from: span?.from ?? null, to: span?.to ?? null, links: eyeLinks }} /> : null}
       {header(t("description", { host, when }))}
       <FigureRow>
-        <Figure label={t("boxes.keywords")} value={formatNumber(row.keywords)} detail={t("boxes.keywordsDetail")} href={partHref("keywords")} />
+        <Figure label={t("boxes.keywordsShort")} about={t("boxes.keywords")} value={formatNumber(row.keywords)} detail={t("boxes.keywordsDetail")} href={partHref("keywords")} />
         <Figure
           label={t("boxes.swapped")}
           value={row.swaps === null ? "–" : formatNumber(row.swaps)}
           detail={row.swaps === null ? tc("figures.swapsNotCounted") : tc("figures.swapsDetail")}
           href={partHref("google")}
         />
-        <Figure label={t("boxes.pageOne")} value={formatNumber(row.pageOne)} detail={t("boxes.pageOneDetail")} href={filteredHref({ google: "one" })} />
+        <Figure label={t("boxes.pageOneShort")} about={t("boxes.pageOne")} value={formatNumber(row.pageOne)} detail={t("boxes.pageOneDetail")} href={filteredHref({ google: "one" })} />
         <Figure
-          label={t("boxes.above")}
+          label={t("boxes.aboveShort")} about={t("boxes.above")}
           value={visibility.checked === 0 ? "–" : formatNumber(visibility.above)}
           detail={t("boxes.aboveDetail", { checked: visibility.checked })}
           href={visibility.checked > 0 ? filteredHref({ tracked: "above" }) : partHref("keywords")}

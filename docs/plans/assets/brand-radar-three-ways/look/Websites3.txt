@@ -5,8 +5,8 @@ page-header: Websites AI cites
 figures
   figure: Websites cited
   figure: You're there too
-  figure: Tracked websites there, you aren't
-  figure: Times your website was cited
+  figure: You're missing
+  figure: Your citations
 chart-card
   section-bar: The # websites AI cites most
 mirror-bars

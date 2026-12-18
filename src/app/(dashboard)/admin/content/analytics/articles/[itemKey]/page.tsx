@@ -108,7 +108,7 @@ function ArticleScreen() {
           detail={<ViewsChange now={figures.views} before={figures.viewsBefore} days={article.range.days} />}
         />
         <Figure label={t("measures.reads")} value={count(figures.reads)} detail={<span className="text-secondary">{rate === null ? t("overview.noViews") : t("overview.readRate", { rate })}</span>} />
-        <Figure label={t("article.clicks")} value={count(figures.clicks)} detail={<span className="text-secondary">{site ? t("article.clicksOn", { site }) : t("article.noOriginal")}</span>} />
+        <Figure label={t("article.clicksShort")} about={t("article.clicks")} value={count(figures.clicks)} detail={<span className="text-secondary">{site ? t("article.clicksOn", { site }) : t("article.noOriginal")}</span>} />
         <Figure label={t("measures.answers")} value={count(figures.answers)} detail={<span className="text-secondary">{t("article.answersDetail", { platformName })}</span>} />
       </FigureRow>
       <ReadingChart

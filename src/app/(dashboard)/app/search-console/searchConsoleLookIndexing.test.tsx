@@ -136,8 +136,8 @@ describe("Indexing, the summary", () => {
     expect(within(box("Indexed")).getByText("Google can show these in search.")).toBeInTheDocument();
     const biggest = screen.getAllByText("URL is unknown to Google").find((one) => one.closest("[data-part='figure']"))!.closest("[data-part='figure']") as HTMLElement;
     expect(within(biggest).getByText("The biggest reason. That's 189 of the 202 pages not indexed.")).toBeInTheDocument();
-    expect(within(box("Clicks on pages not indexed")).getByText("36")).toBeInTheDocument();
-    expect(within(box("Clicks on pages not indexed")).getByText("About 1 in 240 of the clicks on your pages in October.")).toBeInTheDocument();
+    expect(within(box("Clicks")).getByText("36")).toBeInTheDocument();
+    expect(within(box("Clicks")).getByText("About 1 in 240 of the clicks on your pages in October.")).toBeInTheDocument();
   });
 
   it("one line on how far the checks have got, and Google's own report", async () => {
@@ -222,8 +222,8 @@ describe("a reason's own page", () => {
     expect(screen.getByText("Google has no record of these pages.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to Indexing" })).toHaveAttribute("href", expect.stringContaining("/app/search-console/site_1/indexing"));
     expect(within(box("Pages")).getByText("Out of the 1,238 pages checked so far.")).toBeInTheDocument();
-    await waitFor(() => expect(within(box("Still shown in November")).getByText("1")).toBeInTheDocument());
-    expect(within(box("Still shown in November")).getByText("The other 2 were not shown in November.")).toBeInTheDocument();
+    await waitFor(() => expect(within(box("Still shown")).getByText("1")).toBeInTheDocument());
+    expect(within(box("Still shown")).getByText("The other 2 were not shown in November.")).toBeInTheDocument();
     expect(within(box("Clicks")).getByText("5")).toBeInTheDocument();
     expect(within(box("In your sitemap")).getByText(/^Your sitemap (asks Google to show them|doesn't list any of them)\.$/)).toBeInTheDocument();
     expect(await screen.findByText("Impressions each day")).toBeInTheDocument();
@@ -247,9 +247,9 @@ describe("a reason's own page", () => {
   it("Page with redirect: a duplicate's boxes, and the page Google shows in each one's place", async () => {
     open("page-with-redirect");
     await screen.findByText("These old links send people on to another page. Google shows that page instead.");
-    expect(within(box("Google picked another page")).getByText("2")).toBeInTheDocument();
+    expect(within(box("Google's pick")).getByText("2")).toBeInTheDocument();
     // Where the other one really goes: an address the website's list of pages doesn't hold (More Handles, 17 December 2026).
-    expect(within(box("Go to a page in Google")).getByText("The other one goes to an address on your website that isn't one of your pages.")).toBeInTheDocument();
+    expect(within(box("In Google")).getByText("The other one goes to an address on your website that isn't one of your pages.")).toBeInTheDocument();
     const table = screen.getByRole("table");
     expect(headings(table)).toEqual(["Page", "Main page", "Crawled", "Clicks", "ImpsImpressions"]);
     // The page Google shows instead is named by its address too, and opens its own screen.
@@ -261,8 +261,10 @@ describe("a reason's own page", () => {
     const line = (over: Partial<{ rest: number; all: boolean; waiting: number; leftOut: number; outside: number; otherWebsites: number }>) => {
       cleanup();
       render(<ReasonBoxes boxes={[{ key: "inGoogle", value: 222, rest: 0, all: false, waiting: 0, leftOut: 0, outside: 0, otherWebsites: 0, ...over }]} />);
-      // What the box means sits in its (i) (Anthony, 17 December 2026), read from there.
-      return box("Go to a page in Google").querySelector("[data-figure-about]")?.textContent ?? "";
+      // What the box means sits in its (i) (Anthony, 17 December 2026), after the box's whole name, read from there.
+      const said = box("In Google").querySelector("[data-figure-about]")?.textContent ?? "";
+      expect(said).toMatch(/^Go to a page in Google/);
+      return said.replace(/^Go to a page in Google\.?\s*/, "");
     };
     expect(line({ all: true })).toBe("Each of them goes to a page in Google.");
     expect(line({ rest: 3, waiting: 3 })).toBe("The other 3 go to pages not checked yet.");

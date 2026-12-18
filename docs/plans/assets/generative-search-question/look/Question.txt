@@ -9,9 +9,9 @@ chart-card
   filter: Tracked websites
   filter: Assistants
 figures
-  figure: Named only your tracked websites
+  figure: Competitors only
   figure: Named you
-  figure: Named neither you nor a tracked website
+  figure: Named neither
 section-bar: Each assistant's answer at each check
 table-controls
   filter: Show

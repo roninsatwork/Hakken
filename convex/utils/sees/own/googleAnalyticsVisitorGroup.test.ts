@@ -3,7 +3,7 @@ import { visitorGroupEyeData } from "../eyeData/googleAnalyticsVisits";
 import { visitorGroupFindings } from "./googleAnalyticsVisitorGroup";
 
 const NAMES = { visits: "Visits", engaged: "Engaged", conversions: "Conversions", landsMost: "Lands most on" };
-const ROW = { label: "new", visits: 63, people: 63, engagementRate: 0.556, conversions: 5, conversionRate: 5 / 63, change: 63 / 95 - 1, landsMost: { share: 0.415 } };
+const ROW = { label: "new", visits: 63, people: 63, engagementRate: 0.556, conversions: 5, conversionRate: 5 / 63, change: 63 / 95 - 1, landsMost: { share: 27 / 65, visits: 27 } };
 
 /** A group of visitors' own page (Seven tables made lean, 17 December 2026): what its eye is handed, and finds in it. */
 describe("a group of visitors' own page, for its eye", () => {
@@ -12,7 +12,7 @@ describe("a group of visitors' own page, for its eye", () => {
     expect(data).toEqual({
       names: { group: "New", list: "New or returning", before: "November", ...NAMES },
       group: { name: "New", visits: 63, visitsBefore: 95, people: 63, engagementRatePercent: 55.6, conversions: 5, conversionsPerHundred: 7.9 },
-      landsMost: { name: "Brand", sharePercent: 41.5 },
+      landsMost: { name: "Brand", sharePercent: 41.5, visits: 27, of: 65 },
     });
     expect(visitorGroupEyeData(undefined, { list: "", group: "", landsMost: null, before: "" }, NAMES)).toBeUndefined();
     expect(visitorGroupEyeData(null, { list: "", group: "", landsMost: null, before: "" }, NAMES)).toBeNull();
@@ -29,7 +29,10 @@ describe("a group of visitors' own page, for its eye", () => {
     expect(fell[0].params).toMatchObject({ name: "New", now: 63, before: 95, change: 33.7 });
     // 55.6% of 63 visits engaged: 35, out of New's visits.
     expect(fell[1].params).toMatchObject({ value: 35, outOf: 63, of: "New's visits" });
-    expect(fell[2].params).toMatchObject({ share: 41.5, value: 26, outOf: 63, of: "New" });
+    // The count and whole the share came from, never 41.5% of the list's 63 (the real press of 17 December 2026).
+    expect(fell[2].params).toMatchObject({ share: 41.5, value: 27, outOf: 65, of: "New" });
+    const shareOnly = visitorGroupFindings(visitorGroupEyeData({ ...ROW, landsMost: { share: 0.415 } }, { list: "New or returning", group: "New", landsMost: "Brand", before: "November" }, NAMES) as never);
+    expect(shareOnly[2].params).not.toHaveProperty("value");
   });
 
   it("says nothing it can't trust or set against anything: no dates before, too few visits", () => {

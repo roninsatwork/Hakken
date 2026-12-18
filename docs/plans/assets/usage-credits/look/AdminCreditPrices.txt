@@ -8,10 +8,10 @@ settings-card: How prices are suggested
   field: A credit covers, in US dollars of real cost
   field: Margin
 figures
-  figure: Credits counted this month
-  figure: Real cost this month
+  figure: Credits used
+  figure: Real cost
   figure: A credit cost us
-  figure: Prices not covering their cost
+  figure: Below cost
 table-controls
   search: Find a kind of work…
   filter: Status

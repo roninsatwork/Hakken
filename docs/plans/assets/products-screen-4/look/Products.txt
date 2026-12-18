@@ -3,10 +3,10 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Products
 figures
-  figure: Baskets left behind
-  figure: Checkouts not finished
-  figure: Visits that bought
-  figure: Added but not bought
+  figure: Baskets left
+  figure: Checkouts left
+  figure: Buying visits
+  figure: Not bought
 chart-card
   section-bar: Bought or left behind
 filter: Steps
