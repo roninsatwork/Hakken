@@ -29,7 +29,7 @@ export function aiNamed(point: Point | null | undefined): { named: number; asked
 }
 
 /**
- * A figure's change since the check before the dates: "▲ 5 more", with "Compared with September." in the box's (i). The kit's `ChangeLine` keeps the one rule for its colour, and the arrow carries the
+ * A figure's change since the check before the dates: ▲ 5 more, with "Compared with September." in the box's (i). The kit's `ChangeLine` keeps the one rule for its colour, and the arrow carries the
  * meaning, so it never rests on the colour alone.
  */
 function Versus({ now, then, thenDay }: { now: number | null | undefined; then: number | null | undefined; thenDay: string | null }) {

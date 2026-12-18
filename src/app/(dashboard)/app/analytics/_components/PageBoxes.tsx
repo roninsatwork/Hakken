@@ -37,7 +37,7 @@ export function useBeforeNamed(): string {
 }
 
 /**
- * A count against the span before, as a box says it under its number: "▼ 3.4% fewer". What it's set against,
+ * A count against the span before, as a box says it under its number: ▼ 3.4% fewer. What it's set against,
  * "Compared with September.", goes in the box's (i) (docs/design-system/components/Figure).
  */
 function MoreOrFewer({ now, before }: { now: number; before: number | null | undefined }) {

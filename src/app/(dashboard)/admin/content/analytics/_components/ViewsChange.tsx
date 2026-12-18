@@ -5,7 +5,7 @@ import { ChangeLine } from "@/src/ui/components/screens/Change";
 import { changeOn } from "./measures";
 
 /**
- * Views beside the period before: "▲ 12%" under the number, and "Compared with the 30 days before." in the box's (i)
+ * Views beside the period before: ▲ 12% under the number, and "Compared with the 30 days before." in the box's (i)
  * (docs/design-system/components/Figure), or nothing to compare.
  */
 export function ViewsChange({ now, before, days }: { now: number; before: number; days: number }) {

@@ -131,7 +131,7 @@ export default function SitePageRecordPage() {
   const onlyNewest = rank ? t("figures.onlyNewest", { day: formatDayInWords(rank.day) }) : null;
 
   /**
-   * A box's line under a count: the move since the first check in the dates, "▲ 3 more". The check it's set against goes
+   * A box's line under a count: the move since the first check in the dates, ▲ 3 more. The check it's set against goes
    * in the box's (i) (docs/design-system/components/Figure).
    */
   const countLine = (now: number, then: number) => {

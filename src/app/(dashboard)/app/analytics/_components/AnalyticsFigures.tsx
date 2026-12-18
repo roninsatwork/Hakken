@@ -19,7 +19,7 @@ type Figures = {
 };
 
 /**
- * The change on the span before, as a box says it under its number: "▲ 8.4% more", or nothing under it when there's
+ * The change on the span before, as a box says it under its number: ▲ 8.4% more, or nothing under it when there's
  * nothing to compare. What it's set against, "Compared with September.", goes in the box's (i)
  * (docs/design-system/components/Figure). `lowerIsBetter` for a count where fewer is the good news — Products' products
  * added and never bought (products-screen-4-plan-2026-11-02.md) — so its colour says so; the words stay the same.
@@ -44,7 +44,7 @@ function useAgainst(named: string | undefined): string {
   return tc("against", { before: named ?? tf(`before.${periodWord(period)}`) });
 }
 
-/** A figure a visit — pages, seconds — on the span before, as its own move ("▲ 0.1"); a rate in points. Visitors' visits a person too. */
+/** A figure a visit — pages, seconds — on the span before, as its own move (▲ 0.1); a rate in points. Visitors' visits a person too. */
 export function PerVisitLine({ now, before, format, points = false, lowerIsBetter = false, named }: {
   now: number | null;
   before: number | null;

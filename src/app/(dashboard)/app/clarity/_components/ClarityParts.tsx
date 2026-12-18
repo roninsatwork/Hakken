@@ -260,8 +260,8 @@ export function useClaritySpanWords(): (span: { from: string; to: string } | nul
 }
 
 /**
- * A box's line against the dates before: a count says how many more or fewer, a share says where it was, "▼ Down from
- * 37%", each with its arrow in the words. What it's set against, "Compared with 19 to 25 October.", goes in the box's
+ * A box's line against the dates before: a count says how many more or fewer, a share says where it was, ▼ Down from
+ * 37%, each with its arrow in the words. What it's set against, "Compared with 19 to 25 October.", goes in the box's
  * (i) (docs/design-system/components/Figure). `better` says which way is good news, for the colour: errors are better fewer. Drawn on
  * ChangeLine, the kit's line for a figure's sentence.
  */

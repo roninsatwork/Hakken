@@ -72,7 +72,7 @@ export function useWrittenWhen() {
 }
 
 /**
- * A figure's change line against the 30 days before: "▲ 120 more", with "Compared with 5 Oct to 3 Nov." in the box's (i). `points` for a share, as
+ * A figure's change line against the 30 days before: ▲ 120 more, with "Compared with 5 Oct to 3 Nov." in the box's (i). `points` for a share, as
  * Clarity's "How far down people read" says it; `fewerIsBetter` colours a drop as good, as Clarity's broken visits.
  */
 export function ThanBefore({ figure, before, none, format = formatNumber, points = false, fewerIsBetter = false }: {
