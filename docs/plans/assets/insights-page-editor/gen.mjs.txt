@@ -1,0 +1,623 @@
+// Wireframe boards for "Insights, a page against Google's top 10" (page-editor-plan-2026-12-18.md).
+// Built on the Insights page board drawn on 18 December 2026 (insights-page-tracked-ranks/Page.dc.html), so the frame,
+// menu, top bar and parts are the app's. ronins.co.uk and /ai-agency/ are real; every rival website and figure is a stand-in.
+import fs from "node:fs";
+import { createRequire } from "node:module";
+const { JSDOM } = createRequire("/Users/ants/Projects/Kakken/package.json")("jsdom");
+
+const PREVIEW = process.argv.includes("--preview");
+const OUT = PREVIEW ? "/private/tmp/claude-501/s/103217266483/scratchpad/canvas/preview" : "/private/tmp/claude-501/s/103217266483/scratchpad/canvas/root/project";
+fs.mkdirSync(OUT, { recursive: true });
+const KIT = PREVIEW ? "./kit.css" : "/_blob/e0e0c45db89f77f752814b098f2f3009";
+const SOURCE = fs.readFileSync("/Users/ants/Projects/Kakken/docs/plans/assets/insights-page-tracked-ranks/Page.dc.html", "utf8");
+const ext = (f) => (PREVIEW ? f.replace(".dc.html", ".html") : f);
+
+const ARROW = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right h-[13px] w-[13px] text-muted" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>`;
+const BACK = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left w-3.5 h-3.5" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>`;
+const OUTLINK = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right h-3.5 w-3.5" aria-hidden="true"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg>`;
+const INFO = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info h-[13px] w-[13px]" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>`;
+const CHEVRON = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down pointer-events-none h-3.5 w-3.5 text-secondary" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>`;
+const SEARCH = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search w-4 h-4 text-muted" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>`;
+const FILE = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text h-6 w-6 text-brand" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg>`;
+const SORT = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-down h-3 w-3 shrink-0 opacity-40" aria-hidden="true"><path d="m21 16-4 4-4-4"></path><path d="M17 20V4"></path><path d="m3 8 4-4 4 4"></path><path d="M7 4v16"></path></svg>`;
+const SORTED = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-down h-3 w-3 shrink-0" aria-hidden="true"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg>`;
+
+let ids = 0;
+/** The kit's Figure: name, (i), arrow, number, and the (i)'s words. */
+function figure(name, value, about, href) {
+  const id = `tt_${++ids}`;
+  return `<a data-part="figure" class="relative min-w-0 border-b border-r border-line px-5 pt-[18px] pb-4 group/figure transition-colors focus-visible:outline-2 focus-visible:outline-brand hover:bg-foreground/[0.03]" href="${ext(href)}"><div data-part-title="true" class="min-w-0 truncate text-[11px] font-medium uppercase tracking-[0.08em] text-secondary pr-5">${name} <span class="sr-only">→</span><button type="button" class="text-[13px] font-medium transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ml-1.5 inline-flex h-auto shrink-0 p-0 align-[-2px] text-muted hover:bg-transparent hover:text-foreground focus-visible:text-foreground" aria-label="About ${name}" aria-describedby="${id}" data-figure-info="true">${INFO}</button></div>${ARROW.replace('class="lucide lucide-arrow-right ', 'class="lucide lucide-arrow-right absolute right-5 top-[20px] ')}<div class="mt-2 text-foreground font-mono text-[32px] font-medium leading-[1.15] tracking-[-0.03em] tabular-nums">${value}</div><div id="${id}" role="tooltip" aria-hidden="true" data-name="${name}" data-figure-about="true" class="pointer-events-none invisible absolute left-5 top-[40px] z-30 w-[280px] border border-line bg-card px-4 py-3.5 text-left text-[13px] font-normal normal-case leading-[1.55] tracking-normal text-foreground opacity-0 shadow-lg transition-opacity group-has-[[data-figure-info]:hover]/figure:visible group-has-[[data-figure-info]:hover]/figure:opacity-100 group-last/figure:left-auto group-last/figure:right-5 before:mb-2 before:block before:text-[11px] before:font-medium before:uppercase before:tracking-[0.08em] before:text-secondary before:content-[attr(data-name)]">${about}</div></a>`;
+}
+
+/** A Figure with the kit's Ring under its number (the Ring part, as Website strength draws it). */
+function ringFigure(name, value, about, href, colour) {
+  const r = 24, c = 2 * Math.PI * r, on = (c * Number(value)) / 100;
+  const ringSvg = `<div data-part="figure-foot" class="pt-4"><svg width="60" height="60" role="img" aria-label="${name}: ${value} of 100" data-part="ring" class="block"><circle cx="30" cy="30" r="24" fill="none" stroke-width="8" stroke="currentColor" class="text-border-dim"></circle><circle data-ring="" cx="30" cy="30" r="24" fill="none" stroke-width="8" stroke="${colour}" stroke-dasharray="${on.toFixed(1)} ${(c - on).toFixed(1)}" transform="rotate(-90 30 30)"></circle></svg></div>`;
+  return figure(name, value, about, href).replace(/(<div class="mt-2 text-foreground font-mono text-\[32px\][^>]*>[^<]*<\/div>)/, `$1${ringSvg}`);
+}
+const figures = (boxes) => `<div data-part="figures" class="grid grid-cols-1 border-l border-t border-line sm:grid-cols-2 xl:grid-cols-4">${boxes.join("")}</div>`;
+
+/** The kit's numbered SectionBar, with an ArrowLink on its right when given. */
+const sectionBar = (title, description, link) => `<div data-part="section-bar" class="[counter-increment:part]"><div class="flex h-11 items-stretch border-y border-line"><span class="flex shrink-0 items-center border-r border-line pr-3.5 font-mono text-[11px] tabular-nums text-muted before:content-[counter(part,decimal-leading-zero)]"></span><h2 data-part-title="true" class="flex min-w-0 flex-1 items-center gap-2.5 pl-3.5 text-[11px] font-medium uppercase tracking-[0.08em] text-foreground"><span class="truncate">${title}</span></h2>${link ? `<div class="flex shrink-0 items-center"><a href="${ext(link.href)}" class="inline-flex items-center gap-1.5 text-[12px] text-secondary hover:text-foreground">${link.label}${OUTLINK}</a></div>` : ""}</div>${description ? `<p class="mt-[22px] text-[13px] text-secondary">${description}</p>` : ""}</div>`;
+const section = (...parts) => `<section class="flex flex-col gap-4">${parts.join("")}</section>`;
+
+/** The kit's Select chip: label, rule, choice. */
+const chip = (part, label, value) => `<div class="relative inline-flex"><button type="button" class="justify-center inline-flex h-[34px] items-center gap-2.5 whitespace-nowrap border border-line-control px-2.5 py-0 text-[13px] font-normal text-foreground transition-colors bg-transparent hover:bg-foreground/[0.04] min-h-0" data-part="${part}" data-part-label="${label}" aria-expanded="false"><span class="shrink-0 text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">${label}<span class="sr-only">:</span></span> <span aria-hidden="true" class="w-px self-stretch bg-line"></span><span class="min-w-0 truncate">${value}</span>${CHEVRON}</button></div>`;
+
+/** DetailHeader: the way back above, then the page's icon, title, description and controls. */
+const header = ({ back, title, description, words = false, controls = "" }) => `<div data-part="detail-header" class="flex flex-col gap-3"><a data-part="back" data-part-label="${back.label}" class="inline-flex items-center gap-2 self-start text-[13px] text-secondary hover:text-foreground transition-colors" href="${ext(back.href)}">${BACK}${back.label}</a><div data-part="page-header" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-6"><div class="min-w-0"><div class="flex items-center gap-3"><h1 data-part-title="true" class="text-2xl font-semibold tracking-[-0.02em] text-foreground flex items-center gap-3">${FILE}${title}</h1></div><p class="text-[13px] text-secondary mt-2"${words ? ' data-words="source"' : ""}>${description}</p></div><div class="flex shrink-0 items-center justify-end gap-3">${controls}</div></div></div>`;
+
+/** Against bars as the kit draws them, with the chart readout on hover and no key. */
+function against(rows, barName, markName) {
+  return `<div data-part="against-bars" class="relative flex flex-col gap-5">${rows
+    .map((r) => {
+      const top = Math.max(r.bar, r.mark) * 1.15;
+      return `<div class="tt-row grid grid-cols-1 items-center gap-x-3 gap-y-1 sm:grid-cols-[minmax(110px,170px)_minmax(0,1fr)_minmax(190px,230px)]"><span class="text-[13px] text-foreground sm:text-right">${r.name}</span><span class="relative block h-7 bg-foreground/10"><span data-bar="" class="absolute inset-y-0 left-0 block" style="width:${((r.bar / top) * 100).toFixed(1)}%;background-color:#f97316"></span><span data-mark="" class="absolute block text-foreground" style="left:${((r.mark / top) * 100).toFixed(1)}%;top:-5px;bottom:-5px;width:3px;background-color:currentColor"></span><span class="tt-tip"><span class="block pointer-events-none w-max border border-border-dim bg-card shadow-lg min-w-[14rem] px-3.5 py-2.5"><span class="block font-medium text-secondary text-[13px]">${r.name}</span><span class="mt-1.5 flex flex-col gap-1"><span class="flex items-center gap-2"><span class="h-[2px] w-3 shrink-0" style="background:#f97316"></span><span class="shrink-0 text-[13px] font-semibold tabular-nums text-foreground">${r.barText}</span><span class="whitespace-nowrap text-[12px] text-secondary">${barName}</span></span><span class="flex items-center gap-2"><span class="h-[2px] w-3 shrink-0 bg-foreground"></span><span class="shrink-0 text-[13px] font-semibold tabular-nums text-foreground">${r.markText}</span><span class="whitespace-nowrap text-[12px] text-secondary">${markName}</span></span></span></span></span></span><span class="text-[13px] text-foreground"><span class="font-mono">${r.barText}</span> <span class="text-[12px] text-secondary">against ${r.markText}</span></span></div>`;
+    })
+    .join("")}</div>`;
+}
+
+const cell = {
+  page: (address, title) => `<span class="block truncate text-[12px] text-info" title="${title ?? address}">${address}</span>`,
+  name: (words, source = false) => `<span class="block truncate text-[13px] text-foreground" title="${words}"${source ? ' data-words="source"' : ""}>${words}</span>`,
+  num: (n) => `<span class="font-mono text-[12px]">${n}</span>`,
+  plain: (w) => `<span class="text-[12px] text-secondary whitespace-nowrap">${w}</span>`,
+};
+
+/** DataTable: ControlsBox above with a gap, then the table, its headings in small capitals, whole rows opening their page. */
+function table({ search, filters = [], heads, rows, footer, ticks = false }) {
+  const controls = `<div data-part="table-controls" class="flex flex-wrap items-stretch border border-line [&_[data-part=filter]]:h-[42px] [&_[data-part=filter]]:border-0 [&_[data-part=filter]]:border-l [&_[data-part=filter]]:border-line [&_[data-part=filter]]:px-3.5 [&_[data-part=filter]_.w-px]:hidden"><div class="min-w-[240px] flex-1"><div data-part="search" class="w-full flex items-center justify-between h-[42px]"><div class="flex items-center gap-2 px-3 flex-1">${SEARCH}<input placeholder="${search}" aria-label="${search}" class="w-full bg-transparent border-none outline-none text-[13px] placeholder:text-muted text-foreground" type="text" value=""></div></div></div>${filters.length ? `<div class="flex flex-wrap items-center">${filters.map((f) => chip("filter", f.label, f.value)).join("")}</div>` : ""}</div>`;
+  const th = heads
+    .map((h, i) => `<th aria-sort="${i === (heads.sortedAt ?? -1) ? "descending" : "none"}" class="px-3 py-2.5 font-medium whitespace-nowrap ${h.right ? "text-right " : ""}${i === 0 ? "w-full max-w-0 min-w-[160px]" : "w-px"}"><button type="button" class="hover:text-foreground transition-colors inline-flex items-center gap-1.5 p-0 text-[length:inherit] font-[number:inherit] [letter-spacing:inherit] [text-transform:inherit] hover:bg-transparent ${i === heads.sortedAt ? "text-foreground" : "text-inherit"}">${h.title ? `<span title="${h.title}">${h.t}</span>` : h.t}${i === heads.sortedAt ? SORTED : SORT}</button></th>`)
+    .join("");
+  const tr = rows
+    .map((r) => `<tr class="border-b border-line-faint hover:bg-foreground/[0.02] transition-colors group cursor-pointer">${ticks ? `<td class="w-px px-3 py-3"><label class="flex items-center"><input type="checkbox" class="sr-only" aria-label="Research ${r.label ?? ""}"${r.ticked ? " checked" : ""}${r.locked ? " disabled" : ""}>${r.ticked ? `<span class="flex h-4 w-4 items-center justify-center bg-brand${r.locked ? " opacity-50" : ""}"><svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="text-on-brand" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></span>` : `<span class="block h-4 w-4 border border-line-control"></span>`}</label></td>` : ""}${r.cells
+      .map((c, i) => `<td class="px-3 py-3 ${heads[i].right ? "text-right whitespace-nowrap " : ""}${i === 0 ? "w-full max-w-0 min-w-[160px]" : "w-px whitespace-nowrap"}">${i === 0 ? (c.includes("text-info") ? c.replace('<span class="block truncate text-[12px] text-info"', `<a href="${ext(r.href)}" class="block truncate text-[12px] text-info hover:underline group-[.cursor-pointer]:no-underline"`).replace(/<\/span>$/, "</a>") : `<a href="${ext(r.href)}" class="block min-w-0 no-underline">${c}</a>`) : c}</td>`)
+      .join("")}<td class="px-3 py-3 w-px"><a href="${ext(r.href)}" aria-label="Open">${ARROW}</a></td></tr>`)
+    .join("");
+  const foot = `<div data-part="table-footer" class="w-full px-4 py-3 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-4"><nav aria-label="Pages" class="flex items-center gap-1"><button type="button" aria-label="Page 1" aria-current="page" class="flex h-7 items-center py-0 text-[12px] font-medium border border-brand bg-brand text-on-brand min-w-[28px] justify-center px-1.5 tabular-nums">1</button>${footer?.pages > 1 ? `<button type="button" aria-label="Page 2" class="flex h-7 items-center py-0 text-[12px] font-medium text-foreground border border-line-control min-w-[28px] justify-center px-1.5 tabular-nums">2</button>` : ""}</nav><span class="text-[12px] text-secondary">${footer?.shown ?? `1–${rows.length} of ${rows.length}`}</span></div>`;
+  return `<div class="flex w-full flex-col gap-4">${controls}<div data-part="table" class="flex flex-col gap-0 border border-line overflow-hidden relative w-full"><div class="w-full"><table class="w-full text-left border-collapse"><thead><tr class="border-b border-line-control text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">${ticks ? `<th class="w-px px-3 py-2.5"><span class="sr-only">Research it</span></th>` : ""}${th}<th class="px-3 py-2.5 w-px"><span class="sr-only">Open</span></th></tr></thead><tbody>${tr}</tbody></table></div>${foot}</div></div>`;
+}
+
+/** A short list of label and value, ruled, for a page's meta tags. */
+const tags = (rows) => `<dl class="border-t border-line">${rows.map(([k, v]) => `<div style="grid-template-columns:180px minmax(0,1fr)" class="grid gap-6 border-b border-line-faint py-3"><dt class="text-[11px] font-medium uppercase tracking-[0.08em] text-secondary pt-0.5">${k}</dt><dd class="m-0 text-[13px] text-foreground" data-words="source">${v}</dd></div>`).join("")}</dl>`;
+
+const HELMET_EXTRA = `.tt-row .relative{cursor:default}.tt-tip{visibility:hidden;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);z-index:30}.tt-row .relative:hover .tt-tip{visibility:visible}`;
+
+function board(file, title, content, height) {
+  const dom = new JSDOM(SOURCE);
+  const d = dom.window.document;
+  d.title = title;
+  d.querySelector('link[rel="stylesheet"][href^="/_blob/"]').setAttribute("href", KIT);
+  const box = d.querySelector('[data-part="detail-header"]').parentElement;
+  box.innerHTML = content;
+  let html = dom.serialize();
+  html = html.replace("</style>\n</helmet>", `${HELMET_EXTRA}\n</style>\n</helmet>`);
+  html = html.replace(/"\$preview":\{"width":1440,"height":\d+\}/, `"$preview":{"width":1440,"height":${height}}`);
+  if (PREVIEW) html = html.replace('<script src="./support.js"></script>', "");
+  fs.writeFileSync(`${OUT}/${ext(file)}`, html);
+}
+
+// ---------- The stand-in data ----------
+const SEARCH_NAME = "ai agency";
+const TOP = [
+  ["agency-one.co.uk/ai-agency/", 1, "2,140", "11 of 12", "8 of 9", "Compared"],
+  ["agency-two.com/services/ai/", 2, "1,860", "10 of 12", "7 of 9", "Compared"],
+  ["agency-three.co.uk/ai-agency-uk/", 3, "2,420", "11 of 12", "6 of 9", "Compared"],
+  ["clutch.co/uk/agencies/ai", 4, "3,900", "6 of 12", "3 of 9", "Directory"],
+  ["agency-four.io/ai/", 5, "1,540", "9 of 12", "5 of 9", "Other service"],
+  ["agency-five.co.uk/", 6, "1,210", "8 of 12", "4 of 9", "Home page"],
+  ["agency-six.com/ai-agency-london/", 7, "1,980", "10 of 12", "7 of 9", "Compared"],
+  ["agency-seven.co.uk/artificial-intelligence/", 8, "2,060", "9 of 12", "6 of 9", "Compared"],
+  ["designrush.com/agency/ai-companies/uk", 9, "4,300", "5 of 12", "2 of 9", "Directory"],
+  ["agency-eight.com/ai-agency/", 10, "1,650", "9 of 12", "5 of 9", "Other service"],
+];
+const FIVE = [0, 1, 2, 6, 7];
+const RIVAL = "Rival.dc.html";
+const BACK_PAGE = { label: "/ai-agency/", href: "Main.dc.html" };
+const BACK_TOP = { label: "Google's top 10", href: "Top10.dc.html" };
+const SEARCH_CHIP = chip("select", "Keyword", `${SEARCH_NAME}, the target`);
+
+// ---------- 1. Against Google's top 10 ----------
+board(
+  "Top10.dc.html",
+  "/ai-agency/ against Google's top 10",
+  header({ back: BACK_PAGE, title: "/ai-agency/ against Google's top 10", description: "The 10 pages Google shows first for a search. The 5 most like /ai-agency/ are compared with it. Compared on 18 December 2026.", controls: SEARCH_CHIP + `<a href="${ext("Confirm.dc.html")}" class="inline-flex h-[38px] items-center justify-center gap-2 whitespace-nowrap px-[18px] text-[13px] font-medium bg-transparent text-foreground border border-line-control hover:bg-foreground/[0.04] no-underline">Compare again</a>` + `<a href="${ext("Editor.dc.html")}" class="inline-flex h-[38px] items-center justify-center gap-2 whitespace-nowrap px-[18px] text-[13px] font-medium bg-transparent text-foreground border border-line-control hover:bg-foreground/[0.04] no-underline">Edit the page</a>` }) +
+    figures([
+      figure("Words", "850", "A typical page of the 5 compared has 1,900.", "#top10"),
+      figure("Topics", "5 of 12", "The topics most of the 5 compared cover. This page covers 5 of them.", "#top10"),
+      figure("Keywords", "64", "Keywords the 5 compared get on Google that this page doesn't.", "#top10"),
+      figure("Schema", "0", "Kinds of schema on this page. 4 of the 5 compared have FAQ or Service schema.", "#top10"),
+    ]) +
+    section(
+      sectionBar("This page against the 5 compared", "The bar is /ai-agency/. The line is a typical page of the 5."),
+      against(
+        [
+          { name: "Words", bar: 850, mark: 1900, barText: "850", markText: "1,900" },
+          { name: "Headings", bar: 6, mark: 14, barText: "6", markText: "14" },
+          { name: "Questions answered", bar: 2, mark: 7, barText: "2", markText: "7" },
+          { name: "Pictures", bar: 3, mark: 9, barText: "3", markText: "9" },
+          { name: "Links from other websites", bar: 12, mark: 85, barText: "12", markText: "85" },
+        ],
+        "/ai-agency/",
+        "Typical of the 5",
+      ),
+    ) +
+    `<div id="top10"></div>` +
+    section(
+      sectionBar(`Google's top 10 for ${SEARCH_NAME}`, "In Google's order. /ai-agency/ is 14th."),
+      table({
+        search: "Find a page…",
+        heads: Object.assign([{ t: "Page" }, { t: "Position", right: true }, { t: "Compared" }, { t: "Words", right: true }, { t: "Topics", right: true }], { sortedAt: -1 }),
+        rows: TOP.map(([page, pos, words, topics, qs, why]) => ({ href: RIVAL, cells: [cell.page(page), cell.num(pos), `<span class="inline-flex items-center gap-1.5 whitespace-nowrap text-[12px] text-foreground/85">${why === "Compared" ? `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-success" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>` : `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-secondary" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path></svg>`}${why}</span>`, cell.num(words), cell.num(topics)] })),
+      }),
+    ),
+  1700,
+);
+
+
+
+// ---------- 2. The target keyword, which starts the research (Anthony, 18 December 2026: "i thnk we are missing the rarget keyword ort write the pge against which sets off the research and the kwywrod analysis") ----------
+{
+  const IMPS = '<span title="Impressions"><span aria-hidden="true">Imps</span><span class="sr-only">Impressions</span></span>';
+  const KW = [
+    ["ai agency", "4,820", 31, "9.2", "1,900", true, true],
+    ["ai agency london", "2,140", 18, "12.4", "880", true],
+    ["ai agency uk", "1,960", 22, "2.3", "720", true],
+    ["ai automation agency", "1,310", 4, "14.8", "1,900", true],
+    ["generative ai agency", "640", 1, "18.1", "480"],
+    ["ai agents for business", "590", 9, "4.2", "140"],
+    ["ai consultancy uk", "410", 2, "21.6", "260"],
+    ["ai development company", "380", 0, "27.3", "880"],
+  ];
+  const OPTIONS = KW.slice(0, 5);
+  const field = `<div class="flex max-w-md flex-col gap-2"><label class="relative block"><span class="sr-only">Target keyword</span><input type="text" value="ai agency" role="combobox" aria-expanded="true" class="h-[38px] w-full border border-brand/50 bg-transparent px-3 pr-9 text-[14px] text-foreground outline-none"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none absolute right-3 top-3 h-3.5 w-3.5 text-secondary" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg></label><div role="listbox" class="border border-line-control bg-sidebar shadow-lg">${OPTIONS.map(([k, i, c, pos], n) => `<div role="option" aria-selected="${n === 0}" class="flex items-center justify-between gap-4 px-3 py-2.5 ${n === 0 ? "bg-foreground/[0.06]" : "hover:bg-foreground/[0.04]"}"><span class="text-[13px] text-foreground">${k}</span><span class="text-[12px] text-secondary"><span class="font-mono">${i}</span> impressions</span></div>`).join("")}<div class="border-t border-line px-3 py-2.5 text-[12px] text-secondary">Or type a keyword of your own and press Enter.</div></div><span class="text-[12px] text-secondary">The search this page should come first for. Click the box to see the page's keywords, the most impressions first.</span></div>`;
+  board(
+    "Target.dc.html",
+    "Write page content for /ai-agency/",
+    header({
+      back: BACK_PAGE,
+      title: "Write page content",
+      description: "Choose the keyword /ai-agency/ should rank for. The research starts from it.",
+      controls: `<a href="${ext("Confirm.dc.html")}" class="inline-flex h-[38px] items-center justify-center whitespace-nowrap px-[18px] text-[13px] font-medium bg-brand text-on-brand border border-brand no-underline">Start the research</a>`,
+    }) +
+      section(sectionBar("Target keyword"), field) +
+      section(
+        sectionBar("Keywords this page gets", "From Search Console, the last 3 months. Tick up to 4 more to research with the target."),
+        table({
+          search: "Find a keyword…",
+          ticks: true,
+          heads: Object.assign([{ t: "Keyword" }, { t: IMPS, right: true }, { t: "Clicks", right: true }, { t: "Position", right: true }, { t: "Volume", right: true, title: "How many times a month people search for it on Google" }], { sortedAt: 1 }),
+          rows: KW.map(([k, i, c, pos, v, ticked, locked]) => ({ href: "Keyword.dc.html", label: k, ticked, locked, cells: [cell.name(locked ? `${k} · target` : k), cell.num(i), cell.num(c), cell.num(pos), cell.num(v)] })),
+          footer: { pages: 2, shown: "1–8 of 38" },
+        }),
+      ),
+    1300,
+  );
+}
+
+// ---------- 3. Comparing, with a progress bar (Anthony, 18 December 2026: "yes", to a progress bar for the first comparison) ----------
+{
+  const DONE = `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-success" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>`;
+  const NOW = `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-info" aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.219-8.56"></path></svg>`;
+  const WAIT = `<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-secondary" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path></svg>`;
+  const STEPS = [
+    [DONE, "Getting Google's top 10 for ai agency", "Done"],
+    [NOW, "Reading the 10 pages", "7 of 10"],
+    [WAIT, "Picking the 5 most like /ai-agency/", "Next"],
+    [WAIT, "Finding their keywords", "Waiting"],
+    [WAIT, "Comparing topics and headings", "Waiting"],
+  ];
+  const bar = `<div class="flex flex-col gap-2"><div class="flex items-baseline justify-between"><span class="text-[13px] text-foreground">Comparing /ai-agency/ with Google's top 10</span><span class="font-mono text-[13px] text-foreground">35%</span></div><div class="relative h-2 w-full bg-foreground/10"><span class="absolute inset-y-0 left-0 block" style="width:35%;background-color:#f97316"></span></div><span class="text-[12px] text-secondary">About 2 minutes left. You can leave this page. It keeps going.</span></div>`;
+  const steps = `<div class="border-t border-line">${STEPS.map(([icon, name, state]) => `<div class="flex items-center justify-between gap-4 border-b border-line-faint py-3"><span class="inline-flex items-center gap-2.5 text-[13px] text-foreground">${icon}${name}</span><span class="text-[12px] text-secondary">${state}</span></div>`).join("")}</div>`;
+  const later = (title, note) => section(sectionBar(title), `<p class="m-0 border border-dashed border-line py-10 text-center text-[13px] text-secondary">${note}</p>`);
+  board(
+    "Progress.dc.html",
+    "/ai-agency/ against Google's top 10, comparing",
+    header({ back: BACK_PAGE, title: "/ai-agency/ against Google's top 10", description: "The 10 pages Google shows first for a search. The 5 most like /ai-agency/ are compared with it.", controls: SEARCH_CHIP }) +
+      section(sectionBar("Comparing now"), bar + steps) +
+      later("This page against the 5 compared", "This fills in once the 5 are picked.") +
+      section(
+        sectionBar(`Google's top 10 for ${SEARCH_NAME}`, "In Google's order. /ai-agency/ is 14th."),
+        table({
+          search: "Find a page…",
+          heads: Object.assign([{ t: "Page" }, { t: "Position", right: true }, { t: "Compared" }, { t: "Words", right: true }, { t: "Topics", right: true }], { sortedAt: -1 }),
+          rows: TOP.map(([page, pos, words], i) => ({ href: RIVAL, cells: [cell.page(page), cell.num(pos), cell.plain("Waiting"), cell.num(i < 7 ? words : "–"), cell.num("–")] })),
+        }),
+      ),
+    1600,
+  );
+}
+
+// ---------- 2. Words they use ----------
+const WORDS = [
+  ["ai automation", "5 of 5", 2, 4, 5, "Not used"],
+  ["case studies", "5 of 5", 0, 5, 5, "Not used"],
+  ["ai agents", "4 of 5", 1, 3, 4, "Headings, body"],
+  ["gdpr", "4 of 5", 0, 4, 4, "Body only"],
+  ["how much does it cost", "4 of 5", 0, 4, 4, "Not used"],
+  ["chatbot", "3 of 5", 1, 2, 3, "Body only"],
+  ["machine learning", "3 of 5", 0, 2, 3, "Not used"],
+  ["london", "3 of 5", 2, 1, 3, "Title, body"],
+];
+board(
+  "Words.dc.html",
+  "Words they use",
+  header({ back: BACK_TOP, title: "Words they use", description: "Words and phrases on the 5 pages compared, where they use them and where /ai-agency/ does.", controls: SEARCH_CHIP }) +
+    section(
+      sectionBar("Words and phrases"),
+      table({
+        search: "Find a word…",
+        filters: [{ label: "Where", value: "Every place" }],
+        heads: Object.assign([{ t: "Word" }, { t: "Used by", right: true }, { t: "In headings", right: true, title: "How many of the 5 use it in an H1, H2, H3 or H4" }, { t: "In body", right: true, title: "How many of the 5 use it in the body copy" }, { t: "Yours" }], { sortedAt: 1 }),
+        rows: WORDS.map(([w, by, t, h, b, y]) => ({ href: "Word.dc.html", cells: [cell.name(w), cell.num(by), cell.num(h), cell.num(b), cell.plain(y)] })),
+        footer: { pages: 2, shown: "1–8 of 140" },
+      }),
+    ),
+  900,
+);
+
+// ---------- 3, 4, 5. One word, one topic, one search: the same page ----------
+function detail(file, { back, title, description, boxes, chartTitle, chartNote, bars, barName, markName, tableTitle, tableNote, heads, rows }) {
+  board(
+    file,
+    title,
+    header({ back, title, description, controls: SEARCH_CHIP }) +
+      figures(boxes) +
+      section(sectionBar(chartTitle, chartNote), against(bars, barName, markName)) +
+      section(sectionBar(tableTitle, tableNote), table({ search: "Find a page…", heads, rows })),
+    1500,
+  );
+}
+const placeBars = (counts) => ["Title", "Description", "H1", "H2", "H3", "H4 and below", "Body"].map((name, i) => ({ name, bar: counts[i], mark: 5, barText: `${counts[i]} of 5`, markText: "5" }));
+
+detail("Word.dc.html", {
+  back: { label: "Words they use", href: "Words.dc.html" },
+  title: "ai automation",
+  description: "Where the 5 compared use this phrase, and where /ai-agency/ does.",
+  boxes: [
+    figure("Used by", "5 of 5", "Pages of the 5 that use it anywhere.", "Word.dc.html#pages"),
+    figure("In headings", "4 of 5", "Pages that use it in an H1, H2, H3 or H4.", "Word.dc.html#pages"),
+    figure("In body", "5 of 5", "Pages that use it in the body copy.", "Word.dc.html#pages"),
+    figure("On /ai-agency/", "0", "Times /ai-agency/ uses it.", "Main.dc.html"),
+  ],
+  chartTitle: "Where the 5 use it",
+  chartNote: "Each bar counts the pages that use it there. The line is all 5.",
+  bars: placeBars([2, 1, 1, 4, 2, 0, 5]),
+  barName: "Pages that use it",
+  markName: "Pages compared",
+  tableTitle: "Pages that use it",
+  tableNote: "",
+  heads: [{ t: "Page" }, { t: "Position", right: true }, { t: "Where" }, { t: "Times", right: true }],
+  rows: FIVE.map((t, i) => ({ href: RIVAL, cells: [cell.page(TOP[t][0]), cell.num(TOP[t][1]), cell.plain(["Title, H2, body", "H2, body", "H1, H2, body", "H2, H3, body", "Body"][i]), cell.num([6, 4, 8, 5, 2][i])] })),
+});
+
+detail("Topic.dc.html", {
+  back: { label: "What /ai-agency/ is missing", href: "Missing.dc.html" },
+  title: "What it costs",
+  description: "A topic most of the 5 compared cover and /ai-agency/ doesn't.",
+  boxes: [
+    figure("Covered by", "4 of 5", "Pages of the 5 that cover it.", "Topic.dc.html"),
+    figure("In headings", "3 of 5", "Pages that give it a heading.", "Topic.dc.html"),
+    figure("With a price", "3 of 5", "Pages that give a price or a starting price.", "Topic.dc.html"),
+    figure("On /ai-agency/", "0", "Times /ai-agency/ covers it.", "Main.dc.html"),
+  ],
+  chartTitle: "Where the 5 cover it",
+  chartNote: "Each bar counts the pages that cover it there. The line is all 5.",
+  bars: placeBars([1, 2, 0, 3, 1, 0, 4]),
+  barName: "Pages that cover it",
+  markName: "Pages compared",
+  tableTitle: "Pages that cover it",
+  tableNote: "",
+  heads: [{ t: "Page" }, { t: "Position", right: true }, { t: "Heading" }, { t: "Words on it", right: true }],
+  rows: [0, 1, 2, 6].map((i, n) => ({ href: RIVAL, cells: [cell.page(TOP[i][0]), cell.num(TOP[i][1]), cell.name(["What an AI project costs", "Pricing", "How much does an AI agency cost?", "What it costs"][n], true), cell.num([320, 180, 410, 260][n])] })),
+});
+
+detail("Search.dc.html", {
+  back: { label: "Searches they get", href: "Searches.dc.html" },
+  title: "ai automation agency",
+  description: "A search the 5 compared get on Google and /ai-agency/ doesn't.",
+  boxes: [
+    figure("Volume", "1,900", "Searches a month in the UK.", "Search.dc.html"),
+    figure("Pages compared", "4 of 5", "Pages of the 5 compared that Google also shows for this.", "Search.dc.html"),
+    figure("Best position", "1", "The best place one of them gets.", RIVAL),
+    figure("/ai-agency/", "–", "/ai-agency/ isn't in Google's top 100 for it.", "Main.dc.html"),
+  ],
+  chartTitle: "Where each page comes",
+  chartNote: "Each bar is a page's position for this search. A shorter bar is higher on Google.",
+  bars: [1, 3, 4, 9].map((p, i) => ({ name: TOP[[0, 1, 2, 6][i]][0].split("/")[0], bar: p, mark: 10, barText: `${p}`, markText: "10" })),
+  barName: "Position",
+  markName: "The last place on page one",
+  tableTitle: "Pages Google shows for it",
+  tableNote: "",
+  heads: [{ t: "Page" }, { t: "Position", right: true }, { t: "In title" }, { t: "Words", right: true }],
+  rows: [0, 1, 2, 6].map((i, n) => ({ href: RIVAL, cells: [cell.page(TOP[i][0]), cell.num([1, 3, 4, 9][n]), cell.plain(n < 3 ? "Yes" : "No"), cell.num(TOP[i][2])] })),
+});
+
+// ---------- 6. Searches they get ----------
+const SEARCHES = [
+  ["ai automation agency", "1,900", 4, "–"],
+  ["ai development company", "880", 3, "41"],
+  ["how much does an ai agency cost", "320", 3, "–"],
+  ["ai agency for small business", "260", 2, "48"],
+  ["generative ai consultancy", "210", 2, "–"],
+  ["ai chatbot agency uk", "170", 4, "–"],
+  ["ai agents for business", "140", 2, "22"],
+];
+board(
+  "Searches.dc.html",
+  "Searches they get",
+  header({ back: BACK_TOP, title: "Searches they get", description: "Searches Google shows the 5 compared for, and doesn't show /ai-agency/ for or shows it low.", controls: SEARCH_CHIP }) +
+    section(
+      sectionBar("Searches"),
+      table({
+        search: "Find a search…",
+        heads: Object.assign([{ t: "Search" }, { t: "Volume", right: true }, { t: "Of the 5", right: true, title: "How many of the 5 compared Google also shows for this" }, { t: "Your position", right: true }], { sortedAt: 1 }),
+        rows: SEARCHES.map(([s, v, n, p]) => ({ href: "Search.dc.html", cells: [cell.name(s), cell.num(v), cell.num(n), cell.num(p)] })),
+        footer: { pages: 3, shown: "1–7 of 64" },
+      }),
+    ),
+  900,
+);
+
+// ---------- 7. What's missing ----------
+const MISSING = [
+  ["How the work is done, step by step", "5 of 5", "5 of 5", "No"],
+  ["Case studies with results", "5 of 5", "4 of 5", "No"],
+  ["Data safety and GDPR", "4 of 5", "4 of 5", "Body only"],
+  ["What it costs", "4 of 5", "3 of 5", "No"],
+  ["Which industries they work with", "4 of 5", "3 of 5", "No"],
+  ["How long a project takes", "3 of 5", "2 of 5", "No"],
+  ["The tools they build with", "3 of 5", "2 of 5", "No"],
+];
+board(
+  "Missing.dc.html",
+  "What /ai-agency/ is missing",
+  header({ back: BACK_TOP, title: "What /ai-agency/ is missing", description: "Topics most of the 5 compared cover that /ai-agency/ doesn't, or only touches in its body copy.", controls: SEARCH_CHIP }) +
+    section(
+      sectionBar("Topics"),
+      table({
+        search: "Find a topic…",
+        filters: [{ label: "Show", value: "Topics" }],
+        heads: Object.assign([{ t: "Topic" }, { t: "Covered by", right: true }, { t: "In headings", right: true }, { t: "Yours" }], { sortedAt: 1 }),
+        rows: MISSING.map(([t, c, h, y]) => ({ href: "Topic.dc.html", cells: [cell.name(t), cell.num(c), cell.num(h), cell.plain(y)] })),
+        footer: { pages: 1, shown: "1–7 of 7" },
+      }),
+    ),
+  900,
+);
+
+// ---------- 8. Meta tags ----------
+const META = [
+  ["/ai-agency/", "Main.dc.html", "AI Agency | Agent Automation Company | London And Surrey", "Yes", "No", "None"],
+  ["agency-one.co.uk/ai-agency/", RIVAL, "AI Agency UK | Chatbots and Automation for Business", "Yes", "Yes", "Service, FAQ, Review"],
+  ["agency-two.com/services/ai/", RIVAL, "AI Agency London | From £5,000", "Yes", "Yes", "Organization"],
+  ["agency-three.co.uk/ai-agency-uk/", RIVAL, "The UK's AI Agency for Growing Firms", "Yes", "No", "Service, FAQ"],
+  ["agency-six.com/ai-agency-london/", RIVAL, "AI Agency London | Automation That Pays", "Yes", "Yes", "Service"],
+  ["agency-seven.co.uk/artificial-intelligence/", RIVAL, "Artificial Intelligence Services", "No", "Yes", "Organization"],
+];
+board(
+  "Meta.dc.html",
+  "Meta tags",
+  header({ back: BACK_TOP, title: "Meta tags", description: "The title tag, description and schema on /ai-agency/ and the 5 pages compared.", controls: SEARCH_CHIP }) +
+    section(
+      sectionBar("Meta tags", "A row opens the page, with every tag in full."),
+      table({
+        search: "Find a page…",
+        heads: Object.assign([{ t: "Page" }, { t: "Title" }, { t: "Search in title", title: "Whether the title tag has the search in it" }, { t: "In description", title: "Whether the meta description has the search in it" }, { t: "Schema" }], { sortedAt: -1 }),
+        rows: META.map(([p, href, t, it, id, s]) => ({ href, cells: [cell.page(p), `<span class="block max-w-[320px] truncate text-[12px] text-foreground" title="${t}" data-words="source">${t}</span>`, cell.plain(it), cell.plain(id), cell.plain(s)] })),
+        footer: { pages: 1, shown: "1–6 of 6" },
+      }),
+    ),
+  900,
+);
+
+// ---------- 9. A page for each competitor, in sections (Anthony, 18 December 2026: "one detail page per comparion with seciotns", then "A, a page each") ----------
+const DEEPEST = 30;
+const at = (place) => `left: calc(7px + (100% - 14px) * ${((Math.min(place, DEEPEST) - 1) / (DEEPEST - 1)).toFixed(4)})`;
+const tip = (name, colour, place) => `<span class="rk-tip"><span class="block pointer-events-none w-max border border-border-dim bg-card shadow-lg min-w-[12rem] px-3.5 py-2.5"><span class="block font-medium text-secondary text-[13px]">${name}</span><span class="mt-1.5 flex items-center gap-2"><span class="h-[2px] w-3 shrink-0" style="background: ${colour}"></span><span class="shrink-0 text-[13px] font-semibold tabular-nums text-foreground">${place}</span><span class="whitespace-nowrap text-[12px] text-secondary">Position</span></span></span></span>`;
+const dot = (name, colour, place, you) => (place ? `<span class="rk-dot${you ? " rk-you" : ""}" style="${at(place)}; background: ${colour}" aria-label="${name}, position ${place}">${tip(name, colour, place)}</span>` : "");
+const TICKS = [1, 5, 10, 20, 30];
+function rankRows(rows) {
+  const axis = TICKS.map((place) => `<span class="rk-tick font-mono text-[11px] tabular-nums text-muted" style="${at(place)}">${place}</span>`).join("");
+  const lines = TICKS.map((place) => `<span class="rk-line" style="${at(place)}"></span>`).join("");
+  const head = `<div class="rk-row rk-head rk-vol"><span class="text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">Keyword</span><span class="whitespace-nowrap text-right text-[11px] font-medium uppercase tracking-[0.08em] text-secondary" title="How many times a month people search for it on Google">Volume</span><span class="rk-track">${axis}</span><span></span></div>`;
+  const body = rows.map(([keyword, volume, theirs, yours]) => `<a class="rk-row rk-vol border-t border-line-faint transition-colors hover:bg-foreground/[0.02]" href="${ext("Keyword.dc.html")}"><span class="block truncate text-[13px] text-foreground" title="${keyword}">${keyword}</span><span class="text-right font-mono text-[13px] tabular-nums text-foreground">${volume}</span><span class="rk-track">${lines}${dot("agency-one.co.uk", "#3b82f6", theirs, false)}${dot("ronins.co.uk", "#f97316", yours, true)}</span>${ARROW}</a>`).join("");
+  return `<div data-part="rank-rows" class="border border-line">${head}${body}</div>`;
+}
+const KEYWORDS = [
+  ["ai agency", "1,900", 1, 14],
+  ["ai automation agency", "1,900", 1, 0],
+  ["ai agency london", "880", 2, 12],
+  ["ai development company", "880", 4, 0],
+  ["ai agency uk", "720", 3, 2],
+  ["ai chatbot agency uk", "170", 2, 0],
+  ["how much does an ai agency cost", "320", 5, 0],
+  ["ai agents for business", "140", 9, 4],
+];
+const compare = (rows) => `<dl class="border-t border-line">${rows.map(([k, theirs, yours]) => `<div style="grid-template-columns:180px minmax(0,1fr)" class="grid gap-6 border-b border-line-faint py-3"><dt class="text-[11px] font-medium uppercase tracking-[0.08em] text-secondary pt-0.5">${k}</dt><dd class="m-0 flex flex-col gap-1.5"><span class="flex gap-3 text-[13px]"><span class="w-24 shrink-0 text-[12px] text-secondary">agency-one</span><span class="text-foreground" data-words="source">${theirs}</span></span><span class="flex gap-3 text-[13px]"><span class="w-24 shrink-0 text-[12px] text-secondary">/ai-agency/</span><span class="text-foreground" data-words="source">${yours}</span></span></dd></div>`).join("")}</dl>`;
+const BOTH = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-success" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>`;
+const THEIRS = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-warning" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>`;
+const TOPICS = [
+  ["What an AI agency does", "Both"], ["AI agents and chatbots", "Both"], ["AI automation", "Both"], ["Case studies with results", "Both"], ["Which areas they work in", "Both"],
+  ["How the work is done, step by step", "Only them"], ["What it costs", "Only them"], ["Data safety and GDPR", "Only them"], ["How long a project takes", "Only them"],
+  ["Which industries they work with", "Only them"], ["The tools they build with", "Only them"], ["Questions people ask", "Only them"],
+];
+const topicList = `<div class="grid grid-cols-2 gap-x-10 border-t border-line">${TOPICS.map(([t, who]) => `<div class="flex items-center justify-between gap-4 border-b border-line-faint py-2.5"><span class="truncate text-[13px] text-foreground">${t}</span><span class="inline-flex shrink-0 items-center gap-1.5 text-[12px] text-foreground/85">${who === "Both" ? BOTH : THEIRS}${who === "Both" ? "Both cover it" : "Only agency-one"}</span></div>`).join("")}</div>`;
+const OUTLINE = [
+  ["AI Agency UK", "H1", "Yes"],
+  ["What our AI agency does", "H2", "Similar"],
+  ["AI chatbots", "H3", "No"],
+  ["AI automation", "H3", "No"],
+  ["Case studies", "H2", "No"],
+  ["How we work", "H2", "No"],
+  ["What it costs", "H2", "No"],
+  ["Data safety and GDPR", "H2", "No"],
+  ["Questions people ask", "H2", "No"],
+];
+board(
+  RIVAL,
+  "agency-one.co.uk/ai-agency/ against /ai-agency/",
+  header({
+    back: BACK_TOP,
+    title: "agency-one.co.uk/ai-agency/",
+    description: "1st on Google for ai agency. One of the 5 pages compared, set against /ai-agency/.",
+    controls: chip("select", "Page", "agency-one.co.uk/ai-agency/") + `<a href="https://agency-one.co.uk/ai-agency/" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-[12px] text-secondary hover:text-foreground">Open the page${OUTLINK}</a>`,
+  }) +
+    figures([
+      figure("Position", "1", "Where Google shows it for ai agency. /ai-agency/ is 14th.", "#keywords"),
+      figure("Keywords", "142", "Keywords Google shows it for. /ai-agency/ gets 38 of them.", "#keywords"),
+      figure("Topics", "11 of 12", "/ai-agency/ covers 5 of the 12.", "#topics"),
+      figure("Words", "2,140", "/ai-agency/ has 850.", "#against"),
+    ]) +
+    section(sectionBar("What it says"), `<p class="max-w-2xl text-[14px] leading-[1.6] text-foreground">An agency that builds AI chatbots and automations for UK firms. It shows six case studies, each with the money saved. It says how a project runs in five steps, and gives a starting price.</p>`) +
+    `<div id="against">${section(
+      sectionBar("This page against /ai-agency/", "The bar is this page. The line is /ai-agency/."),
+      against(
+        [
+          { name: "Words", bar: 2140, mark: 850, barText: "2,140", markText: "850" },
+          { name: "Headings", bar: 15, mark: 6, barText: "15", markText: "6" },
+          { name: "Questions answered", bar: 8, mark: 2, barText: "8", markText: "2" },
+          { name: "Pictures", bar: 11, mark: 3, barText: "11", markText: "3" },
+          { name: "Links from other websites", bar: 140, mark: 12, barText: "140", markText: "12" },
+        ],
+        "This page",
+        "/ai-agency/",
+      ),
+    )}</div>` +
+    `<div id="keywords">${section(
+      sectionBar("Keywords", "Where Google shows this page and /ai-agency/ for each keyword. The blue dot is this page and the orange one is yours. A keyword with no orange dot doesn't show /ai-agency/ in the top 30."),
+      rankRows(KEYWORDS),
+    )}</div>` +
+    section(
+      sectionBar("Meta tags"),
+      compare([
+        ["Title tag", "AI Agency UK | Chatbots and Automation for Business", "AI Agency | Agent Automation Company | London And Surrey"],
+        ["Description", "We build AI chatbots and automations that save UK firms time. See our case studies and prices.", "AI agents and automation for firms in London and Surrey."],
+        ["Google shows", "AI Agency UK | Chatbots and Automation for Business", "AI Agency | Agent Automation Company"],
+        ["Schema", "Service, FAQ, Review", "None"],
+        ["Robots", "Can be indexed and followed", "Can be indexed and followed"],
+      ]),
+    ) +
+    `<div id="topics">${section(sectionBar("Topics", "The 12 topics most of the 5 cover, and which of them this page and /ai-agency/ cover."), topicList)}</div>` +
+    section(
+      sectionBar("Its headings, in order", "Whether /ai-agency/ has a heading like each one."),
+      table({
+        search: "Find a heading…",
+        filters: [{ label: "Level", value: "Every level" }],
+        heads: Object.assign([{ t: "Heading" }, { t: "Level" }, { t: "On /ai-agency/" }], { sortedAt: -1 }),
+        rows: OUTLINE.map(([h, l, y]) => ({ href: "Editor.dc.html", cells: [cell.name(h, true), cell.plain(l), cell.plain(y)] })),
+        footer: { pages: 1, shown: "1–9 of 15" },
+      }),
+    ),
+  3400,
+);
+
+// ---------- 0. Today's Insights page, with the way in ----------
+{
+  const dom = new JSDOM(SOURCE);
+  const d = dom.window.document;
+  d.title = "/ai-agency/ in Insights, with the way in";
+  d.querySelector('link[rel="stylesheet"][href^="/_blob/"]').setAttribute("href", KIT);
+  const right = d.querySelector('[data-part="page-header"] > div:last-child');
+  right.insertAdjacentHTML("afterbegin", `<a href="${ext("Target.dc.html")}" class="inline-flex h-[34px] items-center justify-center whitespace-nowrap px-[18px] text-[13px] font-medium bg-brand text-on-brand border border-brand no-underline" data-new="true">Write page content</a>`);
+  let html = dom.serialize();
+  if (PREVIEW) html = html.replace('<script src="./support.js"></script>', "");
+  fs.writeFileSync(`${OUT}/${ext("Main.dc.html")}`, html);
+}
+
+// ---------- 10. The pop-up before an audit spends credits ----------
+{
+  const modal = `<div class="flex min-h-[320px] items-center justify-center bg-background p-10"><div role="dialog" aria-labelledby="run-title" class="w-[460px] border border-line-control bg-sidebar shadow-lg"><div class="flex flex-col gap-2.5 px-5 pt-5 pb-4"><h3 id="run-title" class="m-0 text-[16px] font-semibold text-foreground">Compare /ai-agency/ with Google's top 10?</h3><p class="m-0 text-[13px] leading-[1.5] text-secondary">It researches ai agency and 3 more keywords. It reads Google's top 10 for each and compares the 5 most like this page. It uses about 15 credits. You have 340 left.</p><p class="m-0 text-[13px] leading-[1.5] text-secondary">Opening it again this month uses none. Compare again reads it all afresh and uses credits again.</p></div><div class="flex justify-end gap-2 border-t border-line px-5 py-3"><a href="${ext("Target.dc.html")}" class="inline-flex h-[38px] items-center justify-center px-[18px] text-[13px] font-medium text-foreground border border-line-control bg-transparent hover:bg-foreground/[0.04] no-underline">Not now</a><a href="${ext("Progress.dc.html")}" class="inline-flex h-[38px] items-center justify-center px-[18px] text-[13px] font-medium bg-brand text-on-brand border border-brand no-underline">Compare</a></div></div></div>`;
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Before it spends credits</title>
+${PREVIEW ? "" : '<script src="./support.js"></script>'}
+<link rel="stylesheet" href="${KIT}">
+<!-- wireframe -->
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#222224}
+.dark{--color-background:var(--bg-main);--color-foreground:var(--text-primary);--color-sidebar:var(--bg-sidebar);--color-card:var(--bg-card);--color-border-dim:var(--border-subtle);--color-secondary:var(--text-secondary);--color-muted:var(--text-muted);--color-hover:var(--bg-hover);--color-line-faint:var(--line-faint);--color-line:var(--line);--color-line-control:var(--line-control)}
+</style>
+</helmet>
+<div class="dark"><div class="antialiased font-sans tracking-tight bg-background text-foreground">${modal}</div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":720,"height":320}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>`;
+  fs.writeFileSync(`${OUT}/${ext("Confirm.dc.html")}`, html);
+}
+
+// ---------- 11. The page editor, laid out as Surfer's Content Editor (Anthony's screenshots, 18 December 2026) ----------
+const button = (label, main = false) => `<button type="button" class="inline-flex h-[38px] items-center justify-center gap-2 whitespace-nowrap px-[18px] text-[13px] font-medium transition-colors ${main ? "bg-brand text-on-brand border border-brand" : "bg-transparent text-foreground border border-line-control hover:bg-foreground/[0.04]"}">${label}</button>`;
+const icon = (label, paths) => `<button type="button" aria-label="${label}" class="flex h-8 w-8 items-center justify-center border border-transparent text-secondary hover:border-line-control hover:text-foreground"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg></button>`;
+const rule = `<span aria-hidden="true" class="mx-2 h-5 w-px bg-line"></span>`;
+const toolbar = `<div class="flex h-12 items-center gap-0.5 border-b border-line px-2">${chip("select", "", "H2").replace('<span class="shrink-0 text-[11px] font-medium uppercase tracking-[0.08em] text-secondary"><span class="sr-only">:</span></span> <span aria-hidden="true" class="w-px self-stretch bg-line"></span>', "")}${rule}${icon("Bold", '<path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"></path>')}${icon("Italic", '<line x1="19" x2="10" y1="4" y2="4"></line><line x1="14" x2="5" y1="20" y2="20"></line><line x1="15" x2="9" y1="4" y2="20"></line>')}${icon("Underline", '<path d="M6 4v6a6 6 0 0 0 12 0V4"></path><line x1="4" x2="20" y1="20" y2="20"></line>')}${rule}${icon("List", '<path d="M3 12h.01"></path><path d="M3 18h.01"></path><path d="M3 6h.01"></path><path d="M8 12h13"></path><path d="M8 18h13"></path><path d="M8 6h13"></path>')}${icon("Link", '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>')}${icon("Picture", '<rect width="18" height="18" x="3" y="3"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>')}${icon("Table", '<path d="M12 3v18"></path><rect width="18" height="18" x="3" y="3"></rect><path d="M3 9h18"></path><path d="M3 15h18"></path>')}${rule}${icon("Undo", '<path d="M9 14 4 9l5-5"></path><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"></path>')}${icon("Redo", '<path d="m15 14 5-5-5-5"></path><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"></path>')}</div>`;
+const DOC = [
+  ["h1", "AI Agency in London and Surrey"],
+  ["h2", "AI agents that do the dull work"],
+  ["p", "We build AI agents that answer your customers, book your jobs and do the dull work, so your team can do the rest."],
+  ["p", "Every agent is built for how your business already works, and looked after once it's live."],
+  ["h2", "What we build"],
+  ["h3", "AI agents and chatbots"],
+  ["p", "An agent on your website, in your inbox or on the phone. It answers questions, takes bookings and hands the hard ones to a person."],
+  ["h3", "AI automation"],
+  ["p", "The copying, checking and chasing your team does each day, done for them."],
+  ["h2", "Case studies"],
+  ["h3", "A Surrey estate agent now replies in a minute"],
+  ["p", "Their AI agent now books 40 viewings a month, day and night, with no one on the phones."],
+  ["h2", "Why Ronins"],
+  ["p", "A small team that builds, tests and looks after every agent we make."],
+];
+const docLine = ([tag, text]) => `<div class="grid gap-4" style="grid-template-columns:28px minmax(0,1fr)"><span class="pt-1.5 font-mono text-[11px] text-muted">${tag}</span><div contenteditable="true" class="outline-none text-foreground ${tag === "h1" ? "text-[28px] font-semibold leading-tight tracking-[-0.02em]" : tag === "h2" ? "mt-3 text-[20px] font-semibold leading-[1.3]" : tag === "h3" ? "text-[16px] font-semibold leading-snug" : "text-[15px] leading-[1.7] text-foreground/90"}">${text}</div></div>`;
+const ring = (name, value, size, colour, about) => {
+  const r = size / 2 - 6, c = 2 * Math.PI * r, on = (c * value) / 100;
+  return `<div class="flex flex-col items-center gap-2"><span class="text-[11px] font-medium uppercase tracking-[0.08em] text-secondary" title="${about}">${name}</span><span class="relative block" style="width:${size}px;height:${size}px"><svg width="${size}" height="${size}" role="img" aria-label="${name}: ${value} of 100" data-part="ring" class="block"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke-width="${size > 80 ? 10 : 6}" stroke="currentColor" class="text-border-dim"></circle><circle data-ring="" cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke-width="${size > 80 ? 10 : 6}" stroke="${colour}" stroke-dasharray="${on.toFixed(1)} ${(c - on).toFixed(1)}" transform="rotate(-90 ${size / 2} ${size / 2})"></circle></svg><span class="absolute inset-0 flex items-center justify-center font-mono ${size > 80 ? "text-[32px]" : "text-[14px]"} font-medium text-foreground">${value}</span></span></div>`;
+};
+const OK = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-success" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>`;
+const NOT = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="shrink-0 text-secondary" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path></svg>`;
+const WORDS_TO_COVER = [
+  ["ai agency", true], ["ai agents", true], ["ai automation", true], ["chatbot", true], ["case studies", true],
+  ["london", true], ["surrey", true], ["gdpr", false], ["machine learning", false], ["cost", false],
+  ["integration", false], ["workflow", false], ["roi", false], ["custom", false],
+];
+const word = ([w, ok]) => `<a href="${ext("Rival.dc.html")}#keywords" class="flex items-center gap-2 py-1.5 text-[13px] text-foreground no-underline hover:underline">${ok ? OK : NOT}<span class="truncate">${w}</span></a>`;
+const INFO_TO_COVER = [["What it costs", false], ["How long a project takes", false], ["Data safety and GDPR", false], ["How the work is done, step by step", true], ["Which industries they work with", false]];
+const info = ([w, ok]) => `<a href="${ext("Rival.dc.html")}#topics" class="flex items-center gap-2 py-1.5 text-[13px] text-foreground no-underline hover:underline">${ok ? OK : NOT}<span class="truncate">${w}</span></a>`;
+const panelBar = (title) => `<div class="flex h-11 items-center justify-between border-y border-line text-[11px] font-medium uppercase tracking-[0.08em] text-foreground"><span>${title}</span><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-secondary" aria-hidden="true"><path d="m18 15-6-6-6 6"></path></svg></div>`;
+const count = (name, n, aim) => `<div class="flex flex-col gap-1"><span class="text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">${name}</span><span class="font-mono text-[14px] text-foreground">${n}</span><span class="whitespace-nowrap font-mono text-[11px] text-secondary">${aim}</span></div>`;
+const WARN = `<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mt-0.5 shrink-0 text-warning" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>`;
+const WARNINGS = [
+  ["receptionist", "In 3 keywords that get clicks. ai receptionist london is 7th, with 14 clicks in the last 3 months."],
+  ["consultancy", "In 2 keywords that get clicks. ai consultancy surrey is 11th, with 5 clicks."],
+];
+const warnings = `<div class="flex flex-col gap-3">${panelBar("Warnings")}<p class="m-0 text-[12px] text-secondary">Keywords this page gets clicks for in Search Console that your changes take out.</p><div class="flex flex-col">${WARNINGS.map(([k, w]) => `<a href="${ext("Keyword.dc.html")}" class="flex gap-2 border-b border-line-faint py-2.5 no-underline hover:bg-foreground/[0.02]">${WARN}<span class="min-w-0"><span class="block truncate text-[13px] text-foreground">${k}</span><span class="block text-[12px] text-secondary">${w}</span></span></a>`).join("")}</div></div>`;
+const listSection = (title, body) => section(sectionBar(title), body);
+const panel = `<aside class="flex flex-col gap-9"><div class="flex items-end justify-between px-1">${ring("Keywords", 64, 56, "#3b82f6", "How many of the keywords the 5 compared use this page uses too, out of 100")}${ring("Overall", 58, 112, "#f97316", "Keywords and topics together, out of 100")}${ring("Topics", 47, 56, "#8b5cf6", "How many of the topics and questions the 5 cover this page covers too, out of 100")}</div>${section(sectionBar("Keywords to cover"), `${chip("select", "Show", "All keywords")}<div class="grid grid-cols-2 gap-x-4">${WORDS_TO_COVER.map(word).join("")}</div>`)}${section(sectionBar("Topics to cover"), `<div class="flex flex-col">${INFO_TO_COVER.map(info).join("")}</div>`)}${section(sectionBar("Warnings", "Words your changes take out that are in keywords this page gets clicks for."), `<div class="flex flex-col">${WARNINGS.map(([k, w]) => `<a href="${ext("Keyword.dc.html")}" class="flex gap-2 border-b border-line-faint py-2.5 no-underline hover:bg-foreground/[0.02]">${WARN}<span class="min-w-0"><span class="block truncate text-[13px] text-foreground">${k}</span><span class="block text-[12px] text-secondary">${w}</span></span></a>`).join("")}</div>`)}<div class="grid grid-cols-3 gap-3 border-t border-line pt-4">${count("Words", "1,120", "1,600–2,200")}${count("Headings", "9", "10–16")}${count("Paragraphs", "7", "12+")}</div></aside>`;
+board(
+  "Editor.dc.html",
+  "Edit /ai-agency/",
+  header({
+    back: BACK_TOP,
+    title: "Edit /ai-agency/",
+    description: "Opened from ronins.co.uk/ai-agency/ on 18 December 2026. Your website doesn't change until you copy this onto it.",
+    controls: chip("select", "Start from", "The live page") + button("Copy as HTML") + button("Save", true),
+  }) +
+    `<div class="grid gap-10" style="grid-template-columns:minmax(0,1fr) 340px"><div class="border-t border-line">${toolbar}<div class="flex flex-col gap-4 pt-6">${DOC.map(docLine).join("")}</div></div>${panel}</div>`,
+  1500,
+);
+
+// The list boards came off on 18 December 2026 ("A, a page each"): their sections are on each competitor's page.
+for (const gone of ["Words", "Word", "Topic", "Search", "Searches", "Missing", "Meta"]) fs.rmSync(`${OUT}/${ext(gone + ".dc.html")}`, { force: true });
+console.log("written to", OUT);
