@@ -22575,7 +22575,7 @@
     "updates": {
       "label": "Aggiornamenti di Google",
       "title": "Gli ultimi tre",
-      "description": "Dal più recente, con quanto ha impiegato ciascuno per terminare.",
+      "description": "Dal più recente, con quanto ha impiegato ciascuno o a che punto è arrivato.",
       "empty": "Ancora nessun aggiornamento di Google.",
       "all": "Tutti gli aggiornamenti di Google",
       "dates": "Dal {from} al {to}",
