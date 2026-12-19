@@ -44,8 +44,8 @@ describe("AI rule safety warning", () => {
 
     expect(screen.getByText("Review this rule before saving.")).toBeInTheDocument();
     expect(screen.getByText(/hidden prompts/)).toBeInTheDocument();
-    expect(screen.getByText(/tenant restrictions/)).toBeInTheDocument();
-    expect(screen.getByText(/another tenant/)).toBeInTheDocument();
+    expect(screen.getByText(/do more than they should/)).toBeInTheDocument();
+    expect(screen.getByText(/isn.t its own/)).toBeInTheDocument();
   });
 
   it("can label warnings for prompt editors", () => {

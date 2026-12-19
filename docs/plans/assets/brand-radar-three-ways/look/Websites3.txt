@@ -5,16 +5,17 @@ page-header: Websites AI cites
 figures
   figure: Websites cited
   figure: You're there too
-  figure: Tracked websites there, you aren't
-  figure: Times your website was cited
-chart-card: The # websites AI cites most
+  figure: You're missing
+  figure: Your citations
+chart-card
+  section-bar: The # websites AI cites most
 mirror-bars
+section-bar: Every website AI cites
+table-controls
+  search: Search websites…
+  filter: Show
+  filter: Kind
+  filter: Show
 table: Website | Kind | Cited | You | Tracked
-  table-bar: Every website AI cites
-  table-controls
-    search: Search websites…
-    filter: Show
-    filter: Kind
-    choice: What the list shows: Websites | Pages
   table-footer
     select: Rows per page

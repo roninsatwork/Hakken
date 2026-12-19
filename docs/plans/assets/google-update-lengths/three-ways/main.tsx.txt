@@ -1,0 +1,83 @@
+// How long each Google update ran, on every chart over time (Anthony, 19 December 2026). Today's Dashboard and Search
+// Console's Google updates page, then three ways. The pages are the app's own code on figures read from dev that morning.
+import "./opening";
+import { useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import Dashboard from "@/src/app/(dashboard)/app/page";
+import ConsoleLayout from "@/src/app/(dashboard)/app/search-console/[siteId]/layout";
+import UpdatesPage from "@/src/app/(dashboard)/app/search-console/[siteId]/google-updates/page";
+
+import { ChartColumn, Globe, LayoutDashboard, SearchCheck } from "lucide-react";
+import Header from "@/src/ui/components/layout/Header";
+import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { DatesMenu } from "@/src/ui/components/screens/DatesMenu";
+import { SiteOnPageContext } from "@/src/hooks/useSiteIdOnPage";
+import { DashboardSection } from "@/src/app/(dashboard)/app/_dashboard/DashboardParts";
+import { DashboardSearchConsole } from "@/src/app/(dashboard)/app/_dashboard/DashboardSearchConsole";
+import * as analytics from "@/src/app/(dashboard)/app/_dashboard/DashboardGoogleAnalytics";
+import * as visibility from "@/src/app/(dashboard)/app/_dashboard/DashboardVisibility";
+
+const noop = () => {};
+const RONINS = "gs7g0b3vjns0phy66wh3stq0rs8evz8p";
+const MENU = ["insights", "visibility", "generativeSearch", "searchConsole", "bingWebmaster", "googleAnalytics", "clarity", "hakkenTasks"];
+const LOGO = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-full h-full"><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m11.314 11.314l.707.707" /><circle cx="12" cy="12" r="3" /></svg>;
+
+function Shell({ open: opened, children }: { open: string | null; children: ReactNode }) {
+  const [open, setOpen] = useState<Record<string, boolean>>(opened ? { [opened]: true } : {});
+  return (
+    <ToastProvider><UIProvider>
+      <div className="dark">
+        {window.__HK_WAY ? <style>{".recharts-legend-wrapper{display:none}"}</style> : null}
+        <div className="relative flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+          <aside className="w-[240px] shrink-0 bg-sidebar border-r border-line-faint flex flex-col">
+            <div className="flex h-16 shrink-0 items-center px-5 border-b border-line-faint"><span className="flex items-center gap-3"><span className="w-[18px] h-[18px] text-brand flex items-center justify-center">{LOGO}</span><span className="font-semibold text-[16px] text-foreground tracking-tight">Hakken</span></span></div>
+            <div className="px-5 pt-8 pb-4"><span className="text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">Main navigation</span></div>
+            <nav><UserNavTree activeItem="" setActiveItem={noop} openSections={open} toggleSection={(key) => setOpen((was) => ({ ...was, [key]: !was[key] }))} isSuperAdmin={false} hasCapability={(key) => MENU.includes(key)} user={{ _id: "user", role: "USER" } as never} /></nav>
+          </aside>
+          <div className="flex flex-col flex-1 w-full min-w-0 px-8 pb-8" style={{ counterReset: "part" }}>{children}</div>
+        </div>
+      </div>
+    </UIProvider></ToastProvider>
+  );
+}
+
+/** The Dashboard's three charts with Google's updates on them, in their own sections with their own numbers. */
+const { DashboardVisitsByChannel } = analytics as never as { DashboardVisitsByChannel: (p: { siteId: string; period: string }) => ReactNode };
+const { DashboardRivals } = visibility as never as { DashboardRivals: (p: { siteId: string }) => ReactNode };
+function ThreeCharts() {
+  return (
+    <div className="flex flex-col gap-9">
+      <Header />
+      <PageHeader divider icon={<LayoutDashboard className="h-[22px] w-[22px] text-brand" />} title="Dashboard" description="Saturday 19 December. Data is refreshed each morning." action={<DatesMenu value={{ period: "thisMonth" }} newest={null} custom={false} onChange={noop} />} />
+      <SiteOnPageContext.Provider value={RONINS as never}>
+        <DashboardSection number={2} title="Search Console" icon={<SearchCheck />}><DashboardSearchConsole siteId={RONINS as never} /></DashboardSection>
+        <DashboardSection number={3} title="Google Analytics" icon={<ChartColumn />}><DashboardVisitsByChannel siteId={RONINS} period="thisMonth" /></DashboardSection>
+        <DashboardSection number={4} title="Visibility" icon={<Globe />}><DashboardRivals siteId={RONINS} /></DashboardSection>
+      </SiteOnPageContext.Provider>
+    </div>
+  );
+}
+
+function mount(element: HTMLElement, view = "dash0") {
+  const board = Number(view.slice(-1));
+  // Board 4 is Way 3 as the page opens, its lengths off.
+  const way = Math.min(board, 3);
+  window.__HK_LENGTHS = board === 3;
+  const dash = view.startsWith("dash");
+  window.__HK_WAY = way;
+  window.__HK_PATH = dash ? "/app" : `/app/search-console/${RONINS}/google-updates`;
+  window.__HK_SEARCH = dash ? "" : "period=custom&from=2026-11-04&to=2026-12-17";
+  const root = createRoot(element);
+  root.render(dash ? <Shell open={null}>{way ? <ThreeCharts /> : <Dashboard />}</Shell> : <Shell open="searchConsole"><ConsoleLayout><UpdatesPage /></ConsoleLayout></Shell>);
+  return () => root.unmount();
+}
+declare global { interface Window { HakkenBoards?: { mount: typeof mount } } }
+window.HakkenBoards = { mount };
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

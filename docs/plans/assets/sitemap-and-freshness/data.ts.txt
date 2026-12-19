@@ -1,0 +1,17 @@
+// Real figures, read from dev on 18 December 2026: each page's date from the website's saved sitemap, and its clicks and
+// impressions from Search Console's saved "This month" (1 to 16 December 2026) beside the same days of November, web
+// results in the main home country. Long-tail is the clicks from searches of 5 words or more.
+import real from "./real.json";
+export type PageRow = { page: string; changed: string | null; clicks: number; was: number; move: number; imps: number; longTail: number; longWas: number; band: Band };
+export const BANDS = [
+  { key: "3m", label: "Under 3 months" },
+  { key: "6m", label: "3 to 6 months" },
+  { key: "12m", label: "6 to 12 months" },
+  { key: "2y", label: "1 to 2 years" },
+  { key: "old", label: "Over 2 years" },
+  { key: "bulk", label: "All at once" },
+  { key: "none", label: "No date" },
+] as const;
+export type Band = (typeof BANDS)[number]["key"];
+type Packed = [string, string | null, number, number, number, number, number, Band];
+export const rowsOf = (site: "ronins" | "handles" | "conterra"): PageRow[] => (real as unknown as Record<string, Packed[]>)[site].map(([page, changed, clicks, was, imps, longTail, longWas, band]) => ({ page, changed, clicks, was, move: clicks - was, imps, longTail, longWas, band }));

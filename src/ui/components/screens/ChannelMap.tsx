@@ -102,7 +102,7 @@ export function ChannelMap({ columns, rows, rowVisits, conversionsWord, legend, 
                   {cell.note !== undefined ? <span className="text-[11px]">{cell.note}</span> : cell.conversions > 0 ? <span className="text-[11px]">{conversionsWord(cell.conversions)}</span> : null}
                 </>
               );
-              const squareClass = "flex h-11 w-full min-w-0 flex-col items-center justify-center overflow-hidden rounded-md leading-tight";
+              const squareClass = "flex h-11 w-full min-w-0 flex-col items-center justify-center overflow-hidden leading-tight";
               const square = cell.href && !empty ? (
                 <Link href={cell.href} aria-label={cell.hover} data-channel-square="" className={`${squareClass} hover:opacity-90`} style={style}>{inside}</Link>
               ) : (
@@ -121,11 +121,11 @@ export function ChannelMap({ columns, rows, rowVisits, conversionsWord, legend, 
         {legend.visits ? <span>{legend.visits}</span> : null}
         {legend.conversions ? <span>{legend.conversions}</span> : null}
         <span className="inline-flex items-center gap-1.5">
-          {CHART_ENGAGEMENT_RAMP.map((shade) => <span key={shade} aria-hidden="true" className="inline-block h-3 w-3 rounded-[3px]" style={{ backgroundColor: shade }} />)}
+          {CHART_ENGAGEMENT_RAMP.map((shade) => <span key={shade} aria-hidden="true" className="inline-block h-3 w-3" style={{ backgroundColor: shade }} />)}
           {legend.shades}
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span aria-hidden="true" className="inline-block h-3 w-3 rounded-[3px]" style={{ backgroundColor: CHART_ENGAGEMENT_NONE, opacity: 0.35 }} />
+          <span aria-hidden="true" className="inline-block h-3 w-3" style={{ backgroundColor: CHART_ENGAGEMENT_NONE, opacity: 0.35 }} />
           {legend.empty}
         </span>
       </div>

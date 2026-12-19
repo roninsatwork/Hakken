@@ -1,0 +1,11 @@
+# Settings → a website → Sitemap, when the address doesn't work — the approved look (board "Wrong" of docs/plans/assets/sitemap-and-freshness/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header (compact)
+  back: Your websites
+  page-header: ‹the record's name›
+select: conterra.example's settings
+page-header: Sitemap
+notice (warning)
+settings-card: Your sitemap
+  field: Sitemap address

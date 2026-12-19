@@ -92,11 +92,11 @@ describe("a keyword's own page", () => {
     await open();
 
     expect(within(box("keywordResearch.keyword.volume")).getByText("3,600")).toBeInTheDocument();
-    expect(within(box("keywordResearch.keyword.volume")).getByText("keywordResearch.keyword.volumeDetail")).toBeInTheDocument();
-    expect(within(box("keywordResearch.keyword.kd")).getByText("64")).toBeInTheDocument();
-    expect(within(box("keywordResearch.keyword.kd")).getByText("keywordResearch.difficulty.hard")).toBeInTheDocument();
+    expect(within(box("keywordResearch.keyword.volume")).getByText(/^keywordResearch\.keyword\.volumeDetail/)).toBeInTheDocument();
+    expect(within(box("keywordResearch.keyword.kdShort")).getByText("64")).toBeInTheDocument();
+    expect(within(box("keywordResearch.keyword.kdShort")).getByText(/^keywordResearch\.difficulty\.hard/)).toBeInTheDocument();
     expect(within(box("keywordResearch.keyword.intent")).getByText("keywordResearch.intents.commercial")).toBeInTheDocument();
-    expect(within(box("keywordResearch.keyword.intent")).getByText("sites.keywordRecord.about.searchIntents.commercial")).toBeInTheDocument();
+    expect(within(box("keywordResearch.keyword.intent")).getByText(/^sites\.keywordRecord\.about\.searchIntents\.commercial/)).toBeInTheDocument();
     const position = box("keywordResearch.keyword.position");
     expect(within(position).getByText("18")).toBeInTheDocument();
     expect(within(position).getByText(/^keywordResearch\.keyword\.positionDetail acme-agency\.test /)).toBeInTheDocument();
@@ -104,12 +104,12 @@ describe("a keyword's own page", () => {
 
   it("says where the website wasn't, or that no website was picked", async () => {
     await open({ forWebsite: { ...OVERVIEW.forWebsite, position: null as never, notInTop100: true } });
-    expect(within(box("keywordResearch.keyword.position")).getByText("keywordResearch.keyword.positionNotInTop100")).toBeInTheDocument();
+    expect(within(box("keywordResearch.keyword.position")).getByText(/^keywordResearch\.keyword\.positionNotInTop100/)).toBeInTheDocument();
   });
 
   it("says when no website was picked for the lookup", async () => {
     await open({ forWebsite: null as never });
-    expect(within(box("keywordResearch.keyword.position")).getByText("keywordResearch.keyword.positionNoWebsite")).toBeInTheDocument();
+    expect(within(box("keywordResearch.keyword.position")).getByText(/^keywordResearch\.keyword\.positionNoWebsite/)).toBeInTheDocument();
   });
 
   it("draws the search volume of the newest 12 months and Google's top five", async () => {

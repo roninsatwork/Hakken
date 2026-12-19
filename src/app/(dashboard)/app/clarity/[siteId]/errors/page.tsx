@@ -1,5 +1,7 @@
 "use client";
 
+import { updatesFrom } from "@/src/ui/components/charts/ChartUpdates";
+import { inSentence } from "@/src/lib/inSentence";
 import { useMemo } from "react";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -29,6 +31,7 @@ import { ThanLine, WatchLink, mono, quiet, tooFew, useClaritySeesWords, useClari
 import { errorsSees } from "@/convex/utils/sees/eyeData/clarity";
 import { pageLinks } from "../../_components/claritySees";
 import { useClarityArgs, useClarityPageHref, useClarityStatus, useClarityChosen } from "../../_components/useClarity";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 type ErrorRow = FunctionReturnType<typeof api.clarityScreens.clarityErrors>["pages"][number];
 type Sort = "page" | "visits" | "errors" | "moved";
@@ -72,7 +75,7 @@ export default function ClarityErrorsPage() {
   const { rows, tableSort } = useSiteSortedList(listed, SORTS, { opening: "errors", name: nameOf });
   const pager = useSitePager(rows, { isLoading: data === undefined });
   const header = <PageHeader icon={<Bug className="h-5 w-5 text-brand" />} title={t("title")} description={t("descriptionPlain")} />;
-  if (data === undefined) return <>{header}<div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" /></>;
+  if (data === undefined) return <>{header}<LoadingBlock className="h-40" /></>;
 
   const { now, before, period } = data;
   // Errors are counted from the first day they were read: the days kept before hold none.
@@ -105,6 +108,7 @@ export default function ClarityErrorsPage() {
     const earlier = data.beforeByDay[at];
     return {
       key: day.day,
+      day: day.day,
       label: dayLabel(day.day),
       heading: formatDay(day.day),
       top: day.errors ?? 0,
@@ -121,10 +125,10 @@ export default function ClarityErrorsPage() {
       {period.countedFrom ? <Notice>{tc("countedFrom", { day: formatDay(period.countedFrom) })}</Notice> : null}
       <HakkenSees says={says} steps={steps} page={{ screen: "clarity.errors", siteId: args.siteId, data: seen, links: pageLinks(data.pages.slice(0, 3).map((row) => row.line.page), pageHref) }} />
       <FigureRow columns={4}>
-        <Figure label={tc("broke")} value={formatNumber(now.errors)} detail={<ThanLine now={now.errors} before={before?.errors} beforeWords={beforeWords} better="down" />} />
-        <Figure label={t("figures.clicksPlain")} value={formatNumber(now.errorClicks)} detail={<ThanLine now={now.errorClicks} before={before?.errorClicks} beforeWords={beforeWords} better="down" />} />
+        <Figure label={tc("brokeShort")} about={tc("broke")} value={formatNumber(now.errors)} detail={<ThanLine now={now.errors} before={before?.errors} beforeWords={beforeWords} better="down" />} />
+        <Figure label={t("figures.clicksPlainShort")} about={t("figures.clicksPlain")} value={formatNumber(now.errorClicks)} detail={<ThanLine now={now.errorClicks} before={before?.errorClicks} beforeWords={beforeWords} better="down" />} />
         <Figure label={t("figures.pagesPlain")} value={formatNumber(data.pages.length)} detail={<ThanLine now={data.pages.length} before={data.errorPages?.before} beforeWords={beforeWords} better="down" />} />
-        <Figure label={t("figures.daysPlain")} value={formatNumber(daysBroke(data.byDay))} detail={<ThanLine now={daysBroke(data.byDay)} before={data.beforeByDay.length > 0 ? daysBroke(data.beforeByDay) : null} beforeWords={beforeWords} better="down" />} />
+        <Figure label={t("figures.daysPlainShort")} about={t("figures.daysPlain")} value={formatNumber(daysBroke(data.byDay))} detail={<ThanLine now={daysBroke(data.byDay)} before={data.beforeByDay.length > 0 ? daysBroke(data.beforeByDay) : null} beforeWords={beforeWords} better="down" />} />
       </FigureRow>
 
       <ChartCard
@@ -132,6 +136,10 @@ export default function ClarityErrorsPage() {
         exportName={`${status?.host ?? "site"}-clarity-errors-by-day`}
         csv={() => toCsv([tc("day"), nowName, beforeWords ?? ""], bars.map((bar) => [bar.key, bar.top, bar.bottom]))}
         enoughData={bars.length > 0}
+        updates={{
+          source: updatesFrom(api.clarityUpdateChanges.clarityUpdates, { siteId: args.siteId, pages: [], ...(args.device ? { device: args.device } : {}) }),
+          lines: [{ key: "errors", noun: inSentence(tc("broke")), moves: "count", count: (parts) => parts["website:errors"] ?? 0, say: formatNumber }],
+        }}
         emptyText={t("dayChart.empty")}
       >
         <MirrorBars

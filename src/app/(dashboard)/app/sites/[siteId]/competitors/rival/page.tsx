@@ -14,7 +14,7 @@ import type { AiEngine } from "@/convex/seoAiEngines";
 import { Change } from "@/src/ui/components/screens/Change";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
-import { Figure } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
@@ -155,7 +155,7 @@ export default function SiteRivalPage() {
   const viewSwitch = <SiteViewSwitch label={t("show")} options={VIEWS.map((entry) => ({ value: entry, label: t(`views.${entry}`) }))} value={view} onChange={setView} />;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={hold ? <SiteMark host={hold.host} iconUrl={heldIcon(site?.holds, { siteId: hold.siteId })} owned={false} /> : undefined}
@@ -175,12 +175,12 @@ export default function SiteRivalPage() {
       />
       <SiteSees screen="competitorsRival" seen={table.result?.seen} data={seen} />
 
-      <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <FigureRow>
         <Figure label={t("figures.traffic")} value={formatNumber(theirs?.estimatedTraffic)} detail={yoursLine(yours?.estimatedTraffic)} />
-        <Figure label={t("figures.keywords")} value={formatNumber(theirs?.keywords)} detail={yoursLine(yours?.keywords)} />
-        <Figure label={t("figures.linking")} value={formatNumber(theirs?.referringDomains)} detail={yoursLine(yours?.referringDomains)} />
+        <Figure label={t("figures.keywordsShort")} about={t("figures.keywords")} value={formatNumber(theirs?.keywords)} detail={yoursLine(yours?.keywords)} />
+        <Figure label={t("figures.linkingShort")} about={t("figures.linking")} value={formatNumber(theirs?.referringDomains)} detail={yoursLine(yours?.referringDomains)} />
         <Figure label={t("figures.rank")} value={formatNumber(theirs?.domainRank)} detail={yoursLine(yours?.domainRank)} />
-      </div>
+      </FigureRow>
 
       <YearChart
         dated={false}
@@ -198,17 +198,17 @@ export default function SiteRivalPage() {
       />
 
       {mine ? (
-        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-          <Figure label={t("month.new")} value={formatNumber(mine.newSearches)} detail={averageLine(averages.newSearches)} />
-          <Figure label={t("month.climbed")} value={formatNumber(mine.climbed)} detail={averageLine(averages.climbed)} />
-          <Figure label={t("month.fell")} value={formatNumber(mine.fell)} detail={averageLine(averages.fell)} />
+        <FigureRow>
+          <Figure label={t("month.newShort")} about={t("month.new")} value={formatNumber(mine.newSearches)} detail={averageLine(averages.newSearches)} />
+          <Figure label={t("month.climbedShort")} about={t("month.climbed")} value={formatNumber(mine.climbed)} detail={averageLine(averages.climbed)} />
+          <Figure label={t("month.fellShort")} about={t("month.fell")} value={formatNumber(mine.fell)} detail={averageLine(averages.fell)} />
           <Figure
             named
-            label={t("month.biggest")}
+            label={t("month.biggestShort")} about={t("month.biggest")}
             value={mine.biggestNew?.keyword ?? "–"}
             detail={mine.biggestNew ? <span className="text-muted">{t("month.biggestDetail", { position: mine.biggestNew.position ?? "–", volume: formatNumber(mine.biggestNew.volume) })}</span> : undefined}
           />
-        </div>
+        </FigureRow>
       ) : null}
 
       {view === "PAGES" ? (

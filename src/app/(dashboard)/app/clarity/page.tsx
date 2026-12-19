@@ -14,7 +14,6 @@ import { formatDateTime } from "@/src/lib/dates";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { formatNumber } from "../sites/_components/siteFormat";
 import { formatPosition } from "../search-console/_components/searchConsoleFormat";
-import { ListDownload } from "../sites/_components/SiteDownloads";
 import { useSitePager } from "../sites/_components/useSitePagedTable";
 import { useSiteSearch } from "../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../sites/_components/useSiteSort";
@@ -48,14 +47,16 @@ export default function ClarityPage() {
   return (
     <>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <PageHeader divider icon={<MousePointerClick className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
         <DataTable
           rows={pages.pageRows}
           rowKey={(row) => row.siteId}
           onRowClick={(row) => router.push(`/app/clarity/${row.siteId}${row.status === "CONNECTED" ? "" : "/connection"}`)}
           search={{ value: search, onChange: setSearch, placeholder: t("search") }}
-          cardHeader={<TableBar footer={pages.footer} noun="websites" actions={<ListDownload label={t("download")} fileName="clarity-websites" rows={rows} columns={[{ header: t("columns.website"), value: (row) => row.host }, { header: t("columns.status"), value: (row) => ts(row.status) }, { header: t("columns.sessions"), value: (row) => row.sessions ?? "" }, { header: t("columns.scroll"), value: (row) => row.scroll ?? "" }]} />} />}
+          // No download and no bar over the list (Anthony, 17 December 2026: "remove the CSV from this table and lose the
+          // row"). The count is still said to a screen reader as the list narrows.
+          cardHeader={<TableBar footer={pages.footer} noun="websites" />}
           empty={{ icon: <MousePointerClick className="h-8 w-8 text-muted/30" />, label: term ? t("noMatch") : t("empty") }}
           footer={pages.footer}
           sort={tableSort}

@@ -58,4 +58,26 @@ describe("Checkbox", () => {
     expect(first.id).not.toBe(second.id);
     expect(first.id).toBeTruthy();
   });
+
+  it("fills its cell when asked: a click anywhere in the cell ticks it, and the cell lights when pointed at", () => {
+    const onChange = vi.fn();
+    render(<Checkbox label="Draw this page on the chart" fillsCell checked={false} onChange={onChange} />);
+    const box = screen.getByRole("checkbox", { name: "Draw this page on the chart" });
+    const cell = box.closest("label") as HTMLLabelElement;
+    expect(cell.className).toContain("absolute inset-0");
+    expect(cell.className).toContain("hover:bg-hover");
+    expect(box.className).toContain("h-[18px] w-[18px]");
+    fireEvent.click(cell);
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+
+  it("a filled cell whose box can't be ticked neither ticks nor lights", () => {
+    const onChange = vi.fn();
+    render(<Checkbox label="Draw this page on the chart" fillsCell disabled title="Five at most" checked={false} onChange={onChange} />);
+    const cell = screen.getByRole("checkbox").closest("label") as HTMLLabelElement;
+    expect(cell.className).not.toContain("hover:bg-hover");
+    expect(cell.title).toBe("Five at most");
+    fireEvent.click(cell);
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

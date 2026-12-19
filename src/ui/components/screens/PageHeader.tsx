@@ -38,20 +38,22 @@ type AdminPageHeaderProps = {
 
 export function PageHeader({ icon, title, description, action, pills, divider = false, size = "standard", link }: AdminPageHeaderProps) {
   return (
-    <div data-part="page-header" className={`flex flex-col sm:flex-row sm:items-end justify-between gap-4${divider ? " border-b border-border-dim pb-6" : ""}`}>
-      <div>
+    <div data-part="page-header" className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4${divider ? " border-b border-line pb-6" : ""}`}>
+      <div className="min-w-0">
         <div className="flex items-center gap-3">
-          <h1 data-part-title className={`${size === "small" ? "text-xl break-all" : "text-2xl"} font-bold tracking-tight text-foreground flex items-center gap-3`}>
+          <h1 data-part-title className={`${size === "small" ? "text-xl break-all" : "text-2xl"} font-semibold tracking-[-0.02em] text-foreground flex items-center gap-3`}>
             {icon}
             {title}
           </h1>
         </div>
-        {description ? <p className="text-[13px] text-secondary mt-1 tracking-wide">{description}</p> : null}
+        {description ? <p className="text-[13px] text-secondary mt-2">{description}</p> : null}
         {link ? <div className="mt-2">{link}</div> : null}
         {pills ? <div className="flex flex-wrap items-center gap-2 mt-2.5">{pills}</div> : null}
       </div>
 
-      {action}
+      {/* The page's drop-downs and buttons in one row on the right, never wrapped under each other (Anthony,
+          17 December 2026: "should these be right aligned as they don't look great like this"). */}
+      {action ? <div className="flex shrink-0 items-center justify-end gap-3">{action}</div> : null}
     </div>
   );
 }
@@ -116,7 +118,7 @@ export function DetailHeader({ back, layout = "stacked", icon, ...headerProps }:
  */
 function PathHeader({ back, title, description, pills, action }: Omit<AdminDetailHeaderProps, "layout" | "icon">) {
   return (
-    <div data-part="detail-header" data-part-variant="path" className="flex flex-col gap-2 border-b border-border-dim pb-6">
+    <div data-part="detail-header" data-part-variant="path" className="flex flex-col gap-2 border-b border-line pb-6">
       {back.page && back.href ? (
         <Link data-part="back" data-part-label={back.page} href={back.href} aria-label={back.label} className={cn(BACK_ROW_CLASSES, "gap-1.5")}>
           {back.page}
@@ -127,7 +129,7 @@ function PathHeader({ back, title, description, pills, action }: Omit<AdminDetai
       )}
       <div className="flex flex-col gap-x-6 gap-y-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <h1 data-part-title className="min-w-0 break-words text-2xl font-bold tracking-tight text-foreground">{title}</h1>
+          <h1 data-part-title className="min-w-0 break-words text-2xl font-semibold tracking-[-0.02em] text-foreground">{title}</h1>
         </div>
         {pills || action ? (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5">
@@ -152,9 +154,9 @@ function CompactHeader({ back, icon, title, pills, action }: Omit<AdminDetailHea
   return (
     <div data-part="detail-header" data-part-variant="compact" className="flex flex-col gap-3">
       <BackRow {...back} />
-      <div data-part="page-header" className="flex flex-col gap-3 border-b border-border-dim pb-6">
+      <div data-part="page-header" className="flex flex-col gap-3 border-b border-line pb-6">
         <div className="flex min-w-0 items-center gap-3">
-          <h1 data-part-title className="flex min-w-0 items-center gap-3 text-2xl font-bold tracking-tight text-foreground">
+          <h1 data-part-title className="flex min-w-0 items-center gap-3 text-2xl font-semibold tracking-[-0.02em] text-foreground">
             {icon}
             {title}
           </h1>
@@ -188,7 +190,7 @@ export function BackRow({ label, href, onClick }: AdminDetailHeaderProps["back"]
       data-part-label={label}
       variant="ghost"
       onClick={onClick}
-      className={cn(BACK_ROW_CLASSES, "px-0 py-0 rounded-none hover:bg-transparent")}
+      className={cn(BACK_ROW_CLASSES, "px-0 py-0 hover:bg-transparent")}
     >
       <ArrowLeft className="w-3.5 h-3.5" />
       {label}

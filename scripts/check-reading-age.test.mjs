@@ -60,12 +60,13 @@ describe("check:reading", () => {
     billingAdmin: { deep: { hard: HARD } },
   };
 
-  test("reads every client line, and leaves out the platform's own admin screens", () => {
-    expect([...linesOverTheAge(messages).keys()]).toEqual(["live.hard", "live.plural"]);
+  // The admin screens' lines too, since they took the new look and its words on 17 December 2026 (ADMIN_ONLY is empty).
+  test("reads every line, the admin screens' too", () => {
+    expect([...linesOverTheAge(messages).keys()]).toEqual(["live.hard", "live.plural", "admin.hard", "billingAdmin.deep.hard"]);
   });
 
   test("a new line over the age fails, naming it", () => {
-    const { fresh, stale } = checkReadingAge(messages, ["live.plural"]);
+    const { fresh, stale } = checkReadingAge(messages, ["live.plural", "admin.hard", "billingAdmin.deep.hard"]);
     expect(fresh.map((line) => line.key)).toEqual(["live.hard"]);
     expect(stale).toEqual([]);
   });

@@ -16,6 +16,7 @@ import { useSiteId } from "../../../../../_components/useSite";
 import { SiteSees } from "../../../../../_components/SiteSees";
 import { useBacklinkStepLinks } from "../../../../../_components/useBacklinkStepLinks";
 import { backlinkSees } from "@/convex/utils/sees/eyeData/visibilityLinkLists";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** Where on a page a link sits, as DataForSEO names it, that has words of its own. */
 const PLACES = new Set(["nav", "header", "footer", "content", "aside"]);
@@ -47,7 +48,7 @@ export default function SiteBacklinkPage() {
 
   const place = link?.location ? (PLACES.has(link.location) ? t(`places.${link.location}`) : link.location) : "–";
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={<Link2 className="h-6 w-6 text-brand" />}
@@ -58,7 +59,7 @@ export default function SiteBacklinkPage() {
       <SiteSees screen="backlinksLink" links={stepLinks} seen={record?.seen} data={backlinkSees(record, site, { noAnchor: ta("noAnchor"), thisBacklink: tn("thisBacklink"), linksAverage: tn("linksAverage"), followedHeld: tn("followedHeld"), lostHeld: tn("lostHeld") })} />
 
       {record === undefined ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" aria-label={tr("loading")} />
+        <LoadingBlock className="h-40" label={tr("loading")} />
       ) : !link ? (
         <Notice>{t("notHeld")}</Notice>
       ) : (

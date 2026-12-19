@@ -685,7 +685,7 @@ describe("Funnel and All pages", () => {
 
     test("a Classification is named as the menu names it: the shop's own pages and pages not sorted in the page's words", () => {
       expect(classificationName({ kind: "SHOP_PAGES", name: null }, kindWords)).toBe("Search, basket and account");
-      expect(classificationName({ kind: "NOT_SORTED", name: null }, kindWords)).toBe("Not sorted yet");
+      expect(classificationName({ kind: "NOT_SORTED", name: null }, kindWords)).toBe("Unclassified");
       expect(classificationName({ kind: "abc", name: "Blog" }, kindWords)).toBe("Blog");
     });
 
@@ -851,6 +851,16 @@ describe("A page's own screen", () => {
       const { run, asked } = runner(null);
       expect(await GOOGLE_ANALYTICS_EYES[SCREEN](run, ask("~fu"))).not.toBeNull();
       expect(asked.map((one) => one.read)).not.toContain("ga.page.key");
+    });
+
+    test("a number with no views is read again under the page's other spelling, as its screen moves to it (18 December 2026)", async () => {
+      const { run, asked, reads } = runner("~fu");
+      const bare = async (read: string, args: Record<string, unknown>) => (
+        read === "ga.page.main" && args.page === "~a" ? (await run(read, args), { ...reads.main, row: null, viewsBefore: null }) : run(read, args)
+      );
+      const data = await GOOGLE_ANALYTICS_EYES[SCREEN](bare, ask("~a"));
+      expect(asked.find((one) => one.read === "ga.page.key")?.args.page).toBe("~a");
+      expect(data).toEqual(pageEyeData({ answer: pageAnswerOf(reads.main, reads.told) as never, boxes: reads.boxes as never, explorer: reads.explorer }, englishEyeNames()));
     });
 
     test("nothing while the website has no figures to show, as the screens' gate shows none", async () => {

@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Plus, Trash2, GripVertical, Settings2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/src/ui/components/screens/Button";
+import { Switch } from "@/src/ui/components/screens/SettingsCard";
+import { RowIconButton } from "@/src/ui/components/screens/Table";
 
 /** What the reader picks. Held in its own terms, not the model's. */
 export type SchemaType = "STRING" | "NUMBER" | "BOOLEAN";
@@ -144,8 +146,8 @@ export default function JsonSchemaBuilder({ initialSchemaJson, onChange, title, 
   };
 
   return (
-    <div className="flex flex-col gap-4 w-full bg-black/20 border border-border-dim rounded-[16px] p-5">
-      <div className="flex items-center justify-between border-b border-border-dim/50 pb-4">
+    <div className="flex flex-col gap-4 w-full border border-line p-5">
+      <div className="flex items-center justify-between border-b border-line-faint pb-4">
         <div>
           <h3 className="text-[14px] font-semibold text-foreground flex items-center gap-2">
             <Settings2 className="w-4 h-4 text-brand" />
@@ -153,11 +155,7 @@ export default function JsonSchemaBuilder({ initialSchemaJson, onChange, title, 
           </h3>
           <p className="text-[12px] text-secondary mt-1">{subtitle}</p>
         </div>
-        <Button
-          variant="quiet"
-          onClick={handleAddProperty}
-          className="flex items-center gap-1.5 bg-foreground/10 hover:bg-foreground/20 text-foreground"
-        >
+        <Button variant="outline" onClick={handleAddProperty}>
           <Plus className="w-3.5 h-3.5" />
           {t("addField")}
         </Button>
@@ -165,12 +163,12 @@ export default function JsonSchemaBuilder({ initialSchemaJson, onChange, title, 
 
       <div className="flex flex-col gap-3 pt-2">
         {properties.length === 0 ? (
-          <div className="w-full rounded-[12px] border border-dashed border-border-dim/50 py-8 text-center text-[13px] text-muted">
+          <div className="w-full border border-dashed border-border-dim/50 py-8 text-center text-[13px] text-muted">
             {t("empty")}
           </div>
         ) : (
           properties.map((prop) => (
-            <div key={prop.id} className="flex flex-col sm:flex-row gap-3 items-start sm:items-center bg-card/50 p-3 rounded-[12px] border border-border-dim group transition-colors hover:border-brand/30">
+            <div key={prop.id} className="flex flex-col sm:flex-row gap-3 items-start sm:items-center p-3 border border-line-faint group transition-colors hover:border-line-control">
                
                <div className="flex items-center gap-2 self-stretch sm:self-auto text-muted handle cursor-grab">
                  <GripVertical className="w-4 h-4" />
@@ -182,13 +180,13 @@ export default function JsonSchemaBuilder({ initialSchemaJson, onChange, title, 
                     value={prop.keyName}
                     onChange={e => updateProperty(prop.id, { keyName: e.target.value.replace(/[^a-zA-Z0-9_]/g, '_') })}
                     placeholder={t("fieldNamePlaceholder")}
-                    className="flex-1 bg-transparent border-b border-dashed border-border-dim focus:border-brand outline-none px-2 py-1.5 text-[13px] font-mono text-foreground placeholder:text-muted transition-colors min-w-[120px]"
+                    className="flex-1 bg-transparent border-b border-dashed border-line-control focus:border-brand outline-none px-2 py-1.5 text-[13px] font-mono text-foreground placeholder:text-muted transition-colors min-w-[120px]"
                   />
 
                   <select
                     value={prop.type}
                     onChange={e => updateProperty(prop.id, { type: e.target.value as SchemaType })}
-                    className="bg-foreground/5 border border-border-dim rounded-[6px] px-2 py-1 text-[11px] font-bold tracking-widest uppercase text-foreground outline-none appearance-none min-w-[90px]"
+                    className="bg-transparent border border-line-control px-2 py-1 text-[11px] font-bold tracking-widest uppercase text-foreground outline-none appearance-none min-w-[90px]"
                   >
                     <option value="STRING">{t("typeString")}</option>
                     <option value="NUMBER">{t("typeNumber")}</option>
@@ -205,26 +203,15 @@ export default function JsonSchemaBuilder({ initialSchemaJson, onChange, title, 
                />
 
                <div className="flex items-center gap-4 shrink-0 mt-3 sm:mt-0 px-2 sm:px-0">
-                 <label className="flex items-center gap-2 cursor-pointer">
-                   <div className="relative inline-flex items-center">
-                     <input 
-                       type="checkbox" 
-                       checked={prop.isRequired}
-                       onChange={e => updateProperty(prop.id, { isRequired: e.target.checked })}
-                       className="sr-only peer" 
-                     />
-                     <div className="w-8 h-4 bg-foreground/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-on-brand peer-checked:after:bg-on-brand after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-brand"></div>
-                   </div>
-                   <span className="text-[11px] text-muted transition-colors peer-checked:text-foreground">{t("always")}</span>
-                 </label>
+                 {/* The kit's switch, not a hand-drawn round one (the new look). */}
+                 <span className="flex items-center gap-2">
+                   <Switch label={t("always")} checked={prop.isRequired} onChange={(next) => updateProperty(prop.id, { isRequired: next })} />
+                   <span className="text-[11px] text-muted">{t("always")}</span>
+                 </span>
 
-                 <Button
-                   variant="icon"
-                   onClick={() => handleRemoveProperty(prop.id)}
-                   className="p-1.5 rounded-[6px] text-muted hover:text-rose-500 hover:bg-rose-500/10"
-                 >
-                   <Trash2 className="w-3.5 h-3.5" />
-                 </Button>
+                 <RowIconButton label={t("removeField")} tone="danger" onClick={() => handleRemoveProperty(prop.id)}>
+                   <Trash2 />
+                 </RowIconButton>
                </div>
 
             </div>

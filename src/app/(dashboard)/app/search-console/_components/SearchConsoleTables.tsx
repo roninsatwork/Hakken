@@ -12,7 +12,6 @@ import { PAGE_TYPES, RANK_INTENTS } from "@/convex/utils/siteShapes";
 import { useToast } from "@/src/context/ToastContext";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { Change } from "@/src/ui/components/screens/Change";
-import { Checkbox } from "@/src/ui/components/screens/Checkbox";
 import { DownloadButton, saveTextFile } from "@/src/ui/components/screens/DownloadButton";
 import type { DataTableColumn } from "@/src/ui/components/screens/DataTable";
 import { Select } from "@/src/ui/components/screens/Select";
@@ -37,6 +36,8 @@ import {
 } from "./useSearchConsole";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { CUT_COLUMN, PageLinkCell, RecordLinkCell } from "../../sites/_components/SiteCells";
+import { TickCell } from "@/src/ui/components/screens/TableTicks";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 /**
  * What every Search Console table shares (search-console-plan.md §13.1,
@@ -356,23 +357,19 @@ export function trackColumn<Row extends { key: string; tracked: boolean }>(
   return {
     key: "track",
     header: say("track.column"),
-    className: "w-[72px]",
+    className: "relative w-[72px]",
     cell: (row) => {
       const name = label(row);
       // Full: an empty box cannot be ticked, and says why.
       const reason = !row.tracked && full && counts ? say("track.full", { limit: formatNumber(counts.limit), name }) : undefined;
       return (
-        // The tick is the row's own control: its click must not open the row.
-        <span className="flex" title={reason} onClick={(event) => event.stopPropagation()}>
-          <Checkbox
-            label={row.tracked ? say("track.untrackLabel", { name }) : say("track.trackLabel", { name })}
-            labelHidden
-            checked={row.tracked}
-            disabled={Boolean(reason) || tracking.busy(kind, row.key)}
-            title={reason}
-            onChange={(next) => tracking.change(kind, row.key, next)}
-          />
-        </span>
+        <TickCell
+          label={row.tracked ? say("track.untrackLabel", { name }) : say("track.trackLabel", { name })}
+          checked={row.tracked}
+          disabled={Boolean(reason) || tracking.busy(kind, row.key)}
+          title={reason}
+          onChange={(next) => tracking.change(kind, row.key, next)}
+        />
       );
     },
   };
@@ -497,8 +494,10 @@ type Figure = "clicks" | "change" | "impressions" | "ctr" | "position" | "moved"
  * the lean Keywords board, 2026-11-17: "its the two lines thats not good").
  * A move is its own column, `change` ("Up or down"), never folded under its
  * figure as `clicksAndChange` and `positionAndMove` did. Impressions are
- * headed "Shown", with Impressions on hover: "impressions is to long a
- * heading".
+ * headed "Impressions" (Anthony, 2026-12-15: "i fail to understand how we can
+ * take a industry recognised term and make it unrecognisable"). "IMP" is his
+ * choice for a busy table, where the full word would wrap another heading (17
+ * December 2026); none is at about 1,330 wide.
  */
 export function figureColumns(
   say: (key: string) => string,
@@ -516,7 +515,7 @@ export function figureColumns(
       className: "whitespace-nowrap",
       cell: (row) => <Change by={row.change} isNew={row.change !== null && row.previousClicks === null && row.clicks > 0} same={how.same === true} format={formatNumber} />,
     },
-    impressions: { key: "impressions", header: <ShownHeading say={say} />, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.impressions)}</span> },
+    impressions: { key: "impressions", header: <ImpsHeading hover={say("table.shownTitle")} />, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.impressions)}</span> },
     ctr: { key: "ctr", header: say("table.ctr"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatRate(row.ctr)}</span> },
     position: { key: "position", header: say("table.position"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{row.impressions > 0 ? formatPosition(row.position) : "–"}</span> },
     moved: {
@@ -528,11 +527,6 @@ export function figureColumns(
     },
   };
   return which.map((key) => all[key]);
-}
-
-/** A table's heading for impressions: "Shown", with Google's word on hover (the table rule's short headings). */
-export function ShownHeading({ say }: { say: (key: string) => string }) {
-  return <span title={say("table.shownTitle")}>{say("table.shown")}</span>;
 }
 
 /**

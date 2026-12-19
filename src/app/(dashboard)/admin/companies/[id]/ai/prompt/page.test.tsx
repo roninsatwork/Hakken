@@ -46,16 +46,16 @@ describe("CompanySystemPromptPage", () => {
     render(<CompanySystemPromptPage />);
 
     const editor = screen.getByPlaceholderText(
-      "Initialize the company-specific operating boundaries here... E.g., The primary focus of this workspace is...",
+      "Tell the assistant how to work for this company. Such as “Answer only about our garden products.”",
     );
     await waitFor(() => expect(editor).toHaveValue("Use verified sources."));
     fireEvent.change(editor, { target: { value: "Use verified primary sources." } });
-    fireEvent.click(screen.getByRole("button", { name: "Save Prompt" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save prompt" }));
 
     await waitFor(() => expect(updatePrompt).toHaveBeenCalledWith({
       id: "company_1",
       systemPrompt: "Use verified primary sources.",
     }));
-    expect(await screen.findByText("Prompt Saved")).toBeInTheDocument();
+    expect(await screen.findByText("Prompt saved")).toBeInTheDocument();
   });
 });

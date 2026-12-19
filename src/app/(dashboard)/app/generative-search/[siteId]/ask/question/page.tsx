@@ -119,9 +119,9 @@ export default function GenerativeAskedPage() {
       <SiteSees section="generativeSearch" screen="aiShare" eye="asked" seen={voice && shareSees(voice)} data={eyeData} />
 
       <FigureRow columns={3}>
-        <Figure emphasis label={tq("boxes.rivalsOnly")} value={String(countOf("rivalsOnly"))} detail={t("boxes.soFar", { count: answered.length })} />
+        <Figure label={tq("boxes.rivalsOnlyShort")} about={tq("boxes.rivalsOnly")} value={String(countOf("rivalsOnly"))} detail={t("boxes.soFar", { count: answered.length })} />
         <Figure label={tq("boxes.namedYou")} value={String(countOf("both") + countOf("youOnly"))} detail={t("boxes.namedYouSoFar", { count: answered.length, only: countOf("youOnly") })} />
-        <Figure label={tq("boxes.none")} value={String(countOf("none"))} detail={t("boxes.soFar", { count: answered.length })} />
+        <Figure label={tq("boxes.noneShort")} about={tq("boxes.none")} value={String(countOf("none"))} detail={t("boxes.soFar", { count: answered.length })} />
       </FigureRow>
 
       <DataTable

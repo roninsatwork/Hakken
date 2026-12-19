@@ -6,9 +6,10 @@ select: Reading room
 field: Jump to a page
 dateline
 our-picks: Our picks
-search: Find someone…
-filter: Where
-filter: Topic
+table-controls
+  search: Find someone…
+  filter: Where
+  filter: Topic
 follow-columns
   compact-list
   compact-list

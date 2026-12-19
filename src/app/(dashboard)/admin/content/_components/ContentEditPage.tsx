@@ -7,6 +7,8 @@ import { useTranslations } from "next-intl";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { SaveAction, SaveError } from "@/src/ui/components/screens/SaveControls";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 
 /**
  * The page every Admin → Content editor is (docs/plans/active/knowledge-news-
@@ -58,7 +60,7 @@ export function ContentEditPage({
   const t = useTranslations("admin.contentEditor");
   const tCommon = useTranslations("common");
 
-  if (state === "loading") return <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (state === "loading") return <LoadingBlock className="h-24" />;
 
   return (
     <div className="flex w-full flex-col gap-5 pb-8">
@@ -77,8 +79,8 @@ export function ContentEditPage({
         <form onSubmit={onSubmit} className="flex flex-col gap-5">
           {children}
           <SaveError>{error}</SaveError>
-          <div className="flex items-center justify-end gap-4 border-t border-border-dim pt-5">
-            <Link href={back.href} className="rounded-[10px] px-4 py-2.5 text-sm text-secondary transition-colors hover:bg-foreground/5 hover:text-foreground">
+          <div className="flex items-center justify-end gap-4 border-t border-line pt-5">
+            <Link href={back.href} className={buttonClasses("ghost")}>
               {tCommon("cancel")}
             </Link>
             <SaveAction type="submit" isSaving={isSaving} disabled={saveDisabled} label={saveLabel} savingLabel={tCommon("saving")} />

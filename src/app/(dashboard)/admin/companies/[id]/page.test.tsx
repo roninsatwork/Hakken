@@ -1,5 +1,5 @@
 import React from "react";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { renderWithProviders as render } from "@/src/test/renderWithProviders";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useQuery } from "convex/react";
@@ -31,8 +31,10 @@ vi.mock("recharts", async () => {
   };
 });
 
+const push = vi.fn();
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "company_1" }),
+  useRouter: () => ({ push }),
 }));
 
 vi.mock("next/link", () => ({
@@ -104,8 +106,8 @@ describe("CompanyDashboardPage", () => {
     render(<CompanyDashboardPage />);
 
     expect(screen.getByText("2 of 3 people used Acme Copilot in the last 30 days, and 1 did not.")).toBeInTheDocument();
-    expect(screen.queryByText(/Tokens Used/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Provider Usage/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Tokens used/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Provider usage/i)).not.toBeInTheDocument();
   });
 
   it("judges sign-ins against the days they happened on", () => {
@@ -136,6 +138,15 @@ describe("CompanyDashboardPage", () => {
     expect(within(rows[2]).getByText("Company Admin")).toBeInTheDocument();
   });
 
+  // Nothing hidden: a person's row opens their own page, as the company's People list does.
+  it("opens a person's own page from their row", () => {
+    render(<CompanyDashboardPage />);
+
+    fireEvent.click(screen.getByText("Quiet Person"));
+
+    expect(push).toHaveBeenCalledWith(expect.stringMatching(/^\/admin\/users\//));
+  });
+
   it("nudges about people invited who never arrived, and stays quiet otherwise", () => {
     render(<CompanyDashboardPage />);
     expect(screen.queryByText(/been invited and not arrived/)).not.toBeInTheDocument();
@@ -150,7 +161,7 @@ describe("CompanyDashboardPage", () => {
     render(<CompanyDashboardPage />);
 
     expect(screen.getByText("What this does not cover")).toBeInTheDocument();
-    expect(screen.getByText(/public chat widget are anonymous/)).toBeInTheDocument();
+    expect(screen.getByText(/public chat box don't sign in/)).toBeInTheDocument();
   });
 
   it("says so plainly when nobody has been added yet", () => {
@@ -173,12 +184,13 @@ describe("CompanyDashboardPage", () => {
    * The grey band is the point of the chart. Without the people who did not
    * sign in, one active person in a team of eight looks like full adoption.
    */
-  it("charts sign-ins against the whole headcount, and names every band", () => {
+  it("charts sign-ins against the whole headcount, its bands named by the hover, not a key", () => {
     render(<CompanyDashboardPage />);
 
     expect(screen.getByText("How often people sign in")).toBeInTheDocument();
-    expect(screen.getByText("Did not sign in")).toBeInTheDocument();
-    expect(screen.getByText("5+ sessions")).toBeInTheDocument();
+    // docs/design-system/README.md, "Charts": a hover, and no key under it.
+    expect(screen.queryByText("Did not sign in")).not.toBeInTheDocument();
+    expect(screen.queryByText("5+ sessions")).not.toBeInTheDocument();
     expect(screen.getByText(/people who run the platform excluded/)).toBeInTheDocument();
   });
 

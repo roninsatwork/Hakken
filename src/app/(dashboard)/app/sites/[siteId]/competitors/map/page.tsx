@@ -110,7 +110,7 @@ export default function SiteMarketMapPage() {
   const shown = everything === "1" ? t("showEvery") : t("showCompetitors");
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<MapIcon className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       <SiteSees screen="competitorsMap" seen={rows && marketMapSees(rows)} data={seen} />
 

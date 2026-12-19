@@ -85,6 +85,12 @@ export function problemSees(rows: ReadonlyArray<{ page: string; brokenLinks: rea
   return seen(says, [{ code: "fixFirst", text: rows[0].page || "/", link: "seePage", to: toRecord("auditPage", rows[0].page) }]);
 }
 
+/** Site audit › a page › Pages linking here: how many link to it, beside a typical page's, and the easiest of them to get to. */
+export function pageLinkersSees(linkers: ReadonlyArray<{ page: string }>, page: string, typical: number | null): Seen {
+  if (linkers.length === 0) return seen([{ code: "none", text: page || "/" }]);
+  return seen([{ code: "links", a: linkers.length, text: page || "/" }, typical === null ? null : { code: "typical", a: typical }, { code: "easiest", text: linkers[0].page }]);
+}
+
 /**
  * Site audit → one page: how many problems the newest site audit found on it and how many are errors, its page score
  * against the typical page's, and the worst problem to fix first (site-audit-redo-plan-2026-11-30.md).

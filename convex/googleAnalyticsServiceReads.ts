@@ -9,6 +9,7 @@ import { slotKey, splitChannelKey, type ListRow, type PartOnly } from "./googleA
 import { analyticsPeriodValidator, type AnalyticsPeriod } from "./googleAnalyticsSchema";
 import { connectionOf, conversionsOf, countedOf, eachSlotPart, readSlot, type Counted } from "./googleAnalyticsRows";
 import { decodePages, isPageRef } from "./holdPageRefs";
+import { twinOf } from "./googleAnalyticsPageNumbers";
 import { readPageKinds } from "./pageKinds";
 import { titlesOf } from "./pageTitles";
 import { displayOf, eachLandingByChannel } from "./googleAnalyticsChannelReads";
@@ -56,11 +57,6 @@ export const MOST_CHARTED = 50;
 /** One address for both of a page's: with the last slash, as a page's own screen keeps it. A home page's slash is its own. */
 export function serviceKeyOf(address: string): string {
   return /^https?:\/\/[^/]+\/.+[^/]$/i.test(address) && !/[?#]/.test(address) ? `${address}/` : /^https?:\/\/[^/]+$/i.test(address) ? `${address}/` : address;
-}
-
-/** The other of a page's two addresses, with or without the last slash. */
-function twinOf(address: string): string {
-  return address.endsWith("/") ? address.slice(0, -1) : `${address}/`;
 }
 
 /** A service's name: the first part of its page title, or its address in words. */

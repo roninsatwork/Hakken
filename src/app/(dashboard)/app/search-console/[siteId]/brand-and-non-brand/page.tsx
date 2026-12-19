@@ -21,6 +21,7 @@ import { brandSees } from "@/convex/utils/sees/searchConsoleScreens";
 import { moverWorthNaming } from "@/convex/utils/sees/own/searchConsole";
 import { brandEyeData } from "@/convex/utils/sees/eyeData/searchConsoleLists";
 import { wordsReader } from "@/convex/utils/sees/eyeData/searchConsoleWords";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 const CHIPS: readonly ChipId[] = ["brand", "band", "device"];
 
@@ -111,7 +112,7 @@ export default function SearchConsoleBrandPage() {
     >
       {country && figures?.notReady ? <CountryNotReady country={country} /> : (
         periods === undefined ? (
-          <div className="h-[380px] animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+          <LoadingBlock className="h-[380px]" />
         ) : figures?.preparing || figures?.notBuilt ? (
           <p className="py-10 text-center text-[13px] text-secondary">{t(figures.preparing ? "chart.preparing" : "chart.notBuilt")}</p>
         ) : (

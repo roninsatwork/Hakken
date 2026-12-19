@@ -3,15 +3,17 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Pages
   dates-menu: Dates
-chart-card: Clicks and visits each day
-filter: Show
-filter: Compare with
+chart-card
+  section-bar: Clicks and visits each day
+  filter: Show
+  filter: Compare with
+  filter: Google updates
+section-bar: Pages
+table-controls
+  search: Search pages…
+  filter: Tracked
+  filter: Kind
+  filter: Google
 table: On the chart | Page | Clicks | Visits | Conversions | Scroll depth | Cited
-  table-bar: Pages
-  table-controls
-    search: Search pages…
-    filter: Tracked
-    filter: Kind
-    filter: Google
   table-footer
     select: Rows per page

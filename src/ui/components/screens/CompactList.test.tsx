@@ -1,5 +1,8 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { renderWithProviders } from "@/src/test/renderWithProviders";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import { CompactList, type CompactListColumn } from "./CompactList";
 
@@ -137,5 +140,47 @@ describe("CompactList", () => {
 
     expect(screen.getByText("Value")).toHaveClass("text-right");
     expect(screen.getByText("£120")).toHaveClass("text-right");
+  });
+
+  // Admin's Worth doing, once rounded filled cards (docs/design-system/components/CompactList, 17 December 2026).
+  it("stands framed in one thin line, rows split by fainter ones, each linked row ending in an arrow", () => {
+    render(
+      <CompactList
+        rows={LINES}
+        columns={HEADLESS}
+        rowKey={(l) => l.id}
+        empty="Nothing"
+        framed
+        rowLink={{ href: (l) => `/admin/products/${l.id}`, label: (l) => l.product }}
+      />,
+    );
+
+    const list = document.querySelector("[data-part=compact-list]");
+    expect(list).toHaveClass("border", "border-line");
+    expect(list?.className).not.toMatch(/rounded|\bbg-/);
+    const rows = document.querySelectorAll("tbody tr");
+    expect(rows[0]).toHaveClass("border-line-faint");
+    expect(screen.getByRole("link", { name: "Widget A" })).toHaveAttribute("href", "/admin/products/1");
+    expect(rows[0].querySelectorAll("svg")).toHaveLength(1);
+  });
+
+  // A client page's list with headings and a search is the app's one table (Anthony, 17 December 2026: "build lean
+  // tables and this is our standard going forward").
+  it("draws a list with headings and a search as the app's table: search box above, outline, footer, rows that open", () => {
+    renderWithProviders(
+      <CompactList
+        rows={LINES}
+        columns={COLUMNS}
+        rowKey={(l) => l.id}
+        empty="Nothing"
+        searchText={(l) => l.product}
+        rowLink={{ href: (l) => `/app/products/${l.id}`, label: (l) => l.product }}
+      />,
+    );
+
+    expect(document.querySelector("[data-part=table-controls] input")).not.toBeNull();
+    expect(document.querySelector("[data-part=table]")).not.toBeNull();
+    expect(document.querySelector("[data-part=compact-list]")).toBeNull();
+    expect(screen.getByRole("link", { name: "Widget B" })).toHaveAttribute("href", "/app/products/2");
   });
 });

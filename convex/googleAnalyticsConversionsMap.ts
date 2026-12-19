@@ -1,4 +1,4 @@
-import { v } from "convex/values";
+import { v, type Infer } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
@@ -9,12 +9,13 @@ import { slotKey } from "./googleAnalyticsCollect";
 import { decodePages } from "./holdPageRefs";
 import { readPageKinds } from "./pageKinds";
 import { titlesOf } from "./pageTitles";
-import { eachLandingByChannel } from "./googleAnalyticsChannelReads";
+import { displayOf, eachLandingByChannel, landingChannelOf } from "./googleAnalyticsChannelReads";
 import { EVERY_DEVICE, splitChannelKey, type ListRow } from "./googleAnalyticsLists";
 import { analyticsPeriodValidator, type AnalyticsPeriod } from "./googleAnalyticsSchema";
-import { connectionOf, countedOf, readSlot } from "./googleAnalyticsRows";
+import { connectionOf, countedOf, eventUnits, readSlot, type EventUnits } from "./googleAnalyticsRows";
 import { readDayPoints } from "./googleAnalyticsHistory";
 import { periodRange } from "./googleAnalyticsJobs";
+import { dayDevice, historyFloors } from "./utils/analyticsHistory";
 import { NOT_SORTED_KIND } from "./utils/pageKinds";
 import { NO_PAGE_KIND, OTHER_KIND } from "./utils/sees/analyticsChannel";
 import { conversionPagesSees } from "./utils/sees/analytics";
@@ -98,14 +99,14 @@ function foldKinds(now: Map<string, Sums>, before: Map<string, Sums>) {
 }
 
 
-/** A row's figures added into a column's, each event in both units — Google's own count standing in for both on an older row. */
-export function addRow(into: Sums, row: ListRow, events: readonly string[]) {
+/** A row's figures added into a column's, each event in both units (`eventUnits`): a week part kept before both were held loses none. */
+export function addRow(into: Sums, row: ListRow, events: readonly string[], unitsOf: EventUnits) {
   into.visits += row.visits;
   if (row.eventVisits && row.eventVisits.size > 0) into.bothUnits = true;
   for (const event of events) {
-    const count = row.counts.get(event) ?? 0;
-    into.visitsOf.set(event, (into.visitsOf.get(event) ?? 0) + (row.eventVisits?.get(event) ?? count));
-    into.timesOf.set(event, (into.timesOf.get(event) ?? 0) + (row.eventTimes?.get(event) ?? count));
+    const { visits, times } = unitsOf(row, event);
+    into.visitsOf.set(event, (into.visitsOf.get(event) ?? 0) + visits);
+    into.timesOf.set(event, (into.timesOf.get(event) ?? 0) + times);
   }
 }
 
@@ -134,6 +135,7 @@ async function columnSums(
   country: string,
   columns: ConversionColumns,
   events: readonly string[],
+  unitsOf: EventUnits,
 ): Promise<{ held: boolean; everyDevice: boolean; by: Map<string, Sums>; nameOf: (key: string) => string | null }> {
   const holdId = hold._id;
   const by = new Map<string, Sums>();
@@ -144,7 +146,7 @@ async function columnSums(
       const slot = await readSlot(ctx, holdId, slotKey("total", period, which, one, country));
       if (!slot) continue;
       held = true;
-      for (const row of slot.rows) addRow(into(one), row, events);
+      for (const row of slot.rows) addRow(into(one), row, events, unitsOf);
     }
     return { held, everyDevice: false, by, nameOf: () => null };
   }
@@ -155,7 +157,7 @@ async function columnSums(
       const slot = await readSlot(ctx, holdId, slotKey("total", period, which, device, code));
       if (!slot) continue;
       held = true;
-      for (const row of slot.rows) addRow(into(code), row, events);
+      for (const row of slot.rows) addRow(into(code), row, events, unitsOf);
     }
     return { held, everyDevice: false, by, nameOf: () => null };
   }
@@ -168,11 +170,13 @@ async function columnSums(
   }
   if (!slot) return { held: false, everyDevice, by, nameOf: () => null };
   if (columns === "channel") {
-    for (const row of slot.rows) addRow(into(splitChannelKey(row.key).channel), row, events);
+    // Each channel named as Channels and the pages behind a square name it, assistants as AI assistants whatever Google
+    // filed them under. Google's own name for them was used until 18 December 2026, and that square's list came up empty.
+    for (const row of slot.rows) addRow(into(displayOf(row.key)), row, events, unitsOf);
     return { held: true, everyDevice, by, nameOf: (key) => key };
   }
   const kinds = await kindsOf(ctx, holdId, slot.rows.map((row) => row.key));
-  for (const row of slot.rows) addRow(into(kinds.kindOf(row.key)), row, events);
+  for (const row of slot.rows) addRow(into(kinds.kindOf(row.key)), row, events, unitsOf);
   return { held: true, everyDevice, by, nameOf: kinds.nameOf };
 }
 
@@ -193,9 +197,10 @@ export async function readConversionsMap(ctx: SiteReader, args: { siteId: Id<"co
   const empty = { collecting: true, everyDevice: false, bothUnits: false, hasBefore: false, columns: [], rows: [] };
   if (!connection?.newestDay) return empty;
   const keyEvents = (connection.events ?? []).map((event) => event.eventName);
-  const now = await columnSums(ctx, hold, args.period, "NOW", args.device, country, args.columns, keyEvents);
+  const unitsOf = eventUnits(connection);
+  const now = await columnSums(ctx, hold, args.period, "NOW", args.device, country, args.columns, keyEvents, unitsOf);
   if (!now.held) return empty;
-  const before = await columnSums(ctx, hold, args.period, "BEFORE", now.everyDevice ? EVERY_DEVICE : args.device, country, args.columns, keyEvents);
+  const before = await columnSums(ctx, hold, args.period, "BEFORE", now.everyDevice ? EVERY_DEVICE : args.device, country, args.columns, keyEvents, unitsOf);
   const map = mapFromSums(connection, args.columns, now.by, before.held ? before.by : null, now.nameOf);
   return {
     collecting: false,
@@ -295,9 +300,10 @@ export async function readConversionsPages(ctx: SiteReader, args: { siteId: Id<"
   const none = { collecting: true, everyDevice: false, name: null, cut: false, visits: 0, seen: conversionPagesSees([]), rows: [] };
   if (!connection?.newestDay) return none;
   const event = args.eventName;
+  const both = eventUnits(connection);
   const unitsOf = (row: ListRow) => {
-    const count = row.counts.get(event) ?? 0;
-    return { did: row.eventVisits?.get(event) ?? count, times: row.eventTimes?.get(event) ?? count };
+    const { visits: did, times } = both(row, event);
+    return { did, times };
   };
   let pages: Array<{ page: string; row: ListRow }> = [];
   let everyDevice = false;
@@ -307,13 +313,15 @@ export async function readConversionsPages(ctx: SiteReader, args: { siteId: Id<"
   let channelPages: Array<{ page: string; visits: number; did: number; times: number }> | null = null;
   if (args.columns === "channel") {
     const mine: Array<{ page: string; visits: number; did: number; times: number }> = [];
+    // A link saved before 18 December 2026 names the assistants' square as Google does.
+    const wanted = landingChannelOf(args.key);
     const held = await eachLandingByChannel(ctx, holdId, args.period, "NOW", country, args.device, { events: new Set([event]), units: true }, (row) => {
       const { channel: page, source: channel } = splitChannelKey(row.key);
-      if (channel === args.key) mine.push({ page, visits: row.visits, ...unitsOf(row) });
+      if (channel === wanted) mine.push({ page, visits: row.visits, ...unitsOf(row) });
     });
     if (!held) return none;
     everyDevice = held.everyDevice;
-    name = args.key;
+    name = wanted;
     channelPages = mine;
   } else {
     // A device's column reads that device's landing pages; a country's, that country's; a kind's, the ones shown.
@@ -368,6 +376,8 @@ export const conversionsByKindValidator = v.object({
   held: v.boolean(),
   everyDevice: v.boolean(),
   bothUnits: v.boolean(),
+  /** The first day drawn, when the dates begin before it: the days before aren't kept for these columns. */
+  heldFrom: v.optional(v.string()),
   columns: v.array(v.object({ key: v.string(), name: v.union(v.string(), v.null()) })),
   /** Each day (or a week or month held whole, with its last day): every column's visits, and its visits and times with the event. */
   points: v.array(v.object({
@@ -386,15 +396,14 @@ export const analyticsConversionsByKindChart = moduleQuery({
 
 type DayCell = { visits: number; did: number; times: number };
 const dayCell = (): DayCell => ({ visits: 0, did: 0, times: 0 });
-function addDay(into: DayCell, row: ListRow, event: string, seen: { bothUnits: boolean }) {
+function addDay(into: DayCell, row: ListRow, units: { visits: number; times: number }, seen: { bothUnits: boolean }) {
   into.visits += row.visits;
-  const count = row.counts.get(event) ?? 0;
   if (row.eventVisits && row.eventVisits.size > 0) seen.bothUnits = true;
-  into.did += row.eventVisits?.get(event) ?? count;
-  into.times += row.eventTimes?.get(event) ?? count;
+  into.did += units.visits;
+  into.times += units.times;
 }
 
-export async function readConversionsByKind(ctx: SiteReader, args: { siteId: Id<"companyWebsites">; period: AnalyticsPeriod; device: string; country?: string; columns: ConversionColumns; eventName: string }) {
+export async function readConversionsByKind(ctx: SiteReader, args: { siteId: Id<"companyWebsites">; period: AnalyticsPeriod; device: string; country?: string; columns: ConversionColumns; eventName: string }): Promise<Infer<typeof conversionsByKindValidator>> {
   const site = await requireMySite(ctx, args.siteId);
   const hold = site.hold;
   const holdId = hold._id;
@@ -414,16 +423,30 @@ export async function readConversionsByKind(ctx: SiteReader, args: { siteId: Id<
     const points = byColumn.get(column) ?? byColumn.set(column, new Map()).get(column)!;
     return (points.get(day) ?? points.set(day, { lastDay, cell: dayCell() }).get(day)!).cell;
   };
+  const unitsOf = eventUnits(connection);
+  // Every day of the dates, so a day nobody came shows as nought, as every other day chart has it (18 December 2026).
+  const days = new Map<string, string | undefined>();
+  const daysOf = (points: ReadonlyArray<{ start: string; end: string }>) => points.forEach((point) => days.set(point.start, point.end));
   let nameOf: (key: string) => string | null = () => null;
   const everyDevice = false;
+  let heldFrom: string | undefined;
   if (args.columns === "kind") {
     // The landing pages by kind, kept a day at a time (DAY_ONLY_LISTS): a row a kind, the website's classification
     // as it stood the night each day was collected. The busiest kinds apart and the rest Other, as the map folds them.
-    const points = await readDayPoints(ctx, connection, "landingKind", args.device, range.from, range.to, country);
+    // Never filled back, so the lines start where the days do, and the card says which day that is: the days before are
+    // not known, rather than none. Last 6 and 12 months drew nothing at all for it (18 December 2026). Read on every
+    // device, as a day with no visits on a phone has no record of phones.
+    const first = await ctx.db.query("googleAnalyticsDays")
+      .withIndex("by_hold_list_device_day", (q) => q.eq("companyWebsiteId", holdId).eq("list", "landingKind").eq("device", dayDevice("", country))).first();
+    if (!first) return none;
+    const start = [range.from, first.day, historyFloors(connection.newestDay).day].sort().at(-1)!;
+    const points = start > range.to ? null : await readDayPoints(ctx, connection, "landingKind", args.device, start, range.to, country);
     if (!points) return none;
+    if (start > range.from) heldFrom = start;
+    daysOf(points);
     const kinds = await readPageKinds(ctx, holdId);
     nameOf = (key) => kinds?.nameOf(key) ?? null;
-    for (const point of points) for (const row of point.rows) addDay(cellAt(row.key, point.start, point.end), row, event, seen);
+    for (const point of points) for (const row of point.rows) addDay(cellAt(row.key, point.start, point.end), row, unitsOf(row, event), seen);
     const visitsNow = new Map([...byColumn].map(([key, points]) => [key, [...points.values()].reduce((sum, one) => sum + one.cell.visits, 0)]));
     for (const key of foldedKinds(visitsNow)) {
       for (const [day, point] of byColumn.get(key) ?? []) {
@@ -437,13 +460,15 @@ export async function readConversionsByKind(ctx: SiteReader, args: { siteId: Id<
   } else if (args.columns === "channel") {
     const points = await readDayPoints(ctx, connection, "channel", args.device, range.from, range.to, country);
     if (!points) return none;
+    daysOf(points);
     nameOf = (key) => key;
-    for (const point of points) for (const row of point.rows) addDay(cellAt(splitChannelKey(row.key).channel, point.start, point.end), row, event, seen);
+    for (const point of points) for (const row of point.rows) addDay(cellAt(displayOf(row.key), point.start, point.end), row, unitsOf(row, event), seen);
   } else if (args.columns === "device") {
     for (const one of DEVICES) {
       const points = await readDayPoints(ctx, connection, "total", one, range.from, range.to, country);
       if (!points) continue;
-      for (const point of points) for (const row of point.rows) addDay(cellAt(one, point.start, point.end), row, event, seen);
+      daysOf(points);
+      for (const point of points) for (const row of point.rows) addDay(cellAt(one, point.start, point.end), row, unitsOf(row, event), seen);
     }
     if (byColumn.size === 0) return none;
   } else {
@@ -451,11 +476,12 @@ export async function readConversionsByKind(ctx: SiteReader, args: { siteId: Id<
     for (const code of codes) {
       const points = await readDayPoints(ctx, connection, "total", args.device, range.from, range.to, code);
       if (!points) continue;
-      for (const point of points) for (const row of point.rows) addDay(cellAt(code, point.start, point.end), row, event, seen);
+      daysOf(points);
+      for (const point of points) for (const row of point.rows) addDay(cellAt(code, point.start, point.end), row, unitsOf(row, event), seen);
     }
     if (byColumn.size === 0) return none;
   }
-  // Columns in the order drawn, by their visits over the dates; every day any column has, in order.
+  // Columns in the order drawn, by their visits over the dates.
   const visitsOf = (key: string) => [...(byColumn.get(key)?.values() ?? [])].reduce((sum, one) => sum + one.cell.visits, 0);
   const keys = args.columns === "device" ? DEVICES.filter((one) => byColumn.has(one))
     : args.columns === "country" ? [...byColumn.keys()].sort((left, right) => (left === "" ? -1 : right === "" ? 1 : left.localeCompare(right)))
@@ -463,13 +489,12 @@ export async function readConversionsByKind(ctx: SiteReader, args: { siteId: Id<
         const last = (key: string) => (key === OTHER_KIND ? 1 : key === NOT_SORTED_KIND ? 2 : key === NO_PAGE_KIND ? 3 : 0);
         return last(left) - last(right) || visitsOf(right) - visitsOf(left) || left.localeCompare(right);
       });
-  const days = new Map<string, string | undefined>();
-  for (const points of byColumn.values()) for (const [day, point] of points) days.set(day, point.lastDay);
   const ordered = [...days.entries()].sort((left, right) => left[0].localeCompare(right[0]));
   return {
     held: true,
     everyDevice,
     bothUnits: seen.bothUnits,
+    ...(heldFrom ? { heldFrom } : {}),
     columns: keys.map((key) => ({ key, name: nameOf(key) })),
     points: ordered.map(([day, lastDay]) => ({
       day,

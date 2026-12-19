@@ -1,5 +1,6 @@
 "use client";
 
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { useState } from "react";
 import Link from "next/link";
 
@@ -12,14 +13,12 @@ import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { useServerPagedTable } from "@/src/hooks/useServerPagedTable";
 import { formatDateTime } from "@/src/lib/dates";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 
 type CallStatus = "RINGING" | "IN_PROGRESS" | "COMPLETED" | "FAILED";
 
-const STATUS_FILTERS: Array<{ value: CallStatus | "ALL"; labelKey: string }> = [
-  { value: "ALL", labelKey: "filter.all" },
-  { value: "COMPLETED", labelKey: "filter.completed" },
-  { value: "FAILED", labelKey: "filter.failed" },
-];
+const STATUSES: CallStatus[] = ["RINGING", "IN_PROGRESS", "COMPLETED", "FAILED"];
 
 /**
  * A company's calls, from the admin's seat (seven-gaps plan, phase 1).
@@ -35,21 +34,23 @@ export function CompanyCallsScreen({ companyId }: { companyId: Id<"companies"> }
   const t = useTranslations("aiCalls");
   const tCalls = useTranslations("calls");
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState<CallStatus | "ALL">("ALL");
+  // Show is a tick list, every status ticked to start (AGENTS.md: "Filters are tick lists").
+  const [statuses, setStatuses] = useState<string[]>(STATUSES);
+  const narrowed = statuses.length !== STATUSES.length;
 
   const searchTerm = search.trim();
   const calls = useServerPagedTable(api.telephony.listCallsForCompany, {
     companyId,
     ...(searchTerm ? { searchTerm } : {}),
-    ...(status === "ALL" ? {} : { status }),
+    ...(narrowed ? { statuses: statuses as CallStatus[] } : {}),
   });
 
-  // Blue/amber tokens with written labels, never green-vs-red.
-  const statusClass: Record<string, string> = {
-    RINGING: "bg-warning/15 text-warning",
-    IN_PROGRESS: "bg-info/15 text-info",
-    COMPLETED: "bg-foreground/10 text-secondary",
-    FAILED: "bg-foreground/5 text-muted",
+  // Blue/amber with written labels, never green-vs-red: a state is an icon and words (StatusLabel).
+  const statusTone: Record<string, StatusTone> = {
+    RINGING: "warning",
+    IN_PROGRESS: "info",
+    COMPLETED: "neutral",
+    FAILED: "neutral",
   };
 
   return (
@@ -66,27 +67,17 @@ export function CompanyCallsScreen({ companyId }: { companyId: Id<"companies"> }
         rowKey={(call) => call._id}
         search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
         filters={
-        <div className="flex items-center gap-1 rounded-[12px] border border-border-dim bg-card/40 p-1">
-          {STATUS_FILTERS.map((option) => (
-            /* Raw: segmented filter — the active option swaps its colours; no kit variant is stateful. */
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => setStatus(option.value)}
-              className={`px-3 py-1.5 rounded-[9px] text-[12px] font-medium transition-colors ${
-                status === option.value
-                  ? "bg-brand text-on-brand"
-                  : "text-secondary hover:text-foreground"
-              }`}
-            >
-              {t(option.labelKey)}
-            </button>
-          ))}
-        </div>
+          <TickSelect
+            label={t("filter.show")}
+            everyWord={t("filter.every")}
+            choices={STATUSES.map((key) => ({ key, label: tCalls(`status.${key}`) }))}
+            ticked={statuses}
+            onChange={setStatuses}
+          />
         }
         empty={{
           icon: <Phone className="w-5 h-5" />,
-          label: searchTerm || status !== "ALL" ? t("emptyFiltered") : t("emptyState"),
+          label: searchTerm || narrowed ? t("emptyFiltered") : t("emptyState"),
         }}
         footer={{
           mode: "paged",
@@ -120,9 +111,9 @@ export function CompanyCallsScreen({ companyId }: { companyId: Id<"companies"> }
             header: t("columns.status"),
             className: "whitespace-nowrap",
             cell: (call) => (
-              <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${statusClass[call.status] ?? "text-secondary"}`}>
+              <StatusLabel tone={statusTone[call.status] ?? "neutral"}>
                 {tCalls(`status.${call.status}`)}
-              </span>
+              </StatusLabel>
             ),
           },
           {

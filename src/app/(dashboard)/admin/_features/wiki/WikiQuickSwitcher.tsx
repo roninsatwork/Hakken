@@ -9,6 +9,7 @@ import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { LAYER } from "@/src/ui/lib/layers";
+import { MENU_PANEL } from "@/src/ui/components/screens/ControlFace";
 
 /**
  * The quick switcher (living-wiki plan, phase 1): Cmd/Ctrl-K anywhere in
@@ -68,15 +69,16 @@ export function WikiQuickSwitcher({
 
   return (
     <div className={`fixed inset-0 ${LAYER.OVERLAY} flex items-start justify-center pt-[18vh] px-6`}>
-      {/* Raw: the click-away backdrop — an overlay, not a button recipe. */}
+      {/* Raw: the click-away backdrop — an overlay, not a button recipe. The dim behind a pop-up, as HakkenModal's: the
+          one fill the new look keeps on the page. */}
       <button
         type="button"
         aria-label={t("close")}
         onClick={() => setIsOpen(false)}
         className="absolute inset-0 bg-black/60 backdrop-blur-[6px] cursor-default"
       />
-      <div className="relative w-full max-w-xl rounded-[16px] border border-border-dim bg-sidebar shadow-[0_0_50px_rgba(0,0,0,0.5)] overflow-hidden">
-        <div className="flex items-center gap-3 px-5 py-4 border-b border-border-dim">
+      <div className={`relative w-full max-w-xl ${MENU_PANEL} overflow-hidden`}>
+        <div className="flex items-center gap-3 px-5 py-4 border-b border-line">
           <InlineSearchInput
             inputRef={inputRef}
             value={term}
@@ -101,7 +103,7 @@ export function WikiQuickSwitcher({
             }}
             placeholder={t("placeholder")}
           />
-          <kbd className="px-2 py-0.5 rounded-[6px] border border-border-dim text-[11px] text-muted">esc</kbd>
+          <kbd className="px-2 py-0.5 border border-line-control text-[11px] text-muted">esc</kbd>
         </div>
         {term.trim().length >= 2 && (
           <ul className="max-h-[46vh] overflow-y-auto py-2">

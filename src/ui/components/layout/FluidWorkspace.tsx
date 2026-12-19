@@ -86,10 +86,18 @@ export default function FluidWorkspace({ children, className }: { children: Reac
         paddingLeft: isSidebarOpen ? "240px" : "0px",
       }}
       transition={{ type: "spring", stiffness: 300, damping: 30, mass: 1 }}
+      // A hover keeps inside this column, right of the side menu its padding sits under (`readoutRoom`).
+      data-page-column=""
       className="h-screen overflow-y-auto flex flex-col w-full bg-transparent text-foreground relative z-0"
     >
-      <div className={`flex flex-col flex-1 w-full p-8 relative min-h-0 ${className || ''}`}>
+      {/* Held to the window's height (`min-h-0`) so Ask Hakken's chat can scroll inside itself. A page longer than the
+          window runs past this box, past its bottom padding, and stopped hard at the window's bottom (Anthony,
+          17 December 2026: "we need a leave a footer gap otehr wise it looks unfionished"). So the gap under the last
+          part is a space of its own after it, the same 32 pixels as the top, and a page that fits looks as before. */}
+      {/* Each page counts its numbered bars from 01 (`SectionBar`). */}
+      <div className={`flex flex-col flex-1 w-full px-8 pt-8 relative min-h-0 [counter-reset:part] ${className || ''}`}>
         {children}
+        <div aria-hidden data-part="page-end" className="h-8 shrink-0" />
       </div>
     </motion.main>
   );

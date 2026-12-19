@@ -78,6 +78,21 @@ export function mainPageOf(page: { address: string; googleCanonical: string | nu
   return page.googleCanonical;
 }
 
+/**
+ * Where the page Google shows in a page's place is, as the checks found it: in Google; checked and left out of Google
+ * too; on the website's list of pages but not checked yet; or outside the website's pages, on its own website (a file
+ * or an address the list doesn't hold) or on another website. A redirect box said every page not going to a page in
+ * Google went "to pages not checked yet". On More Handles none did: 19 went to addresses never checked, six of them
+ * suppliers' PDFs on other websites (data audit, 17 December 2026; Anthony's "A": say where they really go).
+ */
+export type MainState = "IN_GOOGLE" | "LEFT_OUT" | "WAITING" | "OUTSIDE" | "OTHER_WEBSITE";
+
+/** A website's host as two links to it compare: without "www.", any case. */
+export const siteHostOf = (address: string): string | null => {
+  const host = /^[a-z][a-z0-9+.-]*:\/\/([^/?#]*)/i.exec(address.trim())?.[1];
+  return host ? host.toLowerCase().replace(/^www\./, "") : null;
+};
+
 /** A reason's page on its own screen: its check, its figures for the dates, and where Google sends it. */
 export type ReasonPage = ProblemPage & {
   clicks: number;
@@ -86,25 +101,47 @@ export type ReasonPage = ProblemPage & {
   main: string | null;
   /** That page is one Google has in its index, as the checks found it. */
   mainIndexed: boolean;
+  /** Where that page is (`MainState`), as the read found it; null where Google chose no other page, or none was read. */
+  mainState: MainState | null;
 };
 
 /** A reason's pages, the most impressions first. */
-export function reasonPages(problems: readonly ProblemPage[], figures: FoldedFigures | null, mainIndexed: (page: string) => boolean): ReasonPage[] {
+export function reasonPages(problems: ReadonlyArray<ProblemPage & { mainState?: MainState | null }>, figures: FoldedFigures | null, mainIndexed: (page: string) => boolean): ReasonPage[] {
   return problems
     .map((page) => {
       const own = figures?.byPage.get(page.page);
       const main = mainPageOf(page);
-      return { ...page, clicks: own?.clicks ?? 0, impressions: own?.impressions ?? 0, main, mainIndexed: main !== null && mainIndexed(normalisePage(main)) };
+      const indexed = main !== null && mainIndexed(normalisePage(main));
+      return { ...page, clicks: own?.clicks ?? 0, impressions: own?.impressions ?? 0, main, mainIndexed: indexed, mainState: main === null ? null : indexed ? "IN_GOOGLE" as const : (page.mainState ?? null) };
     })
     .sort((left, right) => right.impressions - left.impressions || right.clicks - left.clicks || left.page.localeCompare(right.page));
+}
+
+/**
+ * Where a reason's pages that Google sends to another page go, when that page isn't in Google: each count for the
+ * redirect box's line. A page whose place wasn't read counts as not checked yet, as the line said before.
+ */
+export type ElsewhereCounts = { waiting: number; leftOut: number; outside: number; otherWebsites: number };
+
+export function elsewhereOf(pages: readonly ReasonPage[]): ElsewhereCounts {
+  const counts: ElsewhereCounts = { waiting: 0, leftOut: 0, outside: 0, otherWebsites: 0 };
+  for (const page of pages) {
+    if (page.main === null || page.mainIndexed) continue;
+    if (page.mainState === "LEFT_OUT") counts.leftOut += 1;
+    else if (page.mainState === "OUTSIDE") counts.outside += 1;
+    else if (page.mainState === "OTHER_WEBSITE") { counts.outside += 1; counts.otherWebsites += 1; }
+    else counts.waiting += 1;
+  }
+  return counts;
 }
 
 /** What the days kept say of a page: the last day Google showed it, and on how many of the days it did. */
 export type PageShown = { lastShown: string | null; days: number };
 
 /**
- * One of a reason's four boxes, as figures: the screen words each in the reader's language. `rest` is the reason's
- * other pages, for "The other 12 …"; `day` a day to name; `share` the whole clicks for "About 1 in 390".
+ * One of a reason's four boxes, as figures: the screen words each in the reader's language. `rest` is the pages Google
+ * sends elsewhere that don't reach a page in Google, for "The other 12 …", split by where they go; `day` a day to name;
+ * `share` the whole clicks for "About 1 in 390".
  */
 export type ReasonBox =
   | { key: "pages"; value: number; checked: number }
@@ -114,7 +151,7 @@ export type ReasonBox =
   | { key: "clicks"; value: number; all: number }
   | { key: "lastVisited"; day: string | null }
   | { key: "picked"; value: number }
-  | { key: "inGoogle"; value: number; rest: number }
+  | ({ key: "inGoogle"; value: number; rest: number; all: boolean } & ElsewhereCounts)
   | { key: "linked"; value: number }
   | { key: "stillShown"; value: number | null; rest: number | null; month: string };
 
@@ -140,8 +177,13 @@ export function reasonBoxes(kind: ReasonKind, pages: readonly ReasonPage[], cont
     case "keptOut":
       return [pagesBox, { key: "sitemap", value: inSitemap, still: false }, clicksBox, visited];
     case "duplicate": {
+      // `rest` is the pages Google sends elsewhere that don't reach a page in Google, each counted by where it goes: a
+      // page Google chose no other for is in neither (it's left out of the "picked" box above it), and `all` says every
+      // page it picked another for goes to a page in Google.
+      const picked = pages.filter((page) => page.main !== null).length;
       const toIndexed = pages.filter((page) => page.mainIndexed).length;
-      return [pagesBox, { key: "picked", value: pages.filter((page) => page.main !== null).length }, { key: "inGoogle", value: toIndexed, rest: pages.length - toIndexed }, clicksBox];
+      const rest = picked - toIndexed;
+      return [pagesBox, { key: "picked", value: picked }, { key: "inGoogle", value: toIndexed, rest, all: rest === 0 && picked > 0, ...elsewhereOf(pages) }, clicksBox];
     }
     case "notChosen":
       return [pagesBox, { key: "sitemap", value: inSitemap, still: false }, { key: "linked", value: pages.filter((page) => page.linkedOwn).length }, visited];

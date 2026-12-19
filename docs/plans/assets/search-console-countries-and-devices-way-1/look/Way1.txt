@@ -2,26 +2,31 @@
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Countries and devices
-choice: Kind of result: Web | Video | News | Discover | Google News
+filter: Show
 figures
   figure: Clicks
-  figure: Out of every # clicks
-  figure: From other countries
-  figure: Countries with a click
-chart-card: Clicks each day
-filter: Show
-filter: Compare with
-table: On the chart | Country | Clicks | Up or down | Shown | CTR | Position
+  figure: Of # clicks
+  figure: Other countries
+  figure: Countries
+chart-card
+  section-bar: Clicks each day
+  filter: Show
+  filter: Compare with
+  filter: Google updates
+table-download
+  download: Download all (CSV)
+table-controls
+  search: Search countries…
+table: On the chart | Country | Clicks | Up or down | ImpsImpressions | CTR | Position
   table-bar
-    download: Download all (CSV)
-  table-controls
-    search: Search countries…
   table-footer
     select: Rows per page
-table: Device | Clicks | Up or down | Shown | CTR | Position
-  table-bar: Devices in the United Kingdom
+section-bar: Devices in the United Kingdom
+  table-download
     download: Download all (CSV)
-  table-controls
-    search: Search devices…
+table-controls
+  search: Search devices…
+table: Device | Clicks | Up or down | ImpsImpressions | CTR | Position
+  table-bar
   table-footer
     select: Rows per page

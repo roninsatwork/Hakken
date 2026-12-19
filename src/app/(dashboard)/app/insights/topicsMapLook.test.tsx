@@ -118,12 +118,12 @@ describe("Topics, as drawn on 6 December 2026", () => {
     expect(screen.getByText("How fully ronins.co.uk and your tracked websites cover each topic on Google, sorted into groups.")).toBeInTheDocument();
     expect(screen.getByText("Last checked 27 November")).toBeInTheDocument();
     // Each box opens the list it counts. The first two count the key topics, not the topics in them (10 December 2026).
-    expect(screen.getByRole("link", { name: /Key topics you rank in 2/ })).toHaveAttribute("href", "?groups=LEAD,BEHIND#groups");
-    expect(screen.getByRole("link", { name: /Key topics you cover best 0/ })).toHaveAttribute("href", "?groups=LEAD#groups");
-    expect(screen.getByRole("link", { name: /Missing keywords/ })).toHaveAttribute("href", `${everyTopicHref(SITE)}#topics`);
-    expect(screen.getByRole("link", { name: /Your pages that rank/ })).toHaveAttribute("href", `${yourPagesHref(SITE)}?show=ranks#pages`);
+    expect(screen.getByRole("link", { name: /Key topics 2/ })).toHaveAttribute("href", "?groups=LEAD,BEHIND#groups");
+    expect(screen.getByRole("link", { name: /Best covered 0/ })).toHaveAttribute("href", "?groups=LEAD#groups");
+    expect(screen.getByRole("link", { name: /Missing/ })).toHaveAttribute("href", `${everyTopicHref(SITE)}#topics`);
+    expect(screen.getByRole("link", { name: /Ranking pages/ })).toHaveAttribute("href", `${yourPagesHref(SITE)}?show=ranks#pages`);
     // The tracked website ranking in the most key topics, and the missing keywords' searches.
-    expect(screen.getByRole("link", { name: /Key topics you rank in/ }).closest("[data-part=figure]")).toHaveTextContent("Two tracked websites rank in 2");
+    expect(screen.getByRole("link", { name: /Key topics/ }).closest("[data-part=figure]")).toHaveTextContent(/ rank in 2\./);
     expect(screen.getByText("Searched 2,800 times a month")).toBeInTheDocument();
 
     // The off-topic named is one of the website's own, not the canvas's sample.
@@ -154,7 +154,7 @@ describe("Topics, as drawn on 6 December 2026", () => {
     const table = await screen.findByRole("table");
     expect(within(table).getByRole("link", { name: "Apps" })).toBeInTheDocument();
     expect(within(table).queryByRole("link", { name: "Other" })).toBeNull();
-    expect(screen.getByRole("link", { name: /Key topics you rank in 2/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Key topics 2/ })).toBeInTheDocument();
     cleanup();
     at("/app/insights/site_1/topics", "groups=LEAD");
     renderPage(<TopicsPage />);

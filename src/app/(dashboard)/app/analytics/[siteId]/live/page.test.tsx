@@ -73,15 +73,15 @@ afterEach(() => {
 describe("the four boxes", () => {
   it("name the busiest things, with what makes them busiest", async () => {
     shows({});
-    await screen.findByText("On the website now");
-    expect(figure("On the website now").getByText("9")).toBeTruthy();
-    expect(figure("On the website now").getByText("In the last 5 minutes.")).toBeTruthy();
+    await screen.findByText("Online now");
+    expect(figure("Online now").getByText("9")).toBeTruthy();
+    expect(figure("Online now").getByText("In the last 5 minutes.")).toBeTruthy();
     // The home page by its address, "/", as every screen names a page since 16 December 2026: "Home page" until then.
     expect(figure("Busiest page").getByText("/")).toHaveAttribute("title", `${HOME.name}\n/`);
     expect(figure("Busiest page").getByText("4 people and 11 views.")).toBeTruthy();
     expect(figure("Busiest town").getByText("London")).toBeTruthy();
     expect(figure("Busiest town").getByText("5 of 26 people.")).toBeTruthy();
-    expect(figure("Newest conversion").getByText("1 minute ago.")).toBeTruthy();
+    expect(figure("Newest").getByText("1 minute ago.")).toBeTruthy();
   });
 
   it("give any other page its address, its title and whole address on hover", async () => {
@@ -107,7 +107,7 @@ describe("the four boxes", () => {
 
   it("skip a town Google can't name", async () => {
     shows({ places: [{ name: "(not set)", people: 9, views: 0, times: 0 }, { name: "Leeds", people: 2, views: 0, times: 0 }] });
-    await screen.findByText("On the website now");
+    await screen.findByText("Online now");
     expect(figure("Busiest town").getByText("Leeds")).toBeTruthy();
   });
 });
@@ -219,6 +219,46 @@ describe("the table", () => {
     await screen.findByText("Leeds", { selector: "td span" });
     expect(screen.getByText("In the last 30 minutes.")).toBeTruthy();
     expect(within(screen.getByRole("table")).queryByText("Views")).toBeNull();
+  });
+});
+
+describe("a page's own screen, opened by a landing page's link", () => {
+  /** The screen opened on `~a`, with its views and the visits that started on it, while `~b` is its address's other spelling. */
+  function opened(views: number | null, started: number) {
+    nav.search = "key=~a";
+    const asked: string[] = [];
+    vi.mocked(useQuery).mockImplementation(((ref: unknown, args: unknown) => {
+      const name = getFunctionName(ref as never);
+      if (args === "skip") return undefined;
+      const page = (args as { page?: string }).page;
+      if (name.startsWith("googleAnalyticsPage")) asked.push(`${name.split(":")[1]} ${page}`);
+      if (name === "googleAnalyticsConnect:googleAnalyticsStatus") return STATUS;
+      if (name === "googleAnalyticsPageReads:analyticsPageKey") return "~b";
+      if (name === "googleAnalyticsPageReads:analyticsPage" && page === "~a") return { row: views === null ? null : { views } };
+      // What the page at `~a` says of itself is never drawn here: only how many visits started on it.
+      if (name === "googleAnalyticsPageReads:analyticsPageStory" && page === "~a" && views !== null && views < started) return { story: { started: { visits: started } } };
+      return undefined;
+    }) as never);
+    vi.mocked(useMutation).mockImplementation((() => vi.fn()) as never);
+    vi.mocked(useAction).mockImplementation((() => vi.fn(async () => FIGURES)) as never);
+    render(<AnalyticsPageScreen />);
+    return asked;
+  }
+
+  it("moves to the address the views are kept under when its own has none, or fewer than the visits that landed on it", async () => {
+    for (const [views, started] of [[null, 0], [null, 35], [1, 349]] as const) {
+      const asked = opened(views, started);
+      await waitFor(() => expect(asked).toContain("analyticsPageStory ~b"));
+      expect(asked).toContain("analyticsPage ~b");
+      expect(screen.queryByText(/wasn't viewed/)).toBeNull();
+      cleanup();
+    }
+  });
+
+  it("stays where it is, and looks nothing up, when its views are its own", async () => {
+    const asked = opened(497, 349);
+    await waitFor(() => expect(asked).toContain("analyticsPageStory ~a"));
+    expect(asked.filter((one) => one.startsWith("analyticsPageKey") || one.endsWith("~b"))).toEqual([]);
   });
 });
 

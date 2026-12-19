@@ -1,0 +1,20 @@
+// Presses everything on the boards the way a person would.
+import fs from 'node:fs';import http from 'node:http';import {createRequire} from 'node:module';
+const {chromium}=createRequire('/Users/ants/Projects/Kakken/package.json')('playwright');
+const KIT='/Users/ants/Projects/Kakken/docs/design/drawing-kit/build/kit.css';
+const page0='<!doctype html><link rel="icon" href="data:,"><link rel="stylesheet" href="/kit.css"><script src="/board.js"></script><body><div id="live"></div>';
+const s=http.createServer((q,r)=>{if(q.url==='/kit.css'){r.setHeader('content-type','text/css');r.end(fs.readFileSync(KIT))}else if(q.url==='/board.js'){r.setHeader('content-type','text/javascript');r.end(fs.readFileSync('out/board.js'))}else{r.setHeader('content-type','text/html');r.end(page0)}}).listen(0);
+const b=await chromium.launch({channel:'chrome'});const p=await b.newPage({viewport:{width:1440,height:1400}});p.setDefaultTimeout(5000);
+const errs=[];p.on('pageerror',e=>errs.push(String(e)));
+await p.goto(`http://127.0.0.1:${s.address().port}/`);await p.evaluate(()=>HakkenBoards.mount(document.getElementById('live'),'defaults'));
+const say=async l=>console.log(l,'|',(await p.locator('[data-part=notice]').allTextContents()).join(' / '),'| models:',await p.locator('td select').evaluateAll(x=>x.map(e=>e.value).join(',')));
+await say('start');
+await p.hover('button[aria-label="What Router does"]');console.log('hover',await p.locator('[role=tooltip]').first().textContent());
+await p.click('text=Swap a model');await p.click('label:has-text("Swap Router")');console.log('button',await p.locator('button:has-text("Swap 9")').textContent(),'| no change rows',await p.locator('text=No change').count());
+await p.click('button:has-text("Swap 9 jobs")');console.log('ask',(await p.locator('[role=dialog]').textContent()));
+await p.click('[role=dialog] >> text=Swap now');await say('after');
+await p.click('text=Undo');await say('undone');
+await p.click('text=Swap a model');await p.selectOption('select[aria-label=Swap]','neon');console.log('rows',await p.locator('tbody tr').count(),await p.locator('button:has-text("Swap 1 job")').textContent());
+await p.selectOption('select[aria-label=For]','hydrogen');console.log(await p.locator('p:has-text("costs")').last().textContent());
+await p.click('text=Back to Model defaults');await say('back');console.log('errors',errs);
+await b.close();s.close();

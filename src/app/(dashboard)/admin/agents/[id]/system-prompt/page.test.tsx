@@ -47,7 +47,7 @@ describe("AgentSystemPromptPage", () => {
     render(<AgentSystemPromptPage />);
 
     fireEvent.change(screen.getByPlaceholderText(
-      "How this agent should behave — its tone, what it must always do, and what it must never do."
+      "How this agent should behave. Its tone, what it must always do and what it must never do."
     ), {
       target: { value: "Use verified primary sources." },
     });

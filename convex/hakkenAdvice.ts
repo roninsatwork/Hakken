@@ -10,6 +10,8 @@ import { appError } from "./utils/appError";
 import { seenAdvice, seenValidator, MOST_SAYS, MOST_STEPS, type SeenPhrase } from "./utils/hakkenSees";
 import seenWords from "./utils/seenWords.json";
 import { AI_ENGINE_NAMES } from "./seoAiEngines";
+import { calendarPeriodValidator, type CalendarPeriod } from "./utils/calendarPeriods";
+import { daysOfPeriod, daysSaid } from "./utils/assistantDates";
 
 /**
  * What Hakken advised (docs/plans/active/search-console-volatility-plan.md §8,
@@ -55,13 +57,30 @@ const sentenceOf = (sentences: Words, code: string): string | null => {
 /** The day it is, as the record files it. */
 const today = (now: number) => new Date(now).toISOString().slice(0, 10);
 
+/** The screens whose figures don't follow the Dates menu: what they show is Google's newest, or speaks of days of its own. */
+const NOT_BY_DATES = new Set(["searchConsole.seen.volatility", "searchConsole.seen.updates", "searchConsole.seen.indexing"]);
+/** Whether a screen's figures are for the dates chosen on it. Visibility's are from each source's last check. */
+const goesByDates = (screen: string) => /^(?:searchConsole|googleAnalytics)\./.test(screen) && !NOT_BY_DATES.has(screen);
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The days a screen was showing. Google Analytics sends its period alone, counted to its newest day as its lists are. */
+async function daysShown(ctx: { db: QueryCtx["db"] }, holdId: Id<"companyWebsites">, shown: { period: CalendarPeriod } | { from: string; to: string }) {
+  if ("from" in shown) return DAY.test(shown.from) && DAY.test(shown.to) && shown.from <= shown.to ? { from: shown.from, to: shown.to } : null;
+  const connection = await ctx.db.query("googleAnalyticsConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", holdId)).first();
+  return connection?.newestDay ? daysOfPeriod(shown.period, connection.newestDay) : null;
+}
+
 /**
  * A screen's box, saved when it shows: the screen's own sentences only, for one of the company's websites. Called by
  * the box on screen (`useNoteAdvice`), at most once a day per screen and advice.
  */
 export const noteAdvice = moduleMutation({
   module: [MENU_FEATURES.visibility, MENU_FEATURES.generativeSearch, MENU_FEATURES.searchConsole, MENU_FEATURES.googleAnalytics],
-  args: { siteId: v.id("companyWebsites"), screen: v.string(), path: v.string(), seen: seenValidator, currency: v.optional(v.string()) },
+  args: { siteId: v.id("companyWebsites"), screen: v.string(), path: v.string(), seen: seenValidator, currency: v.optional(v.string()),
+    /** The dates chosen on the screen: the Dates menu's period, or its first and last day. */
+    shown: v.optional(v.union(v.object({ period: calendarPeriodValidator }), v.object({ from: v.string(), to: v.string() }))),
+  },
   returns: v.null(),
   handler: async (ctx, args) => {
     const site = await requireMySite(ctx, args.siteId);
@@ -82,8 +101,10 @@ export const noteAdvice = moduleMutation({
       .query("hakkenAdvice")
       .withIndex("by_hold_screen_day", (q) => q.eq("companyWebsiteId", holdId).eq("screen", args.screen).eq("day", day))
       .first();
-    const record = { seen: args.seen, advice, path: args.path, notedAt: now, ...(args.currency ? { currency: args.currency } : {}) };
-    if (held && held.advice === advice && JSON.stringify(held.seen) === JSON.stringify(args.seen)) return null;
+    const dates = args.shown && goesByDates(args.screen) ? await daysShown(ctx, holdId, args.shown) : null;
+    // `dates` is written even when there are none, so yesterday's never stay beside today's figures.
+    const record = { seen: args.seen, advice, path: args.path, notedAt: now, dates: dates ?? undefined, ...(args.currency ? { currency: args.currency } : {}) };
+    if (held && held.advice === advice && JSON.stringify(held.seen) === JSON.stringify(args.seen) && held.dates?.from === dates?.from && held.dates?.to === dates?.to) return null;
     if (held) await ctx.db.patch(held._id, record);
     else await ctx.db.insert("hakkenAdvice", { companyId: site.hold.companyId, companyWebsiteId: holdId, screen: args.screen, day, ...record });
     // Kept 90 days: the oldest of this screen's records cleared a few at a time, as each new one is saved.
@@ -198,8 +219,23 @@ export async function latestAdvice(ctx: { db: QueryCtx["db"] }, holdId: Id<"comp
   for (const row of rows) if (!newest.has(row.screen)) newest.set(row.screen, row);
   return [...newest.values()].flatMap((row) => {
     const words = adviceInWords(row, language);
-    return words ? [words] : [];
+    const dated = words ? adviceDated(words, row) : null;
+    return dated ? [dated] : [];
   });
+}
+
+/**
+ * Advice with the dates its figures are for said in front of it, as Ask Hakken is told it. It was handed over with none: "clicks
+ * from people who did not search for you by name fell 25%" was given as November's, whose own fall was 17% (19 December 2026,
+ * twice in 48 answers). Where the screen goes by dates and the record has none, saved before that day, its figures are left out.
+ */
+export function adviceDated(words: AdviceInWords, record: Pick<Doc<"hakkenAdvice">, "screen" | "day" | "dates">): AdviceInWords | null {
+  if (!words.says) return null;
+  if (!goesByDates(record.screen)) return { ...words, says: `As its screen showed on ${daysSaid(record.day, record.day)}: ${words.says}` };
+  if (record.dates) return { ...words, says: `For ${daysSaid(record.dates.from, record.dates.to)} only: ${words.says}` };
+  const says = words.says.split(/(?<=[.!?])\s+/).filter((sentence) => !/\d/.test(sentence)).join(" ");
+  const steps = words.steps.filter((step) => !/\d/.test(step.words));
+  return says || steps.length > 0 ? { ...words, says, steps } : null;
 }
 
 /** One website's advice in words, for Ask Hakken: the company's own websites only. */

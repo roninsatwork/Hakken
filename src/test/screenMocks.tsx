@@ -21,8 +21,18 @@ import { vi } from "vitest";
 
 /** Every Convex hook a screen might reach for, all inert. */
 export function convexReact() {
+  const useQuery = vi.fn((..._asked: unknown[]): unknown => undefined);
   return {
-    useQuery: vi.fn(() => undefined),
+    useQuery,
+    // Each query answered through `useQuery`'s mock, so a test answers both alike; one that throws is an Error, as
+    // Convex's own `useQueries` gives it.
+    useQueries: vi.fn((queries: Record<string, { query: unknown; args: unknown }>) => Object.fromEntries(Object.entries(queries).map(([key, { query, args }]) => {
+      try {
+        return [key, useQuery(query, args)];
+      } catch (error) {
+        return [key, error instanceof Error ? error : new Error(String(error))];
+      }
+    }))),
     usePaginatedQuery: vi.fn(() => ({ results: [], status: "Exhausted", isLoading: false, loadMore: vi.fn() })),
     useMutation: vi.fn(() => vi.fn()),
     useAction: vi.fn(() => vi.fn()),

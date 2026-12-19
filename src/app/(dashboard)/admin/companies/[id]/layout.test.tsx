@@ -1,7 +1,8 @@
 import React from "react";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { renderWithProviders as render } from "@/src/test/renderWithProviders";
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
+import { convexPath } from "@/src/test/siteViewFixtures";
 import { usePathname, useSearchParams } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CompanyDashboardLayout from "./layout";
@@ -92,11 +93,11 @@ describe("CompanyDashboardLayout navigation", () => {
       // phase 3); their addresses redirect there.
       ["Skills", "/admin/companies/company123/ai/skills"],
       ["Prompt", "/admin/companies/company123/ai/prompt"],
-      ["AI Rules", "/admin/companies/company123/ai/rules"],
-      ["AI Models", "/admin/companies/company123/ai/models"],
+      ["AI rules", "/admin/companies/company123/ai/rules"],
+      ["AI models", "/admin/companies/company123/ai/models"],
       ["Decisions", "/admin/companies/company123/ai/decisions"],
       ["Evals", "/admin/companies/company123/ai/evals"],
-      ["Chat Logs", "/admin/companies/company123/ai/chat-logs"],
+      ["Chat logs", "/admin/companies/company123/ai/chat-logs"],
     ];
 
     for (const [label, href] of expectedItems) {
@@ -106,8 +107,8 @@ describe("CompanyDashboardLayout navigation", () => {
     expect(within(menu).queryByRole("menuitem", { name: /Saved Answers/ })).not.toBeInTheDocument();
     expect(within(menu).queryByRole("menuitem", { name: /Memory/ })).not.toBeInTheDocument();
 
-    expect(within(menu).getByRole("menuitem", { name: /AI Models/ })).toHaveClass("bg-brand");
-    expect(within(menu).getByLabelText("AI Models selected")).toBeInTheDocument();
+    expect(within(menu).getByRole("menuitem", { name: /AI models/ })).toHaveAttribute("aria-current", "page");
+    expect(within(menu).getByLabelText("AI models selected")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /AI section/i })).not.toBeInTheDocument();
   });
 
@@ -122,8 +123,8 @@ describe("CompanyDashboardLayout navigation", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "AI" }));
     const menu = screen.getByRole("menu");
-    expect(within(menu).getByRole("menuitem", { name: /^Wiki map/ })).toHaveClass("bg-brand");
-    expect(within(menu).getByRole("menuitem", { name: /^Wiki$/ })).not.toHaveClass("bg-brand");
+    expect(within(menu).getByRole("menuitem", { name: /^Wiki map/ })).toHaveAttribute("aria-current", "page");
+    expect(within(menu).getByRole("menuitem", { name: /^Wiki$/ })).not.toHaveAttribute("aria-current");
   });
 
   it.each([
@@ -144,7 +145,7 @@ describe("CompanyDashboardLayout navigation", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "AI" }));
     const menu = screen.getByRole("menu");
-    const lit = within(menu).getAllByRole("menuitem").filter((item) => item.classList.contains("bg-brand"));
+    const lit = within(menu).getAllByRole("menuitem").filter((item) => item.getAttribute("aria-current") === "page");
     expect(lit).toHaveLength(1);
     expect(lit[0]).toHaveAccessibleName(new RegExp(`^${label}(.*selected)?$`));
   });
@@ -201,11 +202,11 @@ describe("CompanyDashboardLayout navigation", () => {
       "href",
       "/admin/companies/company123/widget"
     );
-    expect(within(menu).getByRole("menuitem", { name: "Welcome Screen" })).toHaveAttribute(
+    expect(within(menu).getByRole("menuitem", { name: "Welcome screen" })).toHaveAttribute(
       "href",
       "/admin/companies/company123/widget?section=welcome-screen"
     );
-    expect(within(menu).getByRole("menuitem", { name: "Conversation Starters" })).toHaveAttribute(
+    expect(within(menu).getByRole("menuitem", { name: "Conversation starters" })).toHaveAttribute(
       "href",
       "/admin/companies/company123/widget?section=conversation-starters"
     );
@@ -217,7 +218,7 @@ describe("CompanyDashboardLayout navigation", () => {
       "href",
       "/admin/companies/company123/widget?section=integration"
     );
-    expect(within(menu).getByRole("menuitem", { name: /Integration/ })).toHaveClass("bg-brand");
+    expect(within(menu).getByRole("menuitem", { name: /Integration/ })).toHaveAttribute("aria-current", "page");
     expect(within(menu).getByLabelText("Integration selected")).toBeInTheDocument();
   });
 
@@ -253,5 +254,23 @@ describe("CompanyDashboardLayout navigation", () => {
     );
 
     expect(screen.queryByRole("link", { name: "Features" })).not.toBeInTheDocument();
+  });
+
+  it("deletes the company from its own page, only after a yes", async () => {
+    // Delete left the Companies list's rows: a row opens its page or carries buttons, never both
+    // (docs/design-system/components/RowActions).
+    const deleteCompany = vi.fn().mockResolvedValue(null);
+    vi.mocked(useMutation).mockImplementation(((reference: unknown) =>
+      convexPath(reference).endsWith("deleteCompany") ? deleteCompany : vi.fn()) as never);
+    render(
+      <CompanyDashboardLayout>
+        <section>Company body</section>
+      </CompanyDashboardLayout>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete the company and its data" }));
+    expect(deleteCompany).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole("button", { name: "Delete company" }));
+    await waitFor(() => expect(deleteCompany).toHaveBeenCalledWith({ id: "company123" }));
   });
 });

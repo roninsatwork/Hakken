@@ -8,16 +8,17 @@ figures
   figure: New reviews
   figure: Review responses
   figure: #-star reviews
-chart-card: New reviews each month
+chart-card
+  section-bar: New reviews each month
   filter: Compare: Your profile only
   filter: Show
+table-download
+  download: Download CSV
+table-controls
+  search: Find words in a review…
+  filter: Stars
+  filter: Reply
+  filter: Topic
 table: Review | Stars | Reviewer | Date | Reply
-  table-bar
-    download: Download CSV
-  table-controls
-    search: Find words in a review…
-    filter: Stars
-    filter: Reply
-    filter: Topic
   table-footer
     select: Rows per page

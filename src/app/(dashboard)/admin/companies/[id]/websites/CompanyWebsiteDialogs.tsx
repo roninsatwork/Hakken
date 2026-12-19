@@ -7,7 +7,7 @@ import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
 import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
 import { ModalFormActions, ModalFormError } from "@/src/ui/components/screens/ModalForm";
 import { Select } from "@/src/ui/components/screens/Select";
-import { FieldHint, FieldLabel, SegmentedChoice } from "@/src/ui/components/screens/SettingsCard";
+import { FieldHint, FieldLabel } from "@/src/ui/components/screens/SettingsCard";
 import { HostField } from "@/src/app/(dashboard)/admin/_components/HostField";
 
 /** Whether the company owns a site or watches somebody else's. */
@@ -89,16 +89,17 @@ export function AddCompanyWebsiteDialog({
         />
 
         <div className="flex flex-col gap-2">
-          <FieldLabel>{t("holdingLabel")}</FieldLabel>
-          <SegmentedChoice<Holding>
-            label={t("holdingLabel")}
+          <FieldLabel htmlFor="website-holding">{t("holdingLabel")}</FieldLabel>
+          <Select
+            id="website-holding"
+            aria-label={t("holdingLabel")}
             value={holding}
-            onChange={onHoldingChange}
-            options={[
-              { value: "OWNED", label: t("holdingOwned") },
-              { value: "TRACKED", label: t("holdingTracked") },
-            ]}
-          />
+            onChange={(next) => onHoldingChange(next as Holding)}
+            className="w-full max-w-[320px]"
+          >
+            <option value="OWNED">{t("holdingOwned")}</option>
+            <option value="TRACKED">{t("holdingTracked")}</option>
+          </Select>
           <FieldHint>{tracking ? t("holdingTrackedHint") : t("holdingOwnedHint")}</FieldHint>
         </div>
 

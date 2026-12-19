@@ -1,7 +1,7 @@
 // npm run check:words: the style faults a machine can catch in every line a client reads (scripts/word-style.mjs,
 // docs/developer/writing-guide.md).
 //
-// Reads messages/en.json, all but the platform's own admin screens, as check:reading does. The lines already at
+// Reads every line in messages/en.json, the admin screens' too, as check:reading does. The lines already at
 // fault the day this was added are frozen in scripts/word-style-allowlist.json, by rule. The list may shrink, never
 // grow: a new fault fails, and so does an entry that's since been fixed or gone, until it's taken off the list.
 // A board and its canvas notes are held to the same rules by `npm run check:drawing`.

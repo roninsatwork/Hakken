@@ -5,22 +5,27 @@ page-header: All pages
 figures
   figure: Page views
   figure: Pages a visit
-  figure: Busy pages, fewer views
-  figure: Quiet pages, more views
-chart-card: A map of your pages
+  figure: Busy, falling
+  figure: Quiet, rising
+chart-card
+  section-bar: A map of your pages
 filter: Count
 filter: Classification
 filter: Colour shows
 page-map
-chart-card: Views each day
-filter: Show
-filter: Your whole website
-table: On the chart | Page | Visits | Views | Up or down | Time on page | Conversions | Up or down
-  table-bar
+chart-card
+  section-bar: Views each day
+  filter: Show
+  filter: Your whole website
+  filter: Google updates
+section-bar: Every page
+  table-download
     download: Download CSV
-  table-controls
-    search: Find a page…
-    filter: Classification
-    filter: Show
+table-controls
+  search: Find a page…
+  filter: Classification
+  filter: Show
+table: On the chart | Page | Visits | Views | Up or down | Conversions
+  table-bar
   table-footer
     select: Rows per page

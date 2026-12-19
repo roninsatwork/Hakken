@@ -106,7 +106,7 @@ describe("Visibility's detail screens' approved looks", () => {
   // there now (brand-radar-generative-search-plan-2026-11-26.md; generative-search/brandRadarLook.test.tsx).
 
   for (const [view, board, row] of [
-    ["", "DetailBusiness", "the newest of its 212, saved without their words"],
+    ["", "DetailBusiness", "The newest of the 212 reviews on Google, saved without their words."],
     ["ai", "DetailBusiness-ai", "Who is the best web design agency in Guildford?"],
     ["map", "DetailBusiness-map", "web design guildford"],
     // A mention is named by its address since 16 December 2026, its title only on hover.

@@ -95,7 +95,6 @@ export default function BrandRadarSearchPage() {
       {data ? (
         <FigureRow>
           <Figure
-            emphasis
             label={t("figures.place")}
             value={place(data.place)}
             detail={<span className="text-secondary">{dayBefore ? t(data.placeBefore === data.place ? "figures.placeSame" : "figures.placeBefore", { place: place(data.placeBefore), day: dayBefore }) : t("figures.firstCheck")}</span>}
@@ -106,10 +105,10 @@ export default function BrandRadarSearchPage() {
             value={citesYou ? t("yes") : t("no")}
             detail={<span className="text-secondary">{!dayBefore ? "–" : citesYou ? t(citedBefore ? "figures.citedToo" : "figures.newSince", { day: dayBefore }) : t(citedBefore ? "figures.citedThen" : "figures.notEither", { day: dayBefore })}</span>}
           />
-          <Figure label={t("figures.searched")} value={data.volume === null ? "–" : formatNumber(data.volume)} detail={<span className="text-secondary">{t("figures.searchedDetail", { place: site?.placeLabel ?? "" })}</span>} />
+          <Figure label={t("figures.searchedShort")} about={t("figures.searched")} value={data.volume === null ? "–" : formatNumber(data.volume)} detail={<span className="text-secondary">{t("figures.searchedDetail", { place: site?.placeLabel ?? "" })}</span>} />
           <Figure
             named
-            label={t("figures.rival")}
+            label={t("figures.rivalShort")} about={t("figures.rival")}
             value={rival ?? t("figures.noRival")}
             detail={<span className="text-secondary">{!rival ? t("figures.noRivalDetail") : !dayBefore ? "–" : t(data.citedBefore.includes(rival) ? "figures.citedToo" : "figures.newSince", { day: dayBefore })}</span>}
           />

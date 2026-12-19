@@ -3,13 +3,19 @@
 import { useState } from "react";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMutation, useQuery, usePaginatedQuery } from "convex/react";
-import { Loader2, Plus, Trash2, Wrench, X } from "lucide-react";
+import { Plus, Wrench } from "lucide-react";
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
-import { Button } from "@/src/ui/components/screens/Button";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
+import { ControlsBox } from "@/src/ui/components/screens/ControlsBox";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { SearchBar } from "@/src/ui/components/screens/Table";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { Select } from "@/src/ui/components/screens/Select";
+import { CUT_COLUMN, RecordLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
@@ -54,15 +60,12 @@ const GROUPS: Group[] = [
 export default function ToolsPage() {
   const t = useTranslations("admin.aiTools.shelf");
   const { platformName } = useSystemSettings();
-  const deleteToolMutation = useMutation(api.aiTools.deleteTool);
+  const router = useRouter();
   const installConnector = useMutation(api.aiTools.installConnector);
   const marketplace = useQuery(api.aiTools.getConnectorMarketplace);
-  const shelf = useQuery(api.aiTools.getToolShelf, {});
 
   const [group, setGroup] = useState<string>("EMAIL");
   const [searchTerm, setSearchTerm] = useState("");
-  const [deleteId, setDeleteId] = useState<Id<"aiTools"> | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
   const [addingKey, setAddingKey] = useState<string | null>(null);
   const action = useAdminAction({ scope: "admin-ai-tools" });
   const [error, setError] = useState("");
@@ -94,32 +97,19 @@ export default function ToolsPage() {
     setAddingKey(null);
   };
 
-  const handleDeleteTool = async (id: Id<"aiTools">) => {
-    if (isDeleting) return;
-    setIsDeleting(true);
-    setError("");
-    const outcome = await action.run(() => deleteToolMutation({ id }), {
-      key: `delete:${id}`,
-      suppressErrorToast: true,
-      fallbackMessage: t("removeFailed"),
-    });
-    if (outcome.ok) setDeleteId(null);
-    else if (outcome.message) setError(outcome.message);
-    setIsDeleting(false);
-  };
-
   const describeConnection = (entry: (typeof connections)[number]) => {
-    if (!entry.installation) return { label: t("states.notAdded"), tone: "bg-foreground/5 text-muted" };
+    // A state is an icon and words (StatusLabel), never a coloured chip.
+    if (!entry.installation) return { label: t("states.notAdded"), tone: "neutral" as const };
     if (entry.installation.authConnectionStatus === "ERROR") {
-      return { label: t("states.needsAttention"), tone: "bg-warning/15 text-warning" };
+      return { label: t("states.needsAttention"), tone: "warning" as const };
     }
     if (!entry.installation.isActive) {
-      return { label: t("states.switchedOff"), tone: "bg-foreground/5 text-muted" };
+      return { label: t("states.switchedOff"), tone: "neutral" as const };
     }
     if (entry.installation.authConnectionStatus === "NOT_CONNECTED") {
-      return { label: t("states.needsSetup"), tone: "bg-warning/15 text-warning" };
+      return { label: t("states.needsSetup"), tone: "warning" as const };
     }
-    return { label: t("states.working"), tone: "bg-info/15 text-info" };
+    return { label: t("states.working"), tone: "success" as const };
   };
 
   return (
@@ -131,7 +121,7 @@ export default function ToolsPage() {
         action={
           <Link
             href="/admin/ai/tools/new"
-            className="inline-flex h-9 items-center gap-2 rounded-[8px] bg-brand px-4 text-[13px] font-semibold text-on-brand transition-colors hover:bg-brand/90"
+            className={buttonClasses("brand")}
           >
             <Plus className="h-4 w-4" />
             {t("buildTool")}
@@ -140,49 +130,31 @@ export default function ToolsPage() {
       />
 
       {error ? (
-        <p className="rounded-[10px] border border-warning/25 bg-warning/10 px-4 py-3 text-[13px] text-warning">
-          {error}
-        </p>
+        <Notice tone="warning">{error}</Notice>
       ) : null}
 
-      <div className="max-w-xl">
-        <SearchBar
-          value={searchTerm}
-          onChange={setSearchTerm}
-          placeholder={t("searchPlaceholder")}
-        />
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-[210px_1fr]">
-        {/* The shelf. Counts come from the server, so a group says how much
-            is in it before it is opened. */}
-        <nav className="flex flex-col gap-1">
-          {GROUPS.map((entry) => {
-            const count = shelf?.counts?.[entry.key] ?? 0;
-            const isActive = !term && entry.key === group;
-            return (
-              // Stays raw: a selected-state shelf row (fill and weight swap with selection) — matches no variant.
-              <button
-                key={entry.key}
-                type="button"
-                onClick={() => {
-                  setSearchTerm("");
-                  setGroup(entry.key);
-                }}
-                className={`flex items-center justify-between gap-3 rounded-[9px] px-3 py-2 text-left text-[13px] transition-colors ${
-                  isActive
-                    ? "bg-hover font-semibold text-foreground"
-                    : "text-secondary hover:text-foreground"
-                }`}
-              >
-                {t(entry.labelKey)}
-                <span className="text-[12px] tabular-nums text-muted">{count}</span>
-              </button>
-            );
-          })}
-        </nav>
-
+      <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-5">
+          {/* The group is a drop-down beside the search: it shows one group at a time, so it's a picker, not a side menu
+              of buttons with counts (AGENTS.md: no view switches, no count in a filter). */}
+          <ControlsBox
+            search={<SearchBar value={searchTerm} onChange={setSearchTerm} placeholder={t("searchPlaceholder")} />}
+          >
+              <Select
+                aria-label={t("groupLabel")}
+                value={group}
+                onChange={(next) => {
+                  setSearchTerm("");
+                  setGroup(String(next));
+                }}
+                chip={{ label: t("groupLabel"), choice: t(activeGroup.labelKey) }}
+              >
+                {GROUPS.map((entry) => (
+                  <option key={entry.key} value={entry.key}>{t(entry.labelKey)}</option>
+                ))}
+              </Select>
+          </ControlsBox>
+
           {!term && (
             <p className="text-[13px] text-secondary">{t(activeGroup.blurbKey, { platformName })}</p>
           )}
@@ -190,25 +162,25 @@ export default function ToolsPage() {
           {/* The connections in this group: things in the real world, each
               saying plainly whether it is working. */}
           {connections.length > 0 && (
-            <div className="flex flex-col gap-2">
+            <div className="flex flex-col divide-y divide-line-faint border border-line">
               {connections.map((entry) => {
                 const state = describeConnection(entry);
                 return (
                   <div
                     key={entry.key}
-                    className="flex flex-wrap items-center gap-3 rounded-[14px] border border-border-dim bg-card/40 px-4 py-3"
+                    className="flex flex-wrap items-center gap-3 px-4 py-3"
                   >
                     <div className="min-w-0 flex-1">
                       <p className="text-[14px] font-semibold text-foreground">{entry.name}</p>
                       <p className="text-[12.5px] text-secondary line-clamp-2">{entry.description}</p>
                     </div>
-                    <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${state.tone}`}>
+                    <StatusLabel tone={state.tone} className="shrink-0">
                       {state.label}
-                    </span>
+                    </StatusLabel>
                     {entry.installation ? (
                       <Link
                         href={`/admin/ai/tools/connectors/${entry.installation._id}`}
-                        className="shrink-0 rounded-[8px] border border-border-dim px-3 py-1.5 text-[12.5px] font-medium text-foreground transition-colors hover:bg-hover"
+                        className={buttonClasses("quiet", "shrink-0")}
                       >
                         {t("settings")}
                       </Link>
@@ -216,7 +188,7 @@ export default function ToolsPage() {
                       <WriteButton
                         onClick={() => void handleAddConnector(entry.key)}
                         disabled={addingKey === entry.key}
-                        className="shrink-0 rounded-[8px] bg-brand px-3 py-1.5 text-[12.5px] font-medium text-on-brand transition-opacity disabled:opacity-40"
+                        className={buttonClasses("quiet", "shrink-0")}
                       >
                         {addingKey === entry.key ? t("adding") : t("add")}
                       </WriteButton>
@@ -227,82 +199,50 @@ export default function ToolsPage() {
             </div>
           )}
 
-          {/* The abilities themselves. */}
-          <div className="flex flex-col gap-2">
-            {status === "LoadingFirstPage" ? (
-              <div className="flex items-center gap-2 rounded-[14px] border border-border-dim bg-card/40 px-4 py-6 text-[13px] text-muted">
-                <Loader2 className="h-4 w-4 animate-spin" /> {t("loading")}
-              </div>
-            ) : tools.length === 0 ? (
-              <div className="rounded-[14px] border border-border-dim bg-card/40 px-4 py-8 text-center text-[13px] text-muted">
-                {term ? t("noMatch") : t("emptyGroup")}
-              </div>
-            ) : (
-              tools.map((tool) => (
-                <div
-                  key={tool._id}
-                  className="flex flex-wrap items-center gap-3 rounded-[12px] border border-border-dim bg-card/40 px-4 py-3"
-                >
-                  <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-2 text-[13.5px] font-semibold text-foreground">
-                      {tool.name}
-                      {tool.isActive === false && (
-                        <span className="text-[11px] font-normal text-muted">{t("off")}</span>
-                      )}
-                    </p>
-                    <p className="text-[12.5px] text-secondary line-clamp-2">{tool.description}</p>
-                  </div>
-                  <span className="shrink-0 text-[12px] text-secondary">
-                    {EFFECT_LABEL_KEYS[tool.sideEffectLevel ?? "READ"] ? t(EFFECT_LABEL_KEYS[tool.sideEffectLevel ?? "READ"]) : tool.sideEffectLevel}
-                  </span>
-                  <span className="shrink-0 text-[12px] text-muted">
-                    {ROLE_LABEL_KEYS[tool.requiredRole] ? t(ROLE_LABEL_KEYS[tool.requiredRole]) : tool.requiredRole}
-                  </span>
-                  {deleteId === tool._id ? (
-                    <span className="inline-flex shrink-0 items-center gap-2">
-                      <span className="text-[12px] text-secondary">{t("removeIt")}</span>
-                      <Button
-                        variant="icon"
-                        onClick={() => setDeleteId(null)}
-                        aria-label={t("keep")}
-                        className="rounded-[8px] p-1.5 hover:bg-hover"
-                      >
-                        <X className="h-3.5 w-3.5" />
-                      </Button>
-                      <WriteButton
-                        type="button"
-                        onClick={() => void handleDeleteTool(tool._id)}
-                        disabled={isDeleting}
-                        aria-label={t("remove")}
-                        className="rounded-[8px] bg-rose-500 p-1.5 text-white transition-colors hover:bg-rose-600 disabled:opacity-50"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </WriteButton>
-                    </span>
-                  ) : (
-                    <WriteButton
-                      type="button"
-                      onClick={() => setDeleteId(tool._id)}
-                      aria-label={t("removeAria", { name: tool.name })}
-                      className="shrink-0 rounded-[8px] p-1.5 text-rose-500/70 transition-colors hover:bg-rose-500/10 hover:text-rose-500"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </WriteButton>
-                  )}
-                </div>
-              ))
-            )}
-
-            {status === "CanLoadMore" && (
-              <Button
-                variant="quiet"
-                onClick={() => loadMore(TABLE_PAGE_SIZE)}
-                className="self-start text-[12.5px] bg-transparent hover:bg-transparent"
-              >
-                {t("showMore")}
-              </Button>
-            )}
-          </div>
+          {/* The abilities themselves. Each row opens the tool's own page, where it's edited and deleted (the row rule). */}
+          <DataTable
+            rows={status === "LoadingFirstPage" ? undefined : tools}
+            rowKey={(tool) => tool._id}
+            onRowClick={(tool) => router.push(`/admin/ai/tools/${tool._id}`)}
+            empty={{ icon: <Wrench className="h-5 w-5" />, label: term ? t("noMatch") : t("emptyGroup") }}
+            columns={[
+              {
+                key: "name",
+                header: t("columns.tool"),
+                className: `min-w-[160px] ${CUT_COLUMN.first}`,
+                cell: (tool) => (
+                  <RecordLinkCell href={`/admin/ai/tools/${tool._id}`} cut className="text-[13px] font-medium text-foreground">
+                    {tool.name}
+                  </RecordLinkCell>
+                ),
+              },
+              {
+                key: "effect",
+                header: t("columns.effect"),
+                cell: (tool) => (EFFECT_LABEL_KEYS[tool.sideEffectLevel ?? "READ"] ? t(EFFECT_LABEL_KEYS[tool.sideEffectLevel ?? "READ"]) : tool.sideEffectLevel),
+              },
+              {
+                key: "who",
+                header: t("columns.who"),
+                cell: (tool) => (ROLE_LABEL_KEYS[tool.requiredRole] ? t(ROLE_LABEL_KEYS[tool.requiredRole]) : tool.requiredRole),
+              },
+              {
+                key: "on",
+                header: t("columns.state"),
+                cell: (tool) => (
+                  <StatusLabel tone={tool.isActive === false ? "neutral" : "success"}>{tool.isActive === false ? t("off") : t("on")}</StatusLabel>
+                ),
+              },
+            ]}
+            footer={{
+              mode: "loadMore",
+              visibleCount: tools.length,
+              canLoadMore: status === "CanLoadMore",
+              isLoading: status === "LoadingMore",
+              onLoadMore: () => loadMore(TABLE_PAGE_SIZE),
+              labels: { loadMore: t("showMore") },
+            }}
+          />
         </div>
       </div>
 

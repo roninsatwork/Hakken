@@ -14,9 +14,10 @@ import { PageFlowChart, type PageFlowBand, type PageFlowNode } from "@/src/ui/co
 import type { ChartTooltipEntry } from "@/src/ui/components/charts/ChartTooltip";
 import { SiteBarChart, SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { formatNumber, formatShortDay, toCsv } from "../../sites/_components/siteFormat";
-import { SearchConsoleChartCard, useSeriesTicks } from "../../search-console/_components/SearchConsoleChartCard";
+import { useSeriesTicks } from "@/src/ui/components/screens/SeriesTicks";
+import { SearchConsoleChartCard } from "../../search-console/_components/SearchConsoleChartCard";
 import { useKindName } from "../[siteId]/channels/_components/ChannelParts";
-import { formatPercent, formatPerConversion } from "./analyticsFormat";
+import { capitalFirst, formatPercent, formatPerConversion } from "./analyticsFormat";
 import { eventList } from "./AnalyticsSees";
 import { useEventName } from "./useEventName";
 import { useAnalyticsArgs, useAnalyticsStatus, usePeriod, useStep, periodWord } from "./useAnalytics";
@@ -98,8 +99,8 @@ export function ConversionFlowCard({ flow }: { flow: Flow | null }) {
   const channelCount = flow.channels.reduce((sum, row) => sum + (row.key === FLOW_MORE ? row.more : 1), 0);
   const kindCount = flow.kinds.reduce((sum, row) => sum + (row.kind === OTHER_KIND ? row.more : 1), 0);
   const columns = [
-    { title: t("came"), summary: t("cameSummary", { visits: formatNumber(flow.visits), count: channelCount }) },
-    { title: t("landed"), summary: t("landedSummary", { visits: formatNumber(flow.visits), count: kindCount }) },
+    { title: t("came"), summary: t("cameSummary", { visits: formatNumber(flow.visits), visitCount: flow.visits, count: channelCount }) },
+    { title: t("landed"), summary: t("landedSummary", { visits: formatNumber(flow.visits), visitCount: flow.visits, count: kindCount }) },
     { title: t("ended"), summary: t("endedSummary", { conversions, uncounted: formatNumber(uncounted) }) },
   ];
   const figuresOf = (node: PageFlowNode) => (node.ending === "never" ? t("figuresNever")
@@ -214,7 +215,7 @@ export function VisitsPerConversionCard({ days, events, figures, from, to }: {
  * is better. For the weeks and months, the span before laid over them day for
  * day as a dashed grey line ("only keep the second line for another 30 days
  * or below": past 92 days only weeks and months are kept, so nothing compares
- * a day with a day). A tick box for each kind of conversion, all ticked at
+ * a day with a day). A menu ticks the kinds of conversion, all ticked at
  * first ("can we add filters … such as click to apply now"): the lines and
  * the figures count only the kinds ticked, one or several. The hint leads
  * with the period's own figure and the period before's, from the same visits
@@ -247,7 +248,10 @@ function VisitsPerConversionChart({ days, events, figures, before, from, to, exp
   const [step] = useStep();
   const [period] = usePeriod();
   const lined = DRAWN_BEFORE.has(period);
-  const { shown, controls } = useSeriesTicks(events.map((eventName) => ({ key: eventName, name: nameOf(eventName) })));
+  const tx = useTranslations("googleAnalytics.conversionExplorer");
+  const { shown, menu, nothing } = useSeriesTicks(events.map((eventName) => ({ key: eventName, name: nameOf(eventName) })), {
+    words: { label: tx("conversions"), every: tx("everyConversion"), nothing: tx("nothingTicked", { what: "kind" }) },
+  });
   const ticked = new Set(shown.map((kind) => kind.key));
   const every = shown.length === events.length;
   // Each point's conversions, counting only the kinds ticked; the days before's matched to them by name.
@@ -260,7 +264,7 @@ function VisitsPerConversionChart({ days, events, figures, before, from, to, exp
   const periodName = tf(`periods.${periodWord(period)}`);
   // "the month before", as the figures at the top word it; at a sentence's start, "The month before".
   const beforeName = tf(`before.${periodWord(period)}`);
-  const BeforeName = beforeName.charAt(0).toLocaleUpperCase(locale) + beforeName.slice(1);
+  const BeforeName = capitalFirst(beforeName, locale);
   const kinds = eventList(shown.map((kind) => kind.key).join(","), nameOf, locale);
   const series: SiteSeries[] = [
     { key: "perConversion", name: periodName, colour: CHART_SERIES_ORANGE },
@@ -271,11 +275,12 @@ function VisitsPerConversionChart({ days, events, figures, before, from, to, exp
   const conversionsBefore = counted.every((kind) => kind.countBefore !== null) ? counted.reduce((sum, kind) => sum + (kind.countBefore ?? 0), 0) : null;
   const hint = [
     page ? t("perConversionPageScope") : null,
-    figures === null ? null
+    // With no conversion ticked there's no figure to say.
+    figures === null || nothing ? null
       : conversions > 0
         ? t(every ? "perConversionOverall" : "perConversionOverallSome", { period: periodName, kinds, per: formatPerConversion(figures.visits / conversions), visits: figures.visits, conversions })
         : every ? t("perConversionNoneOverall", { period: periodName }) : t("perConversionNoneOverallSome", { period: periodName, kinds }),
-    figures === null || figures.visitsBefore === null || conversionsBefore === null ? null
+    figures === null || nothing || figures.visitsBefore === null || conversionsBefore === null ? null
       : conversionsBefore > 0
         ? t("perConversionBeforeOverall", { before: BeforeName, per: formatPerConversion(figures.visitsBefore / conversionsBefore), visits: figures.visitsBefore, conversions: conversionsBefore })
         : every ? t("perConversionBeforeNone", { before: BeforeName }) : t("perConversionBeforeNoneSome", { kinds, before: beforeName }),
@@ -316,8 +321,7 @@ function VisitsPerConversionChart({ days, events, figures, before, from, to, exp
     <SearchConsoleChartCard
       title={t("perConversionTitle")}
       hint={hint}
-      // One kind alone has nothing to choose between.
-      controls={events.length > 1 ? controls : undefined}
+      controls={menu}
       exportName={exportName}
       csv={csv}
       host={status?.host ?? ""}
@@ -326,8 +330,8 @@ function VisitsPerConversionChart({ days, events, figures, before, from, to, exp
       step={step}
     >
       {rows.length === 0 ? <p className="py-10 text-center text-[12px] text-muted">{empty ?? tc("empty")}</p>
-        : !drawn ? <p className="py-10 text-center text-[12px] text-muted">{t("perConversionNone")}</p>
-          : <SiteLineChart data={rows} series={series} sharedScale formatValue={formatValue} seriesLabel={seriesLabel} keepEmptyRows />}
+        : nothing ?? (!drawn ? <p className="py-10 text-center text-[12px] text-muted">{t("perConversionNone")}</p>
+          : <SiteLineChart data={rows} series={series} sharedScale formatValue={formatValue} seriesLabel={seriesLabel} keepEmptyRows />)}
     </SearchConsoleChartCard>
   );
 }

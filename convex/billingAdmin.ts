@@ -78,7 +78,14 @@ export const getCompany = superAdminQuery({
 
 /** Company search is indexed and includes companies that have never subscribed. */
 export const listCompanies = superAdminQuery({
-  args: { paginationOpts: paginationOptsValidator, searchTerm: v.optional(v.string()), status: v.optional(v.string()) },
+  args: {
+    paginationOpts: paginationOptsValidator,
+    searchTerm: v.optional(v.string()),
+    status: v.optional(v.string()),
+    // The Billing screen's tick list (17 December 2026): the statuses ticked, a company with no account being "manual".
+    // Matched as each page is read, beside the search, so a page can come back short.
+    statuses: v.optional(v.array(v.string())),
+  },
   returns: v.object({ page: v.array(companyBillingShape), isDone: v.boolean(), continueCursor: v.string() }),
   handler: async (ctx, args) => {
     requireBillingOperator(ctx.user);
@@ -95,6 +102,8 @@ export const listCompanies = superAdminQuery({
     const page = term
       ? await ctx.db.query("companies").withSearchIndex("search_name", q => q.search("name", term)).paginate(paginationOpts)
       : await ctx.db.query("companies").order("desc").paginate(paginationOpts);
-    return { isDone: page.isDone, continueCursor: page.continueCursor, page: await Promise.all(page.page.map(company => companyView(ctx, company))) };
+    const views = await Promise.all(page.page.map(company => companyView(ctx, company)));
+    const wanted = args.statuses;
+    return { isDone: page.isDone, continueCursor: page.continueCursor, page: wanted ? views.filter(view => wanted.includes(view.status)) : views };
   },
 });

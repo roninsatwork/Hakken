@@ -36,7 +36,7 @@ import { readMySite } from "../sites";
 import { periodSpan, spanBefore, stepOf, ukDay, type CalendarPeriod } from "../utils/calendarPeriods";
 import {
   aiMentionsSeen, auditCheckNameFrom, auditSeen, engineNameFrom, marketMapRows, marketSeen, organicCompetitorSeen, overviewSeen,
-  radarSeen, reviewsRivalsSeen, reviewsSeen, rivalSeen, shareSeen, sideBySideSeen,
+  newestVoice, radarSeen, reviewsRivalsSeen, reviewsSeen, rivalSeen, shareSeen, sideBySideSeen,
 } from "../utils/sees/eyeData/visibility";
 import { bandSquareSees, bandsSees, keywordsSees, newLostSees, pageSees, pagesSees, readBandMove, searchSees, structureSees } from "../utils/sees/eyeData/visibilityKeywords";
 import { backlinkSees, brokenLinksSees, linkingWebsiteSees, linkingWebsitesSees } from "../utils/sees/eyeData/visibilityLinkLists";
@@ -340,10 +340,10 @@ export const VISIBILITY_EYES: EyeBuilders = {
   /** What the assistants searched (`ai/searched`). */
   "visibility.aiSearched": async (run, { siteId }) => await run("vis.angles", { siteId }),
 
-  /** Share of voice (`ai/share-of-voice`). */
+  /** Share of voice (`ai/share-of-voice`): the newest answer to each question only, as the Dashboard's AI squares. */
   "visibility.aiShare": async (run, { siteId }) => {
     const engines = await run("vis.share", { siteId });
-    return engines ? shareSeen(engines as Any, engineName()) : null;
+    return engines ? shareSeen(newestVoice(engines as Any), engineName()) : null;
   },
 
   /** Cited pages (`ai/sources`). */

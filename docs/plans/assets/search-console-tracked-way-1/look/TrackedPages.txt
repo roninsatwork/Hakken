@@ -2,17 +2,19 @@
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Tracked pages
-choice: Kind of result: Web | Video | News | Discover | Google News
+filter: Show
 figures
   figure: Clicks
   figure: Impressions
-  figure: Click-through rate
+  figure: CTR
   figure: Average position
-chart-card: Clicks each day
-table: On the chart | Page | Clicks | Up or down | Shown | Position | Track
+chart-card
+  section-bar: Clicks each day
+table-download
+  download: Download all (CSV)
+table-controls
+  search: Search tracked pages…
+table: On the chart | Page | Clicks | Up or down | ImpsImpressions | Position | Track
   table-bar
-    download: Download all (CSV)
-  table-controls
-    search: Search tracked pages…
   table-footer
     select: Rows per page

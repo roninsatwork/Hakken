@@ -89,7 +89,7 @@ describe("AIModelProvidersPage", () => {
   it("renders provider management without catalogue filters or defaults", async () => {
     render(<AIModelProvidersPage />);
 
-    expect(screen.getByText("AI Providers")).toBeInTheDocument();
+    expect(screen.getByText("AI providers")).toBeInTheDocument();
     expect(screen.getByText("OpenAI")).toBeInTheDocument();
     // Plain words rather than the stored status. "Healthy" meant two different
     // things depending on the provider until the test was made real.

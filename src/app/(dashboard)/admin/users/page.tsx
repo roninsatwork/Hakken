@@ -17,6 +17,8 @@ import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import type { Id } from "@/convex/_generated/dataModel";
 import { ModalFormField } from "@/src/ui/components/screens/ModalForm";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { Select } from "@/src/ui/components/screens/Select";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { ASSIGNABLE_ROLES, ROLE_DESCRIPTION_KEYS, ROLE_LABEL_KEYS, type UserRole } from "@/src/lib/userRoles";
 
@@ -53,7 +55,7 @@ export default function ManageUsersPage() {
           action={
             <Link
               href="/admin/users/invite"
-              className="flex items-center gap-2 px-3 py-1.5 rounded-[10px] text-[13px] bg-brand text-on-brand font-medium hover:opacity-90 transition-opacity"
+              className={buttonClasses("brand")}
             >
               <Plus className="w-4 h-4" />
               <span>{t('invite')}</span>
@@ -93,9 +95,10 @@ export default function ManageUsersPage() {
           <Link
             href={`/admin/users/${user._id}`}
             aria-label={t('table.openProfile')}
-            className="p-2 rounded-full hover:bg-foreground/5 text-secondary hover:text-foreground transition-colors"
+            // Square, as the row's other buttons (RowIconButton): a line when pointed at, never a fill.
+            className="flex h-7 w-7 items-center justify-center border border-transparent text-secondary transition-colors hover:border-line-control hover:text-foreground"
           >
-            <MoreVertical className="w-4 h-4" />
+            <MoreVertical className="h-3.5 w-3.5" />
           </Link>
           <RowIconButton onClick={edit} label={tCommon('actions.edit')}>
             <Edit2 className="w-4 h-4" />
@@ -108,18 +111,18 @@ export default function ManageUsersPage() {
       roleFields={({ data, update }) => (
         <>
           <ModalFormField label={t('modal.role')} htmlFor="user-role">
-            <select
+            <Select
               id="user-role"
               value={data.role}
-              onChange={e => update({ role: e.target.value as UserRole })}
-              className="px-4 py-3 bg-background border border-border-dim rounded-[10px] text-foreground focus:border-brand/50 outline-none transition-all text-sm appearance-none"
+              onChange={(value) => update({ role: value as UserRole })}
+              className="w-full"
             >
               {ASSIGNABLE_ROLES
                 .filter(role => role !== "SUPER_ADMIN" || isSuperAdmin)
                 .map(role => (
                   <option key={role} value={role}>{t(`roles.${ROLE_LABEL_KEYS[role]}`)}</option>
                 ))}
-            </select>
+            </Select>
             <p className="text-[13px] text-secondary">
               {t(`roles.${ROLE_DESCRIPTION_KEYS[data.role]}`)}
             </p>
@@ -127,17 +130,17 @@ export default function ManageUsersPage() {
 
           {isSuperAdmin && (
             <ModalFormField label={t('modal.workspace')} htmlFor="user-workspace">
-              <select
+              <Select
                 id="user-workspace"
                 value={data.companyId}
-                onChange={e => update({ companyId: e.target.value })}
-                className="px-4 py-3 bg-background border border-border-dim rounded-[10px] text-foreground focus:border-brand/50 outline-none transition-all text-sm appearance-none"
+                onChange={(value) => update({ companyId: value })}
+                className="w-full"
               >
                 <option value="">{t('table.systemLevel')}</option>
                 {companyOptions.map((c) => (
                   <option key={c._id} value={c._id}>{c.name}</option>
                 ))}
-              </select>
+              </Select>
             </ModalFormField>
           )}
         </>

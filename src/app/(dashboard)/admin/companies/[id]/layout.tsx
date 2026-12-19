@@ -1,15 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { useParams, useRouter } from "next/navigation";
-import Link from "next/link";
 import { Button } from "@/src/ui/components/screens/Button";
 import {
   Activity,
   AppWindow,
-  ArrowLeft,
   Blocks,
   Coins,
   BookOpen,
@@ -44,8 +43,11 @@ import {
   UserCheck,
   UserPlus,
   Users,
+  Trash2,
 } from "lucide-react";
 import { DetailLayout } from "@/src/ui/components/screens/DetailLayout";
+import { RowIconButton } from "@/src/ui/components/screens/Table";
+import { DeleteCompanyDialog } from "../DeleteCompanyDialog";
 import { useTranslations } from "next-intl";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
@@ -70,7 +72,24 @@ export default function CompanyDashboardLayout({ children }: { children: React.R
   const currentUser = useQuery(api.users.getMe);
   const impersonateCompany = useMutation(api.users.impersonateCompany);
   const action = useAdminAction({ scope: "admin-company-impersonate" });
+  const tList = useTranslations("admin.companies");
+  const deleteCompany = useMutation(api.companies.deleteCompany);
+  const remover = useAdminAction({ scope: "admin-company-delete" });
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const { platformName } = useSystemSettings();
+
+  // Delete is on the company's own page, not its row in the list: a row opens its page or carries buttons, never both
+  // (docs/design-system/components/RowActions).
+  const confirmDelete = async () => {
+    setDeleteError("");
+    const outcome = await remover.run(() => deleteCompany({ id: companyId }), {
+      suppressErrorToast: true,
+      fallbackMessage: tList("errors.deleteFailed"),
+    });
+    if (outcome.ok) router.push("/admin/companies");
+    else setDeleteError(outcome.message);
+  };
 
   const handleImpersonate = async () => {
     await action.run(
@@ -86,7 +105,7 @@ export default function CompanyDashboardLayout({ children }: { children: React.R
     return <div className="p-8 text-secondary">{t("loadingWorkspace")}</div>;
   }
   if (!company) {
-    return <div className="p-8 text-red-500">{t("notFound")}</div>;
+    return <div className="p-8 text-destructive">{t("notFound")}</div>;
   }
 
   const companyHref = `/admin/companies/${companyId}`;
@@ -347,31 +366,37 @@ export default function CompanyDashboardLayout({ children }: { children: React.R
       description={company.description || t("defaultDescription")}
       tabs={tabs}
       rootHref={companyHref}
+      back={{ label: t("backToCompanies"), href: "/admin/companies" }}
       actions={
         <>
             {currentUser?.role === "SUPER_ADMIN" && (
+                // Outlined: the company's own page has the cream button (one cream button a page).
                 <Button
-                  variant="brand"
+                  variant="outline"
                   onClick={handleImpersonate}
                   disabled={action.isBusy()}
-                  className="px-5 py-2 flex items-center gap-2 shadow-[0_0_15px_rgba(var(--brand-rgb),0.2)]"
                 >
                   {action.isBusy() ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserCheck className="w-3.5 h-3.5" />}
                   {t("impersonate")}
                 </Button>
             )}
-
-            <Link 
-              href="/admin/companies" 
-              className="px-5 py-2 rounded-[10px] bg-foreground/5 text-foreground font-medium hover:bg-foreground/10 transition-all text-[13px] flex items-center gap-2 border border-border-dim/50"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              {t("backToCompanies")}
-            </Link>
+            <RowIconButton label={tList("deleteAndWipe")} tone="danger" onClick={() => setDeleting(true)}>
+              <Trash2 className="w-4 h-4" />
+            </RowIconButton>
         </>
       }
     >
       {children}
+      <DeleteCompanyDialog
+        companyName={deleting ? company.name : null}
+        isSubmitting={remover.isBusy()}
+        error={deleteError}
+        onClose={() => {
+          setDeleting(false);
+          setDeleteError("");
+        }}
+        onConfirm={confirmDelete}
+      />
     </DetailLayout>
   );
 }

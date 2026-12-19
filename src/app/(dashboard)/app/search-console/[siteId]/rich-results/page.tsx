@@ -36,6 +36,7 @@ import { SearchConsoleSees } from "../../_components/SearchConsoleSees";
 import { appearanceSees } from "@/convex/utils/sees/searchConsoleScreens";
 import { appearanceEyeData, appearanceRowsOf, type AppearanceRow } from "@/convex/utils/sees/eyeData/searchConsoleChanges";
 import { wordsReader } from "@/convex/utils/sees/eyeData/searchConsoleWords";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 /**
  * A kind of rich result; `counted` false when its pages are not counted (past the kinds counted), as against still coming
@@ -111,7 +112,7 @@ export default function SearchConsoleAppearancePage() {
   const all = performance?.totals ? { now: performance.totals.clicks, before: performance.previous?.clicks ?? null } : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Star className="h-5 w-5 text-brand" />} title={t("appearance.title")} description={t("appearance.description")} />
       {status ? (
         <SearchConsoleGate status={status} siteId={siteId}>
@@ -165,7 +166,7 @@ export default function SearchConsoleAppearancePage() {
               { key: "key", header: t("table.richResult"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <span className="block truncate text-[13px] text-foreground" title={row.name}>{row.name}</span> },
               { key: "clicks", header: t("table.clicks"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-foreground">{formatNumber(row.clicks)}</span> },
               { key: "change", header: t("table.change"), align: "right", sortable: true, className: "whitespace-nowrap", cell: (row) => <Change by={row.change} format={formatNumber} /> },
-              { key: "impressions", header: <span title={t("table.shownTitle")}>{t("table.shown")}</span>, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.impressions)}</span> },
+              { key: "impressions", header: <ImpsHeading hover={t("table.shownTitle")} />, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.impressions)}</span> },
               { key: "position", header: t("table.position"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatPosition(row.position)}</span> },
               { key: "pages", header: t("table.pages"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{!row.counted ? "–" : row.pages === null ? "…" : formatNumber(row.pages)}</span> },
             ]}

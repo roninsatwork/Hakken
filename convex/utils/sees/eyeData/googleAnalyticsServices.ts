@@ -26,17 +26,19 @@ export type ServiceDoing = (typeof SERVICE_DOINGS)[number];
 
 /** What the dots' menus and the Classification chip hold: the page opens on `OPENING_SERVICES_VIEW`. */
 export type ServicesView = {
-  classification: string;
+  /** The Classifications ticked, or null for every one. */
+  classifications: readonly string[] | null;
   across: ServiceAcross;
   doing: ServiceDoing;
   acrossPick: SplitPick;
   upPick: SplitPick;
-  group: ServiceGroup | "";
+  /** The groups ticked, or null for every service. */
+  picked: readonly ServiceGroup[] | null;
   /** The channels ticked on the dots, or null for every channel. */
   tickedChannels: readonly string[] | null;
 };
 
-export const OPENING_SERVICES_VIEW: ServicesView = { classification: "", across: "visits", doing: "events", acrossPick: "middle", upPick: "middle", group: "", tickedChannels: null };
+export const OPENING_SERVICES_VIEW: ServicesView = { classifications: null, across: "visits", doing: "events", acrossPick: "middle", upPick: "middle", picked: null, tickedChannels: null };
 
 /** A service's figures through the channels ticked: all of its own with every channel, else the visits that started on it from them. */
 export function throughChannels(service: Service, channels: readonly string[], ticked: readonly string[]) {
@@ -59,10 +61,9 @@ export function throughChannels(service: Service, channels: readonly string[], t
  * Each group is named by its numbers alone (`nameOf`): the reader's words on the screen, `groupNameInEnglish` on the server.
  */
 export function serviceGroupsFrom(answer: ServicesAnswer | undefined, view: ServicesView, nameOf: (group: ServiceGroup, split: { x: number; y: number }) => string) {
-  const { classification, across, doing, acrossPick, upPick, group, tickedChannels } = view;
+  const { classifications, across, doing, acrossPick, upPick, picked, tickedChannels } = view;
   const channels = answer?.channels ?? [];
-  const known = (answer?.classifications ?? []).some((one) => one.id === classification);
-  const services = (answer?.services ?? []).filter((service) => !known || service.kind === classification);
+  const services = (answer?.services ?? []).filter((service) => classifications === null || (service.kind !== null && classifications.includes(service.kind)));
   // Only visits split by channel: page views and scrolling to the bottom aren't.
   const canChannel = channels.length > 0 && across !== "views" && doing !== "scrolled";
   const ticked = canChannel ? (tickedChannels ?? channels).filter((channel) => channels.includes(channel)) : channels;
@@ -79,8 +80,11 @@ export function serviceGroupsFrom(answer: ServicesAnswer | undefined, view: Serv
   const names = Object.fromEntries(SERVICE_GROUPS.map((key) => [key, nameOf(key, split.split)])) as Record<ServiceGroup, string>;
   const groupOf = new Map<string, ServiceGroup>();
   for (const key of SERVICE_GROUPS) for (const service of split.groups[key]) groupOf.set(service.key, key);
-  const inGroup = (service: Service) => !group || groupOf.get(service.key) === group;
-  return { services, channels, ticked, canChannel, through, xOf, yOf, websiteLine, split, names, groupOf, inGroup, classification: known ? classification : "" };
+  const inGroup = (service: Service) => {
+    const group = groupOf.get(service.key);
+    return picked === null || (group !== undefined && picked.includes(group));
+  };
+  return { services, channels, ticked, canChannel, through, xOf, yOf, websiteLine, split, names, groupOf, inGroup };
 }
 
 export type ServiceGroupsFigures = ReturnType<typeof serviceGroupsFrom>;

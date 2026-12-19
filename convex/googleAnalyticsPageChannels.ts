@@ -91,16 +91,20 @@ export async function readPageChannelPoints(
   const floor = historyFloors(newest).month;
   return {
     heldFrom: pageChannelsFrom > floor ? pageChannelsFrom : floor,
-    points: points.map((point) => {
-      const channels = new Map<string, ListRow>();
-      for (const [filed, row] of point.filed) {
-        const taken = point.assistants.get(filed);
-        add(channels, landingChannelOf(filed), taken ? less(row, taken) : row);
-      }
-      for (const row of point.assistants.values()) add(channels, AI_ASSISTANTS_CHANNEL, row);
-      return { grain: point.grain, start: point.start, end: point.end, channels };
-    }),
+    points: points.map((point) => ({ grain: point.grain, start: point.start, end: point.end, channels: pageChannelsOf(point.filed, point.assistants) })),
   };
+}
+
+/** A page's channels as the screens show them: Google's channel for each, less the assistants' visits it filed there, which count as AI assistants. */
+export function pageChannelsOf(filed: ReadonlyMap<string, ListRow>, assistants: ReadonlyMap<string, ListRow>): Map<string, ListRow> {
+  const channels = new Map<string, ListRow>();
+  const add = (key: string, row: ListRow) => addInto(channels.get(key) ?? channels.set(key, blank(key)).get(key)!, row);
+  for (const [channel, row] of filed) {
+    const taken = assistants.get(channel);
+    add(landingChannelOf(channel), taken ? less(row, taken) : row);
+  }
+  for (const row of assistants.values()) add(AI_ASSISTANTS_CHANNEL, row);
+  return channels;
 }
 
 const pointValidator = v.object({
@@ -124,6 +128,8 @@ export const analyticsPageChannelExplorer = moduleQuery({
   returns: v.object({
     heldFrom: v.union(v.string(), v.null()),
     everyDevice: v.boolean(),
+    /** The numbers the page is kept under, with and without its closing slash: what its Google updates add up. */
+    refs: v.optional(v.array(v.string())),
     /** The counted events, in the order of each row's `counts`. */
     events: v.array(v.string()),
     /** Every channel with a visit in any of the three spans, the most visits in the dates chosen first. */
@@ -226,6 +232,7 @@ export async function readPageChannelExplorer(ctx: SiteReader, args: ObjectType<
   return {
     heldFrom: now.heldFrom,
     everyDevice: args.device !== "",
+    refs: [...new Set([args.page, twin])],
     events,
     channels: [...visits.entries()].filter(([, count]) => count > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([channel]) => channel),
     from: total.from,

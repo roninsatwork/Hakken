@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
+import { Button } from "@/src/ui/components/screens/Button";
 import { AlertTriangle, RefreshCcw } from "lucide-react";
 import { reportError } from "@/src/lib/reportError";
 
@@ -28,7 +29,7 @@ export default function DashboardError({
   return (
     <div className="w-full flex-1 flex items-center justify-center p-8">
       <div className="max-w-md w-full text-center flex flex-col items-center gap-4">
-        <div className="w-12 h-12 rounded-full bg-destructive/10 border border-destructive/20 flex items-center justify-center">
+        <div className="w-12 h-12 border border-destructive/30 flex items-center justify-center">
           <AlertTriangle className="w-5 h-5 text-destructive" />
         </div>
 
@@ -43,14 +44,10 @@ export default function DashboardError({
           </p>
         ) : null}
 
-        <button
-          type="button"
-          onClick={reset}
-          className="mt-2 inline-flex items-center gap-2 rounded-full border border-border-dim bg-sidebar/50 px-4 py-2 text-[13px] text-foreground transition-colors hover:bg-sidebar"
-        >
+        <Button variant="quiet" onClick={reset} className="mt-2 inline-flex items-center gap-2">
           <RefreshCcw className="w-3.5 h-3.5" />
           {t("retry")}
-        </button>
+        </Button>
       </div>
     </div>
   );

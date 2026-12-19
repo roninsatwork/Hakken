@@ -30,7 +30,7 @@ export function UsageFrame({ header, month = true, current, children }: {
   return (
     <>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         {header}
         {month ? <div className="flex flex-wrap items-center gap-3"><MonthPicker /></div> : null}
         {/* Beside the page only from 1,280 wide, as Google Analytics' menu: under that it left the tables too narrow. */}

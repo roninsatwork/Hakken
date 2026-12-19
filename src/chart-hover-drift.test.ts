@@ -7,7 +7,7 @@ import { repoRoot, relativePath, walkFiles } from './test/driftUtils';
  * Every chart has a hover (Anthony, 2026-11-23: "i want hovers on all charts"; 2026-12-06: "every chart needs a hover").
  *
  * The first ask was met on the screens built that night, but the hand-drawn parts took their hover as a choice
- * (`Sparkline`'s `hover`, `ScrollPages`' `readout`, `ChannelMap`'s `cellTooltips`) and the Dashboard, built two days
+ * (`Sparkline`'s `hover`, a line until `DayBars` took its place on 18 December 2026, `ScrollPages`' `readout`, `ChannelMap`'s `cellTooltips`) and the Dashboard, built two days
  * before, never made it. Its AI squares showed only the browser's grey label, its scroll shapes and small lines nothing.
  * Twelve charts across the app were found the same way on 6 December 2026. So:
  *
@@ -28,7 +28,7 @@ const NOT_CHARTS: Record<string, string> = {
   'src/ui/components/chat/SpeakingCharacter.tsx': "Ask Hakken's character",
   'src/app/(dashboard)/app/arcade/ronins-run-3d/RouteMap.tsx': "the Arcade game's route",
   'src/app/(dashboard)/admin/_features/wiki/WikiLocalGraph.tsx': "the wiki's links around a page, each a named link",
-  'src/app/(dashboard)/admin/_features/wiki/WikiConstellation.tsx': "the wiki's map, which names the page under the pointer itself",
+  'src/ui/components/charts/ConstellationMap.tsx': "the map of pages in 3D, which names the page under the pointer itself",
 };
 
 const RECHARTS_CHARTS = new Set(['LineChart', 'BarChart', 'AreaChart', 'ComposedChart', 'ScatterChart', 'PieChart', 'RadarChart', 'RadialBarChart', 'FunnelChart', 'Sankey', 'Treemap']);
@@ -111,7 +111,7 @@ describe('every chart has a hover', () => {
 
   test('the parts the Dashboard left without a hover take it by their type', () => {
     const read = (file: string) => fs.readFileSync(path.join(repoRoot, file), 'utf8');
-    expect(read('src/ui/components/screens/Sparkline.tsx')).toMatch(/^\s+hover: \{/m);
+    expect(read('src/ui/components/screens/DayBars.tsx')).toMatch(/^\s+hover: \{/m);
     expect(read('src/ui/components/screens/ScrollPages.tsx')).toMatch(/^\s+readout: ReadonlyArray/m);
     expect(read('src/ui/components/screens/Ring.tsx')).toMatch(/^\s+readout: \{/m);
     expect(read('src/ui/components/screens/ChannelMap.tsx')).not.toMatch(/cellTooltips/);

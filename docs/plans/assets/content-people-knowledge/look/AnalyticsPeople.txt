@@ -2,12 +2,12 @@
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 record-header: Analytics
-  choice: Period: Last # days | Last # days | Last # days | Last # months
+  filter: Period
 tabs: Overview | Articles # | People # | Companies #
 page-header: People
+table-download
+  download: Download CSV
+table-controls
+  filter: Topic
 table: Person | Articles | Views | Reads | Read rate | Clicks | In answers | Trend
-  table-bar
-    download: Download CSV
-  table-controls
-    filter: Topic
   table-footer

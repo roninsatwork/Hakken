@@ -3,10 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { LAYER } from "@/src/ui/lib/layers";
 import { cn } from "@/src/ui/lib/utils";
-
-/** How far the hover sits from the mouse, and how much room it wants before it turns back on itself. */
-const READOUT_GAP = 14;
-const READOUT_ROOM = { width: 270, height: 170 };
+import { moveReadout } from "./placeReadout";
 
 /** A point in the chart's own box, with the box's size: where the mouse is, or where a part with keyboard focus sits. */
 export type ReadoutPoint = { x: number; y: number; width: number; height: number };
@@ -17,9 +14,13 @@ export type ReadoutPoint = { x: number; y: number; width: number; height: number
  * Put `area` on a `relative` box round the chart.
  *
  * `below` opens it under the mouse and never above, so it never covers the names over a chart's top row: `FromToGrid`'s
- * websites and bands (Anthony, 7 December 2026, Way 3 on the Topics canvas: "these hover states are terrible"). It
- * turns left by its own measured width when it won't fit to the right, and slides in from the edge when it fits neither
- * side, as a long page address can. `at` shows it at a part with keyboard focus, where no mouse is.
+ * websites and bands (Anthony, 7 December 2026, Way 3 on the Topics canvas: "these hover states are terrible"). `at`
+ * shows it at a part with keyboard focus, where no mouse is.
+ *
+ * It's placed by its own measured size inside the room the page gives it (`moveReadout`): never past the window, and
+ * never under the side menu. A small chart near the menu turned its readout left by a guessed width, under the menu,
+ * where half of it was hidden (the Dashboard's figures, Anthony, 17 December 2026: "we also need to ensure hoever stats
+ * never go off screeen").
  */
 export function MouseReadout({ area, children, below = false, at = null }: {
   area: RefObject<HTMLElement | null>;
@@ -40,36 +41,17 @@ export function MouseReadout({ area, children, below = false, at = null }: {
     return () => element.removeEventListener("mousemove", moved);
   }, [area]);
   const point = at ?? mouse;
-  // Below the mouse, the panel is placed by its own width, measured before it is painted: set on the panel itself, as
-  // `HundredGrid` moves its readout, so measuring it never draws the chart again.
+  // Placed by its own size, measured before it's painted, and set on the panel itself, as `HundredGrid` moves its
+  // readout, so measuring it never draws the chart again.
   useLayoutEffect(() => {
     const element = panel.current;
-    if (!below || !element || !point) return;
-    const width = element.getBoundingClientRect().width;
-    const right = point.x + READOUT_GAP;
-    const leftOf = point.x - READOUT_GAP - width;
-    element.style.left = `${right + width <= point.width ? right : leftOf >= 0 ? leftOf : Math.max(0, point.width - width)}px`;
+    const box = area.current;
+    if (!element || !box || !point) return;
+    moveReadout(element, box, point, below);
   });
   if (!children || !point) return null;
-  if (below) {
-    return (
-      <div ref={panel} data-part="mouse-readout" className={cn("pointer-events-none absolute", LAYER.RAISED)} style={{ top: point.y + READOUT_GAP }}>
-        {children}
-      </div>
-    );
-  }
-  const left = point.x + READOUT_GAP + READOUT_ROOM.width > point.width;
-  const above = point.y + READOUT_GAP + READOUT_ROOM.height > point.height;
   return (
-    <div
-      data-part="mouse-readout"
-      className={cn("pointer-events-none absolute", LAYER.RAISED)}
-      style={{
-        left: point.x + (left ? -READOUT_GAP : READOUT_GAP),
-        top: point.y + (above ? -READOUT_GAP : READOUT_GAP),
-        transform: `translate(${left ? "-100%" : "0"}, ${above ? "-100%" : "0"})`,
-      }}
-    >
+    <div ref={panel} data-part="mouse-readout" className={cn("pointer-events-none absolute w-max", LAYER.RAISED)} style={{ left: point.x, top: point.y }}>
       {children}
     </div>
   );

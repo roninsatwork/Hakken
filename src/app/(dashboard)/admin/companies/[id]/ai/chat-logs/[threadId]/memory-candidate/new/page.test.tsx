@@ -82,7 +82,7 @@ describe("NewChatMemoryCandidatePage", () => {
     )).toHaveValue(
       "Please do not promise a delivery date in chat.",
     );
-    expect(screen.getByPlaceholderText("Why should this become durable memory?")).toHaveValue(
+    expect(screen.getByPlaceholderText("Why should the AI remember this?")).toHaveValue(
       `Suggested from chat thread ${THREAD_ID}.`,
     );
     expect(screen.getByText("company chat")).toBeInTheDocument();

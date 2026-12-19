@@ -22,6 +22,7 @@ import { formatPosition, formatRate } from "../../search-console/_components/sea
 import { FEW_IMPRESSIONS, useBingHref, useBingSiteId, useBingStatus, useBingDates } from "./useBing";
 import { BingGate } from "./BingNotices";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 /**
  * A Bing list as the standard table (bing-webmaster-plan.md §5, boards 3, 5
@@ -220,7 +221,7 @@ function columnsOf(
       : <RecordLinkCell href={recordHref(row)}>{row.key}</RecordLinkCell>,
   };
   const clicks: DataTableColumn<Row> = { key: "clicks", header: kind === "versus" ? t("columns.bingClicks") : t("columns.clicks"), align: "right", sortable: true, cell: (row) => figure(row.clicks) };
-  const impressions: DataTableColumn<Row> = { key: "impressions", header: t("columns.impressions"), align: "right", sortable: true, cell: (row) => figure(row.impressions) };
+  const impressions: DataTableColumn<Row> = { key: "impressions", header: <ImpsHeading />, align: "right", sortable: true, cell: (row) => figure(row.impressions) };
   const ctr: DataTableColumn<Row> = { key: "ctr", header: t("columns.ctr"), align: "right", sortable: true, cell: (row) => <Trusted text={formatRate(row.ctr)} impressions={row.impressions} /> };
   const position: DataTableColumn<Row> = { key: "position", header: kind === "versus" ? t("columns.bingPosition") : t("columns.position"), align: "right", sortable: true, cell: (row) => <Trusted text={formatPosition(row.position)} impressions={row.impressions} /> };
   const googlePosition: DataTableColumn<Row> = {

@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 
 import { cn } from "@/src/ui/lib/utils";
 import { LAYER } from "@/src/ui/lib/layers";
+import { MENU_PANEL } from "@/src/ui/components/screens/ControlFace";
 
 type AdminDetailTabIcon = ComponentType<{ className?: string }>;
 
@@ -159,7 +160,8 @@ export function DetailTabs({ tabs, rootHref }: AdminDetailTabsProps) {
     <div
       data-part="tabs"
       ref={navRef}
-      className="flex items-center gap-1 border-b border-border-dim/50 pb-px mt-2 overflow-x-auto custom-scrollbar"
+      // The tabs sit between two thin lines with nothing behind them (docs/design-system/components/DetailLayout).
+      className="flex items-stretch border-y border-line overflow-x-auto custom-scrollbar"
     >
       {tabs.map((tab) => {
         const Icon = tab.icon;
@@ -184,15 +186,15 @@ export function DetailTabs({ tabs, rootHref }: AdminDetailTabsProps) {
                   setOpenTabHref((current) => (current === tab.href ? null : tab.href));
                 }}
                 className={cn(
-                  "flex h-11 shrink-0 items-center gap-2 rounded-t-[8px] border-b-2 px-4 text-[13px] font-medium transition-colors whitespace-nowrap",
+                  "flex h-[42px] shrink-0 items-center gap-2 border-b-2 px-3.5 text-[13px] transition-colors whitespace-nowrap",
                   isActive
-                    ? "border-brand bg-brand/5 text-brand"
-                    : "border-transparent text-secondary hover:border-foreground/30 hover:text-foreground"
+                    ? "border-brand font-medium text-foreground [&>svg:first-child]:text-brand"
+                    : "border-transparent text-secondary hover:text-foreground"
                 )}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-[15px] w-[15px]" />
                 {tab.label}
-                <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", isOpen && "rotate-180")} />
+                <ChevronDown className={cn("h-3.5 w-3.5 text-secondary transition-transform", isOpen && "rotate-180")} />
               </button>
 
               {isOpen && anchor && (
@@ -201,7 +203,7 @@ export function DetailTabs({ tabs, rootHref }: AdminDetailTabsProps) {
                   role="menu"
                   style={{ top: anchor.top, left: anchor.left, minWidth: MENU_WIDTH, maxWidth: MENU_MAX_WIDTH }}
                   className={cn(
-                    "fixed overflow-hidden rounded-[10px] border border-border-dim bg-card shadow-2xl",
+                    "fixed overflow-hidden", MENU_PANEL,
                     // A menu opened out of page chrome, so it must clear every
                     // sibling bar. The hand-picked number this used to carry
                     // read as "above everything", but it sits inside
@@ -219,16 +221,18 @@ export function DetailTabs({ tabs, rootHref }: AdminDetailTabsProps) {
                         key={item.href}
                         href={item.href}
                         role="menuitem"
+                        aria-current={isItemActive ? "page" : undefined}
                         onClick={() => setOpenTabHref(null)}
                         className={cn(
-                          "flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-[14px] font-medium transition-colors",
+                          // The page you're on has a thin cream bar on its left and a faint wash, as the side menu does.
+                          "flex h-9 w-full items-center justify-between gap-3 px-3.5 text-left text-[13px] transition-colors",
                           isItemActive
-                            ? "bg-brand text-on-brand"
+                            ? "bg-foreground/[0.05] text-foreground shadow-[inset_2px_0_0_var(--color-brand)]"
                             : "text-secondary hover:bg-foreground/5 hover:text-foreground"
                         )}
                       >
                         <span className="flex min-w-0 items-center gap-2">
-                          <ItemIcon className="h-4 w-4 shrink-0" />
+                          <ItemIcon className={cn("h-3.5 w-3.5 shrink-0", isItemActive && "text-brand")} />
                           <span className="truncate">{item.label}</span>
                         </span>
                         {isItemActive && <Check aria-label={t("itemSelected", { label: item.label })} className="h-4 w-4 shrink-0" />}
@@ -246,13 +250,14 @@ export function DetailTabs({ tabs, rootHref }: AdminDetailTabsProps) {
             key={tab.href}
             href={tab.href}
             aria-current={isActive ? "page" : undefined}
-            className={`flex items-center gap-2 px-4 py-3 text-[13px] font-medium transition-all border-b-2 whitespace-nowrap ${
+            className={cn(
+              "flex h-[42px] shrink-0 items-center gap-2 px-3.5 text-[13px] transition-colors border-b-2 whitespace-nowrap",
               isActive
-                ? "border-brand text-brand bg-brand/5"
-                : "border-transparent text-secondary hover:text-foreground hover:border-foreground/30"
-            } rounded-t-[8px]`}
+                ? "border-brand font-medium text-foreground [&>svg:first-child]:text-brand"
+                : "border-transparent text-secondary hover:text-foreground",
+            )}
           >
-            <Icon className="w-4 h-4" />
+            <Icon className="h-[15px] w-[15px]" />
             {tab.label}
             {/* The space is for whoever is listening: "History 12", not "History12". */}
             {tab.count !== undefined ? " " : null}

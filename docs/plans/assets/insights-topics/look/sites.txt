@@ -5,14 +5,15 @@ detail-header
   back: Web design
   page-header: ‹the record's name›
 figures
-  figure: Tracked websites →
-  figure: More keywords than you →
-  figure: More in the top # than you →
-  figure: Keywords for each of your pages that rank, on average →
-chart-card: Where each website ranks
+  figure: Tracked →
+  figure: More than you →
+  figure: More in top # →
+  figure: Avg. keywords →
+chart-card
+  section-bar: Where each website ranks
+section-bar: Websites
+table-controls
+  search: Search websites…
 table: Website | Keywords | Top # | Pages | Topics | Volume
-  table-bar: Websites
-  table-controls
-    search: Search websites…
   table-footer
     select: Rows per page

@@ -7,16 +7,18 @@ import { slotKey } from "./googleAnalyticsCollect";
 import { keptCountry } from "./googleAnalyticsCountries";
 import { titlesOf } from "./pageTitles";
 import { funnelAsk } from "./googleAnalyticsLive";
+import { funnelEvents } from "./googleAnalyticsActionFunnels";
 import { splitEventHourKey, splitTotalHourKey, type ListRow } from "./googleAnalyticsLists";
 import { analyticsPeriodValidator, type AnalyticsPeriod } from "./googleAnalyticsSchema";
 import type { Doc } from "./_generated/dataModel";
 import { readDayPoints } from "./googleAnalyticsHistory";
 import { readPageRows } from "./googleAnalyticsPageLists";
 import { OTHER_ROWS } from "./utils/analyticsPageStory";
-import { EVENT_DETAIL, EVENT_KINDS, eventKind } from "./utils/analyticsEvents";
+import { EVENT_DETAIL, EVENT_KINDS, PURCHASE_EVENT, eventKind } from "./utils/analyticsEvents";
 import { seenValidator } from "./utils/hakkenSees";
 import { eventSees, eventsSees } from "./utils/sees/analyticsEvents";
 import { connectionOf, countedOf, readFor, readLive, readSlot, type Held } from "./googleAnalyticsReads";
+import { eventUnits, perVisitOf } from "./googleAnalyticsRows";
 
 /**
  * What Events and an event's own screen read
@@ -38,10 +40,17 @@ const eventRowValidator = v.object({
   keyEvent: v.boolean(),
   times: v.number(),
   people: v.number(),
-  /** Visits it happened in. */
+  /** Visits it happened in, and in the span before; null when there is none to compare. */
   visits: v.number(),
+  visitsBefore: v.union(v.number(), v.null()),
   /** Its times in the span before; null when there is none to compare. */
   timesBefore: v.union(v.number(), v.null()),
+  /**
+   * How many of them count, as Google Analytics is set to count this conversion and as every conversion figure counts it: once
+   * a visit, or every time it happens. Null for an event that doesn't count: its visits are no conversions.
+   */
+  conversions: v.union(v.number(), v.null()),
+  conversionsBefore: v.union(v.number(), v.null()),
 });
 
 const flagsValidator = v.object({ folded: v.boolean(), thresholded: v.boolean(), cut: v.boolean() });
@@ -62,6 +71,30 @@ async function storedTimes(ctx: SiteReader, connection: Doc<"googleAnalyticsConn
     ...(point.end !== point.start ? { lastDay: point.end } : {}),
     times: events.map((event) => point.rows.filter((row) => row.key === event).reduce((sum, row) => sum + (row.times ?? 0), 0)),
   })) ?? null;
+}
+
+/**
+ * How many of an event count, the way the collection counts them for every box and list (`listJoiner`): once a visit where the
+ * property's key event is set so, and every time it happens otherwise. Conversions' table counted every time whatever it was
+ * set to, so one website's rows added up to 77 under a box that said 71 (18 December 2026). A purchase is counted the same way:
+ * said as its orders, a shop's rows added up to 20,212 under a box that said 20,210. Its orders are its Times.
+ */
+function countingOf(connection: Pick<Doc<"googleAnalyticsConnections">, "events">) {
+  const perVisit = new Set(perVisitOf(connection));
+  const everyTime = (eventName: string) => !perVisit.has(eventName);
+  return { everyTime, count: (eventName: string, row: ListRow | undefined) => (everyTime(eventName) ? row?.times ?? 0 : row?.visits ?? 0) };
+}
+
+/**
+ * The events list with each key event's visits and times as the website's total holds them, which every conversion's box is
+ * read from. Google works out its longest event list from part of a busy website's visits: one shop's Last 12 months said
+ * 160,734 baskets in the table and on its own page, under a box that said 163,464 (18 December 2026). The total is whole.
+ */
+export function asTheBoxes(connection: Pick<Doc<"googleAnalyticsConnections">, "events">, rows: readonly ListRow[], total: ListRow | null | undefined): ListRow[] {
+  if (!total) return [...rows];
+  const unitsOf = eventUnits(connection);
+  const held = new Map((connection.events ?? []).filter((event) => total.counts.has(event.eventName)).map((event) => [event.eventName, unitsOf(total, event.eventName)]));
+  return rows.map((row) => ({ ...row, ...held.get(row.key) }));
 }
 
 /** The change in times on the span before; null when there is none to compare. */
@@ -107,8 +140,11 @@ export async function readEvents(ctx: SiteReader, args: ObjectType<typeof analyt
   const now = heldOf(nowList);
   const before = heldOf(beforeList);
   const live = nowList === "LIVE";
-  const byName = new Map((now?.rows ?? []).map((row) => [row.key, row]));
-  const was = new Map((before?.rows ?? []).map((row) => [row.key, row.times ?? 0]));
+  const total = await readSlot(ctx, holdId, slotKey("total", args.period, "NOW", args.device, country));
+  const totalBefore = await readSlot(ctx, holdId, slotKey("total", args.period, "BEFORE", args.device, country));
+  const byName = new Map(asTheBoxes(connection, now?.rows ?? [], total?.rows[0]).map((row) => [row.key, row]));
+  const was = new Map(asTheBoxes(connection, before?.rows ?? [], totalBefore?.rows[0]).map((row) => [row.key, row]));
+  const counting = countingOf(connection);
   // What counts is listed even when it never happened: that is what the screen most wants said.
   const names = now ? [...new Set([...byName.keys(), ...counted])] : [];
   const rows = names.map((eventName) => {
@@ -121,10 +157,12 @@ export async function readEvents(ctx: SiteReader, args: ObjectType<typeof analyt
       times: row?.times ?? 0,
       people: row?.people ?? 0,
       visits: row?.visits ?? 0,
-      timesBefore: before ? was.get(eventName) ?? 0 : null,
+      visitsBefore: before ? was.get(eventName)?.visits ?? 0 : null,
+      timesBefore: before ? was.get(eventName)?.times ?? 0 : null,
+      conversions: counted.has(eventName) ? counting.count(eventName, row) : null,
+      conversionsBefore: before && counted.has(eventName) ? counting.count(eventName, was.get(eventName)) : null,
     };
   }).sort((left, right) => right.times - left.times || left.eventName.localeCompare(right.eventName));
-  const total = await readSlot(ctx, holdId, slotKey("total", args.period, "NOW", args.device, country));
   const visits = total?.rows[0]?.visits ?? 0;
   return {
     preparing: nowList === null,
@@ -163,8 +201,8 @@ const analyticsEventArgs = { siteId: v.id("companyWebsites"), event: v.string(),
  * against the span before and the website's, its times a day, and what it
  * was about by its kind and the pages it happened on, from the shared lists
  * each collection keeps (ga-stored-figures-plan.md SF13), `live` until they
- * are held; and who converted after it, its funnel asked of Google when the
- * screen opens and kept a week (`askEventFunnel`, SF8), `afterLive` until then.
+ * are held; and who converted after it, the funnel the night's run asks of
+ * Google (`collectEventFunnels`), `afterLive` until it has.
  */
 export const analyticsEvent = moduleQuery({
   module: MENU_FEATURES.googleAnalytics,
@@ -184,7 +222,11 @@ export const analyticsEvent = moduleQuery({
       visits: v.number(),
       visitsBefore: v.union(v.number(), v.null()),
       visitsShare: v.union(v.number(), v.null()),
-      /** The website's visits in the dates and the span before: a conversion's rate is its times in every hundred of them. */
+      /** How many of them count, as its row on Conversions says, null when it doesn't; `everyTime`: each time it happens, not once a visit. */
+      conversions: v.union(v.number(), v.null()),
+      conversionsBefore: v.union(v.number(), v.null()),
+      everyTime: v.boolean(),
+      /** The website's visits in the dates and the span before: a conversion's rate is its conversions in every hundred of them. */
       siteVisits: v.number(),
       siteVisitsBefore: v.union(v.number(), v.null()),
     }),
@@ -192,7 +234,7 @@ export const analyticsEvent = moduleQuery({
     points: v.array(v.object({ day: v.string(), lastDay: v.optional(v.string()), times: v.number() })),
     /** What it was about or its pages not held yet: the next collection builds them. */
     live: v.boolean(),
-    /** Its funnel not held yet: asked of Google when the screen opens, kept a week (ga-stored-figures-plan.md SF8). */
+    /** Its funnel not held yet: the next collection brings it. */
     afterLive: v.boolean(),
     about: v.array(aboutRowValidator),
     pages: v.array(aboutRowValidator),
@@ -218,10 +260,11 @@ export async function readEvent(ctx: SiteReader, args: ObjectType<typeof analyti
   const now = heldOf(await readFor(ctx, holdId, "event", args.period, "NOW", args.device, undefined, country));
   const before = heldOf(await readFor(ctx, holdId, "event", args.period, "BEFORE", args.device, undefined, country));
   const stored = await storedTimes(ctx, connection, args.period, args.device, country, [args.event]);
-  const row = now?.rows.find((one) => one.key === args.event) ?? null;
   const total = await readSlot(ctx, holdId, slotKey("total", args.period, "NOW", args.device, country));
   const whole = total?.rows[0] ?? null;
   const wholeBefore = (await readSlot(ctx, holdId, slotKey("total", args.period, "BEFORE", args.device, country)))?.rows[0] ?? null;
+  const ownOf = (rows: readonly ListRow[] | undefined, from: ListRow | null) => asTheBoxes(connection, (rows ?? []).filter((one) => one.key === args.event), from)[0] ?? null;
+  const row = ownOf(now?.rows, whole);
   const detail = EVENT_DETAIL[args.event] ?? null;
   // What it was about and the pages it happened on, kept by each collection for every event and home country
   // (ga-stored-figures-plan.md SF7, SF13, SF15): `live` until the next run has built them.
@@ -233,14 +276,17 @@ export async function readEvent(ctx: SiteReader, args: ObjectType<typeof analyti
   const detailBefore = detail ? await kept("eventDetail", "BEFORE") : null;
   const pagesNow = await kept("eventPage", "NOW");
   const pagesBefore = await kept("eventPage", "BEFORE");
-  // Its funnel asked of Google when the screen opens and kept a week (SF8): the one figure a screen still asks for.
-  const funnel = counting ? await readLive(ctx, holdId, funnelAsk(args.event, args.period, args.device, country)) : null;
+  // Its funnel, asked of Google by the night's run (googleAnalyticsActionFunnels.ts): nothing here asks. With nobody doing the
+  // event in these dates there's none to ask for, and one held from before is another week's.
+  const did = row?.people ?? 0;
+  const funnel = counting && did > 0 ? await readLive(ctx, holdId, funnelAsk(args.event, args.period, args.device, country)) : null;
   const live = !pagesNow || !pagesBefore || (detail !== null && (!detailNow || !detailBefore));
-  const afterLive = counting && !funnel;
+  const afterLive = counting && did > 0 && !funnel && !counted && funnelEvents(now?.rows ?? [], counts).includes(args.event);
   // A link as people read it — `linkedin.com/company/ronins` — its whole address kept as its key, for the link itself.
   const reached = (key: string) => funnel?.rows.find((one) => one.key === key)?.people ?? 0;
   // Google refusing its funnel report is held as `refused`: the figure unsaid, the rest of the screen shown.
-  const after = funnel && !funnel.rows.some((one) => one.key === "refused") ? { did: reached("did"), converted: reached("then") } : null;
+  const after = counting && did === 0 ? { did: 0, converted: 0 }
+    : funnel && !funnel.rows.some((one) => one.key === "refused") ? { did: reached("did"), converted: reached("then") } : null;
   const about = aboutRows(detailNow, detailBefore).map((one) => (detail === "linkUrl" ? { ...one, label: one.key.replace(/^https?:\/\//i, "").replace(/^www\./i, "") } : one));
   const listed = aboutRows(pagesNow, pagesBefore);
   // An event's pages past its 20 busiest are one row, "(other)" (SF14): never a page of the website.
@@ -253,8 +299,10 @@ export async function readEvent(ctx: SiteReader, args: ObjectType<typeof analyti
     const title = address ? titles.get(address) : undefined;
     return { ...one, label: address ?? one.key, ...(title ? { title } : {}) };
   });
+  const rowBefore = ownOf(before?.rows, wholeBefore) ?? undefined;
+  const how = countingOf(connection);
   const times = row?.times ?? 0;
-  const timesBefore = before ? before.rows.find((one) => one.key === args.event)?.times ?? 0 : null;
+  const timesBefore = before ? rowBefore?.times ?? 0 : null;
   return {
     eventName: args.event,
     kind: eventKind(args.event, counted),
@@ -266,8 +314,11 @@ export async function readEvent(ctx: SiteReader, args: ObjectType<typeof analyti
       people: row?.people ?? 0,
       peopleShare: whole && whole.people > 0 ? (row?.people ?? 0) / whole.people : null,
       visits: row?.visits ?? 0,
-      visitsBefore: before ? before.rows.find((one) => one.key === args.event)?.visits ?? 0 : null,
+      visitsBefore: before ? rowBefore?.visits ?? 0 : null,
       visitsShare: whole && whole.visits > 0 ? (row?.visits ?? 0) / whole.visits : null,
+      conversions: counted ? how.count(args.event, row ?? undefined) : null,
+      conversionsBefore: counted && before ? how.count(args.event, rowBefore) : null,
+      everyTime: how.everyTime(args.event),
       siteVisits: whole?.visits ?? 0,
       siteVisitsBefore: wholeBefore ? wholeBefore.visits : null,
     },
@@ -317,8 +368,8 @@ export const visitHourGrid = (rows: readonly ListRow[]): number[][] => {
 /**
  * When people convert (conversions-and-agents-build-plan-2026-10-30.md, phase
  * 3; the canvas "Conversions page, three ways", board "Conversion"): one
- * conversion's times at each hour of each day of the week, added up over the
- * dates shown, from the `eventHour` list each collection keeps for the
+ * conversion at each hour of each day of the week, counted as its box counts it
+ * (18 December 2026) and added up over the dates shown, from the `eventHour` list each collection keeps for the
  * counted events — and the same for the span before, for the Compare menu.
  * `held` false until the first collection since the list was added has run;
  * `live` while this device's list is not built yet.
@@ -329,7 +380,7 @@ export const analyticsEventHours = moduleQuery({
   returns: v.union(v.null(), v.object({
     held: v.boolean(),
     live: v.boolean(),
-    /** `cells[dayOfWeek][hour]`, Sunday first as Google counts (0), midnight first: the times it happened. */
+    /** `cells[dayOfWeek][hour]`, Sunday first as Google counts (0), midnight first: its conversions, counted as its box counts them. */
     cells: v.array(v.array(v.number())),
     /**
      * Every visit at each hour, for the Count menu's Visits (Anthony, 2026-11-01: "visits is just visits"), from the
@@ -353,12 +404,14 @@ export const analyticsEventHours = moduleQuery({
     const gridBefore = beforeRows ? hourGrid(beforeRows, args.event) : null;
     const visitsNow = await readFor(ctx, holdId, "totalHour", args.period, "NOW", args.device, undefined, country);
     const visitsThen = await readFor(ctx, holdId, "totalHour", args.period, "BEFORE", args.device, undefined, country);
+    // A purchase's own screen says its orders, so its hours do too.
+    const unit = args.event === PURCHASE_EVENT || countingOf(connection).everyTime(args.event) ? "times" : "visits";
     return {
       held: rows !== null,
       live: now === "LIVE",
-      cells: grid.times,
+      cells: grid[unit],
       visitCells: visitsNow && visitsNow !== "LIVE" ? visitHourGrid(visitsNow.rows) : null,
-      before: gridBefore?.times ?? null,
+      before: gridBefore?.[unit] ?? null,
       visitsBefore: visitsThen && visitsThen !== "LIVE" ? visitHourGrid(visitsThen.rows) : null,
     };
   },

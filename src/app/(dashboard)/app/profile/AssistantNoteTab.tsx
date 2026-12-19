@@ -54,7 +54,7 @@ export function AssistantNoteTab() {
           <Loader2 className="w-5 h-5 animate-spin mx-auto opacity-50" />
         </div>
       ) : notes.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-[16px] border border-border-dim/50 bg-sidebar/30 px-6 py-8 text-center">
+        <div className="flex flex-col items-center gap-2 border border-line px-6 py-8 text-center">
           <NotebookPen className="w-5 h-5 text-muted" />
           <p className="text-[13px] text-secondary max-w-md">{t("empty")}</p>
         </div>
@@ -63,7 +63,7 @@ export function AssistantNoteTab() {
           {notes.map((note) => (
             <li
               key={note.memoryId}
-              className="flex items-start justify-between gap-3 rounded-[12px] border border-border-dim/50 bg-sidebar/30 px-4 py-3"
+              className="flex items-start justify-between gap-3 border border-line px-4 py-3"
             >
               <div className="flex flex-col gap-1">
                 <span className="text-[13px] text-foreground">{note.content}</span>
@@ -86,7 +86,7 @@ export function AssistantNoteTab() {
                 }
                 aria-label={t("delete")}
                 title={t("delete")}
-                className="rounded-lg hover:text-destructive hover:bg-destructive/10 shrink-0"
+                className="hover:text-destructive hover:bg-destructive/10 shrink-0"
               >
                 <Trash2 className="w-4 h-4" />
               </Button>

@@ -7,7 +7,7 @@ import { CALENDAR_PERIOD_KEY } from "@/src/app/(dashboard)/app/sites/_components
 import { DATED_SEGMENTS } from "@/src/app/(dashboard)/app/sites/_components/sitePages";
 
 /**
- * Every date menu in the user frontend is the kit's DatesMenu, offering the
+ * Every date menu in the user frontend and admin is the kit's DatesMenu, offering the
  * same seven periods (docs/plans/active/sees-header-and-rolling-dates-plan.md,
  * part two; Anthony, 2026-10-29): This week to Last 12 months, from one list
  * (`convex/utils/calendarPeriods.ts`), never a list of days of its own — no
@@ -18,12 +18,15 @@ import { DATED_SEGMENTS } from "@/src/app/(dashboard)/app/sites/_components/site
  * hold an old menu; each leaves the list in the phase that moves it, and the
  * list may only shrink.
  */
-const SCREENS = ["src/app/(dashboard)/app", "src/ui/components/governance"];
+// Admin joined on 17 December 2026, when its usage screens took the Dates menu (Anthony: "this is the old style").
+const SCREENS = ["src/app/(dashboard)/app", "src/app/(dashboard)/admin", "src/ui/components/governance"];
 
 /** An old menu: a list of days opening 7, 30, 90, the custom-range dropdown, or the periods mapped into a plain Select rather than the kit's DatesMenu. */
 const OLD_MENU = /\[\s*"?7"?\s*,\s*"?30"?\s*,\s*"?90"?|TimeframeDropdown|useCalendarPeriodChoices|PERIODS\.map\(\(value\) => <option/;
 
 const NOT_YET_MOVED = new Set<string>([
+  // Admin, found when admin joined the check (17 December 2026). Each reads days back from today, so each needs its server read to take a first and a last day before it can take the Dates menu.
+  "src/app/(dashboard)/admin/content/analytics/_components/usePeriod.ts",
 ]);
 
 const SOURCE = new Set([".ts", ".tsx"]);

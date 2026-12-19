@@ -10,6 +10,7 @@ import { HakkenMarkdown } from "@/src/ui/components/chat/HakkenMarkdown";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { PageLinkCell } from "../../sites/_components/SiteCells";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** One answer as it opens: a question's page reads it by its question, a question you asked by its ask. */
 export type OpenedAnswer = FunctionReturnType<typeof api.generativeSearch.generativeAnswer>;
@@ -47,7 +48,7 @@ export function AnswerDetail({ siteId, engine, answer, names, pageHref }: {
 }) {
   const t = useTranslations("generativeSearch.question.table");
   const engineLabel = useEngineLabel();
-  if (answer === undefined) return <div className="h-16 animate-pulse rounded-lg bg-sidebar/30" aria-busy="true" />;
+  if (answer === undefined) return <LoadingBlock className="h-16" />;
   // Your pages it linked to open their own page on Your pages (generative-search-four-pages-plan-2026-11-25.md, F5).
   const hrefOf = pageHref ?? ((page: string) => generativeYourPagePath(siteId, page));
   // Each by its address on one line, cut with "…", since 16 December 2026, as every screen names a page.

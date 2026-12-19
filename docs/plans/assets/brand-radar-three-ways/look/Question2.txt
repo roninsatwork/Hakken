@@ -8,10 +8,11 @@ detail-header
 figures
   figure: Named first
   figure: Named you
-  figure: Searched a month
+  figure: Volume
   figure: Pages it cited
-chart-card: Where its answer comes from
+chart-card
+  section-bar: Where its answer comes from
+section-bar: The pages it cited
 table: Page | Website | Kind
-  table-bar: The pages it cited
   table-footer
     select: Rows per page

@@ -92,8 +92,8 @@ describe("HealthPage", () => {
     render(<HealthPage />);
 
     expect(await screen.findByText("1 thing needs attention")).toBeInTheDocument();
-    expect(screen.getByText("Approvals waiting on a person")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Approvals waiting on a person/ }))
+    expect(screen.getByText("Approvals waiting for someone")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Approvals waiting for someone/ }))
       .toHaveAttribute("href", "/admin/governance/approvals");
   });
 

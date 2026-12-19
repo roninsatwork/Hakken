@@ -1,0 +1,12 @@
+# Settings → a website → Sitemap, when one is found — the approved look (board "Found" of docs/plans/assets/sitemap-and-freshness/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header (compact)
+  back: Your websites
+  page-header: ‹the record's name›
+select: handles.example's settings
+page-header: Sitemap
+settings-card: Your sitemap
+  field: Sitemap address
+settings-card: Sitemap files
+  compact-list

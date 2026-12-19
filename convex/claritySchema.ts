@@ -26,6 +26,8 @@ export const claritySpanValidator = v.union(
   v.literal("MONTH"),
   v.literal("PERIOD"),
   v.literal("PERIOD_BEFORE"),
+  /** The days a finished Google update ran, or the days it's set against, "2026-11-10_2026-11-24" (google-update-lengths-plan-2026-12-19.md). */
+  v.literal("UPDATE"),
 );
 
 /**

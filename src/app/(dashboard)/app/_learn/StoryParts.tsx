@@ -46,7 +46,7 @@ export function PanelLink({ href, external = false, className, children }: { hre
 export function Dateline({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (
     <div data-part="dateline" className="flex flex-col gap-2.5">
-      <p className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 font-mono text-[11px] uppercase tracking-[0.2em] text-secondary">
+      <p className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">
         <span>{left}</span>
         <span>{right}</span>
       </p>

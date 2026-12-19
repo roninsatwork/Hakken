@@ -10,7 +10,6 @@ import { pageAddress } from "@/convex/utils/urlParts";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
-import { SegmentedChoice } from "@/src/ui/components/screens/SettingsCard";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
@@ -25,6 +24,8 @@ import { useSitePager } from "../../../../_components/useSitePagedTable";
 import { useSiteParam, useSiteSearch } from "../../../../_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../../_components/useSiteSort";
 import { FigureCell } from "../../../local/_components/LocalParts";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
+import { SiteViewSwitch } from "@/src/app/(dashboard)/app/sites/_components/SiteViewSwitch";
 
 type Whose = "YOURS" | "RIVAL" | "OTHER";
 type Answer = { question: string; day: string; answerId: string; cited: boolean };
@@ -87,22 +88,21 @@ export default function OnePagePage() {
   const top = data?.instead[0];
   const fileBase = `${site?.host ?? "site"}-page`;
   const views = data ? (
-    <SegmentedChoice
-      size="compact"
+    <SiteViewSwitch
       label={t("viewLabel")}
       value={view}
       onChange={(next) => setView(next)}
       options={[
-        { value: "answers", label: t("views.answers", { count: data.answers.length }) },
-        { value: "instead", label: t("views.instead", { count: data.instead.length }) },
-        { value: "google", label: t("views.google", { count: data.questions.length }) },
+        { value: "answers", label: t("views.answers") },
+        { value: "instead", label: t("views.instead") },
+        { value: "google", label: t("views.google") },
       ]}
     />
   ) : undefined;
   const searchBox = { value: search, onChange: setSearch, placeholder: t("searchPlaceholder") };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={icon}
@@ -116,14 +116,14 @@ export default function OnePagePage() {
       <SiteSees screen="aiPage" seen={data?.seen} data={data} />
 
       {data === undefined ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" aria-label={tr("loading")} />
+        <LoadingBlock className="h-40" label={tr("loading")} />
       ) : (
         <>
           <FigureRow>
             <Figure label={t("figures.read")} value={formatNumber(data.read)} detail={<span className="text-secondary">{t("figures.readDetail", { count: data.cited })}</span>} />
-            <Figure label={t("figures.wins")} emphasis value={percent(data.cited, data.read)} detail={<span className="text-secondary">{top && top.wins !== null ? t("figures.winsDetail", { page: address(top.url), wins: percent(top.wins, 1) }) : t("figures.winsNone")}</span>} />
+            <Figure label={t("figures.winsShort")} about={t("figures.wins")} value={percent(data.cited, data.read)} detail={<span className="text-secondary">{top && top.wins !== null ? t("figures.winsDetail", { page: address(top.url), wins: percent(top.wins, 1) }) : t("figures.winsNone")}</span>} />
             <Figure label={t("figures.instead")} value={top ? top.host : "–"} detail={<span className="text-secondary">{top ? t("figures.insteadDetail", { count: top.times }) : t("figures.insteadNone")}</span>} />
-            <Figure label={t("figures.google")} value={formatNumber(data.questions.length)} detail={<span className="text-secondary">{t("figures.googleDetail")}</span>} />
+            <Figure label={t("figures.googleShort")} about={t("figures.google")} value={formatNumber(data.questions.length)} detail={<span className="text-secondary">{t("figures.googleDetail")}</span>} />
           </FigureRow>
 
           {view === "answers" ? (

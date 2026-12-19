@@ -7,6 +7,7 @@ describe("visitors from AI assistants (google-analytics-plan.md §4.4)", () => {
     expect(assistantOf("www.perplexity.ai")).toBe("Perplexity");
     expect(assistantOf("gemini.google.com")).toBe("Gemini");
     expect(assistantOf("claude.ai")).toBe("Claude");
+    expect(assistantOf("copilot.com")).toBe("Copilot");
     expect(assistantOf("google")).toBeNull();
     expect(assistantOf("news.google.com")).toBeNull();
   });

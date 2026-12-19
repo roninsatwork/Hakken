@@ -4,9 +4,9 @@
 page-header: Your websites
   primary-action: Add a website
 notice (info)
+section-bar: Websites
+table-controls
+  search: Find a website…
 table: Website | Status | Tracked | Keywords | Questions | Remove a website
-  table-bar: Websites
-  table-controls
-    search: Find a website…
   table-footer
     select: Rows per page

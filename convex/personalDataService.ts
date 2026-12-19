@@ -166,6 +166,7 @@ export const PERSONAL_DATA_RULES: readonly PersonalDataRule[] = [
   // --- Shared records that merely note who touched them -----------------
   ...([
     ["aiModelDefaults", ["updatedBy"]],
+    ["aiModelSwaps", ["swappedBy", "undoneBy"]],
     ["decisionSettings", ["updatedBy"]],
     ["invitations", ["invitedBy"]],
     ["emailTemplates", ["updatedBy"]],

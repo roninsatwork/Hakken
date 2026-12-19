@@ -9,6 +9,7 @@ import {
   Sidebar,
 } from "lucide-react";
 import { cn } from "@/src/ui/lib/utils";
+import { Button } from "@/src/ui/components/screens/Button";
 import { NAV_ACTIVE_PILL, NAV_ACTIVE_TEXT, NAV_IDLE_TEXT } from "./navStyles";
 import { isLearnPath } from "./learnPaths";
 import Image from "next/image";
@@ -48,7 +49,7 @@ export function SubNavItem({ label, isActive, onClick, href, badge, badgeAtLimit
       {isActive && (
         <motion.div
           layoutId="active-pill"
-          className={cn("absolute inset-0 rounded-[8px] z-0", NAV_ACTIVE_PILL)}
+          className={cn("absolute inset-0 z-0", NAV_ACTIVE_PILL)}
           transition={{ type: "spring", stiffness: 350, damping: 30 }}
         />
       )}
@@ -57,7 +58,7 @@ export function SubNavItem({ label, isActive, onClick, href, badge, badgeAtLimit
         {showBadge && (
           <span
             aria-label={t('badgeWaiting', { count: `${badge}${badgeAtLimit ? "+" : ""}` })}
-            className="shrink-0 min-w-[18px] px-1.5 py-0.5 rounded-full bg-[#f59e0b]/20 border border-[#f59e0b]/30 text-[#f59e0b] text-[10px] font-semibold leading-none text-center tabular-nums"
+            className="shrink-0 min-w-[18px] px-1.5 py-0.5 bg-warning/15 text-warning font-mono text-[10px] leading-none text-center tabular-nums"
           >
             {badge}{badgeAtLimit ? "+" : ""}
           </span>
@@ -67,7 +68,7 @@ export function SubNavItem({ label, isActive, onClick, href, badge, badgeAtLimit
   );
 
   const className = cn(
-    "py-1.5 px-3 rounded-[8px] text-[13px] tracking-wide transition-all relative group text-left block w-full",
+    "py-1.5 px-3 text-[13px] transition-colors relative group text-left block w-full",
     isActive ? NAV_ACTIVE_TEXT : NAV_IDLE_TEXT
   );
 
@@ -94,12 +95,12 @@ export function NavItem({ icon: Icon, label, isActive, hasChildren, isOpen, onTo
       {isActive && (
         <motion.div
           layoutId="active-pill"
-          className={cn("absolute inset-0 rounded-[10px] z-0", NAV_ACTIVE_PILL)}
+          className={cn("absolute inset-0 z-0", NAV_ACTIVE_PILL)}
           transition={{ type: "spring", stiffness: 350, damping: 30 }}
         />
       )}
       <div className="flex items-center gap-3 relative z-10">
-        <Icon className={cn("w-[18px] h-[18px]", isActive ? "text-foreground" : "text-secondary group-hover:text-foreground")} />
+        <Icon className={cn("w-4 h-4", isActive ? "text-foreground" : "text-secondary group-hover:text-foreground")} />
         <span>{label}</span>
       </div>
       {hasChildren && (
@@ -116,10 +117,10 @@ export function NavItem({ icon: Icon, label, isActive, hasChildren, isOpen, onTo
   );
 
   const className = cn(
-    "flex items-center justify-between w-full px-3 py-[7px] rounded-[10px] text-[13px] font-medium transition-all group relative",
+    "flex items-center justify-between w-full h-10 px-5 text-[13.5px] transition-colors group relative",
     isActive
-      ? "text-foreground"
-      : "text-secondary py-[11px] hover:text-foreground hover:bg-hover/50"
+      ? "text-foreground font-medium"
+      : "text-secondary hover:text-foreground hover:bg-foreground/[0.03]"
   );
 
   const renderClickable = () => {
@@ -139,7 +140,7 @@ export function NavItem({ icon: Icon, label, isActive, hasChildren, isOpen, onTo
   };
 
   return (
-    <div className="flex flex-col mb-0.5 relative">
+    <div className="flex flex-col relative">
       {renderClickable()}
 
 
@@ -152,7 +153,7 @@ export function NavItem({ icon: Icon, label, isActive, hasChildren, isOpen, onTo
             transition={{ type: "spring", stiffness: 300, damping: 25 }}
             className="overflow-hidden"
           >
-            <div className="pl-6 pr-1 py-1 flex flex-col gap-0.5 mt-1 ml-4 border-l border-border-dim/30">
+            <div className="ml-[27px] mr-3 pl-2 py-1 flex flex-col gap-0.5 border-l border-line-faint">
               {children}
             </div>
           </motion.div>
@@ -396,16 +397,16 @@ export default function SidebarNavigation() {
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: -240, opacity: 0 }}
           transition={{ type: "spring", stiffness: 300, damping: 30, mass: 1 }}
-          className="fixed left-0 top-0 bottom-0 w-[240px] bg-sidebar border-r border-border-dim/50 flex flex-col z-50 shadow-2xl"
+          className="fixed left-0 top-0 bottom-0 w-[240px] bg-sidebar border-r border-line-faint flex flex-col z-50"
         >
 
           {/* Header Area */}
-          <div className="flex items-center justify-between px-5 pt-8 pb-5">
+          <div className="flex h-16 shrink-0 items-center justify-between px-5 border-b border-line-faint">
             <Link href="/" className="flex items-center gap-3 group">
               {activeLogo ? (
                 <Image src={activeLogo} alt={settings.platformName} width={128} height={32} unoptimized className="h-8 w-auto object-contain" />
               ) : (
-                <div className="w-[30px] h-[30px] rounded-[8px] bg-card border border-border-dim flex items-center justify-center relative shadow-sm">
+                <div className="flex items-center justify-center">
                   <div className="w-[18px] h-[18px] text-brand flex items-center justify-center">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-full h-full">
                       <path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m11.314 11.314l.707.707" />
@@ -415,7 +416,7 @@ export default function SidebarNavigation() {
                 </div>
               )}
               {!activeLogo && (
-                <span className="font-bold text-[18px] text-foreground tracking-tight group-hover:opacity-90 transition-opacity">
+                <span className="font-semibold text-[16px] text-foreground tracking-tight group-hover:opacity-90 transition-opacity">
                   {settings.platformName}
                 </span>
               )}
@@ -424,17 +425,17 @@ export default function SidebarNavigation() {
                 round and borderless, so mapping it would shift the corner. */}
             <button
               onClick={() => setIsSidebarOpen(false)}
-              className="text-muted hover:text-foreground transition-colors border border-transparent hover:border-border-dim p-1.5 rounded-md"
+              className="text-muted hover:text-foreground transition-colors border border-transparent hover:border-line-control p-1.5"
             >
-              <Sidebar className="w-[18px] h-[18px]" />
+              <Sidebar className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col pt-6 pb-8 px-4 gap-6">
+          <div className="flex-1 overflow-y-auto custom-scrollbar flex flex-col">
 
             <section>
-              <div className="mb-3 px-3">
-                <span className="text-[11px] font-mono tracking-[0.15em] text-muted uppercase">
+              <div className="px-5 pt-[22px] pb-2.5">
+                <span className="text-[11px] font-medium tracking-[0.08em] text-muted uppercase">
                   {isAdmin ? t('admin') : t('navigation')}
                 </span>
               </div>
@@ -467,24 +468,19 @@ export default function SidebarNavigation() {
             </section>
 
             {user?.role === "SUPER_ADMIN" && user?.impersonatingCompanyId && (
-              <div className="mt-auto border-t border-border-dim/30 pt-4 flex flex-col gap-3">
-                <div className="p-3.5 rounded-[16px] bg-foreground/[0.02] border border-border-dim/50 flex flex-col gap-2.5">
+              <div className="mt-auto border-t border-line-faint px-5 pt-[18px] pb-[22px] flex flex-col gap-3">
+                <div className="flex flex-col gap-2">
                   <div className="flex flex-col gap-1">
-                    <span className="text-[10px] font-mono tracking-widest text-secondary uppercase">
+                    <span className="text-[11px] font-medium tracking-[0.08em] text-muted uppercase">
                       {t('impersonatingLabel')}
                     </span>
-                    <span className="text-[13px] font-light text-foreground tracking-wide truncate">
+                    <span className="text-[14px] font-medium text-foreground truncate">
                       {impersonatedCompany?.name || tc('loading')}
                     </span>
                   </div>
-                  {/* Raw on purpose: a foreground-tinted banner action that
-                      grows on hover — no Button variant is this recipe. */}
-                  <button
-                    onClick={handleExitImpersonation}
-                    className="w-full text-center py-2 px-3 rounded-[8px] bg-foreground/5 hover:bg-foreground/10 text-foreground text-[11px] font-medium tracking-[0.08em] transition-all border border-border-dim/50 hover:scale-[1.02]"
-                  >
+                  <Button variant="outline" onClick={handleExitImpersonation} className="min-h-8 w-full px-3 py-1 text-[12.5px]">
                     {t('exitWorkspace')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { analyticsLine, inSentence, partOf, useAnalyticsUpdates } from "./analyticsUpdates";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -9,7 +10,7 @@ import { ChartExplorer } from "@/src/ui/components/screens/ChartExplorer";
 import { spanWords } from "@/src/ui/components/screens/DatesMenu";
 import { useSpanName } from "@/src/hooks/useSpanName";
 import { whole } from "@/src/ui/components/screens/chartExplorerRule";
-import { CHART_SERIES_AMBER, CHART_SERIES_ROSE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
+import { CHART_SERIES_AMBER, CHART_SERIES_EMERALD, CHART_SERIES_MORE, CHART_SERIES_ROSE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
 import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { datedRow } from "../../sites/_components/datedRows";
 import { formatDay, formatMonth, formatNumber, formatShortDay, toCsv } from "../../sites/_components/siteFormat";
@@ -31,7 +32,7 @@ const AGAINST: readonly Against[] = ["none", "before", "year"];
  * Each line's colour, kept with its channel or kind whatever else is ticked: Channels' colours by how busy the
  * channel is, then more for a line past the fourth (Anthony, 2026-10-20: colours jumped as boxes were ticked).
  */
-const LINE_COLOURS = [...CHANNEL_COLOURS, CHART_SERIES_SLATE, CHART_SERIES_ROSE, CHART_SERIES_AMBER];
+export const LINE_COLOURS = [...CHANNEL_COLOURS, CHART_SERIES_SLATE, CHART_SERIES_ROSE, CHART_SERIES_AMBER, CHART_SERIES_EMERALD, ...CHART_SERIES_MORE];
 
 type Sums = { visits: number; conversions: number };
 
@@ -56,11 +57,13 @@ export function ConversionExplorerCard({ page, opening = "conversions", noCompar
 }) {
   const t = useTranslations("googleAnalytics.conversionExplorer");
   const tp = useTranslations("searchConsole.chart");
+  const tg = useTranslations("sites.googleUpdates");
   const locale = useLocale();
   const args = useAnalyticsArgs();
   const status = useAnalyticsStatus();
   const eventName = useEventName();
   const tableOf = useExplorerReadout();
+  const updatesOf = useAnalyticsUpdates();
   const nameOf = useSpanName();
   const answer = useQuery(api.googleAnalyticsPageChannels.analyticsPageChannelExplorer, status?.connection?.newestDay && page ? { ...args, page } : "skip");
   // A whole line first: visits for one has no figure on a day with no conversion (Anthony, 2026-10-20: "can we default
@@ -173,6 +176,15 @@ export function ConversionExplorerCard({ page, opening = "conversions", noCompar
       note,
     });
   };
+  // Each line's visits and conversions during an update, from the channels and the kinds of conversion it counts.
+  const updateLineOf = (line: Line, noun: string) => {
+    const sum = (name: (event: number) => string, over: readonly number[]) => (parts: Record<string, number>) => line.channels.reduce((all, channel) => all + over.reduce((one, event) => one + partOf(`0.${pickedChannels.indexOf(channel)}`, name(event))(parts), 0), 0);
+    const visits = sum(() => "visits", [0]);
+    const did = sum((event) => `e${event}c`, line.kinds.map((kind) => events.indexOf(kind)));
+    const figure = measure === "visits" ? { count: visits } : measure === "conversions" ? { count: did } : measure === "rate" ? { count: did, per: visits, scale: 100 } : { count: visits, per: did };
+    return analyticsLine({ key: line.key, noun, ...figure });
+  };
+  const updateLines = drawn.map((line) => updateLineOf(line, drawn.length === 1 ? inSentence(t(`measures.${measure}`)) : lineName(line)));
   const unticked = pickedChannels.length === 0 ? "channel" : pickedKinds.length === 0 ? "kind" : null;
 
   const heldLate = answer?.heldFrom && answer.from && answer.heldFrom > answer.from;
@@ -193,6 +205,9 @@ export function ConversionExplorerCard({ page, opening = "conversions", noCompar
       title={t("title", { measure, step })}
       hint={hint}
       exportName="google-analytics-page-conversion-explorer"
+      updates={updatesOf({ lines: { of: "pageChannels", lines: [answer && "refs" in answer ? answer.refs : [page]], channels: pickedChannels }, events, drawn: updateLines,
+        // Added up from the channels and conversions ticked, never from the lines: each conversion's line counts the same visits.
+        together: updateLineOf(everything, tg("together")) })}
       csv={csv}
       host={status?.host ?? ""}
       from={answer?.from ?? null}

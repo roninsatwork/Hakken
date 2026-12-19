@@ -109,7 +109,7 @@ export default function SearchConsolePlacesPage() {
     && deviceList && !deviceList.preparing && !deviceList.problem && deviceList.rows.length === 0;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<MapPin className="h-5 w-5 text-brand" />} title={t("places.title")} description={t("places.description")} />
       {status ? (
         <SearchConsoleGate status={status} siteId={siteId}>
@@ -123,6 +123,7 @@ export default function SearchConsolePlacesPage() {
               <PlacesBoxes figures={countryList?.problem ? null : figures} country={chosenWords} against={dates.inBefore} />
               {countries ? (
                 <TickedDaysCard
+            dimension="country"
                   words="searchConsole.places.chart"
                   ticked={ticked}
                   host={host}

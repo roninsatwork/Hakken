@@ -32,7 +32,7 @@ const extras = {
   },
 } as unknown as Extras;
 
-const card = () => screen.getByRole("heading", { name: "sites.overview.tracked.title" }).closest("div.rounded-2xl") as HTMLElement;
+const card = () => screen.getByRole("heading", { name: "sites.overview.tracked.title" }).closest("[data-chart-frame],[data-chart-export-root]") as HTMLElement;
 const hosts = () => within(card()).getAllByRole("link").map((link) => link.textContent).filter((text) => text?.includes(".co.uk"));
 const count = () => within(card()).getByRole("combobox", { name: "sites.overview.tracked.count" }) as HTMLSelectElement;
 

@@ -101,20 +101,26 @@ describe("Admin Analytics", () => {
 
     expect(lastArgs("analyticsOverview")).toEqual({ period: "90" });
     expect(screen.getByText("3,068")).toBeInTheDocument();
-    expect(screen.getByText("admin.contentAnalytics.overview.up")).toBeInTheDocument();
+    expect(screen.getByText("ui.change.up")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /admin\.contentAnalytics\.tabs\.articles 64/ })).toHaveAttribute("href", "/admin/content/analytics/articles?period=90");
     expect(screen.getByRole("link", { name: /admin\.contentAnalytics\.measures\.readers/ })).toHaveAttribute("href", "/admin/content/analytics/companies?period=90");
 
     // Ours is said as ours; the web's by who it is from.
     expect(screen.getByText("admin.contentAnalytics.from.ours")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: "admin.contentAnalytics.top.tabs.users" }));
+    { // A drop-down now, not a row of buttons (AGENTS.md, "No view switches").
+      const option = screen.getByRole("option", { name: "admin.contentAnalytics.top.tabs.users" }) as HTMLOptionElement;
+      fireEvent.change(option.closest("select") as HTMLSelectElement, { target: { value: option.value } });
+    }
     expect(screen.getByText("James Okafor")).toBeInTheDocument();
     expect(screen.queryByText("What the October core update changed")).not.toBeInTheDocument();
   });
 
   it("the period is chosen at the top and kept in the address", () => {
     renderWithProviders(<AnalyticsOverviewPage />);
-    fireEvent.click(screen.getByRole("radio", { name: "admin.contentAnalytics.periods.7" }));
+    { // A drop-down now, not a row of buttons (AGENTS.md, "No view switches").
+      const option = screen.getByRole("option", { name: "admin.contentAnalytics.periods.7" }) as HTMLOptionElement;
+      fireEvent.change(option.closest("select") as HTMLSelectElement, { target: { value: option.value } });
+    }
     expect(replace).toHaveBeenCalledWith("/admin/content/analytics?period=7");
   });
 
@@ -144,7 +150,7 @@ describe("Admin Analytics", () => {
 
     expect(lastArgs("analyticsArticle")).toEqual({ itemKey: "WEB:article_1", period: "30" });
     expect(screen.getByText(/Glenn Gabe · gsqi\.com/)).toBeInTheDocument();
-    expect(screen.getByText("admin.contentAnalytics.overview.nothingBefore")).toBeInTheDocument();
+    expect(screen.getByText("admin.contentAnalytics.overview.nothingBefore.")).toBeInTheDocument();
     const korda = screen.getByText("Korda").closest("tr") as HTMLElement;
     expect(within(korda).getByText("31")).toBeInTheDocument();
     fireEvent.click(screen.getByText("Korda"));

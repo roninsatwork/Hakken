@@ -4,6 +4,7 @@ import { aiEngineValidator } from "./seoAiEngines";
 import { fanOutTables } from "./fanOutSchema";
 import { holdProfileTables } from "./holdProfileSchema";
 import { keyTopicTables } from "./keyTopicsSchema";
+import { siteLinkTables } from "./siteLinksSchema";
 import { siteRebuildTables } from "./siteRebuildSchema";
 import { consoleScreenLimitFields } from "./searchConsoleSchema";
 import {
@@ -692,10 +693,15 @@ export const siteTables = {
     errors: v.number(),
     warnings: v.number(),
     notices: v.number(),
+    /** Its place and internal links that month (`sitePageLinks`), for a chart over time. Nothing draws them yet. */
+    centralityRank: v.optional(v.number()),
+    contentLinks: v.optional(v.number()),
   })
     .index("by_site_page_day", ["websiteId", "page", "day"])
     .index("by_pull", ["pullId"])
     .index("by_site", ["websiteId"]),
+
+  ...siteLinkTables,
 
   /**
    * Where a site appears in a results-page feature besides the organic places

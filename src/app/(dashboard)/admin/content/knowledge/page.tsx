@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useConvex, useMutation, useQuery } from "convex/react";
+import { useConvex, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { BookOpen, Edit2, Link2, Plus, Trash2 } from "lucide-react";
+import { BookOpen, Link2, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
@@ -23,14 +23,11 @@ import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
-import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { toCsv } from "../../../app/sites/_components/siteFormat";
-import { ContentDeleteDialog } from "../_components/ContentDialogs";
 import { TranslationStatus } from "../_components/ContentEditPage";
-import { LeadPinRowButton, LeadStoryNotice, LeadUntilLabel } from "../_components/LeadStory";
+import { LeadStoryNotice, LeadUntilLabel } from "../_components/LeadStory";
 import { TopicSelect, topicNameIn, useTopicChoices } from "../_components/TopicSelect";
-import { useContentDelete } from "../_components/useContentDelete";
 
 type ListAnswer = FunctionReturnType<typeof api.knowledgeList.listKnowledgeForAdmin>;
 type Row = ListAnswer["page"]["rows"][number];
@@ -59,16 +56,6 @@ export default function KnowledgeAdminPage() {
   const router = useRouter();
   const convex = useConvex();
   const topicChoices = useTopicChoices();
-  const deleteOurs = useMutation(api.knowledgeArticles.deleteArticle);
-  const deleteWeb = useMutation(api.libraryArticles.deleteArticle);
-  const remover = useContentDelete({
-    scope: "admin-knowledge-articles",
-    remove: (row: Row) => (row.kind === "OURS"
-      ? deleteOurs({ articleId: row.articleId as Id<"knowledgeArticles"> })
-      : deleteWeb({ articleId: row.articleId as Id<"libraryArticles"> })),
-    argsFor: (row: Row) => row,
-    deleteFailed: t("errors.deleteFailed"),
-  });
   const downloader = useAdminAction({ scope: "admin-knowledge-download" });
 
   const [search, setSearch] = useState("");
@@ -259,39 +246,8 @@ export default function KnowledgeAdminPage() {
             ),
           },
           { key: "added", header: t("columns.added"), sortable: true, cell: (row) => <span className="text-[12px] text-secondary">{formatDate(row.addedAt)}</span> },
-          {
-            key: "actions",
-            header: t("columns.actions"),
-            align: "right",
-            cell: (row) => (
-              <RowActions>
-                <LeadPinRowButton storyId={row.articleId as Id<"knowledgeArticles"> | Id<"libraryArticles">} leadUntil={row.leadUntil} canLead={row.canLead} />
-                <RowIconButton label={t("edit")} navigates onClick={() => open(row)}>
-                  <Edit2 className="h-4 w-4" />
-                </RowIconButton>
-                <RowIconButton label={t("delete")} tone="danger" onClick={() => remover.askDelete(row)}>
-                  <Trash2 className="h-4 w-4" />
-                </RowIconButton>
-              </RowActions>
-            ),
-          },
         ]}
       />
-
-      <ContentDeleteDialog
-        isOpen={remover.deleting !== null}
-        title={t("deleteTitle")}
-        warning={remover.deleting?.came === "NEWS" ? t("deleteWarningNews", { platformName }) : t("deleteWarning")}
-        error={remover.error}
-        isSubmitting={remover.isBusy}
-        onClose={remover.closeDelete}
-        onConfirm={remover.confirmDelete}
-      >
-        {t.rich("deleteConfirm", {
-          title: remover.deleting?.title ?? "",
-          highlight: (chunks) => <strong className="font-semibold text-foreground">{chunks}</strong>,
-        })}
-      </ContentDeleteDialog>
     </div>
   );
 }

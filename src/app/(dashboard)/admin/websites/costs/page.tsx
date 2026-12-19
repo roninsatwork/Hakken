@@ -9,6 +9,7 @@ import { Coins } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import useDebounce from "@/src/hooks/useDebounce";
 import { dollars } from "@/src/app/(dashboard)/admin/companies/[id]/websites/money";
@@ -52,19 +53,16 @@ export default function SeoCostsPage() {
         description={t("subtitle")}
       />
 
-      <div className="flex flex-col gap-2">
-        <h2 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">
-          {t("companiesTitle")}
-        </h2>
-        <p className="max-w-3xl text-[13px] text-secondary">
-          {costs
-            ? t("platformTotal", {
-              paid: dollars(costs.paidUsd),
-              saved: dollars(costs.reusedValueUsd),
-            })
-            : t("loading")}
-        </p>
-      </div>
+      <SectionBar
+        number={1}
+        title={t("companiesTitle")}
+        description={costs
+          ? t("platformTotal", {
+            paid: dollars(costs.paidUsd),
+            saved: dollars(costs.reusedValueUsd),
+          })
+          : t("loading")}
+      />
 
       <DataTable
         rows={costs === undefined ? undefined : visible}

@@ -26,6 +26,7 @@ import { ReadingChart } from "../../_components/ReadingChart";
 import { MEASURE_COLOURS, count } from "../../_components/measures";
 import { ViewsChange } from "../../_components/ViewsChange";
 import { usePeriod, withPeriod } from "../../_components/usePeriod";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** The site an address is on, without its "www.". */
 const siteOf = (url: string) => {
@@ -63,7 +64,7 @@ function ArticleScreen() {
   const back = { label: t("back.articles"), page: t("back.articles"), href: withPeriod(`${ANALYTICS_BASE}/articles`, period) };
   const icon = <FileText className="h-6 w-6 text-brand" />;
 
-  if (article === undefined) return <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (article === undefined) return <LoadingBlock className="h-40" />;
   if (article === null) {
     return (
       <div className="flex flex-col gap-5">
@@ -107,7 +108,7 @@ function ArticleScreen() {
           detail={<ViewsChange now={figures.views} before={figures.viewsBefore} days={article.range.days} />}
         />
         <Figure label={t("measures.reads")} value={count(figures.reads)} detail={<span className="text-secondary">{rate === null ? t("overview.noViews") : t("overview.readRate", { rate })}</span>} />
-        <Figure label={t("article.clicks")} value={count(figures.clicks)} detail={<span className="text-secondary">{site ? t("article.clicksOn", { site }) : t("article.noOriginal")}</span>} />
+        <Figure label={t("article.clicksShort")} about={t("article.clicks")} value={count(figures.clicks)} detail={<span className="text-secondary">{site ? t("article.clicksOn", { site }) : t("article.noOriginal")}</span>} />
         <Figure label={t("measures.answers")} value={count(figures.answers)} detail={<span className="text-secondary">{t("article.answersDetail", { platformName })}</span>} />
       </FigureRow>
       <ReadingChart

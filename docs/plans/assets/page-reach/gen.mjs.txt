@@ -1,0 +1,240 @@
+// Harmonic Centrality: the boards drawn on Anthony's choices of 19 December 2026 (internal-links-build-plan-2026-12-19.md,
+// phase 0). ronins.co.uk's figures are real: its sitemap, its clicks from home (Site audit, 2 December), the links in the
+// words of the 72 pages read in December and November's Google clicks. kordatackle.com's pages, groups and Google clicks
+// are real; its links, its centrality and the click depth of pages the audit didn't reach are stand-ins.
+import fs from "node:fs";
+import { createRequire } from "node:module";
+import { ronins } from "./metrics.mjs";
+import { MAP_HTML, TABLE_HTML, mapScript, place } from "./hcmap.mjs";
+const { JSDOM } = createRequire("/Users/ants/Projects/Kakken/package.json")("jsdom");
+const BLOB = process.env.KIT_BLOB ?? "/_blob/5d64bb573fe4f3e5874d4751be51a134";
+const base = fs.readFileSync("/Users/ants/Projects/Kakken/docs/plans/assets/insights-page-tracked-ranks/Page.dc.html", "utf8").replace(/\/_blob\/[0-9a-f]{32}/, BLOB);
+const DIR = new URL("./project", import.meta.url).pathname;
+let seed = 11;
+const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const ARROW = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right h-[13px] w-[13px] text-muted" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>`;
+const INFO = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info h-[13px] w-[13px]" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>`;
+
+let ids = 0;
+/** The kit's Figure as the app draws it: name, (i), arrow, number, and the (i)'s words. */
+function figure(name, value, about, href) {
+  const id = `rk_${++ids}`;
+  if (!href) return figure(name, value, about, "@@").replace(/^<a /, "<div ").replace(/<\/a>$/, "</div>").replace(' href="@@"', "").replace(/<svg[^>]*lucide-arrow-right[\s\S]*?<\/svg>/, "");
+  return `<a data-part="figure" class="relative min-w-0 border-b border-r border-line px-5 pt-[18px] pb-4 group/figure transition-colors focus-visible:outline-2 focus-visible:outline-brand hover:bg-foreground/[0.03]" href="${href}"><div data-part-title="true" class="min-w-0 truncate text-[11px] font-medium uppercase tracking-[0.08em] text-secondary pr-5">${name} <span class="sr-only">→</span><button type="button" class="text-[13px] font-medium transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ml-1.5 inline-flex h-auto shrink-0 p-0 align-[-2px] text-muted hover:bg-transparent hover:text-foreground focus-visible:text-foreground" aria-label="About ${name}" aria-describedby="${id}" data-figure-info="true">${INFO}</button></div>${ARROW.replace('class="lucide lucide-arrow-right ', 'class="lucide lucide-arrow-right absolute right-5 top-[20px] ')}<div class="mt-2 text-foreground font-mono text-[32px] font-medium leading-[1.15] tracking-[-0.03em] tabular-nums">${value}</div><div id="${id}" role="tooltip" aria-hidden="true" data-name="${name}" data-figure-about="true" class="pointer-events-none invisible absolute left-5 top-[40px] z-30 w-[280px] border border-line bg-card px-4 py-3.5 text-left text-[13px] font-normal normal-case leading-[1.55] tracking-normal text-foreground opacity-0 shadow-lg transition-opacity group-has-[[data-figure-info]:hover]/figure:visible group-has-[[data-figure-info]:hover]/figure:opacity-100 group-has-[[data-figure-info]:focus-visible]/figure:visible group-has-[[data-figure-info]:focus-visible]/figure:opacity-100 group-last/figure:left-auto group-last/figure:right-5 before:mb-2 before:block before:text-[11px] before:font-medium before:uppercase before:tracking-[0.08em] before:text-secondary before:content-[attr(data-name)]">${about}</div></a>`;
+}
+const figures = (boxes) => `<div data-part="figures" class="grid grid-cols-1 border-l border-t border-line sm:grid-cols-2 xl:grid-cols-4">${boxes.join("")}</div>`;
+
+/** The kit's numbered SectionBar: the page's counter draws its number. */
+const sectionBar = (title, description) => `<div data-part="section-bar" class="[counter-increment:part]"><div class="flex h-11 items-stretch border-y border-line"><span class="flex shrink-0 items-center border-r border-line pr-3.5 font-mono text-[11px] tabular-nums text-muted before:content-[counter(part,decimal-leading-zero)]"></span><h2 data-part-title="true" class="flex min-w-0 flex-1 items-center gap-2.5 pl-3.5 text-[11px] font-medium uppercase tracking-[0.08em] text-foreground"><span class="truncate">${title}</span></h2></div><p class="mt-[22px] text-[13px] text-secondary">${description}</p></div>`;
+
+const ORANGE = "#f97316", BLUE = "#3b82f6", GREY = "#94a3b8";
+// The app's chart palette, the biggest classification first (chartPalette.ts: CHART_SERIES_PALETTE, then CHART_SERIES_MORE).
+const PALETTE = ["#3b82f6", "#f59e0b", "#f43f5e", "#14b8a6", "#8b5cf6", "#f97316", "#94a3b8", "#10b981", "#b91a96", "#91d39f", "#edb1fb", "#5751c9"];
+const ordinal = (n) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+const gb = (n) => n.toLocaleString("en-GB");
+const icon = (name, size, paths) => `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-${name} ${size}" aria-hidden="true">${paths}</svg>`;
+const NETWORK = icon("network", "h-6 w-6 text-brand", `<rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path>`);
+const FILE = icon("file-text", "h-6 w-6 text-brand", `<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path>`);
+const notice = (words) => `<div data-part="notice" data-part-variant="info" role="status" class="flex items-stretch border border-line text-foreground"><span class="flex shrink-0 items-center border-r border-line px-3.5">${icon("info", "h-4 w-4 text-brand", `<circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path>`)}</span><span class="flex min-w-0 flex-1 items-center px-4 py-3.5 text-[13px] leading-relaxed">${words}</span></div>`;
+const back = (words, href) => `<a data-part="back" data-part-label="${words}" class="inline-flex items-center gap-2 self-start text-[13px] text-secondary hover:text-foreground transition-colors" href="${href}">${icon("arrow-left", "w-3.5 h-3.5", `<path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path>`)}${words}</a>`;
+const header = (glyph, title, words, extra = "", action = "") => `<div data-part="page-header" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-6"><div class="min-w-0"><div class="flex items-center gap-3"><h1 data-part-title="true" class="text-2xl font-semibold tracking-[-0.02em] text-foreground flex items-center gap-3">${glyph}${title}</h1></div><p class="text-[13px] text-secondary mt-2">${words}</p>${extra}</div>${action}</div>`;
+const detail = (words, href, head) => `<div data-part="detail-header" class="flex flex-col gap-3">${back(words, href)}${head}</div>`;
+const COLUMN = (glyph = "") => glyph;
+const CLICKS_HOVER = "Times people clicked the page in Google in November 2026, from Search Console";
+const PAGE_COLUMNS = [
+  { key: "t", words: "Page", hover: "The page's address", first: "asc" },
+  { key: "r", words: "Centrality", hover: "Harmonic centrality. How easy the page is to get to from your other pages. 1st is the easiest.", first: "asc" },
+  { key: "d", words: "Click depth", hover: "The fewest clicks from your home page to the page", first: "asc" },
+  { key: "n", words: "Internal links", hover: "Your pages with a link to the page in their words, leaving out your menu and footer", first: "desc" },
+  { key: "c", words: "Google clicks", hover: CLICKS_HOVER, first: "desc" },
+];
+const DEPTHS = ["Home page", "1 click", "2 clicks", "3 clicks", "4 clicks or more", "Not known"].map((name) => ({ name }));
+/** A figure box that narrows the table on its page, as it jumps there. */
+const boxes = (list) => figures(list.map(([name, value, about], i) => figure(name, value, about, "#pages").replace(/^<a /, `<a onClick="{{ box.b${i} }}" `)));
+
+// ---------------------------------------------------------------------------------------------------------- ronins.co.uk
+const RONINS = ronins();
+const kindsOf = (pages) => { const count = {}; pages.forEach((p) => { count[p.kind] = (count[p.kind] ?? 0) + 1; }); return Object.entries(count).sort((a, b) => b[1] - a[1]).map(([name], i) => ({ name, colour: PALETTE[i % PALETTE.length] })).sort((a, b) => a.name.localeCompare(b.name)); };
+{
+  const at = new Map(RONINS.map((p, i) => [p.page, i])); const hubs = ["/web-design-insights/", "/mobile-app-insights/"];
+  const order = RONINS.map((_, i) => i).sort((a, b) => (RONINS[a].depth ?? 9) - (RONINS[b].depth ?? 9));
+  for (const i of order) {
+    const p = RONINS[i];
+    if (!p.depth) { p.up = -1; continue; }
+    const nearer = p.from.map(([f]) => f).filter((f) => RONINS[f].depth === p.depth - 1);
+    const section = ["/case-study/", ...hubs].find((h) => p.page.startsWith(h) && p.page !== h);
+    const own = p.kind === "Journal" ? at.get("/journal/") : section ? at.get(section) : at.get(hubs[i % 2]);
+    const near = RONINS.map((_, j) => j).filter((j) => RONINS[j].depth === p.depth - 1 && RONINS[j].kind === p.kind);
+    p.up = p.depth === 1 ? at.get("/") : nearer[0] ?? (RONINS[own]?.depth === p.depth - 1 ? own : near[i % near.length] ?? at.get(hubs[0]));
+    if (RONINS[p.up].depth !== p.depth - 1) throw new Error(`${p.page} is joined to a page that isn't one click nearer home`);
+  }
+}
+const nodesOf = (pages, places) => pages.map((p, i) => ({ t: p.page, k: p.page === "/" ? "HOME" : p.kind, d: p.depth, n: p.links, r: p.rank, c: p.clicks, p: places[i], u: p.up, l: p.from.map(([f]) => f) }));
+const READ = RONINS.filter((p) => p.read).length;
+const PARTLY = `${READ} of your ${RONINS.length} pages have been read so far in December. Internal links and centrality will change as the rest are read.`;
+const depthCount = (pages, least, most = least) => pages.filter((p) => p.depth !== null && p.depth >= least && p.depth <= most).length;
+const orphans = RONINS.filter((p) => p.depth === null);
+
+// ------------------------------------------------------------------------------------------------------- kordatackle.com
+const KORDA = JSON.parse(fs.readFileSync(new URL("./korda.json", import.meta.url), "utf8"));
+KORDA.forEach((p) => { p.known = p.depth; if (p.depth === null) p.depth = 2 + (rand() < 0.62 ? 0 : rand() < 0.8 ? 1 : 2); p.links = p.depth === 1 ? 20 + Math.floor(rand() * 60) : Math.floor(rand() * rand() * 26); p.score = p.links + (4 - p.depth) * 3 + rand(); });
+KORDA.slice().sort((a, b) => b.score - a.score).forEach((p, i) => { p.rank = i + 1; p.siteRank = i + 1; });
+const GROUPS = kindsOf(KORDA).map((k) => { const own = KORDA.filter((p) => p.kind === k.name && p.page !== "/"); const depths = own.map((p) => p.depth).sort((a, b) => a - b); return { ...k, pages: own.length, depth: depths[depths.length >> 1], links: own.reduce((a, p) => a + p.links, 0), clicks: own.reduce((a, p) => a + p.clicks, 0) }; });
+
+// ------------------------------------------------------------------------------------------------------- putting a board out
+const HELMET = base.indexOf("</helmet>") + 9, END = base.indexOf("</x-dc>");
+const TIP_CSS = `.rc-dot{position:absolute;display:block;border-radius:50%;transform:translate(-50%,-50%);z-index:1}
+.rc-dot:hover{z-index:40;outline:2px solid var(--color-foreground)}
+.rc-centre{width:22px;height:22px;z-index:5;box-shadow:0 0 0 3px var(--color-background)}
+.rc-tip{visibility:hidden;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);z-index:30}
+.rc-dot:hover .rc-tip,.rc-bar:hover .rc-tip{visibility:visible}
+.rc-ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid var(--color-line-faint);border-radius:50%}
+.rc-ringlabel{position:absolute;left:50%;transform:translateX(-50%)}
+.rc-bar{position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:100%;max-width:46px;margin:0 auto}`;
+const tip = (heading, rows) => `<span class="rc-tip"><span class="block pointer-events-none w-max max-w-none border border-border-dim bg-card shadow-lg min-w-[12rem] px-3.5 py-2.5"><span class="block font-medium text-[13px] text-info">${heading}</span><span class="mt-1.5 flex flex-col gap-1">${rows.map(([colour, value, label]) => `<span class="flex items-center gap-2"><span class="h-[2px] w-3 shrink-0" style="background: ${colour ?? "transparent"}"></span><span class="shrink-0 text-[13px] font-semibold tabular-nums text-foreground">${value}</span><span class="whitespace-nowrap text-[12px] text-secondary">${label}</span></span>`).join("")}</span></span></span>`;
+
+const SUB = /(<a class="[^"]*)text-foreground font-medium(" href=")#("><div class="absolute inset-0[^>]*><\/div>)(<span class="relative z-10[^>]*><span class="truncate">Pages<\/span><\/span><\/a>)/;
+const menuItems = (html, items) => {
+  if (!SUB.test(html)) throw new Error("No Pages in the menu");
+  return html.replace(SUB, (_, start, mid, bar, words) => items.map(([name, href, on]) => `${start}${on ? "text-foreground font-medium" : "text-secondary hover:text-foreground"}${mid}${href}${on ? bar : "\">"}${words.replace(">Pages<", `>${name}<`)}`).join(""));
+};
+/** One board in the app's frame. `column` is the page's own content; `script` its working parts. */
+function board(name, title, { column, script = "", company = "Ronins Agency", on = "Harmonic Centrality", hc = "Site.dc.html", visibility = false, edit, height }) {
+  const dom = new JSDOM(`<body>${base.slice(HELMET, END)}</body>`); const d = dom.window.document;
+  const header = d.querySelector('[data-part="detail-header"]');
+  if (column !== undefined) header.parentElement.innerHTML = '<div id="column-slot"></div>';
+  if (edit) edit(d);
+  for (const el of d.querySelectorAll("aside span")) if (el.textContent === "Ronins Agency") el.textContent = company;
+  if (visibility) {
+    for (const el of d.querySelectorAll("main header .truncate")) el.textContent = "Visibility";
+    d.querySelector("main header nav svg").innerHTML = `<circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path>`;
+    const sub = [...d.querySelectorAll("aside .ml-\\[27px\\]")][0]; const closed = sub.parentElement; const item = [...d.querySelectorAll("aside button")].find((b) => b.textContent.trim() === "Visibility"), insights = [...d.querySelectorAll("aside button")].find((b) => b.textContent.trim() === "Insights");
+    const lit = insights.className; insights.className = item.className; item.className = lit;
+    const turned = insights.lastElementChild.getAttribute("style"); insights.lastElementChild.setAttribute("style", "transform: none;"); item.lastElementChild.setAttribute("style", turned);
+    item.parentElement.appendChild(closed);
+  }
+  let html = d.body.innerHTML;
+  html = visibility ? html.replace(/(<div class="ml-\[27px\][^>]*>)[\s\S]*?(<\/div><\/div><\/div><div class="flex flex-col relative"><a[^>]*>(?:(?!<\/a>)[\s\S])*Generative Search)/, (_, open, rest) => `${open}<a class="py-1.5 px-3 text-[13px] transition-colors relative group text-left block w-full text-foreground font-medium" href="#"><div class="absolute inset-0 z-0 bg-foreground/[0.06] shadow-[inset_2px_0_0_var(--color-brand)]"></div><span class="relative z-10 flex items-center justify-between gap-2"><span class="truncate">Websites</span></span></a><a class="py-1.5 px-3 text-[13px] transition-colors relative group text-left block w-full text-secondary hover:text-foreground" href="#"><span class="relative z-10 flex items-center justify-between gap-2"><span class="truncate">Keyword research</span></span></a>${rest}`)
+    : on === null ? html : menuItems(html, [["Pages", "Page.dc.html", on === "Pages"], ["Harmonic Centrality", hc, on !== "Pages"]]);
+  html = html.replace('<div id="column-slot"></div>', () => column ?? "");
+  html = base.slice(0, HELMET) + html + base.slice(END);
+  if (script) html = html.replace(/class Component extends DCLogic \{[\s\S]*?\n\}\n/, () => script);
+  html = html.replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`).replace("</style>\n</helmet>", `${TIP_CSS}\n</style>\n</helmet>`).replace(/"height":\d+/, `"height":${height}`);
+  fs.writeFileSync(`${DIR}/${name}.dc.html`, html);
+  console.log(name, Math.round(html.length / 1024), "KB");
+}
+const H = JSON.parse(fs.readFileSync(new URL("./heights.json", import.meta.url), "utf8"));
+fs.mkdirSync(DIR, { recursive: true });
+
+// 1. Today.
+board("Today", "Today · /ai-agency/ in Insights, Pages", { on: null, height: H.Today });
+
+// 2. A page's own screen: part 08, Way 3, the rings. Only the pages read are drawn, as a page not read shows no links yet.
+const ME = RONINS.find((p) => p.page === "/ai-agency/");
+const median = (list) => list.slice().sort((a, b) => a - b)[list.length >> 1];
+const clickWords = (n) => `${n} ${n === 1 ? "click" : "clicks"}`;
+const menuOnly = RONINS.filter((p, i) => p.read && p !== ME && !ME.dist.has(i));
+function ringsFor(href) {
+  const R = [0, 130, 225, 300], SIZE = 680, GAP = 0.2;
+  const rings = [1, 2, 3].map((ring) => `<span class="rc-ring" style="width: ${R[ring] * 2}px; height: ${R[ring] * 2}px"></span><span class="rc-ringlabel text-[11px] font-medium uppercase tracking-[0.08em] text-secondary" style="top: calc(50% - ${R[ring]}px - 18px)">${clickWords(ring)}</span>`).join("");
+  const words = new Map(ME.from);
+  const dots = [1, 2, 3].flatMap((ring) => { const here = [...ME.dist].filter(([, d]) => d === ring).map(([i]) => i).sort((a, b) => RONINS[a].page.localeCompare(RONINS[b].page)); return here.map((i, n) => {
+    const angle = -Math.PI / 2 + GAP + ((n + 0.5) / here.length) * (Math.PI * 2 - GAP * 2), p = RONINS[i];
+    return `<a class="rc-dot" href="${href}" style="width: 10px; height: 10px; left: calc(50% + ${Math.round(Math.cos(angle) * R[ring])}px); top: calc(50% + ${Math.round(Math.sin(angle) * R[ring])}px); background: ${ring === 1 ? BLUE : GREY}" aria-label="${p.page}">${tip(p.page, [[ring === 1 ? BLUE : GREY, String(ring), `${ring === 1 ? "Click" : "Clicks"} to /ai-agency/`], ...(ring === 1 && words.get(i) ? [[null, `“${words.get(i)}”`, "The words it links with"]] : [])])}</a>`; }); }).join("");
+  return `<div data-part="reach-rings" class="relative border border-line" style="height: ${SIZE}px">${rings}${dots}<a class="rc-dot rc-centre" href="${href}" style="left: 50%; top: 50%; background: ${ORANGE}" aria-label="/ai-agency/">${tip("/ai-agency/", [[ORANGE, `${ordinal(ME.rank)} of ${RONINS.length}`, "Centrality"], [null, String(ME.links), "Internal links"]])}</a></div>`;
+}
+const centralityPart = ({ list, all, dot }) => `<section id="reach" class="flex scroll-mt-6 flex-col gap-3"><div class="flex w-full flex-col gap-4">${sectionBar("Harmonic centrality", `How easy it is to get to this page from your other pages, counted in clicks. ${READ} of your ${RONINS.length} pages have been read so far in December.`)}${figures([
+  figure("Centrality", ordinal(ME.rank), `Harmonic centrality. This page is the ${ordinal(ME.rank)} easiest of your ${RONINS.length} pages to get to. It counts the clicks from your other pages, leaving out your menu and footer.`, all),
+  figure("Internal links", String(ME.links), `Your pages with a link to this one in their words. A typical page has ${median(RONINS.map((p) => p.links))} so far.`, list),
+  figure("Click depth", String(ME.depth), `The fewest clicks from your home page to this page. A typical page is ${median(RONINS.filter((p) => p.depth !== null).map((p) => p.depth))} clicks away.`, all),
+  figure("Only by menu", String(menuOnly.length), "Pages read so far that can only get here through your menu or footer.", "#reach"),
+])}${ringsFor(dot)}</div></section>`;
+board("Page", "A page's own screen · part 08 · /ai-agency/", { on: "Pages", height: H.Page, edit: (d) => d.getElementById("keywords").insertAdjacentHTML("beforebegin", centralityPart({ list: "Site.dc.html", all: "Site.dc.html", dot: "Page.dc.html" })) });
+
+// 3. Insights, Harmonic Centrality, for a website whose every page fits on the map.
+{
+  const kinds = kindsOf(RONINS);
+  const places = place(RONINS, rand, { "/journal/": [-0.9, 0.35, 0.3], "/case-study/": [0.1, -0.9, 0.5], "/web-design-insights/": [0.95, 0.2, 0.25], "/mobile-app-insights/": [-0.2, 0.35, -0.95] });
+  const list = [["Pages", String(RONINS.length), "Every page in your sitemap, read on 27 November 2026.", null], ["1 click", String(depthCount(RONINS, 1)), "Your pages that are 1 click from your home page.", [1]], ["2 or 3 clicks", String(depthCount(RONINS, 2, 3)), "Your pages that are 2 or 3 clicks from your home page.", [2, 3]], ["No links found", String(orphans.length), `In your sitemap, but Site audit found no link to it. It's ${orphans[0].page}.`, [9]]];
+  board("Site", "Insights · Harmonic Centrality · ronins.co.uk", {
+    height: H.Site,
+    column: `<div class="flex flex-col gap-9 pb-8">${header(NETWORK, "Harmonic Centrality", "How easy it is to get to each page on ronins.co.uk.")}${notice(PARTLY)}${boxes(list)}<section id="map" class="flex scroll-mt-6 flex-col gap-4">${sectionBar("Every page in your sitemap", "Your home page is in the middle. The further out a page is, the more clicks it takes to get there. A bigger dot has more links from your other pages.")}${MAP_HTML({ kinds, total: RONINS.length, host: "ronins.co.uk", find: "Find a page on the map…", grow: "pages", pageHref: "Page.dc.html", openWords: "Open the page", fromWords: "Pages linking here", hint: "Each line is the way to a page from home. Drag to turn the map. Click a page to see the pages that link to it. To zoom, hold Ctrl (⌘ on a Mac) and scroll, or pinch on a trackpad." })}</section><section id="pages" class="flex scroll-mt-6 flex-col gap-4">${sectionBar("Your pages", "The pages that are easiest to get to come first.")}${TABLE_HTML({ columns: PAGE_COLUMNS, rowHref: "Page.dc.html", noun: "pages", depths: DEPTHS })}</section></div>`,
+    script: mapScript({ nodes: nodesOf(RONINS, places), columns: PAGE_COLUMNS, kinds, total: RONINS.length, opening: { key: "r", up: true }, boxes: list.map((b) => b[3]) }),
+  });
+}
+
+// 4. A big website opens on its groups: a dot for each classification.
+const GROUP_COLUMNS = [{ ...PAGE_COLUMNS[0], words: "Group", hover: "The classification these pages are in", plain: true }, { key: "n", words: "Page count", hover: "How many pages are in the group", first: "desc" }, { key: "d", words: "Click depth", hover: "The middle page's fewest clicks from your home page", first: "asc" }, { key: "i", words: "Internal links", hover: "Links to the group's pages from your other pages' words, leaving out your menu and footer", first: "desc" }, { key: "c", words: "Google clicks", hover: "Times people clicked the group's pages in Google in November 2026, from Search Console", first: "desc" }];
+{
+  const home = KORDA.find((p) => p.page === "/");
+  const rows = [{ page: "/", name: "Home page", depth: 0, up: -1, pages: 1, links: home.links, clicks: home.clicks }, ...GROUPS.map((g) => ({ page: g.name, ...g, up: 0, radius: g.depth === 1 ? 170 : 270 }))];
+  // Spread evenly round home, so no two groups sit together.
+  const places = rows.map((g, i) => { if (!i) return [0, 0, 0]; const y = 1 - (2 * (i - 0.5)) / (rows.length - 1), turn = i * 2.39996, r = Math.sqrt(1 - y * y); return [Math.cos(turn) * r, y, Math.sin(turn) * r].map((x) => Math.round(x * g.radius * 1.15)); });
+  const nodes = rows.map((g, i) => ({ t: i ? g.name : "/", k: i ? g.name : "HOME", d: g.depth, n: g.pages, r: i + 1, c: g.clicks, i: g.links, p: places[i], u: g.up, l: i ? GROUPS.map((_, j) => j + 1).filter((j) => j !== i && rand() < 0.45) : GROUPS.map((_, j) => j + 1).filter(() => rand() < 0.6), ...(i ? {} : { skip: true }) }));
+  const total = KORDA.length, one = depthCount(KORDA, 1), mid = depthCount(KORDA, 2, 3);
+  board("Big", "Insights · Harmonic Centrality · a big website · kordatackle.com", {
+    height: H.Big, company: "Korda", hc: "Big.dc.html",
+    column: `<div class="flex flex-col gap-9 pb-8">${header(NETWORK, "Harmonic Centrality", "How easy it is to get to each page on kordatackle.com.")}${figures([figure("Pages", gb(total), "Every page in your sitemap.", "List.dc.html"), figure("1 click", gb(one), "Your pages that are 1 click from your home page.", "List.dc.html"), figure("2 or 3 clicks", gb(mid), "Your pages that are 2 or 3 clicks from your home page.", "List.dc.html"), figure("4 or more", gb(total - one - mid - 1), "Your pages that are 4 or more clicks from your home page.", "List.dc.html")])}<section id="map" class="flex scroll-mt-6 flex-col gap-4">${sectionBar("Your pages in groups", "Your home page is in the middle. Each dot is one of your classifications, and a bigger dot has more pages. Open one to see its pages.")}${MAP_HTML({ kinds: [], total: GROUPS.length + 1, host: "kordatackle.com", find: "Find a group on the map…", grow: "groups", pageHref: "Group.dc.html", openWords: "Open the group", fromWords: "Groups linking here", groups: true, hint: "Drag to turn the map. Click a group to see the groups that link to it, then open it to see its pages. To zoom, hold Ctrl (⌘ on a Mac) and scroll, or pinch on a trackpad." })}</section><section id="pages" class="flex scroll-mt-6 flex-col gap-4">${sectionBar("Your groups", "The groups with the most pages come first.")}${TABLE_HTML({ columns: GROUP_COLUMNS, rows: GROUPS.length, rowHref: "Group.dc.html", noun: "groups" })}</section></div>`,
+    script: mapScript({ nodes, columns: GROUP_COLUMNS, kinds: [], groups: Object.fromEntries(GROUPS.map((g) => [g.name, g.colour])), total: GROUPS.length, opening: { key: "n", up: false }, boxes: [], rows: GROUPS.length }),
+  });
+
+  // 5. One group opened: its easiest 400 on the map, all of them in the table.
+  const MOST = 400, name = "Products", all = KORDA.filter((p) => p.kind === name).sort((a, b) => a.rank - b.rank), colour = GROUPS.find((g) => g.name === name).colour;
+  all.forEach((p, i) => { p.rank = i + 1; });
+  const drawn = [{ ...home, up: -1, depth: 0, links: home.links, kind: "HOME" }, ...all.slice(0, MOST).map((p) => ({ ...p }))];
+  const on = (d) => drawn.map((_, i) => i).filter((i) => drawn[i].depth === d);
+  const [first, second, third] = [on(1), on(2), on(3)];
+  drawn.forEach((p, i) => { if (!i) return; const near = p.depth === 1 ? [0] : p.depth === 2 ? (first.length ? first : [0]) : p.depth === 3 ? second : third.length ? third : second; p.up = near[Math.floor(rand() * near.length)]; });
+  const at = place(drawn, rand);
+  drawn.forEach((p, i) => { const could = drawn.map((_, j) => j).filter((j) => j && j !== i && drawn[j].depth >= p.depth - 1); p.from = [...new Set([...(p.up > 0 ? [p.up] : []), ...Array.from({ length: p.links * 2 }, () => could[Math.floor(rand() * could.length)])])].slice(0, p.links).map((j) => [j, ""]); if (p.depth) p.links = p.from.length; });
+  drawn.slice(1).forEach((p) => { all.find((q) => q.page === p.page).links = p.links; });
+  const map = nodesOf(drawn, at); map[0].t = "/"; map[0].l = [];
+  const list = all.map((p) => ({ t: p.page, d: p.depth, n: p.links, r: p.rank, c: p.clicks }));
+  const products = [["Pages", gb(all.length), "Every page in Products.", null], ["1 click", String(depthCount(all, 1)), "Products pages that are 1 click from your home page.", [1]], ["2 or 3 clicks", String(depthCount(all, 2, 3)), "Products pages that are 2 or 3 clicks from your home page.", [2, 3]], ["4 or more", String(depthCount(all, 4, 99)), "Products pages that are 4 or more clicks from your home page.", [4]]];
+  board("Group", "Insights · Harmonic Centrality · one group opened · Products", {
+    height: H.Group, company: "Korda", hc: "Big.dc.html",
+    column: `<div class="flex flex-col gap-9 pb-8">${detail("Harmonic Centrality", "Big.dc.html", header(NETWORK, name, `How easy it is to get to each of the ${gb(all.length)} pages in this group on kordatackle.com.`))}${boxes(products)}<section id="map" class="flex scroll-mt-6 flex-col gap-4">${sectionBar("The pages in this group", `Your home page is in the middle. The map shows the ${MOST} pages that are easiest to get to. The table has all ${gb(all.length)}.`)}${MAP_HTML({ kinds: [], total: MOST + 1, host: "Products on kordatackle.com", find: "Find a page on the map…", grow: "pages", pageHref: "Page.dc.html", openWords: "Open the page", fromWords: "Pages linking here", hint: "Each line is the way to a page from home. Drag to turn the map. Click a page to see the pages that link to it. To zoom, hold Ctrl (⌘ on a Mac) and scroll, or pinch on a trackpad." })}</section><section id="pages" class="flex scroll-mt-6 flex-col gap-4">${sectionBar("The group's pages", "The pages that are easiest to get to come first.")}${TABLE_HTML({ columns: PAGE_COLUMNS, rowHref: "Page.dc.html", noun: "pages", depths: DEPTHS.slice(1, 5).length ? DEPTHS : DEPTHS })}</section></div>`,
+    script: mapScript({ nodes: map.map((n, i) => (i ? { ...n, k: name } : n)), list, columns: PAGE_COLUMNS, kinds: [{ name, colour }], total: all.length, opening: { key: "r", up: true }, boxes: products.map((b) => b[3]) }),
+  });
+}
+
+// A box on a big website opens its own pages, whatever group they're in.
+{
+  const near = KORDA.filter((p) => p.depth === 1).map((p) => ({ t: p.page, k: p.kind, d: 1, n: p.links, r: p.siteRank, c: p.clicks }));
+  const kinds = kindsOf(KORDA.filter((p) => p.depth === 1)).map((k) => ({ name: k.name, colour: GROUPS.find((g) => g.name === k.name).colour }));
+  const columns = [PAGE_COLUMNS[0], { key: "k", words: "Classification", hover: "The group the page is in", first: "asc", text: true }, PAGE_COLUMNS[1], PAGE_COLUMNS[3], PAGE_COLUMNS[4]];
+  board("List", "Insights · Harmonic Centrality · the pages a box opens · 1 click from home", {
+    height: H.List, company: "Korda", hc: "Big.dc.html",
+    column: `<div class="flex flex-col gap-9 pb-8">${detail("Harmonic Centrality", "Big.dc.html", header(NETWORK, "1 click from home", `The ${near.length} pages on kordatackle.com that are 1 click from your home page.`))}<section id="pages" class="flex scroll-mt-6 flex-col gap-4">${TABLE_HTML({ columns, rowHref: "Page.dc.html", noun: "pages", groups: kinds })}</section></div>`,
+    script: mapScript({ nodes: [], list: near, columns, kinds, total: KORDA.length, opening: { key: "r", up: true }, boxes: [], sorted: true }),
+  });
+}
+
+// 6. A website with nothing to draw yet.
+board("None", "Insights · Harmonic Centrality · a website with no audit · hurtwoodhouse.com", {
+  height: H.None, company: "Hurtwood House", hc: "None.dc.html",
+  column: `<div class="flex flex-col gap-9 pb-8">${header(NETWORK, "Harmonic Centrality", "How easy it is to get to each page on hurtwoodhouse.com.")}<div data-part="empty-state" class="flex flex-col items-center gap-3 border border-line py-24 text-center text-secondary">${icon("network", "h-8 w-8 text-muted", `<rect x="16" y="16" width="6" height="6" rx="1"></rect><rect x="2" y="16" width="6" height="6" rx="1"></rect><rect x="9" y="2" width="6" height="6" rx="1"></rect><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"></path><path d="M12 12V8"></path>`)}<p class="text-[16px] font-semibold text-foreground">No map yet</p><p class="text-[13px]">Site audit couldn't open any pages on hurtwoodhouse.com on 20 October 2026. The map shows here once it can.</p></div></div>`,
+});
+
+// 7 and 8. Visibility, Site audit: the page's screen with the same part, and the pages that link to it.
+const MENU = [["Site", ["Overview", "Site audit"]], ["Brand radar"], ["Local"], ["Reviews"], ["Organic search"], ["Competitors"], ["Backlinks"]];
+const CHEVRON = (open) => icon(open ? "chevron-down" : "chevron-right", "h-3.5 w-3.5", `<path d="${open ? "m6 9 6 6 6-6" : "m9 18 6-6-6-6"}"></path>`);
+const siteMenu = `<nav aria-label="Site pages" class="hidden flex-col gap-1 text-[13px] lg:flex"><div data-part="field" class="flex flex-col gap-1.5"><input placeholder="Jump to a page…" aria-label="Jump to a page" class="h-[38px] w-full border border-line-control bg-transparent px-3 text-[13px] text-foreground outline-none placeholder:text-muted" value=""></div>${MENU.map(([name, items]) => `<div class="flex flex-col gap-0.5"><button type="button" class="py-2.5 transition-colors mb-1.5 flex w-full items-center justify-between border-b border-line px-3 pt-4 pb-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted hover:text-foreground"><span>${name}</span>${CHEVRON(Boolean(items))}</button>${items ? `<div class="flex flex-col gap-0.5">${items.map((item) => `<a href="#" class="flex items-center justify-between gap-2 px-3 py-1.5 transition-colors ${item === "Site audit" ? "bg-foreground/[0.06] shadow-[inset_2px_0_0_var(--color-brand)] text-foreground font-medium" : "hover:bg-foreground/[0.03] text-secondary hover:text-foreground"}"><span>${item}</span></a>`).join("")}</div>` : ""}</div>`).join("")}</nav>`;
+const CHECKED = `<span data-tone="success" class="inline-flex w-fit font-normal text-foreground/85 items-center whitespace-nowrap gap-1.5 text-[12px]">${icon("check", "shrink-0 h-3.5 w-3.5 text-success", `<path d="M20 6 9 17l-5-5"></path>`)}Last checked 02/12/2026</span>`;
+const siteFrame = (content) => `<div class="flex flex-col gap-9 pb-8"><div data-part="detail-header" data-part-variant="compact" class="flex flex-col gap-3">${back("All websites", "#")}<div data-part="page-header" class="flex flex-col gap-3 border-b border-line pb-6"><h1 data-part-title="true" class="flex min-w-0 items-center gap-3 text-2xl font-semibold tracking-[-0.02em] text-foreground"><span aria-hidden="true" class="flex shrink-0 items-center justify-center overflow-hidden font-semibold text-foreground bg-foreground/10 h-8 w-8 text-[13px]">R</span>ronins.co.uk${icon("chevron-down", "h-5 w-5 shrink-0 text-muted", `<path d="m6 9 6 6 6-6"></path>`)}</h1><div class="flex flex-wrap items-center gap-x-4 gap-y-1"><span class="inline-flex w-fit items-center whitespace-nowrap text-[12px] font-normal text-secondary">Your website, seen from the United Kingdom</span>${CHECKED}</div></div></div><div class="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]"><aside>${siteMenu}</aside><section class="flex min-w-0 flex-col gap-9">${content}</section></div></div>`;
+const plainTh = (words, hover, right) => `<th class="px-3 py-2.5 font-medium whitespace-nowrap ${right ? "text-right w-px whitespace-nowrap" : "w-full max-w-0 min-w-[160px]"}"><span title="${hover}">${words}</span></th>`;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], PROBLEMS = { Nov: [0, 2, 1], Dec: [0, 3, 1] };
+const problemBars = `<div data-part="year-bars" class="flex items-end" style="height: 190px; gap: 8px">${MONTHS.map((m) => { const [errors, warnings, notices] = PROBLEMS[m] ?? [0, 0, 0]; return `<div class="flex flex-1 flex-col"><span class="rc-bar" style="height: 160px">${PROBLEMS[m] ? tip(`${m} 2026`, [[ORANGE, errors, "Errors"], [BLUE, warnings, "Warnings"], ["#8b5cf6", notices, "Notices"]]) : ""}<span style="display: block; height: ${notices * 36}px; background: #8b5cf6"></span><span style="display: block; height: ${warnings * 36}px; background: ${BLUE}"></span></span><span class="mt-2 block border-t border-line pt-2 text-center text-[11px] text-muted">${m}</span></div>`; }).join("")}</div>`;
+const WARN = icon("triangle-alert", "shrink-0 h-3.5 w-3.5 text-warning", `<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path>`), NOTE = icon("info", "shrink-0 h-3.5 w-3.5 text-info", `<circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path>`);
+const faults = [["Repeated meta tags", WARN, "Warning", "The msapplication-tileimage and generator tags appear twice"], ["Scripts or styles that hold up the page", WARN, "Warning", "Loads in 0.3s"], ["Little text for the page's size", WARN, "Warning", "Text is 5% of the page"], ["Images with no title", NOTE, "Notice", "Also on 155 other pages"]];
+const faultTable = `<div data-part="table" class="flex flex-col gap-0 border border-line overflow-hidden relative w-full"><table class="w-full text-left border-collapse"><thead><tr class="border-b border-line-control text-[11px] font-medium uppercase tracking-[0.08em] text-secondary"><th class="px-3 py-2.5 font-medium whitespace-nowrap">Problem</th><th class="px-3 py-2.5 font-medium whitespace-nowrap">How serious</th><th class="px-3 py-2.5 font-medium whitespace-nowrap">On this page</th></tr></thead><tbody>${faults.map(([name, glyph, how, here]) => `<tr class="border-b border-line-faint"><td class="px-3 py-3 w-[38%] max-w-0 min-w-[160px]"><span class="block truncate text-[13px] text-foreground">${name}</span></td><td class="px-3 py-3 whitespace-nowrap"><span class="inline-flex items-center gap-1.5 text-[12px] text-foreground/85">${glyph}${how}</span></td><td class="px-3 py-3 max-w-0"><span class="block truncate text-[13px] text-secondary" title="${here}">${here}</span></td></tr>`).join("")}</tbody></table></div>`;
+const auditBox = (name, value, typical) => figure(name, value, `A typical page has ${typical}.`, null);
+board("Audit", "Visibility · Site audit · /ai-agency/ with the same part", {
+  visibility: true, height: H.Audit,
+  column: siteFrame(`${detail("Repeated meta tags", "#", header(FILE, "/ai-agency/", "What the site audit found on this page, worst first. Open a problem to see what it means.", `<div class="mt-2.5 flex items-center gap-4 text-[12px] text-secondary"><span>No errors</span><span>Visited 2 December 2026</span></div>`))}${figures([auditBox("Page score", "98", "98"), auditBox("Page speed", "0.3s", "0.6s"), auditBox("Page size", "289 KB", "268 KB"), auditBox("Words", "2,353", "1,806")])}<section class="flex flex-col gap-4">${sectionBar("Problems on this page", "Each bar is one site audit in the last 12 months.")}${problemBars}</section>${centralityPart({ list: "Linkers.dc.html", all: "#reach", dot: "Audit.dc.html" })}<section class="flex flex-col gap-4">${sectionBar("Each problem", "The most serious come first.")}${faultTable}</section>`),
+});
+const linkers = ME.from.map(([f, words]) => ({ ...RONINS[f], words })).sort((a, b) => a.rank - b.rank);
+board("Linkers", "Visibility · Site audit · the pages linking to /ai-agency/", {
+  visibility: true, height: H.Linkers,
+  column: siteFrame(`${detail("/ai-agency/", "Audit.dc.html", header(FILE, "Pages linking here", `The ${linkers.length} pages that link to /ai-agency/ in their words, leaving out your menu and footer.`))}<section class="flex flex-col gap-4"><div data-part="table" class="flex flex-col gap-0 border border-line overflow-hidden relative w-full"><table class="w-full text-left border-collapse"><thead><tr class="border-b border-line-control text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">${plainTh("Page", "The page with the link on it")}<th class="px-3 py-2.5 font-medium whitespace-nowrap"><span title="The words people click">Link words</span></th>${plainTh("Centrality", "Harmonic centrality. How easy that page is to get to. 1st is the easiest.", true)}${plainTh("Click depth", "The fewest clicks from your home page to that page", true)}</tr></thead><tbody>${linkers.map((p) => `<tr class="border-b border-line-faint hover:bg-foreground/[0.02] transition-colors group"><td class="px-3 py-3 max-w-0 min-w-[160px]" style="width: 50%"><a class="block truncate text-[12px] text-info hover:underline" href="Audit.dc.html" title="${p.page}">${p.page}</a></td><td class="px-3 py-3 whitespace-nowrap"><span class="text-[13px] text-foreground" data-words="source">${p.words}</span></td><td class="px-3 py-3 text-right whitespace-nowrap w-px"><span class="font-mono text-[12px]">${ordinal(p.rank)}</span></td><td class="px-3 py-3 text-right whitespace-nowrap w-px"><span class="inline-flex items-center gap-4"><span class="font-mono text-[12px]">${p.depth === 0 ? "–" : p.depth}</span>${ARROW}</span></td></tr>`).join("")}</tbody></table><div data-part="table-footer" class="w-full px-4 py-3 border-t border-line flex items-center justify-end gap-4"><div class="text-[12px] font-medium text-secondary">Showing 1-${linkers.length} of ${linkers.length}</div></div></div></section>`),
+});

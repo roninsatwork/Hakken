@@ -8,6 +8,7 @@ import { Globe } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 
 /**
@@ -25,7 +26,7 @@ export default function CompanySiteLayout({ children }: { children: ReactNode })
   const header = useQuery(api.websiteClientView.getSiteHeader, { companyWebsiteId });
 
   if (header === undefined) {
-    return <div role="status" aria-busy="true" aria-label={t("loading")} className="h-24 animate-pulse rounded-2xl bg-sidebar/30" />;
+    return <div role="status"><LoadingBlock label={t("loading")} className="h-24" /></div>;
   }
   if (header === null) {
     return <HakkenEmptyState icon={Globe} title={t("notFoundTitle")} description={t("notFound")} />;

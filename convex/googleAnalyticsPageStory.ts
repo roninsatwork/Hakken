@@ -108,7 +108,7 @@ export const storyValidator = v.object({
     fewVisits: v.boolean(),
   })),
   next: v.array(v.object({
-    kind: v.union(v.literal("page"), v.literal("again"), v.literal("left"), v.literal("others")),
+    kind: v.union(v.literal("page"), v.literal("again"), v.literal("left"), v.literal("others"), v.literal("stayed")),
     key: v.union(v.string(), v.null()),
     address: v.string(),
     title: v.optional(v.string()),

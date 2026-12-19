@@ -3,7 +3,7 @@ import { getDecision } from "./decisionRegistry";
 import schema from "./schema";
 import type { QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
-import type { Doc, TableNames } from "./_generated/dataModel";
+import type { Doc, Id, TableNames } from "./_generated/dataModel";
 import { paginationOptsValidator } from "convex/server";
 import { GOVERNANCE_READ_ROLES, getActiveCompanyId, getCurrentUser } from "./authz";
 import { publicMutation, publicQuery, softQuery } from "./tenantFunctions";
@@ -150,6 +150,17 @@ async function describeAuditRow(ctx: QueryCtx, log: Doc<"auditLogs">) {
  * screen's confident "of 500" is exactly the kind of figure this section should
  * not print when it cannot stand behind it.
  */
+/** Whether a row is among the actions, people and workspaces ticked on the Audit trail's tick lists. */
+function ticked(
+  args: { actionTypes?: string[]; actorIds?: Id<"users">[]; companyIds?: Id<"companies">[] },
+  log: { actionType: string; actorId?: Id<"users"> | null; companyId?: Id<"companies"> | null },
+) {
+  if (args.actionTypes && !args.actionTypes.includes(log.actionType)) return false;
+  if (args.actorIds && !(log.actorId && args.actorIds.includes(log.actorId))) return false;
+  if (args.companyIds && !(log.companyId && args.companyIds.includes(log.companyId))) return false;
+  return true;
+}
+
 export const getAuditPage = publicQuery({
   reason:
     "Returns an empty page rather than throwing when the caller lacks a session or an oversight role, so the screen renders an empty state instead of an error. Role filtering happens inside the handler.",
@@ -158,6 +169,11 @@ export const getAuditPage = publicQuery({
     actionType: v.optional(v.string()),
     actorId: v.optional(v.id("users")),
     companyId: v.optional(v.id("companies")),
+    // The Audit trail's tick lists (17 December 2026): the actions, people and workspaces ticked. Left out, each keeps
+    // everything; matched as the rows are read, like the single choices above.
+    actionTypes: v.optional(v.array(v.string())),
+    actorIds: v.optional(v.array(v.id("users"))),
+    companyIds: v.optional(v.array(v.id("companies"))),
     from: v.optional(v.number()),
     to: v.optional(v.number()),
     search: v.optional(v.string()),
@@ -205,6 +221,7 @@ export const getAuditPage = publicQuery({
         // Only meaningful for the platform roles. A workspace administrator is
         // already pinned to their own by the index above.
         if (args.companyId && log.companyId !== args.companyId) return false;
+        if (!ticked(args, log)) return false;
         if (!needle) return true;
 
         // Matched against what the row actually shows. Searching a field the
@@ -323,6 +340,11 @@ export const getAuditExport = publicMutation({
     actionType: v.optional(v.string()),
     actorId: v.optional(v.id("users")),
     companyId: v.optional(v.id("companies")),
+    // The Audit trail's tick lists (17 December 2026): the actions, people and workspaces ticked. Left out, each keeps
+    // everything; matched as the rows are read, like the single choices above.
+    actionTypes: v.optional(v.array(v.string())),
+    actorIds: v.optional(v.array(v.id("users"))),
+    companyIds: v.optional(v.array(v.id("companies"))),
     from: v.optional(v.number()),
     to: v.optional(v.number()),
     search: v.optional(v.string()),
@@ -373,6 +395,7 @@ export const getAuditExport = publicMutation({
         if (args.actionType && log.actionType !== args.actionType) return false;
         if (args.actorId && log.actorId !== args.actorId) return false;
         if (args.companyId && log.companyId !== args.companyId) return false;
+        if (!ticked(args, log)) return false;
         if (!needle) return true;
 
         return [log.actionType, log.actorName ?? "", log.change, log.targetName ?? "", log.companyName ?? ""]

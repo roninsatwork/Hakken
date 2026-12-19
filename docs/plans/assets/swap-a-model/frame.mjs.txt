@@ -1,0 +1,15 @@
+// Takes today's page, copied from the app, and leaves its page area empty for the new boards to fill.
+import fs from 'node:fs';import {createRequire} from 'node:module';
+import {bodyOf,clean} from '/Users/ants/Projects/Kakken/scripts/drawing-kit/from-app.mjs';
+const {JSDOM}=createRequire('/Users/ants/Projects/Kakken/package.json')('jsdom');
+const raw=fs.readFileSync('defaults.html','utf8').replaceAll('anthony@ronins.co.uk','anthony@example.com');
+fs.writeFileSync('today.html',raw);
+const {content}=bodyOf(raw);
+const d=new JSDOM('<body>'+clean(content)+'</body>').window.document;
+for(const i of d.querySelectorAll('img')){const s=d.createElement('span');s.className='flex h-[34px] w-[34px] items-center justify-center bg-hover text-[12px] text-secondary';s.textContent='AB';i.replaceWith(s);}
+for(const a of d.querySelectorAll('a'))a.setAttribute('href','#');
+const h=[...d.querySelectorAll('h1')].find(x=>x.textContent.includes('Model defaults'));
+const section=h.closest('section');section.innerHTML='';section.setAttribute('data-board-slot','');
+let root=section;while(root.parentElement!==d.body)root=root.parentElement;
+fs.writeFileSync('src/frame.json',JSON.stringify({html:root.outerHTML}));
+console.log(root.outerHTML.length);

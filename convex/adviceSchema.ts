@@ -25,6 +25,8 @@ export const adviceTables = {
     path: v.string(),
     /** Google Analytics' money is in the property's currency. */
     currency: v.optional(v.string()),
+    /** The days its figures count, on a screen with a Dates menu; none on advice saved before 19 December 2026. */
+    dates: v.optional(v.object({ from: v.string(), to: v.string() })),
     notedAt: v.number(),
   })
     .index("by_hold_screen_day", ["companyWebsiteId", "screen", "day"])

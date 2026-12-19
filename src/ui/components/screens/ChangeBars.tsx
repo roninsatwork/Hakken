@@ -61,7 +61,7 @@ export function ChangeBars({ rows, lostLabel, gainedLabel }: { rows: readonly Ch
         const bar = (colour: string) => (
           <span className="flex" style={{ width: share }}>
             <Tooltip label={row.hover} className="relative flex w-full">
-              <span tabIndex={0} aria-label={row.hover} data-change-bar="" className="block h-6 w-full rounded-[3px]" style={{ backgroundColor: colour }} />
+              <span tabIndex={0} aria-label={row.hover} data-change-bar="" className="block h-6 w-full" style={{ backgroundColor: colour }} />
             </Tooltip>
           </span>
         );

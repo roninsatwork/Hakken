@@ -22,7 +22,7 @@ export default function ReceptionPage() {
   return (
     <>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-3">
             <MonitorSpeaker className="w-6 h-6 text-brand" />

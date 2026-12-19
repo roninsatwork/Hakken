@@ -19,7 +19,7 @@ export default function AssistantLayout({
     <div className="flex flex-col flex-1 w-full min-h-0">
       <Header />
       <div className="flex flex-1 overflow-hidden min-h-0 -mx-8 -mb-8">
-        <aside className="w-[248px] flex-shrink-0 hidden md:flex flex-col bg-black/[0.14] dark:bg-black/[0.18] border-r border-border-dim px-4 py-5 relative overflow-hidden z-20">
+        <aside className="w-[248px] flex-shrink-0 hidden md:flex flex-col border-r border-line px-4 py-5 relative overflow-hidden z-20">
           <ChatHistoryList />
         </aside>
 

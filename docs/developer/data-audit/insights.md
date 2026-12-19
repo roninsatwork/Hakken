@@ -82,7 +82,7 @@ searches a month where a bought Google first page shows the website (`convex/top
 | `convex/insightsCannibalisation.ts:MOST_KEYWORDS_TICKED = 5` | keywords drawn on the pair's chart | yes, Cannibalisation plan |
 | `convex/utils/cannibalisationPairs.ts:PAGE_ONE = 10`, `FEW_CONVERSIONS = 5` | page one; conversions too few to compare | yes, Cannibalisation plan |
 | `convex/insightsCannibalisationReads.ts:VISIBILITY_KEYWORDS_READ = 500` | keywords checked for a tracked website above you | yes, Cannibalisation plan |
-| `convex/insightsCannibalisationReads.ts:LINK_READS_MOST = 300`, `READS_AT_ONCE = 20`, `LINK_WORDS_NAMED = 3` | links counted into a page | yes, Cannibalisation plan |
+| `convex/insightsCannibalisationReads.ts:READS_AT_ONCE = 20`, `LINK_WORDS_NAMED = 3` | a page's reads looked up, and its link words named | yes, Cannibalisation plan |
 | `src/.../cannibalisation/_components/WhichPageChart.tsx:DAY_STEP_MOST = 45` | days drawn before the chart steps by week | yes, Cannibalisation plan |
 | `convex/seoReportReads.ts:MOST_REPORTS = 60`, `MOST_UPDATES = 30` | reports listed, updates read | no, frozen in `scripts/insights-limits-allowlist.json` |
 | `convex/utils/seoReportShape.ts:MOST_PART_ROWS = 8_000` | rows a report keeps for each list | no, frozen |
@@ -546,7 +546,7 @@ or Search Console's 30 days ending on its newest day (`searchConsoleDates`).
 | IN16.2 | Boxes: Ranking, Not ranking | Pages ranking for any keyword in a topic, then the rest | as IN10.1 | Saved: `insightTopicKeywords.places` (site 0) · Read: `yourTopicPages` · Worked out: keywords > 0 | IN10.4 |
 | IN16.3 | Box: Deep | Pages 3 clicks or more from home | Source: saved supplier answer · Record: on-page crawl pages · Field: click depth | Saved: `siteCrawlPages` · Worked out: depth ≥ 3 | none |
 | IN16.4 | Chart: pages by clicks from home | Ranking and not, by depth 0 to 4 or more | as IN16.3 | as IN16.3 | none |
-| IN16.5 | Table: Page, Topic, Keywords, Words, Clicks from home, Links in | Each page | as IN10.1 and IN16.3; Words and Links in: Fields word count and inbound links | as IN16.1 and IN16.2 | IN17.1 |
+| IN16.5 | Table: Page, Topic, Keywords, Words, Clicks from home, Internal links | Each page | as IN10.1 and IN16.3; Words: Field word count; Internal links: as IN24.3 | as IN16.1 and IN16.2 | IN17.1 |
 
 - **Links:** a page opens IN17. Topic names open nothing.
 - **States:** no build; no audit ("–" and "not audited"); a website too big to read whole says "cut".
@@ -563,11 +563,11 @@ or Search Console's 30 days ending on its newest day (`searchConsoleDates`).
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
-| IN17.1 | Boxes: Keywords, Words, Clicks from home, Links in | The page's figures; Keywords says how many in the top 3 | as IN16.5 | Read: `yourTopicPage` | IN16.5 |
+| IN17.1 | Boxes: Keywords, Words, Clicks from home, Internal links | The page's figures; Keywords says how many in the top 3 | as IN16.5 | Read: `yourTopicPage` | IN16.5 |
 | IN17.2 | Chart: places | Your place and the best tracked website's for each keyword | as IN10.1 | as IN17.1 | none |
 | IN17.3 | Table: keywords | Each keyword, your place, the leader and its page | as IN10.1 | as IN17.1 | IN14.3 |
 
-- **Links:** Words, Clicks from home and Links in open IN16 sorted on them. The leader's page opens IN15.
+- **Links:** Words, Clicks from home and Internal links open IN16 sorted on them. The leader's page opens IN15.
 - **States:** no build; no rows and no audit ("page" empty).
 - **Against the source:** as IN16.
 - **The eye:** not wired. Stand-in only.
@@ -612,7 +612,8 @@ or Search Console's 30 days ending on its newest day (`searchConsoleDates`).
 - **Reads:** `insightsPages.ts:pageDetail` (siteId, period, key, against "before") → `insightsPagesRead.ts:readPageDetail`;
   `insightsPageMonths.ts:pageMonths` (siteId, key); `pagesDays` (keys [key], against "nothing");
   `insightsPages.ts:pageKeywords` (siteId, period, key); `googleAnalyticsPageChannels.analyticsPageChannelExplorer`;
-  `clarityScreens.clarityPage`; `generativeSearch.generativeAnswer` when a row opens
+  `clarityScreens.clarityPage`; `generativeSearch.generativeAnswer` when a row opens;
+  `insightsPageRanks.ts:pageRanks` (siteId, key), part 07, whatever the dates
 - **Controls:** Dates. Month chart Show (only when more than one figure). Day chart Show. GA card Count menus as on
   Google Analytics, no Compare. Answers table: search, Assistants tick list, sorts (newest first), pager. Keywords
   table: search, sorts (Clicks first), pager.
@@ -623,14 +624,18 @@ or Search Console's 30 days ending on its newest day (`searchConsoleDates`).
 |---|---|---|---|---|---|
 | IN19.1 | Box: Clicks | Clicks with impressions under it | as IN18.1 (Figure: Clicks, Impressions) | as IN18.1 · Read: `readPageDetail` | IN18.1 |
 | IN19.2 | Boxes: Conversions, Average scroll depth, Cited by AI | As IN18.3 to IN18.5; scroll beside the whole website's; cited "In N of M answers to Q questions" | as IN18.3 to IN18.5 | as IN18 · Read: `readPageDetail` (refs from `holdPages`) · Worked out: cited counts every answer, rows each assistant's newest | IN18.3 to IN18.5 |
-| IN19.3 | Chart: 16 months | Monthly clicks, impressions, visits or conversions; this month and the same month a year back in colour | Source: Search Console website · Report: Performance · Filters: Page exactly the address, no country · Dates: each whole month · Figure: Clicks, Impressions; and GA Sessions, Key events by month | Fetched: nightly `keepPageMonthsOf` · Saved: `searchConsolePageMonths`, GA months · Read: `insightsPageMonths.ts:pageMonths` · Worked out: last whole month of the newest data, 16 back; empty when settling (4 days), too old or not kept | none |
+| IN19.3 | Chart: 16 months and the month so far | Monthly clicks, impressions, visits or conversions; this month and the same month a year back in colour | Source: Search Console website · Report: Performance · Filters: Page exactly the address, no country · Dates: each whole month · Figure: Clicks, Impressions; and GA Sessions, Key events by month | Fetched: nightly `keepPageMonthsOf` · Saved: `searchConsolePageMonths`, GA months · Read: `insightsPageMonths.ts:pageMonths` · Worked out: last whole month of the newest data, 16 back; empty when settling (4 days), too old or not kept. Then the month still going (`soFar`), drawn lighter, its figures the boxes' on This month (`pageDetail`), so they match IN19.1 and IN19.2 on This month | IN19.1, IN19.2 |
 | IN19.4 | Chart: day by day | as IN18.8 and IN18.9 for this page, no comparison | as IN18.8 | as IN18.8 | IN18.8 |
 | IN19.5 | Google Analytics card | Visits that began on the page and their conversions, by channel | Source: Google Analytics website · Report: Landing page · Filters: the path · Dates: the period · Figure: Sessions by channel | Read: `googleAnalyticsPageChannels.analyticsPageChannelExplorer` | GA9 |
-| IN19.6 | Clarity: where people got stuck and scroll by day | Rage, dead, quick back, excessive scroll and error clicks, against the website; scroll each day | Source: Microsoft Clarity website · Report: Dashboard · Filters: URL the page · Figure: Rage clicks, Dead clicks, Quick backs, Excessive scrolling, Script errors, Scroll depth | Saved: `clarityFigures` · Read: `readPageDetail` (`STUCK_KINDS`), `clarityScreens.clarityPage` | CL4 |
+| IN19.6 | Clarity: where people got stuck and scroll by week | Rage, dead, quick back, excessive scroll and error clicks, against the website; scroll a week as upright bars, this page beside the website, each weighted by its visits (Clarity's CL4.9 and CL4.10, since 18 December 2026) | Source: Microsoft Clarity website · Report: Dashboard · Filters: URL the page · Figure: Rage clicks, Dead clicks, Quick backs, Excessive scrolling, Script errors, Scroll depth | Saved: `clarityFigures` · Read: `readPageDetail` (`STUCK_KINDS`), `clarityScreens.clarityPage` | CL4 |
 | IN19.7 | Table: AI answers that cited this page | Question, Assistant, Asked on, Source place | Source: the saved answer · Check: the page's address is in the answer's sources, at that place | Saved: `aiAnswers` · Read: `readPageDetail` (`ANSWERS_A_PAIR` 60 an answer pair, first 40 sources) | Generative Search → a question |
+| IN19.9 | Part 07, Visibility: boxes Keywords, Outranked on, You lead on, Best position, and the chart's Show menu | Part 07's keywords (a tracked website on Google too); those a tracked website is above the page on; those no tracked website is above the page on; the page's best position on any of them. Keywords, Outranked on and You lead on open part 07 showing their keywords (`?ranks=`), and open nothing at 0; Best position opens its keyword | Source: a Google search for each keyword · Country: the website's · Figure: each website's position and page, on each website's own newest check | Fetched: Visibility's monthly collection · Saved: `siteKeywordRanks` (the page's keywords through the keyword copy; each tracked website's row), `siteSerpPages` for a tracked keyword a website's list lacks · Read: `insightsPageRanks.ts:pageRanks` via `trackedStandings` · Worked out: `pageRanksFigures.ts:aheadFigures`, `rowsShown`; the most searched first, `RANK_LOOKUPS_MOST` lookups | Visibility → a page's keywords; Visibility → a keyword's tracked websites |
+| IN19.10 | Part 07 chart: a row a keyword | Every keyword where a tracked website shows on Google, the most searched first, with its searches a month in the Volume column (Visibility's own volume, "–" when unknown; since 18 December 2026, "Add volume"): the page's dot (orange) and each tracked website above and below it, at its latest check, hover with position, page and checked day. A tracked website Visibility hasn't checked yet is named under the chart, never drawn | as IN19.9 | as IN19.9 | Visibility → a keyword |
 | IN19.8 | Table: keywords | Keywords Google showed the page for in the home country: Clicks, Impressions, Click rate, Position | Source: Search Console website · Report: Performance → Queries · Filters: Page exactly the address, Country home country · Dates: the period, back 90 days at most · Figure: Clicks, Impressions, CTR, Position | Fetched: `runStep` (pair, query and page) · Saved: `searchConsoleLists` pair DAY parts · Read: `insightsPages.ts:pageKeywords` via `forEachKeptPart` · Worked out: sums per keyword, position = positionSum / impressions to 1 place, first 8,000 | Search Console → Pages → a page (asked live) |
+| IN19.11 | Part 08: Harmonic centrality | Centrality, Internal links, Click depth, Only by menu and the rings, at the newest read of the pages, whatever the dates | as VI5.5 | Read: `insightsCentrality.ts:pageCentrality` via `readPageReach` | VI5.5, IN24.3 |
 
-- **Links:** Clicks opens the keywords, Conversions the GA card, scroll the Clarity part, Cited the answers. An answer
+- **Links:** Clicks opens the keywords, Conversions the GA card, scroll the Clarity part, Cited the answers. Part 07's
+  boxes jump to it, Best position opens IN23 for its keyword, and each row opens IN23. An answer
   row opens the answer under it; a cited page in it opens its Insights page. The back row returns to IN18 or IN21.
   Keyword names open nothing.
 - **States:** page not found (no own page, no refs, no Clarity rows); a section off (its box goes); no visits ("No
@@ -688,7 +693,7 @@ or Search Console's 30 days ending on its newest day (`searchConsoleDates`).
 | IN21.4 | Box: A tracked website ranks above you | Keywords where a tracked website beats your best place | Source: a Google search · Search: the keyword · Country: the website's · Figure: position of the tracked website against yours | Fetched: Visibility's first-page buys · Saved: `siteSerpPages` · Read: `insightsCannibalisationReads.ts:resultsOf` (first 500 on the Visibility list) | IN22.5 |
 | IN21.5 | Chart: which page Google showed | Each page's impressions, clicks or position each day (week past 45 days) | Source: Search Console website · Report: Performance · Filters: Query each shared keyword, Page each address, Country home country · Dates: the period inside 90 days · Figure: Impressions, Clicks, Position by date | Saved: `searchConsoleLists` pair DAY parts · Read: `pairDays` via `forEachKeptPart` · Worked out: position = positionSum / impressions | IN22.4 |
 | IN21.6 | Each page's figures | Clicks (home country), Visits, Conversions, Scroll depth, Cited, side by side | as IN18.1 to IN18.5 | Read: `pairDetail` via `readPageDetail` | IN19.1, IN19.2 |
-| IN21.7 | What each page says | Title, main heading, word count, in your topical map, links from your other pages, anchor text | Source: the website's own pages · Check: read each page's title, h1, words and links | Fetched: the map build's page reads · Saved: `topicPageReads` (this month or last), `insightMapPages` · Read: `pairSays` | IN8 |
+| IN21.7 | What each page says | Title, main heading, word count, in your topical map, internal links (as IN24.3), anchor text | Source: the website's own pages · Check: read each page's title, h1, words and links | Fetched: the map build's page reads · Saved: `topicPageReads` (this month or last), `insightMapPages` · Read: `pairSays` | IN8 |
 | IN21.8 | Table: keywords | Keyword, Impressions, Clicks, URL changes, Position, Shown most | as IN20.1 and IN21.5 | Read: `pairDetail` · Worked out: `shownMost` by impressions | IN22 |
 
 - **Links:** each page's name opens IN19. A keyword opens IN22. Boxes open the parts, two narrowed (`google=one`,
@@ -723,10 +728,107 @@ or Search Console's 30 days ending on its newest day (`searchConsoleDates`).
 - **Against the source:** a Google search for the keyword in the website's country, on Visibility's check day.
 - **The eye:** not wired. Stand-in only.
 
+### IN23. Insights → Pages → a page → a keyword
+
+- **Address:** `/app/insights/<siteId>/pages/keyword?keyword=<words>&key=<pageKey>&…` · **Opened from:** IN19 part 07
+- **Reads:** `insightsPageRanks.ts:keywordRanks` (siteId, keyword, key) → `siteRecords.ts:readKeywordRecord`, the read
+  Visibility's keyword screen makes
+- **Controls:** no Dates: the newest check only. Pages table: search, sorts (Position first, best first), pager.
+- **Automated tests:** `pageRanksLook.test.tsx`, `convex/insightsPageRanks.test.ts`, the eye's
+  `convex/utils/sees/insightsPageKeywordFindings.test.ts`
+- **Order:** tracked websites best first (`bestFirst`), which Visibility's own keyword screen doesn't do
+- **Latest checks only:** a tracked website's row from before its own latest keyword check counts as no place, on
+  this page and on Visibility → a keyword alike (`trackedStandings`)
+- **Checked against the source:** 18 December 2026, `app designer uk` on ronins.co.uk against Visibility's own
+  `keywordRecord`: the same positions, pages and volume. Not against Google.
+
+| Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
+|---|---|---|---|---|---|
+| IN23.1 | Box: Your position | The website's position for the keyword | Source: a Google search · Country: the website's · Figure: its position | Saved: `siteKeywordRanks` · Read: `keywordRanks` (`record.rank`) | Visibility → a keyword |
+| IN23.2 | Box: Top position | The highest position of any tracked website | as IN23.1, each tracked website | Saved: `siteKeywordRanks`, `siteSerpPages` · Read: `keywordRanks` via `trackedStandings` | Visibility → a keyword |
+| IN23.3 | Box: Ahead of you | Tracked websites above the website | as IN23.2 | as IN23.2 | IN19.9 |
+| IN23.4 | Box: Volume | Searches a month. Opens nothing: there's no list behind one figure | Source: saved supplier answer · Figure: search volume | Saved: `siteKeywordRanks.volume`, else Google Ads' bought figure · Read: `keywordRanks` | Visibility → a keyword |
+| IN23.5 | Chart: Where each website ranks | A dot a website, yours orange, hover with position, page and checked day | as IN23.2 | as IN23.2 | IN19.10 |
+| IN23.6 | Table: the page Google showed for each website | Page, Position, Ahead by, Checked | as IN23.2 | as IN23.2 | Visibility → a keyword |
+
+- **Links:** the back row opens IN19 at part 07. Your page opens IN19. A tracked website's page opens its live page in a new
+  tab (Anthony, 18 December 2026: "Open their page"). Check it opens that website, not Hakken.
+- **States:** Visibility off for the company; the website not on Google for it ("–", said in the (i)); no tracked
+  website on Google for it.
+- **Against the source:** a Google search for the keyword in the website's country, on each website's check day.
+- **The eye:** `insights.pageKeyword`, own findings `insightsPages.ts:insightsPageKeywordFindings`.
+
+### IN24. Harmonic Centrality → a website
+
+- **Address:** `/app/insights/<siteId>/centrality` (`?page=` opens the map on a page) · **Opened from:** the menu, IN19 part 08
+- **Reads:** `insightsCentrality.ts:centralityPages` and `centralityFigures`; a picked page's links,
+  `pageCentralityLinkers`
+- **Controls:** no Dates: the newest read of the pages, and Google clicks of the last whole month. The map's search,
+  Classification tick list, Watch it grow, Turn, zoom and fill. The table's search, Click depth and Internal links tick
+  lists (address `depth`, `links`), sorts (Centrality first, 1st on top) and pager.
+- **Automated tests:** `centralityLook.test.tsx`, `convex/sitePageReach.test.ts`, `convex/sitePageLinks.test.ts`,
+  `convex/utils/harmonicCentrality.test.ts`, the eye's `convex/utils/sees/insightsCentralityFindings.test.ts`
+- **Checked against the source:** never.
+
+| Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
+|---|---|---|---|---|---|
+| IN24.1 | Boxes | Pages, 1 click, 2 or 3 clicks, No links found (4 or more on a big website) | Source: the website's sitemap and the site audit · Check: count the sitemap's pages that open, and the audit's click depth of three | Read: `siteLinkRuns.shown`, `sitePageLinks` · Worked out: `sitePageLinksRun.ts:step` via `reachOfPages` | IN24.3 |
+| IN24.2 | Map | Home in the middle, a shell for each click, a dot a page. Over 400 pages, a dot a classification | As IN24.3 for the page pointed at | Placed by `clicksLayout.ts:placeByClicks`, drawn by `ConstellationMap.tsx` | IN24.3 |
+| IN24.3 | Table: Centrality, Click depth, Internal links | The page's place, its fewest clicks from home, and the other pages that link to it in their words | Source: the website's own pages · Check: open three pages and find the link in their words, not the menu or footer | Read by Firecrawl into `topicPageReads`, once a month · Saved: `sitePageLinks`, `sitePageLinkers` | VI5.5, IN19.11 |
+| IN24.4 | Table: Google clicks | Clicks in the last whole month, the home country | As IN18's Clicks for Last month | Read: `insightsPagesRead.ts:readPages` | IN18 |
+
+- **Links:** a row and a page's card open IN19. Each box narrows the table to the pages behind its number.
+- **States:** Visibility off; no site audit; an audit that couldn't open the website; pages not read yet, being read or
+  not readable; some pages not read; past the most read (5,000); no sitemap; Search Console off (no Google clicks).
+- **The eye:** `insights.centrality`, own findings `insightsCentrality.ts:centralityFindings`.
+
+### IN25. Harmonic Centrality → a group, and the list a box opens
+
+- **Address:** `/app/insights/<siteId>/centrality/group?group=<classification id>` and
+  `/app/insights/<siteId>/centrality/list?show=every|one|some|many` · **Opened from:** IN24 on a website of over 400 pages
+- **Reads:** as IN24.
+- **Checked against the source:** never. No website of over 400 pages has been read yet.
+
+| Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
+|---|---|---|---|---|---|
+| IN25.1 | Group: boxes, map and table | IN24 for one classification. The map draws its easiest 399 with home, the table has them all | as IN24 | as IN24, `centralityPages.ts:drawnPages` | IN24 |
+| IN25.2 | List: table | The pages a box counts, each with its classification | as IN24 | as IN24, `centralityPages.ts:IN_LIST` | IN24 |
+
+- **The eye:** the group's is `insights.centralityGroup`. The list has the stand-in only.
+
+### IN26. Insights → Freshness
+
+- **Address:** `/app/insights/<siteId>/freshness` (`?age=` the ages ticked, `?show=` the chart's figure) · **Opened from:** the menu, straight after Pages
+- **Reads:** `insightsFreshness.ts:freshnessFigures` (boxes, chart, eye), `freshnessList` (the table), `freshnessFile` (its download)
+- **Controls:** Dates (no custom dates). The chart's Show (Pages, Clicks or Impressions). The table's search, Last changed tick
+  list, sorts (oldest first; most clicks first with no dates), pager and Download. Limits: `OLD_AFTER_MONTHS` 12,
+  `LATELY_MONTHS` 3, `LONG_TAIL_WORDS` 5, `BULK_PAGES` 50 and `BULK_SHARE` a tenth (`convex/utils/freshness.ts`).
+- **Automated tests:** `freshnessLook.test.tsx` (every period, two websites), `convex/insightsFreshness.test.ts`,
+  `convex/utils/freshness.test.ts`, long-tail clicks in `convex/searchConsoleCountriesKept.test.ts`, the eye's
+  `convex/utils/sees/insightsFreshnessFindings.test.ts` (every period) and `convex/seesOldPages.test.ts`
+- **Checked against the source:** never. On 19 December 2026 its ages on ronins.co.uk added up to the 142 dates in the
+  website's sitemap, and its long-tail clicks matched the saved daily searches for five periods and their dates before.
+
+| Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
+|---|---|---|---|---|---|
+| IN26.1 | Boxes: Old pages, Fresh pages | Pages unchanged for a year or more; pages changed in 3 months, All at once left out | Source: the website's sitemap · Check: count its `lastmod` dates before the same day last year, and since the same day 3 months back | Fetched: `sitemapRead.ts:readWebsiteSitemap` · Saved: `siteSitemapParts.lastmods` · Read: `sitemapParts.ts:sitemapDates` · Worked out: `utils/freshness.ts:ageReader`, on the UK day | IN26.4 |
+| IN26.2 | Box: Their clicks | Clicks to pages over a year old, against the dates before | as IN26.5, the old pages added up | as IN26.5 | IN26.5 |
+| IN26.3 | Box: Long-tail | Clicks to those pages from searches of 5 words or more. No move on Last 3, 6 and 12 months: the dates before have no searches for each page | Source: Search Console website · Report: Performance → Pages → the page → Queries · Filters: Country home country · Dates: the period · Figure: Clicks of queries of 5 words or more, added up | Fetched: `runStep` (pair) or `longListRows` · Worked out: `searchConsolePeriods.ts` via `longTailClicks` · Saved: `searchConsolePeriods` list `countryPage`, `longTail` | SC8's download |
+| IN26.4 | Chart | Pages, clicks or impressions by age; the old in orange; a nought written | as IN26.1 and IN26.5 | Worked out: `insightsFreshness.ts:addUpAges` | IN26.1, IN26.2 |
+| IN26.5 | Table: Last changed, Clicks, Up or down, IMPS, Long-tail | Each page, a page's two forms as one, its date as its sitemap gives it | Last changed: the sitemap. Clicks and IMPS: Source: Search Console website · Report: Performance → Pages · Filters: Country home country · Dates: the period | Read: `readFreshness`, the page list `yourPages` as IN18, `countryPage` NOW and BEFORE | Clicks: IN18, IN19.1, SC8.6. IMPS: IN19.1. A page's section links count with it, where SC8 lists each as its own row, so SC8.6 shows fewer for a page with any |
+
+- **Recompute:** the ages' pages add up to the table's total. Each age's clicks are its rows' added up.
+- **Links:** a row opens IN19, whose back row returns here. Each box narrows the table to the pages behind its number.
+- **States:** no sitemap found; not looked for yet; a sitemap with no dates (no boxes or chart, opens on clicks); many pages
+  sharing a date (All at once); a sitemap that couldn't be opened; Search Console off (its boxes, columns, Dates and the chart's
+  Show go) or with no figures for the dates yet; nothing before to compare with (Up or down goes); the page list still being made.
+- **The eye:** `insights.freshness`, own findings `insightsFreshness.ts:freshnessFindings`. A press reads the words of the 3 old
+  pages shown most (`seesOldPages.ts`), and a quote that isn't on one of them never shows.
+
 ## Forwards
 
 - `/app/insights` → `/app/insights/reports`.
-- `/app/insights/reports`, `/topical-maps`, `/topics`, `/pages` and `/cannibalisation` → the first of the company's own
+- `/app/insights/reports`, `/topical-maps`, `/topics`, `/pages`, `/centrality`, `/cannibalisation` and `/freshness` → the first of the company's own
   websites with Insights on (built first, then by name), at the same screen. With none: "No websites yet".
 - Any other `/app/insights/<anything>` not matched → `/app` (the Dashboard), from the Insights section taken out on
   4 December 2026.

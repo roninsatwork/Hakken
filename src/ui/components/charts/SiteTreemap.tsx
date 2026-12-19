@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ResponsiveContainer, Treemap } from "recharts";
 import { ChartTooltipRow, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
 import { MouseReadout } from "@/src/ui/components/charts/MouseReadout";
@@ -74,11 +74,14 @@ export function captionFor(caption: string, shortCaption: string | undefined, wi
   return caption.length > room && shortCaption ? shortCaption : cut(caption, width);
 }
 
-function Box(props: Partial<Node> & { hovered?: string | null; onHover?: (id: string | null) => void; opens?: boolean }) {
-  const { x = 0, y = 0, width = 0, height = 0, depth, id, name = "", caption = "", shortCaption, colour, shade = 0, hovered, onHover, opens = false } = props;
+function Box(props: Partial<Node> & { hovered?: string | null; onHover?: (id: string | null) => void; opens?: boolean; onNamed?: (id: string, named: boolean) => void }) {
+  const { x = 0, y = 0, width = 0, height = 0, depth, id, name = "", caption = "", shortCaption, colour, shade = 0, hovered, onHover, opens = false, onNamed } = props;
+  const labelled = width > LABEL_MIN_WIDTH && height > LABEL_MIN_HEIGHT;
+  useEffect(() => {
+    if (depth === 1 && id) onNamed?.(id, labelled);
+  }, [depth, id, labelled, onNamed]);
   // The whole map is a box of its own, underneath the rest: only the parts are drawn.
   if (depth !== 1) return null;
-  const labelled = width > LABEL_MIN_WIDTH && height > LABEL_MIN_HEIGHT;
   return (
     <g className={opens ? "cursor-pointer" : undefined} onMouseEnter={() => onHover?.(id ?? null)} onMouseLeave={() => onHover?.(null)}>
       <rect
@@ -105,12 +108,20 @@ function Box(props: Partial<Node> & { hovered?: string | null; onHover?: (id: st
   );
 }
 
-export function SiteTreemap({ items, onOpen, height = 320 }: {
+export function SiteTreemap({ items, onOpen, onUnnamed, height = 320 }: {
   items: SiteTreemapItem[];
   /** A box clicked: open its screen. Left out, a box is read on hover and shows no pointer, as a click does nothing. */
   onOpen?: (id: string) => void;
+  /** Told which boxes are too small for their name once they're drawn, so a line under the map can name exactly those. */
+  onUnnamed?: (ids: readonly string[]) => void;
   height?: number;
 }) {
+  const named = useRef(new Map<string, boolean>());
+  const onNamed = useCallback((id: string, fits: boolean) => {
+    if (named.current.get(id) === fits) return;
+    named.current.set(id, fits);
+    onUnnamed?.([...named.current].filter(([, fitted]) => !fitted).map(([one]) => one));
+  }, [onUnnamed]);
   const [hovered, setHovered] = useState<string | null>(null);
   const map = useRef<HTMLDivElement>(null);
   // A box with nothing to size it by still gets a sliver, so every part can be found.
@@ -129,7 +140,7 @@ export function SiteTreemap({ items, onOpen, height = 320 }: {
             nameKey="name"
             aspectRatio={4 / 3}
             isAnimationActive={false}
-            content={<Box hovered={hovered} onHover={setHovered} opens={Boolean(onOpen)} />}
+            content={<Box hovered={hovered} onHover={setHovered} opens={Boolean(onOpen)} {...(onUnnamed ? { onNamed } : {})} />}
             onClick={(node) => {
               if (typeof node.id === "string") onOpen?.(node.id);
             }}

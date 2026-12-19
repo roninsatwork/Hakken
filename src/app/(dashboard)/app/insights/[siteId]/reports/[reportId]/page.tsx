@@ -18,6 +18,7 @@ import { Conversions } from "../../../_components/reports/ReportConversions";
 import {
   AiAnswers, HowPeopleRead, KeywordsWonAndLost, Leads, PagesUpAndDown, QuickWins, SiteHealth, TrackedPages,
 } from "../../../_components/reports/ReportMoreParts";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * One SEO Report, as it was saved (insights-seo-report-plan-2026-12-07.md, "The report"): the header, then each part
@@ -37,7 +38,7 @@ export default function ReportPage() {
   const spans = useReportSpans(report?.body);
   const back = { label: t("back"), href: reportsHref(siteId) };
 
-  if (report === undefined) return <div className="h-64 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (report === undefined) return <LoadingBlock className="h-64" />;
   if (report === null || report.siteId !== siteId || !spans) {
     return (
       <>

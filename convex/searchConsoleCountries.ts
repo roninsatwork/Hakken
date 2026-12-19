@@ -272,6 +272,11 @@ async function clearSomeOf(ctx: MutationCtx, companyWebsiteId: Id<"companyWebsit
     .withIndex("by_hold_country_type_week", (q) => q.eq("companyWebsiteId", companyWebsiteId).eq("country", country))
     .take(CLEAR_ROWS);
   for (const row of weeks) await ctx.db.delete(row._id);
+  const updateSpans = await ctx.db
+    .query("searchConsoleUpdateSpans")
+    .withIndex("by_hold_country_type_span", (q) => q.eq("companyWebsiteId", companyWebsiteId).eq("country", country))
+    .take(CLEAR_ROWS);
+  for (const row of updateSpans) await ctx.db.delete(row._id);
   const seen = await ctx.db
     .query("searchConsoleSeen")
     .withIndex("by_hold_country_type_kind_key", (q) => q.eq("companyWebsiteId", companyWebsiteId).eq("country", country))
@@ -287,7 +292,7 @@ async function clearSomeOf(ctx: MutationCtx, companyWebsiteId: Id<"companyWebsit
     ? await deleteBooks(ctx, companyWebsiteId, { country }, CLEAR_RECORDS) && await deletePeriodBooks(ctx, companyWebsiteId, { country }, CLEAR_RECORDS)
     : false;
   return lists.length < CLEAR_RECORDS && periods.length < CLEAR_RECORDS && days.length < CLEAR_ROWS && weeks.length < CLEAR_ROWS && seen.length < CLEAR_ROWS
-    && seenDays.length < CLEAR_ROWS && booksGone;
+    && seenDays.length < CLEAR_ROWS && updateSpans.length < CLEAR_ROWS && booksGone;
 }
 
 /** A country's held days forgotten on its connection: the next collection fetches its whole 90 days again. */

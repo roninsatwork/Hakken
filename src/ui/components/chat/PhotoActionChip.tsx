@@ -62,7 +62,7 @@ export function PhotoActionChip({
   };
 
   return (
-    <div className="mt-1 max-w-[34rem] rounded-[12px] border border-border-dim bg-foreground/[0.03] p-4 flex flex-col gap-2">
+    <div className="mt-1 max-w-[34rem] border border-border-dim bg-foreground/[0.03] p-4 flex flex-col gap-2">
       <span className="text-[9px] font-medium uppercase tracking-[0.2em] text-muted flex items-center gap-1.5">
         <ClipboardList className="w-3 h-3" />
         {labels.heading}
@@ -85,7 +85,7 @@ export function PhotoActionChip({
             type="button"
             onClick={handleConfirm}
             disabled={isFiling}
-            className="self-start px-4 py-2 rounded-[10px] text-[12px] font-medium text-on-brand bg-brand hover:opacity-90 disabled:opacity-50 transition-all flex items-center gap-2"
+            className="self-start px-4 py-2 text-[12px] font-medium text-on-brand bg-brand hover:opacity-90 disabled:opacity-50 transition-all flex items-center gap-2"
             style={accentColor ? { backgroundColor: accentColor } : undefined}
           >
             {isFiling && <Loader2 className="w-3 h-3 animate-spin" />}

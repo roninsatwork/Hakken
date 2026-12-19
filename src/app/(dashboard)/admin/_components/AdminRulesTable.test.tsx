@@ -29,17 +29,12 @@ function renderTable(overrides: Partial<Parameters<typeof AdminRulesTable>[0]> =
     pageSize: 15,
     onPageChange: vi.fn(),
     getRowHref: (rule: AdminRuleTableRow) => `/admin/ai/rules/${rule._id}`,
-    getEditHref: (rule: AdminRuleTableRow) => `/admin/ai/rules/${rule._id}`,
-    onToggleActive: vi.fn(),
-    onDelete: vi.fn(),
     labels: {
       priority: "Priority",
       rule: "Rule",
       status: "Status",
-      activate: "Activate",
-      deactivate: "Deactivate",
-      edit: "Edit",
-      delete: "Delete",
+      on: "On",
+      off: "Off",
     },
     ...overrides,
   };
@@ -60,17 +55,13 @@ describe("AdminRulesTable", () => {
     expect(push).toHaveBeenCalledWith("/admin/ai/rules/rule_1");
   });
 
-  it("uses shared action callbacks without navigating", () => {
-    const onToggleActive = vi.fn();
-    const onDelete = vi.fn();
-    renderTable({ onToggleActive, onDelete });
+  it("says On or Off in words and carries no buttons: switching and deleting are on the rule's page", () => {
+    renderTable({ rules: [baseRule, { ...baseRule, _id: "rule_2" as never, name: "Quiet rule", isActive: false }], totalCount: 2 });
 
-    fireEvent.click(screen.getByRole("button", { name: "Deactivate" }));
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-
-    expect(onToggleActive).toHaveBeenCalledWith(baseRule);
-    expect(onDelete).toHaveBeenCalledWith(baseRule);
-    expect(push).not.toHaveBeenCalled();
+    expect(screen.getByText("On")).toBeInTheDocument();
+    expect(screen.getByText("Off")).toBeInTheDocument();
+    // A row opens its page or carries buttons, never both (docs/design-system/components/RowActions).
+    expect(screen.queryByRole("button", { name: /Delete|Deactivate|Activate/ })).not.toBeInTheDocument();
   });
 
   it("renders the shared empty row", () => {

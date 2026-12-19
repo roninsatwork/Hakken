@@ -19,12 +19,18 @@ import { AGENT_RUN_KINDS, AGENT_WORK, AGENT_WORK_KINDS, agentWorkOf, type AgentR
 /** The platform's agents read at most at once: its catalogue, a few dozen today. */
 export const AGENT_CATALOG_LIMIT = 500;
 
+/**
+ * Each filter is a tick list (17 December 2026, AGENTS.md: "Filters are tick lists"): an agent shows when it matches
+ * any choice ticked in each. Left out, a filter keeps everything. The statuses don't overlap: working now, on but not
+ * working, and a draft not working.
+ */
 export const agentInventoryFilters = {
-  what: v.optional(v.union(...AGENT_WORK_KINDS.map((kind) => v.literal(kind)))),
-  when: v.optional(v.union(...AGENT_RUN_KINDS.map((kind) => v.literal(kind)))),
-  status: v.optional(v.union(v.literal("working"), v.literal("active"), v.literal("draft"))),
+  what: v.optional(v.array(v.union(...AGENT_WORK_KINDS.map((kind) => v.literal(kind))))),
+  when: v.optional(v.array(v.union(...AGENT_RUN_KINDS.map((kind) => v.literal(kind))))),
+  status: v.optional(v.array(v.union(v.literal("working"), v.literal("active"), v.literal("draft")))),
 };
-type AgentInventoryFilters = { what?: AgentWorkKind; when?: AgentRunKind; status?: "working" | "active" | "draft" };
+type AgentStatus = "working" | "active" | "draft";
+type AgentInventoryFilters = { what?: AgentWorkKind[]; when?: AgentRunKind[]; status?: AgentStatus[] };
 
 /** The runs in flight now, a bounded read: what makes an agent "Working now" on the Agents screen and in its filters. */
 export async function liveAgentRuns(ctx: { db: QueryCtx["db"] }): Promise<Array<Doc<"agentRuns">>> {
@@ -65,21 +71,22 @@ function agentInventoryExpression(q: AgentFilterBuilder, filters: AgentInventory
   const unknownRole = q.and(q.neq(q.field("systemKey"), undefined), ...Object.keys(AGENT_WORK).map((key) => q.neq(q.field("systemKey"), key)));
   const among = (ids: Set<Id<"agents">>) => anyOf([...ids].map((id) => q.eq(q.field("_id"), id)));
   const notAmong = (ids: Set<Id<"agents">>) => (ids.size === 0 ? own : q.and(...[...ids].map((id) => q.neq(q.field("_id"), id))));
-  const parts: Array<Expression<boolean>> = [q.neq(q.field("isGlobal"), false)];
-  if (filters.what) {
-    const what = filters.what;
-    parts.push(what === "own" ? own : what === "platform" ? anyOf([holds(keysWhere((work) => work.what === "platform")), unknownRole]) : holds(keysWhere((work) => work.what === what)));
-  }
-  if (filters.when) {
-    const when = filters.when;
+  const always = q.neq(q.field("isGlobal"), false);
+  const notWorking = facts.working.size === 0 ? always : q.and(...[...facts.working].map((id) => q.neq(q.field("_id"), id)));
+  const whatIs = (what: AgentWorkKind) =>
+    what === "own" ? own : what === "platform" ? anyOf([holds(keysWhere((work) => work.what === "platform")), unknownRole]) : holds(keysWhere((work) => work.what === what));
+  const whenIs = (when: AgentRunKind) => {
     const ways = [holds(keysWhere((work) => work.when === when))];
     if (when === "schedule") ways.push(q.and(own, among(facts.scheduled)));
     if (when === "asked") ways.push(unknownRole, q.and(own, notAmong(facts.scheduled)));
-    parts.push(anyOf(ways));
-  }
-  if (filters.status === "working") parts.push(among(facts.working));
-  if (filters.status === "active") parts.push(q.eq(q.field("isActive"), true));
-  if (filters.status === "draft") parts.push(q.eq(q.field("isActive"), false));
+    return anyOf(ways);
+  };
+  const statusIs = (status: AgentStatus) =>
+    status === "working" ? among(facts.working) : q.and(q.eq(q.field("isActive"), status === "active"), notWorking);
+  const parts: Array<Expression<boolean>> = [always];
+  if (filters.what) parts.push(anyOf(filters.what.map(whatIs)));
+  if (filters.when) parts.push(anyOf(filters.when.map(whenIs)));
+  if (filters.status) parts.push(anyOf(filters.status.map(statusIs)));
   return allOf(parts);
 }
 
@@ -121,9 +128,9 @@ export const getAgentFilterCounts = superAdminQuery({
       status: facts.working.has(agent._id) ? "working" : agent.isActive ? "active" : "draft",
     }));
     const keeps = (row: (typeof rows)[number], skip?: keyof AgentInventoryFilters) =>
-      (skip === "what" || !args.what || row.work.what === args.what)
-      && (skip === "when" || !args.when || row.work.when === args.when)
-      && (skip === "status" || !args.status || (args.status === "active" ? row.status !== "draft" : row.status === args.status));
+      (skip === "what" || !args.what || args.what.includes(row.work.what))
+      && (skip === "when" || !args.when || args.when.includes(row.work.when))
+      && (skip === "status" || !args.status || args.status.includes(row.status as AgentStatus));
     const counted = (skip: keyof AgentInventoryFilters, of: (row: (typeof rows)[number]) => string[]) => {
       const counts: Record<string, number> = { all: 0 };
       for (const row of rows.filter((entry) => keeps(entry, skip))) {
@@ -137,8 +144,7 @@ export const getAgentFilterCounts = superAdminQuery({
       capped: read.length >= AGENT_CATALOG_LIMIT,
       what: counted("what", (row) => [row.work.what]),
       when: counted("when", (row) => [row.work.when]),
-      // A working agent is an active one too.
-      status: counted("status", (row) => (row.status === "working" ? ["working", "active"] : [row.status])),
+      status: counted("status", (row) => [row.status]),
     };
   },
 });

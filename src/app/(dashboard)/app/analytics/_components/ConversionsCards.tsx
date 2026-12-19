@@ -1,5 +1,7 @@
 "use client";
 
+import { OTHER_KIND } from "@/convex/utils/sees/analyticsChannel";
+import { analyticsLine, inSentence as lowered, partOf, useAnalyticsUpdates } from "./analyticsUpdates";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
@@ -16,6 +18,7 @@ import { useSiteParam } from "../../sites/_components/useSiteParam";
 import { useFlowKindName } from "./ConversionParts";
 import { COMPARES, COUNTS, Choice, useBeforeName, useMapWords, type Compare } from "./ConversionsMapChoices";
 import { useEventName } from "./useEventName";
+import { useSpanWords } from "./VisitsCharts";
 import { periodWord, useAnalyticsArgs, useAnalyticsHref, useAnalyticsStatus, useFromHere, usePeriod, useStep } from "./useAnalytics";
 
 /**
@@ -30,6 +33,12 @@ export const COLUMNS = ["kind", "channel", "device", "country"] as const;
 // Page kind too since the landing pages by kind are kept a day at a time (DAY_ONLY_LISTS); nothing to draw until the first night after 2026-10-29.
 const LINE_COLUMNS = ["kind", "channel", "device", "country"] as const;
 const SHOWS = ["rate", "per"] as const;
+
+/** The dates a chart draws, by name where they have one: "November", or "Last 3 months". Its hint opens with them. */
+function useDrawnDates(points: ReadonlyArray<{ day: string; lastDay?: string }> | undefined): string {
+  const last = points?.[points.length - 1];
+  return useSpanWords(points?.[0] && last ? { from: points[0].day, to: last.lastDay ?? last.day } : null, null).now;
+}
 
 /** A column's name on screen: a page kind's, a channel's own, a device's word, a country's name (the main one for ""). */
 export function useColumnName(columns: ConversionColumns, kinds: ReadonlyArray<{ kind: string; name: string | null }>, main: string | null) {
@@ -99,10 +108,11 @@ export function ConversionsMapCard() {
  * card is that conversion's and offers no Conversion menu; its title names
  * it and the lines: "Purchase a day, a line per channel".
  */
-export function ConversionsByKindCard({ event, name, hint }: { event?: string; /** How the title names the conversion, when not its own name ("Purchases"). */ name?: string; /** The line under the title, when the screen has its own words for it. */ hint?: string } = {}) {
+export function ConversionsByKindCard({ event, name }: { event?: string; /** How the title names the conversion, when not its own name ("Purchases"). */ name?: string; } = {}) {
   const t = useTranslations("googleAnalytics.conversionsMap");
   const args = useAnalyticsArgs();
   const status = useAnalyticsStatus();
+  const tx = useTranslations("googleAnalytics.conversionExplorer");
   const nameOf = useEventName();
   const [step] = useStep();
   const events = (status?.connection?.events ?? []).filter((event) => event.counted).map((event) => event.eventName);
@@ -111,20 +121,26 @@ export function ConversionsByKindCard({ event, name, hint }: { event?: string; /
   const [columns, setColumns] = useSiteParam<(typeof LINE_COLUMNS)[number]>("linesBy", "channel", LINE_COLUMNS);
   const chosen = event ?? (eventName || events[0] || "");
   const lines = useQuery(api.googleAnalyticsConversionsMap.analyticsConversionsByKindChart, status?.connection?.newestDay && chosen ? { ...args, columns, eventName: chosen } : "skip");
+  const dates = useDrawnDates(lines?.points);
   const choices = useQuery(api.searchConsoleCountries.searchConsoleCountryChoices, { siteId: args.siteId });
   const columnName = useColumnName(columns, [], choices?.main ?? null);
+  const updatesOf = useAnalyticsUpdates();
   const controls = (
-    <div className="flex flex-wrap items-center gap-2">
+    <>
       {event ? null : <Choice label={t("conversion")} value={chosen} choices={events.length > 0 ? events : [chosen]} word={nameOf} onChange={setEventName} />}
       <Choice label={t("count")} value={count} choices={COUNTS} word={(choice) => t(`counts.${choice}`)} onChange={setCount} />
       <Choice label={t("columns")} value={columns} choices={LINE_COLUMNS} word={(choice) => t(`columnsOf.${choice}`)} onChange={setColumns} />
-    </div>
+    </>
   );
   return (
     <ConversionsByKindChart
-      title={event ? t("linesTitleFor", { event: name ?? nameOf(event), column: t(`columnsLower.${columns}`) }) : t("linesTitle")}
-      hint={event ? hint ?? t("linesHintDid", { column: t(`columnsLower.${columns}`) }) : undefined}
+      title={event ? t("linesTitleFor", { step, event: name ?? nameOf(event), column: t(`columnsLower.${columns}`) }) : t("linesTitle")}
+      hint={[
+        event ? t("datesHint", { period: dates }) : null,
+        lines?.heldFrom ? tx("heldFrom", { date: formatDay(lines.heldFrom) }) : null,
+      ].filter(Boolean).join(" ") || undefined}
       controls={controls}
+      pick={{ label: t(`linesMenu.${columns}`), every: t(`linesEvery.${columns}`), nothing: t(`linesNothing.${columns}`) }}
       columns={(lines?.columns ?? []).map((column) => ({ key: column.key, name: columnName(column.key) }))}
       points={lines?.points ?? []}
       count={count}
@@ -134,6 +150,19 @@ export function ConversionsByKindCard({ event, name, hint }: { event?: string; /
         csvHead: { day: t("csv.day"), visits: t("csv.visits"), did: t("csv.did"), times: t("csv.times"), rate: t("csv.rate") },
       }}
       exportName="google-analytics-conversions-by-kind"
+      updatesFor={(shown) => {
+        // "Other" is every kind the lines don't name; every other column is one channel, kind, device or country.
+        const named = shown.filter((key) => key !== OTHER_KIND);
+        const rest = columns === "kind" && named.length < shown.length;
+        const asked = columns === "kind" ? { of: "kinds" as const, lines: (lines?.columns ?? []).map((column) => column.key).filter((key) => key !== OTHER_KIND), rest }
+          : columns === "channel" ? { of: "channels" as const, lines: named, rest: false } : { of: columns === "device" ? "devices" as const : "countries" as const, lines: named };
+        const line = (key: string) => {
+          const at = key === OTHER_KIND ? asked.lines.length : asked.lines.indexOf(key);
+          const did = partOf(at, count === "events" ? "e0t" : "e0v");
+          return analyticsLine({ key, noun: columnName(key), count: did, ...(count === "rate" ? { per: partOf(at, "visits"), scale: 100, say: (value: number) => `${value.toFixed(1)}%` } : {}) });
+        };
+        return updatesOf({ lines: asked, events: [chosen], drawn: shown.map(line) });
+      }}
       caption={status?.host}
       emptyText={lines === undefined ? undefined : t("noDays")}
     />
@@ -147,7 +176,7 @@ export function ConversionsByKindCard({ event, name, hint }: { event?: string; /
  * title names the conversion and the figure: "Visits it took for one
  * purchase, day by day".
  */
-export function ConversionsOverTimeCard({ opening }: { opening?: { event?: string | null; show?: ConversionsOverTimeShow; /** The screen's own title and hint, when it has them (a conversion's own screen). */ title?: string; hint?: string; /** On a conversion's own screen the card is that conversion's: no Conversion menu (board "Conversion"). */ pinned?: boolean } } = {}) {
+export function ConversionsOverTimeCard({ opening }: { opening?: { event?: string | null; show?: ConversionsOverTimeShow; /** The screen's own title, when it has one (a conversion's own screen). */ title?: string; /** A shop's purchase, so its hint says bought. */ bought?: boolean; /** On a conversion's own screen the card is that conversion's: no Conversion menu (board "Conversion"). */ pinned?: boolean } } = {}) {
   const t = useTranslations("googleAnalytics.conversionsMap");
   const tf = useTranslations("googleAnalytics.filters");
   const args = useAnalyticsArgs();
@@ -163,7 +192,9 @@ export function ConversionsOverTimeCard({ opening }: { opening?: { event?: strin
   const chosen = eventName || first;
   const chart = useQuery(api.googleAnalyticsChartReads.analyticsChart, status?.connection?.newestDay ? args : "skip");
   const before = useQuery(api.googleAnalyticsChartReads.analyticsPeriodBeforeChart, status?.connection?.newestDay && compare === "before" ? args : "skip");
+  const dates = useDrawnDates(chart?.points);
   const beforeName = useBeforeName();
+  const updatesOf = useAnalyticsUpdates();
   const at = (chart?.events ?? []).indexOf(chosen);
   const atBefore = (before?.events ?? []).indexOf(chosen);
   const points = (chart?.points ?? []).map((point) => ({ day: point.day, lastDay: point.lastDay, visits: point.visits, did: at >= 0 ? (point.eventVisits ?? point.events)[at] ?? 0 : 0 }));
@@ -184,8 +215,8 @@ export function ConversionsOverTimeCard({ opening }: { opening?: { event?: strin
   const inSentence = name.charAt(0).toLocaleLowerCase() + name.slice(1);
   return (
     <ConversionsOverTimeChart
-      title={opening?.title ?? (chosen ? (show === "per" ? t("timeTitlePer", { event: inSentence }) : t("timeTitleRate", { event: name })) : t("timeTitle"))}
-      hint={opening?.hint ?? (chosen ? (show === "per" ? t("timeHintPer", { event: inSentence }) : t("timeHintRate", { before: beforeName })) : undefined)}
+      title={opening?.title ?? (chosen ? (show === "per" ? t("timeTitlePer", { step, event: inSentence }) : t("timeTitleRate", { step, event: name })) : t("timeTitle", { step }))}
+      hint={chosen ? t(show === "per" ? "timeHintPer" : !opening?.title ? "datesHint" : opening.bought ? "timeHintRateBought" : "timeHintRate", { period: dates }) : undefined}
       controls={controls}
       points={points}
       before={beforePoints}
@@ -198,6 +229,12 @@ export function ConversionsOverTimeCard({ opening }: { opening?: { event?: strin
         csvHead: { day: t("csv.day"), visits: t("csv.visits"), did: t("csv.did"), figure: t(`shows.${show}`) },
       }}
       exportName="google-analytics-conversions-over-time"
+      updates={updatesOf({
+        lines: { of: "site" }, events: [chosen],
+        drawn: [analyticsLine(show === "rate"
+          ? { key: "rate", noun: lowered(t("shows.rate")), count: partOf(0, "e0v"), per: partOf(0, "visits"), scale: 100, say: (value: number) => `${value.toFixed(1)}%` }
+          : { key: "per", noun: lowered(t("shows.per")), count: partOf(0, "visits"), per: partOf(0, "e0v") })],
+      })}
       caption={[status?.host, from && to ? `${formatDay(from)} – ${formatDay(to)}` : null].filter(Boolean).join(" · ")}
       emptyText={chart === undefined ? undefined : t("noDays")}
     />
@@ -237,16 +274,17 @@ export function ConversionsByHourCard({ event }: { event: string }) {
     before: comparing ? cellsBefore?.[day] ?? null : null,
   }));
   const controls = (
-    <div className="flex flex-wrap items-center gap-2">
+    <>
       <Choice label={t("count")} value={count} choices={HOUR_COUNTS} word={(choice) => t(`counts.${choice}`)} onChange={setCount} />
       <Choice label={t("compare")} value={compare} choices={COMPARES} word={(choice) => (choice === "before" ? beforeName : t("nothing"))} onChange={setCompare} />
-    </div>
+    </>
   );
   return (
     <ConversionsByHourChart
       title={t("title")}
       hint={t("hint")}
       controls={controls}
+      pick={{ label: t("daysMenu"), every: t("everyDay"), nothing: t("nothingTicked") }}
       days={days}
       compare={comparing}
       words={{ hours: (from, to) => t("hours", { from, to }), conversions: t(`counts.${count}`), csvHour: t("csvHour") }}

@@ -9,7 +9,6 @@ import { AdminAvatarPicker } from "@/src/app/(dashboard)/admin/_components/Admin
 import { formatModelDisplayName, formatTokenCost } from "@/src/app/(dashboard)/admin/ai/models/_components/modelAdminUtils";
 import { Field, TextAreaField } from "@/src/ui/components/screens/Field";
 import {
-  SegmentedChoice,
   SettingRow,
   SettingSwitch,
   SettingsCard,
@@ -34,7 +33,7 @@ import { AgentBudgetFields } from "./AgentBudgetFields";
  * the browser's, sized to match the text boxes beside it.
  */
 const SELECT_WRAPPER = "w-full";
-const SELECT_BOX = "h-[46px] rounded-[12px] bg-black/20 pl-4 pr-11 text-[14px]";
+const SELECT_BOX = "h-[38px]";
 
 type ReasoningEffort = "LOW" | "MEDIUM" | "HIGH";
 const REASONING_LEVELS: ReasoningEffort[] = ["LOW", "MEDIUM", "HIGH"];
@@ -281,15 +280,19 @@ export function AgentFormSections({
                 ? (values.plannerMode === "LIVE" ? t("sections.role.mode.digestLiveHint") : t("sections.role.mode.digestTestHint"))
                 : (values.plannerMode === "LIVE" ? t("sections.role.mode.insightsLiveHint") : t("sections.role.mode.insightsTestHint"))}
             >
-              <SegmentedChoice
-                label={t("sections.role.mode.label")}
+              <Select
+                aria-label={t("sections.role.mode.label")}
                 value={values.plannerMode}
-                options={[
+                onChange={(next) => ((plannerMode) => onChange({ plannerMode }))(next as typeof values.plannerMode)}
+                className="w-full max-w-[320px]"
+              >
+                {([
                   { value: "TEST", label: t("sections.role.mode.test") },
                   { value: "LIVE", label: t("sections.role.mode.live") },
-                ]}
-                onChange={(plannerMode) => onChange({ plannerMode })}
-              />
+                ]).map((option) => (
+                  <option key={option.value} value={option.value}>{option.label}</option>
+                ))}
+              </Select>
             </SettingRow>
           </div>
         ) : null}
@@ -350,15 +353,19 @@ export function AgentFormSections({
           </SettingRow>
 
           <SettingRow label={t("sections.engine.reasoning.label")} description={t("sections.engine.reasoning.hint")}>
-            <SegmentedChoice
-              label={t("sections.engine.reasoning.label")}
+            <Select
+              aria-label={t("sections.engine.reasoning.label")}
               value={values.reasoningEffort}
-              options={REASONING_LEVELS.map((level) => ({
+              onChange={(next) => ((level) => onChange({ reasoningEffort: level }))(next as typeof values.reasoningEffort)}
+              className="w-full max-w-[320px]"
+            >
+              {(REASONING_LEVELS.map((level) => ({
                 value: level,
                 label: t(`sections.engine.reasoning.levels.${level}`),
-              }))}
-              onChange={(level) => onChange({ reasoningEffort: level })}
-            />
+              }))).map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </Select>
           </SettingRow>
 
           <SettingSwitch

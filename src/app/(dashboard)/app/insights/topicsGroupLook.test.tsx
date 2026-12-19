@@ -145,16 +145,16 @@ describe("The websites in a group, as drawn on 7 December 2026", () => {
     expect(screen.getByRole("link", { name: "Web design" })).toHaveAttribute("href", groupHref(SITE, GROUP));
     expect(screen.getByText("Checked between 26 September and 6 December")).toBeInTheDocument();
 
-    expect(figure("Tracked websites")).toHaveTextContent("2");
+    expect(figure("Tracked")).toHaveTextContent("2");
     expect(screen.getByText("2 rank in Web design")).toBeInTheDocument();
     // lightflows.co.uk ranks for 4 of the 5 keywords, you for 2, chilliapple.co.uk for 2.
-    expect(figure("More keywords than you")).toHaveTextContent("1 of 2");
-    expect(figure("More keywords than you")).toHaveTextContent("lightflows.co.uk ranks for 4");
-    expect(figure("More in the top 3 than you")).toHaveTextContent("1 of 2");
-    expect(figure("More in the top 3 than you")).toHaveTextContent("lightflows.co.uk has 2");
+    expect(figure("More than you")).toHaveTextContent("1 of 2");
+    expect(figure("More than you")).toHaveTextContent("lightflows.co.uk ranks for 4");
+    expect(figure("More in top 3")).toHaveTextContent("1 of 2");
+    expect(figure("More in top 3")).toHaveTextContent("lightflows.co.uk has 2");
     // Its 4 keywords on 2 pages, your 2 on 2.
-    expect(figure("Keywords for each of your pages that rank, on average")).toHaveTextContent("1");
-    expect(figure("Keywords for each of your pages that rank, on average")).toHaveTextContent("lightflows.co.uk has 2");
+    expect(figure("Avg. keywords")).toHaveTextContent("1");
+    expect(figure("Avg. keywords")).toHaveTextContent("lightflows.co.uk has 2");
 
     const table = screen.getByRole("table");
     // Most keywords first; you and chilliapple.co.uk tie on 2, so the names decide.
@@ -178,15 +178,15 @@ describe("A tracked website in a group, as drawn on 7 December 2026", () => {
     // Your places and its: 27 November to 6 December. chilliapple.co.uk's older place isn't on this page.
     expect(screen.getByText("Checked between 27 November and 6 December")).toBeInTheDocument();
 
-    expect(figure("Keywords it ranks for")).toHaveTextContent("4");
-    expect(figure("Keywords it ranks for")).toHaveTextContent("You rank for 2");
-    expect(figure("Its pages that rank")).toHaveTextContent("2");
-    expect(figure("Its pages that rank")).toHaveAttribute("href", `${groupSiteHref(SITE, GROUP, RIVAL, { show: "pages" })}#its`);
+    expect(figure("Keywords")).toHaveTextContent("4");
+    expect(figure("Keywords")).toHaveTextContent("You rank for 2");
+    expect(figure("Pages")).toHaveTextContent("2");
+    expect(figure("Pages")).toHaveAttribute("href", `${groupSiteHref(SITE, GROUP, RIVAL, { show: "pages" })}#its`);
     expect(figure("In the top 3")).toHaveTextContent("You have 1");
     expect(figure("In the top 3")).toHaveAttribute("href", `${groupSiteHref(SITE, GROUP, RIVAL, { place: "top" })}#its`);
-    expect(figure("Keywords you're missing")).toHaveTextContent("2");
-    expect(figure("Keywords you're missing")).toHaveTextContent("Searched 800 times a month");
-    expect(figure("Keywords you're missing")).toHaveAttribute("href", `${groupSiteHref(SITE, GROUP, RIVAL, { you: "missing" })}#its`);
+    expect(figure("Missing")).toHaveTextContent("2");
+    expect(figure("Missing")).toHaveTextContent("Searched 800 times a month");
+    expect(figure("Missing")).toHaveAttribute("href", `${groupSiteHref(SITE, GROUP, RIVAL, { you: "missing" })}#its`);
 
     const table = screen.getByRole("table");
     expect(names(table)).toEqual(["web design agency", "web design company", "wordpress agency", "web design london"]);
@@ -246,9 +246,9 @@ describe("A tracked website's page in a group, as drawn on 7 December 2026", () 
     expect(screen.queryByRole("link", { name: "Open the page" })).toBeNull();
     expect(container.querySelector('a[href^="https://"]')).toBeNull();
 
-    expect(figure("Keywords it ranks for")).toHaveTextContent("3");
-    expect(figure("Keywords it ranks for")).toHaveTextContent("You rank for 1 of them");
-    expect(figure("Topics it ranks in")).toHaveTextContent("Of the 2 in Web design");
+    expect(figure("Keywords")).toHaveTextContent("3");
+    expect(figure("Keywords")).toHaveTextContent("You rank for 1 of them");
+    expect(figure("Topics")).toHaveTextContent("Of the 2 in Web design");
     expect(figure("In the top 3")).toHaveTextContent("2");
     expect(figure("In the top 3")).toHaveTextContent("You're in the top 3 for none of its keywords");
     expect(figure("Your page")).toHaveAttribute("href", yourPageHref(SITE, "/web-design/"));

@@ -114,7 +114,8 @@ export function dayRowOf(day: string, rows: readonly Row[], before: ReadonlyMap<
   return { grain: "DAY", week: day, days: 1, ...figures, ...(before ? dayVolatility(standingsOf(rows), before) : {}) };
 }
 
-const standingsOf = (rows: readonly Row[]): Map<string, Standing> =>
+/** Each search's place on a day, for the next day's volatility. */
+export const standingsOf = (rows: readonly Row[]): Map<string, Standing> =>
   new Map(rows.map((row) => [row.key, { impressions: row.impressions, positionSum: row.positionSum }]));
 
 /**

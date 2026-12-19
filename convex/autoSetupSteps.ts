@@ -14,6 +14,7 @@ import { closeRoleRun, writeRunLine } from "./roleRuns";
 import { storePullAnswer } from "./seoPullAnswers";
 import { companyCollectionSchedule } from "./seoScheduleService";
 import { UNKNOWN_COUNTRY } from "./searchConsoleCountries";
+import { insightsOn } from "./topicResults";
 import { isGoogleCountry } from "./utils/countryCodes";
 import { RIVALS_PER_STEP, SEARCHES_WRITTEN, WEB_SEARCHES_PER_RUN } from "./utils/autoSetupAgent";
 import { readBrandNames } from "./utils/websiteBrands";
@@ -111,7 +112,8 @@ export const stepWork = internalQuery({
           questionsRoom: gaps.includes("questions") ? Math.max(0, limits.promptsPerSite - questions.length) : 0,
           countriesRoom: gaps.includes("countries") ? limits.consoleCountriesPerSite : 0,
           names: (profile?.brandNames ?? []).map((entry) => entry.name),
-          topicsEmpty: (await keyTopicsOf(ctx, hold._id)).length === 0,
+          // Only Insights uses key topics, so with it off none are looked for; the monthly build finds them once it's on.
+          topicsWanted: (await insightsOn(ctx, hold.companyId)) && (await keyTopicsOf(ctx, hold._id)).length === 0,
           rivals,
         },
         skipOwn: null,

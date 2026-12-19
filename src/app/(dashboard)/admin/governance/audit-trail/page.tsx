@@ -12,9 +12,12 @@ import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { safeCsvCell } from "@/src/lib/csv";
 import { Button } from "@/src/ui/components/screens/Button";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { SearchBar } from "@/src/ui/components/screens/Table";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
-import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { DatesMenu } from "@/src/ui/components/screens/DatesMenu";
+import { useAdminDates } from "../../_components/useAdminDates";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 
 /**
@@ -33,48 +36,38 @@ import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
  * See docs/plans/active/governance-and-trust-plan.md.
  */
 
-const PERIODS = [7, 30, 90, 0] as const;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export default function AuditTrailPage() {
   const t = useTranslations("admin.governance.auditTrail");
   const router = useRouter();
   const convex = useConvex();
 
-  const [days, setDays] = useState<number>(30);
   const [search, setSearch] = useState("");
-  const [actionType, setActionType] = useState("");
-  const [actorId, setActorId] = useState("");
-  const [companyId, setCompanyId] = useState("");
+  // Tick lists (AGENTS.md: "Filters are tick lists"). Null is every one ticked, so an action, person or workspace
+  // that appears later is shown too.
+  const [actionTypes, setActionTypes] = useState<string[] | null>(null);
+  const [actorIds, setActorIds] = useState<string[] | null>(null);
+  const [companyIds, setCompanyIds] = useState<string[] | null>(null);
   const [page, setPage] = useState(1);
   const [truncatedAt, setTruncatedAt] = useState<number | null>(null);
   const action = useAdminAction({ scope: "admin-governance-audit-export" });
-
-  /**
-   * Fixed when the range changes, not on every render.
-   *
-   * Computed inline, `Date.now()` moved a millisecond each time React drew the
-   * component, so the query's arguments were never twice the same and the
-   * paginated read restarted forever — the table sat on its loading spinner
-   * with the data one round trip away the whole time.
-   */
-  const [from, setFrom] = useState<number | undefined>(() => Date.now() - 30 * DAY_MS);
-
-  const chooseRange = (nextDays: number) => {
-    setDays(nextDays);
-    setFrom(nextDays === 0 ? undefined : Date.now() - nextDays * DAY_MS);
-  };
+  // The kit's Dates menu, a first and a last day, as every screen with dates (17 December 2026). It took days back
+  // from now, which moved each time the screen drew.
+  const dates = useAdminDates();
+  const from = dates.range.customStart;
+  const to = dates.range.customEnd;
 
   /** The filters, in the one shape both the screen and the export take. */
   const filters = useMemo(
     () => ({
       from,
+      to,
       search: search.trim() || undefined,
-      actionType: actionType || undefined,
-      actorId: (actorId || undefined) as Id<"users"> | undefined,
-      companyId: (companyId || undefined) as Id<"companies"> | undefined,
+      actionTypes: actionTypes ?? undefined,
+      actorIds: (actorIds ?? undefined) as Id<"users">[] | undefined,
+      companyIds: (companyIds ?? undefined) as Id<"companies">[] | undefined,
     }),
-    [from, search, actionType, actorId, companyId],
+    [from, to, search, actionTypes, actorIds, companyIds],
   );
 
   const { results, status, loadMore } = usePaginatedQuery(
@@ -188,128 +181,77 @@ export default function AuditTrailPage() {
         icon={<History className="w-6 h-6 text-brand" />}
         title={t("title")}
         description={t("description")}
+        action={<DatesMenu value={dates.choice} newest={null} onChange={(next) => narrow(() => dates.setChoice(next))} />}
       />
 
-      {/* One row. The search and the two things that narrow it are the same
-          control in the reader's head, and stacking them spent a band of the
-          page on what is really one line. */}
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="min-w-[240px] flex-1">
-          <SearchBar value={search} onChange={(value) => narrow(() => setSearch(value))} placeholder={t("searchPlaceholder")} />
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="sr-only" htmlFor="audit-period">
-            {t("filters.periodLabel")}
-          </label>
-          <Select
-            id="audit-period"
-            value={days}
-            onChange={(next) => narrow(() => chooseRange(Number(next)))}
-            className="w-[150px]"
-          >
-            {PERIODS.map((period) => (
-              <option key={period} value={period}>
-                {period === 0 ? t("filters.allTime") : t("filters.period", { count: period })}
-              </option>
-            ))}
-          </Select>
-
-          <label className="sr-only" htmlFor="audit-action">
-            {t("filters.actionLabel")}
-          </label>
-          <Select
-            id="audit-action"
-            value={actionType}
-            onChange={(next) => narrow(() => setActionType(next))}
-            className="w-[200px]"
-          >
-            <option value="">{t("filters.allActions")}</option>
-            {actions.map((action) => (
-              <option key={action} value={action}>
-                {action}
-              </option>
-            ))}
-          </Select>
-
-          <label className="sr-only" htmlFor="audit-person">
-            {t("filters.personLabel")}
-          </label>
-          <Select
-            id="audit-person"
-            value={actorId}
-            onChange={(next) => narrow(() => setActorId(String(next)))}
-            className="w-[180px]"
-          >
-            <option value="">{t("filters.allPeople")}</option>
-            {people.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.name}
-              </option>
-            ))}
-          </Select>
-
-          {/* Offered only where there is more than one to choose between. A
-              workspace administrator is already pinned to their own, and a
-              list of one is a control that does nothing. */}
-          {workspaces.length > 0 ? (
-            <>
-              <label className="sr-only" htmlFor="audit-workspace">
-                {t("filters.workspaceLabel")}
-              </label>
-              <Select
-                id="audit-workspace"
-                value={companyId}
-                onChange={(next) => narrow(() => setCompanyId(String(next)))}
-                className="w-[180px]"
-              >
-                <option value="">{t("filters.allWorkspaces")}</option>
-                {workspaces.map((workspace) => (
-                  <option key={workspace.id} value={workspace.id}>
-                    {workspace.name}
-                  </option>
-                ))}
-              </Select>
-            </>
-          ) : null}
-
-          {search || actionType || actorId || companyId || days !== 30 ? (
-            <Button
-              variant="ghost"
-              onClick={() =>
-                narrow(() => {
-                  setSearch("");
-                  setActionType("");
-                  setActorId("");
-                  setCompanyId("");
-                  chooseRange(30);
-                })
-              }
-              className="h-[38px] rounded-[10px] px-3 py-0 font-normal hover:bg-transparent"
-            >
-              {t("filters.clear")}
-            </Button>
-          ) : null}
-
-          <Button
-            variant="quiet"
-            onClick={handleExport}
-            disabled={action.isBusy()}
-            className="flex h-[38px] items-center gap-2 rounded-[10px] px-3 py-0 text-[13px] font-normal bg-transparent hover:bg-transparent"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            {action.isBusy() ? t("export.working") : t("export.action")}
-          </Button>
-        </div>
-      </div>
-
       {truncatedAt !== null ? (
-        <p className="rounded-[12px] border border-brand/40 bg-brand/5 px-4 py-3 text-[13px] text-foreground">
-          {t("export.truncated", { count: truncatedAt })}
-        </p>
+        <Notice>{t("export.truncated", { count: truncatedAt })}</Notice>
       ) : null}
 
       <DataTable<AuditRow>
+        search={{
+          value: search,
+          onChange: (value) => narrow(() => setSearch(value)),
+          placeholder: t("searchPlaceholder"),
+        }}
+        filters={
+          <>
+            <TickSelect
+              label={t("filters.actionLabel")}
+              everyWord={t("filters.allActions")}
+              choices={actions.map((key) => ({ key, label: key }))}
+              ticked={actionTypes ?? actions}
+              onChange={(next) => narrow(() => setActionTypes(next.length === actions.length ? null : next))}
+            />
+            <TickSelect
+              label={t("filters.personLabel")}
+              everyWord={t("filters.allPeople")}
+              choices={people.map((person) => ({ key: person.id, label: person.name }))}
+              ticked={actorIds ?? people.map((person) => person.id)}
+              onChange={(next) => narrow(() => setActorIds(next.length === people.length ? null : next))}
+            />
+
+            {/* Offered only where there is more than one to choose between. A
+                workspace administrator is already pinned to their own, and a
+                list of one is a control that does nothing. */}
+            {workspaces.length > 0 ? (
+              <TickSelect
+                label={t("filters.workspaceLabel")}
+                everyWord={t("filters.allWorkspaces")}
+                choices={workspaces.map((workspace) => ({ key: workspace.id, label: workspace.name }))}
+                ticked={companyIds ?? workspaces.map((workspace) => workspace.id)}
+                onChange={(next) => narrow(() => setCompanyIds(next.length === workspaces.length ? null : next))}
+              />
+            ) : null}
+
+            {search || actionTypes || actorIds || companyIds ? (
+              <Button
+                variant="ghost"
+                onClick={() =>
+                  narrow(() => {
+                    setSearch("");
+                    setActionTypes(null);
+                    setActorIds(null);
+                    setCompanyIds(null);
+                  })
+                }
+                className="px-3 py-1.5 font-normal"
+              >
+                {t("filters.clear")}
+              </Button>
+            ) : null}
+
+            <Button
+              variant="quiet"
+              onClick={handleExport}
+              disabled={action.isBusy()}
+              className="flex items-center gap-2 text-[13px] font-normal"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              {action.isBusy() ? t("export.working") : t("export.action")}
+            </Button>
+          </>
+        }
         rows={loading ? undefined : visible}
         rowKey={(log) => log._id}
         onRowClick={(log) => router.push(`/admin/governance/audit-trail/${log._id}`)}
@@ -340,9 +282,8 @@ export default function AuditTrailPage() {
             key: "action",
             header: t("columns.action"),
             cell: (log) => (
-              <span className="rounded-[4px] border border-border-dim bg-foreground/5 px-2 py-1 font-mono text-[10px] tracking-widest text-foreground/80">
-                {log.actionType}
-              </span>
+              // The action's own code, as the record stores it: a kind, in plain grey words.
+              <TagLabel>{log.actionType}</TagLabel>
             ),
           },
           {

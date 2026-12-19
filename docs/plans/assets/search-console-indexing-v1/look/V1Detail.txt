@@ -6,15 +6,18 @@ detail-header
   page-header: ‹the record's name›
 figures
   figure: Pages
-  figure: Still shown in November
+  figure: Still shown
   figure: Clicks
   figure: In your sitemap
-chart-card: Impressions each day
-filter: Show
-table: Page | Last shown | Days | Clicks | Shown
-  table-bar: Examples
+chart-card
+  section-bar: Impressions each day
+  filter: Show
+  filter: Google updates
+section-bar: Examples
+  table-download
     download: Download all (CSV)
-  table-controls
-    search: Search pages…
+table-controls
+  search: Search pages…
+table: Page | Last shown | Days | Clicks | ImpsImpressions
   table-footer
     select: Rows per page

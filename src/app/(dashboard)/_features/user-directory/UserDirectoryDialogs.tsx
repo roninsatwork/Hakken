@@ -1,9 +1,10 @@
 "use client";
 
+import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import type { ClientInvite } from "@/convex/invites";
 import type { FormEvent } from "react";
 import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
 import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
 import { ModalField } from "@/src/ui/components/screens/ModalForm";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
@@ -63,7 +64,7 @@ export default function UserDirectoryDialogs({
         <p className="text-secondary mb-6 text-[15px]">
           {editingUser ? t("modal.editDesc") : t("modal.inviteDesc", { platformName })}
         </p>
-        {submitError && <p className="text-red-500 text-[13px] font-medium mb-4">{submitError}</p>}
+        {submitError ? <div className="mb-4"><SaveError>{submitError}</SaveError></div> : null}
         <form onSubmit={onSubmit} className="flex flex-col gap-5">
           <ModalField
             label={t("modal.fullName")}
@@ -100,14 +101,13 @@ export default function UserDirectoryDialogs({
               variant="ghost"
               onClick={onCloseAdd}
               disabled={isSubmitting}
-              className="rounded-[10px] text-sm hover:bg-foreground/5"
             >
               {t("buttons.cancel")}
             </Button>
             <WriteButton
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-2.5 rounded-[10px] bg-foreground text-background font-medium hover:bg-foreground/90 transition-all shadow-xl shadow-foreground/10 text-sm disabled:opacity-50"
+              className={buttonClasses("primary")}
             >
               {isSubmitting
                 ? tCommon("saving")

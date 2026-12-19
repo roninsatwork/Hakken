@@ -1,10 +1,15 @@
 import { convexTest } from "convex-test";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
-import { DAY_JOIN, emptyRow } from "./googleAnalyticsLists";
-import { ELSEWHERE_FLOOR, SHOP_STEP_EVENTS, conversionsElsewhere, copiesAmong, daysAlike, enquiriesUncounted, lookalikeOf, nearlyAlike, neverHappening, somethingElse, timesByDay } from "./googleAnalyticsHealth";
+import { encryptConnectorToken } from "./connectorTokenCrypto";
+import { shiftDay } from "./searchConsoleDays";
+import { collectedWebsite } from "@/src/test/googleAnalyticsCollected";
+import type { Visit } from "@/src/test/googleAnalyticsFake";
+import { useFixedDay } from "@/src/test/realTime";
+import { DAY_JOIN, emptyRow, packList } from "./googleAnalyticsLists";
+import { AGAIN_A_VISIT, ELSEWHERE_FLOOR, SHOP_STEP_EVENTS, conversionsElsewhere, copiesAmong, countedAgainAVisit, countedTwice, daysAlike, enquiriesUncounted, lookalikeOf, nearlyAlike, neverHappening, somethingElse, timesByDay } from "./googleAnalyticsHealth";
 
 /**
  * Tracking health's bell alerts (docs/plans/active/google-analytics-plan.md
@@ -188,6 +193,22 @@ describe("what each conversion really is", () => {
     expect(nearlyAlike(few.get("a")!, few.get("b")!)).toBe(false);
   });
 
+  test("two events that matched for a month are still one thing after one of them starts to miss some (18 December 2026)", () => {
+    // Each sale as purchase and as checkout_complete, a few apart a day to 23 November, then purchase missing one in five.
+    const at = (back: number) => new Date(Date.parse("2026-12-10T00:00:00Z") - back * 86_400_000).toISOString().slice(0, 10);
+    const sales = (missedFor: number) => seriesOf(Object.fromEntries(Array.from({ length: 70 }, (_, back) => {
+      const orders = 35 + (back % 6);
+      return [at(back), { checkout_complete: orders, purchase: back < missedFor ? Math.round(orders * 0.78) : orders - (back % 5 === 0 ? 1 : 0), newsletter_sign_ups: 20 + ((back * 13) % 40) }];
+    })));
+    const listed = ["purchase", "checkout_complete", "newsletter_sign_ups"];
+    expect(copiesAmong(listed, new Map([...sales(17)].map(([name, days]) => [name, new Map([...days].filter(([day]) => day > at(30)))])))).toEqual([]);
+    expect(countedTwice(listed, sales(17), "2026-12-10")).toEqual([{ eventName: "purchase", of: "checkout_complete" }]);
+    // One that has all but stopped isn't counting the other's any more.
+    const stopped = sales(17);
+    stopped.set("purchase", new Map([...stopped.get("purchase")!].map(([day, times]) => [day, day > at(30) ? 1 : times])));
+    expect(countedTwice(listed, stopped, "2026-12-10")).toEqual([]);
+  });
+
   test("a shop's steps before a sale are never conversions: adding to a basket or starting checkout (fix 7)", () => {
     for (const step of ["add_to_cart", "begin_checkout", "view_cart", "view_item"]) expect(SHOP_STEP_EVENTS.has(step)).toBe(true);
     for (const real of ["purchase", "generate_lead", "contact_us_submit", "newsletter_sign_ups"]) expect(SHOP_STEP_EVENTS.has(real)).toBe(false);
@@ -215,5 +236,114 @@ describe("Events counted twice", () => {
     // Fifteen since 21 November 2026: a shop's steps counted as conversions (fix 7), passing with none counted.
     expect(connection?.health?.checks).toHaveLength(15);
     expect(connection?.health?.checks.find((one) => one.check === "STEP_COUNTED")).toMatchObject({ passing: true, names: [] });
+  });
+});
+
+describe("days with no visits", () => {
+  /** A website whose total of visits is held for 60 days to 17 December, none on the days named. */
+  async function stoppedOn(quiet: readonly string[]) {
+    const t = harness();
+    const { connectionId } = await seeded(t);
+    const newest = "2026-12-17";
+    await t.run(async (ctx) => {
+      await ctx.db.patch(connectionId, { newestDay: newest });
+      const { companyWebsiteId } = (await ctx.db.get(connectionId))!;
+      for (let back = 59; back >= 0; back -= 1) {
+        const day = shiftDay(newest, -back);
+        const [packed] = packList("total", quiet.includes(day) ? [] : [{ ...emptyRow("website"), visits: 40 }], ["generate_lead"]);
+        await ctx.db.insert("googleAnalyticsDays", { companyWebsiteId, list: "total", device: "", day, part: 0, ...packed, fetchedAt: 1 });
+      }
+    });
+    await t.mutation(internal.googleAnalyticsHealth.runHealthChecks, { connectionId });
+    return await t.run(async (ctx) => (await ctx.db.get(connectionId))!.health!.checks.find((one) => one.check === "TRACKING_STOPPED")!.passing);
+  }
+  const last = (days: number) => Array.from({ length: days }, (_, at) => shiftDay("2026-12-17", -at));
+
+  test("the code coming off is found on its first settled day, and still said a day, a week and a month on (18 December 2026)", async () => {
+    expect(await stoppedOn([])).toBe(true);
+    for (const days of [3, 4, 10, 33]) expect([days, await stoppedOn(last(days))]).toEqual([days, false]);
+    // Figures for the two newest days are still coming in.
+    expect(await stoppedOn(last(2))).toBe(true);
+  });
+
+  test("one quiet day in the weeks before doesn't hide it, and a website often quiet is not one that stopped", async () => {
+    expect(await stoppedOn([...last(3), "2026-12-08"])).toBe(false);
+    expect(await stoppedOn([...last(3), "2026-12-08", "2026-12-05"])).toBe(true);
+    // A day with none that isn't the newest settled one: the code is on.
+    expect(await stoppedOn(["2026-11-12"])).toBe(true);
+  });
+});
+
+describe("where visitors came from", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** 60 days to 17 October: nine visits a day landing on the home page, and one with no first page. */
+  function oneInTen(): Visit[] {
+    const visit = { device: "desktop", channel: "Direct", source: "(direct)", page: "/", engaged: 1, seconds: 10, views: 1 };
+    return Array.from({ length: 60 }, (_, at) => shiftDay("2026-10-17", -at)).flatMap((date): Visit[] => [
+      { ...visit, date, landing: "/", sessions: 9 },
+      { ...visit, date, landing: "(not set)", sessions: 1 },
+    ]);
+  }
+
+  test("the visits with no first page are out of their own dates' visits, never this month's out of 30 days' (ronins.co.uk, 18 December 2026)", async () => {
+    useFixedDay("2026-10-18");
+    vi.setSystemTime(Date.parse("2026-10-18T09:30:00Z"));
+    vi.stubEnv("CONNECTOR_TOKEN_ENCRYPTION_KEY", Buffer.from(new Uint8Array(32).fill(7)).toString("base64"));
+    vi.stubEnv("SEARCH_CONSOLE_GOOGLE_CLIENT_ID", "sc-client.apps.googleusercontent.com");
+    vi.stubEnv("SEARCH_CONSOLE_GOOGLE_CLIENT_SECRET", "sc-secret");
+    const t = harness();
+    const { connectionId } = await collectedWebsite(t, oneInTen(), encryptConnectorToken, { firstNight: false });
+    const unknown = async () => {
+      await t.mutation(internal.googleAnalyticsHealth.runHealthChecks, { connectionId });
+      return await t.run(async (ctx) => (await ctx.db.get(connectionId))!.health!.checks.find((one) => one.check === "TOO_MUCH_UNKNOWN")!);
+    };
+    // The last 30 days: 30 of 300. It read 17 of them, this month's, out of all 300: 6 in 100.
+    expect(await unknown()).toMatchObject({ passing: false, names: ["FIRST_PAGE"], count: 30, share: 0.1 });
+    // A website that holds no first pages by the day: its newest month's, out of that month's own visits.
+    await t.run(async (ctx) => {
+      for (const day of await ctx.db.query("googleAnalyticsDays").collect()) if (day.list === "landingKind") await ctx.db.delete(day._id);
+    });
+    expect(await unknown()).toMatchObject({ passing: false, count: 17, share: 0.1 });
+  });
+
+  test("a visit Google left Unassigned counts as Channels shows it: an assistant's has a channel, the rest haven't", async () => {
+    useFixedDay("2026-10-18");
+    vi.setSystemTime(Date.parse("2026-10-18T09:30:00Z"));
+    vi.stubEnv("CONNECTOR_TOKEN_ENCRYPTION_KEY", Buffer.from(new Uint8Array(32).fill(7)).toString("base64"));
+    vi.stubEnv("SEARCH_CONSOLE_GOOGLE_CLIENT_ID", "sc-client.apps.googleusercontent.com");
+    vi.stubEnv("SEARCH_CONSOLE_GOOGLE_CLIENT_SECRET", "sc-secret");
+    const t = harness();
+    // Ten visits a day: seven typed in, one from ChatGPT and two from nowhere Google knows, the last three all Unassigned.
+    const visit = { device: "desktop", page: "/", landing: "/", engaged: 1, seconds: 10, views: 1 };
+    const days = Array.from({ length: 60 }, (_, at) => shiftDay("2026-10-17", -at)).flatMap((date): Visit[] => [
+      { ...visit, date, channel: "Direct", source: "(direct)", sessions: 7 },
+      { ...visit, date, channel: "Unassigned", source: "chatgpt.com", sessions: 1 },
+      { ...visit, date, channel: "Unassigned", source: "(not set)", sessions: 2 },
+    ]);
+    const { connectionId } = await collectedWebsite(t, days, encryptConnectorToken, { firstNight: false });
+    await t.mutation(internal.googleAnalyticsHealth.runHealthChecks, { connectionId });
+    const checks = await t.run(async (ctx) => (await ctx.db.get(connectionId))!.health!.checks);
+    expect(checks.find((one) => one.check === "TOO_MUCH_UNKNOWN")).toMatchObject({ passing: false, names: ["CHANNEL"], count: 60, share: 0.2 });
+  });
+});
+
+describe("views a visit nobody coming back explains (18 December 2026)", () => {
+  test("a filter or a contents link loading the page again counts", () => {
+    // A shop's category page: 917 visits, 4,437 views, 3,196 of them straight from itself.
+    expect(countedAgainAVisit(917, { itself: 3196, door: 127 }, 180)).toBeCloseTo(3.49, 2);
+  });
+
+  test("a tag that fires twice counts, by the visits that started there or, with none known, those that saw it", () => {
+    expect(countedAgainAVisit(238, { itself: 20, door: 303 }, 180)).toBeCloseTo(0.6, 2);
+    expect(countedAgainAVisit(122, { itself: 0, door: 222 }, null)).toBeCloseTo(0.82, 2);
+  });
+
+  test("people coming back between products don't", () => {
+    // 1.6 views a visit, but 1,504 came from other pages of the website.
+    expect(countedAgainAVisit(1780, { itself: 640, door: 279 }, 346)).toBeLessThan(AGAIN_A_VISIT);
+    expect(countedAgainAVisit(0, { itself: 0, door: 0 }, 0)).toBe(0);
   });
 });

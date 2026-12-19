@@ -4,15 +4,17 @@
 page-header: By work
 filter: This month
 select: Usage
-section: Search Console
-figures
-  figure: Used in October
-  figure: Presses of the eye
+section
+  section-bar: Search Console
+  figures
+    figure: Used in October
+    figure: Presses of the eye
+table-download
+  download: Download CSV
+table-controls
+  search: Find a page…
+  filter: Website
+  filter: User
 table: Page | When | Website | User | Credits
   table-bar
-    download: Download CSV
-  table-controls
-    search: Find a page…
-    filter: Website
-    filter: User
   table-footer

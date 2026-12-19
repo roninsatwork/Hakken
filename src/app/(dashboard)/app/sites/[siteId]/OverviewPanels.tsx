@@ -1,14 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
 import { ChangeLine } from "@/src/ui/components/screens/Change";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
-import { Figure } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote } from "@/src/ui/components/screens/Figure";
 import { Ring } from "@/src/ui/components/screens/Ring";
-import { Sparkline } from "@/src/ui/components/screens/Sparkline";
+import { DayBars } from "@/src/ui/components/screens/DayBars";
 import { CHART_SERIES_BLUE, CHART_SERIES_ROSE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
 import { SITE_SERIES_COLOURS } from "@/src/ui/components/charts/SiteCharts";
 import { formatMonth, formatMonthInWords, formatNumber } from "../_components/siteFormat";
@@ -30,35 +29,37 @@ export function aiNamed(point: Point | null | undefined): { named: number; asked
 }
 
 /**
- * A figure's change since the check before the dates, the month named, as the redone screens say it ("5 more than
- * September", after its arrow). The kit's `ChangeLine` keeps the one rule for its colour, and the arrow carries the
+ * A figure's change since the check before the dates: ▲ 5 more, with "Compared with September." in the box's (i). The kit's `ChangeLine` keeps the one rule for its colour, and the arrow carries the
  * meaning, so it never rests on the colour alone.
  */
 function Versus({ now, then, thenDay }: { now: number | null | undefined; then: number | null | undefined; thenDay: string | null }) {
   const t = useTranslations("sites.overview.change");
+  const tc = useTranslations("ui.change");
   if (now === null || now === undefined) return null;
-  if (then === null || then === undefined || thenDay === null) return <ChangeLine by={null}>{t("nothing")}</ChangeLine>;
-  const before = monthWords(thenDay);
+  if (then === null || then === undefined || thenDay === null) return <ChangeLine by={null} against={t("nothing")} />;
   const by = Math.round(now - then);
+  // Under the number, only the move; the month it's set against goes in the box's (i) (docs/design-system/components/Figure).
   return (
-    <ChangeLine by={by}>
-      {by === 0 ? t("same", { before }) : by > 0 ? t("more", { change: formatNumber(by), before }) : t("fewer", { change: formatNumber(-by), before })}
+    <ChangeLine by={by} against={tc("against", { before: monthWords(thenDay) })}>
+      {by === 0 ? tc("noChange") : tc(by > 0 ? "more" : "fewer", { change: formatNumber(Math.abs(by)) })}
     </ChangeLine>
   );
 }
 
 type YearValue = { month: string; value: number };
 
-/** A figure in a card: its number, its change, a second figure under that, and its last 12 months as a small line. */
-function YearFigure({ label, href, value, shown, then, thenDay, extra, year, colour }: {
+/** A figure in a card: its number, its change, a second figure under that, and its last 12 months as small upright bars (`DayBars`, since 18 December 2026). */
+function YearFigure({ label, about, href, value, shown, then, thenDay, extra, year, colour }: {
   label: string;
+  /** The whole name when `label` is its short form, said in the (i). */
+  about?: string;
   href?: string;
   value: number | null | undefined;
   /** How the number reads, when not a plain count: "109 searches". */
   shown?: (value: number) => string;
   then: number | null | undefined;
   thenDay: string | null;
-  extra?: ReactNode;
+  extra?: string | null;
   year: YearValue[];
   colour: string;
 }) {
@@ -68,16 +69,17 @@ function YearFigure({ label, href, value, shown, then, thenDay, extra, year, col
     <Figure
       framed={false}
       label={label}
+      about={about}
       href={href}
       value={value === null || value === undefined ? "–" : write(value)}
       detail={
         <span className="flex flex-col gap-0.5">
           <Versus now={value} then={then} thenDay={thenDay} />
-          {extra ? <span className="text-secondary">{extra}</span> : null}
+          <FigureNote>{extra}</FigureNote>
         </span>
       }
       foot={year.length > 1 ? (
-        <Sparkline
+        <DayBars
           values={year.map((entry) => entry.value)}
           colour={colour}
           label={t("eachMonth", { name: label })}
@@ -88,9 +90,11 @@ function YearFigure({ label, href, value, shown, then, thenDay, extra, year, col
   );
 }
 
-/** A strength out of 1,000, its ring at the figure's foot where the other figures have their line. */
-function StrengthFigure({ label, href, value, then, thenDay, colour }: {
+/** A strength out of 1,000, its ring at the figure's foot where the other figures have their bars. */
+function StrengthFigure({ label, about, href, value, then, thenDay, colour }: {
   label: string;
+  /** The whole name when `label` is its short form, said in the (i). */
+  about?: string;
   href?: string;
   value: number | null;
   then?: number | null;
@@ -102,12 +106,13 @@ function StrengthFigure({ label, href, value, then, thenDay, colour }: {
     <Figure
       framed={false}
       label={label}
+      about={about}
       href={href}
       value={value === null ? "–" : formatNumber(value)}
       detail={
         <span className="flex flex-col gap-0.5">
           {then !== undefined ? <Versus now={value} then={then} thenDay={thenDay ?? null} /> : null}
-          <span className="text-muted">{t("ofThousand")}</span>
+          <FigureNote>{t("ofThousand")}</FigureNote>
         </span>
       }
       foot={(
@@ -131,7 +136,7 @@ function StrengthFigure({ label, href, value, then, thenDay, colour }: {
 /**
  * The Overview's top (docs/plans/active/visibility-overview-way-1-plan-2026-11-28.md, drawn and approved 28 November
  * 2026): two full-width cards, Search and AI answers, and Backlink profile. Each figure is the newest in the dates
- * chosen, beside the check before them, with its last 12 months as a small line under it (Anthony: "wanted what we had
+ * chosen, beside the check before them, with its last 12 months as small bars under it (Anthony: "wanted what we had
  * but better laid out with more charts and graphs"). Paid searches, paid visits and each assistant's list left the top
  * at his word; Paid search's own pages came off on 30 November 2026 (paid-search-removal-2026-11-30.md).
  */
@@ -141,7 +146,7 @@ export function OverviewPanels({ latest, before, beforeAi = null, extras, year }
   /** The check before the dates read on its own day, which carries its AI answers. */
   beforeAi?: Point | null;
   extras: Extras | undefined;
-  /** The website's last 12 months, a point a month, for the small lines. */
+  /** The website's last 12 months, a point a month, for the small bars. */
   year: readonly Point[];
 }) {
   const t = useTranslations("sites.overview.cards");
@@ -175,7 +180,8 @@ export function OverviewPanels({ latest, before, beforeAi = null, extras, year }
             colour={SITE_SERIES_COLOURS[1]}
           />
           <YearFigure
-            label={t("search.visits")}
+            label={t("search.visitsShort")}
+            about={t("search.visits")}
             // Never what the visits would be worth as adverts: a guess, not money anyone measured (decision 4 of
             // ask-hakken-every-chart-page-plan-2026-11-03.md; Anthony, 2026-11-03: "Yes, all of it").
             href={listHref("keywords/pages", { sort: "traffic" })}
@@ -186,7 +192,8 @@ export function OverviewPanels({ latest, before, beforeAi = null, extras, year }
             colour={SITE_SERIES_COLOURS[0]}
           />
           <YearFigure
-            label={t("search.overviews")}
+            label={t("search.overviewsShort")}
+            about={t("search.overviews")}
             href={recordHref({ kind: "feature", feature: "ai_overview_reference" })}
             value={latest?.aiOverviewRefs}
             shown={(value) => t("search.searches", { count: formatNumber(value) })}
@@ -213,8 +220,8 @@ export function OverviewPanels({ latest, before, beforeAi = null, extras, year }
 
       <ChartCard title={t("links.title")}>
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
-          <StrengthFigure label={t("links.websiteStrength")} href={listHref("backlinks/domains")} value={latest?.domainRank ?? null} then={before?.domainRank} thenDay={thenDay} colour={CHART_SERIES_VIOLET} />
-          <StrengthFigure label={t("links.homeStrength")} href={recordHref({ kind: "page", page: "/" })} value={extras?.homePageRank ?? null} colour={CHART_SERIES_TEAL} />
+          <StrengthFigure label={t("links.websiteStrengthShort")} about={t("links.websiteStrength")} href={listHref("backlinks/domains")} value={latest?.domainRank ?? null} then={before?.domainRank} thenDay={thenDay} colour={CHART_SERIES_VIOLET} />
+          <StrengthFigure label={t("links.homeStrengthShort")} about={t("links.homeStrength")} href={recordHref({ kind: "page", page: "/" })} value={extras?.homePageRank ?? null} colour={CHART_SERIES_TEAL} />
           <YearFigure
             label={t("links.links")}
             // All backlinks came off with the Backlinks trim (backlinks-trim-2026-11-30.md): the links open the websites
@@ -228,7 +235,8 @@ export function OverviewPanels({ latest, before, beforeAi = null, extras, year }
             colour={SITE_SERIES_COLOURS[4]}
           />
           <YearFigure
-            label={t("links.linkingWebsites")}
+            label={t("links.linkingWebsitesShort")}
+            about={t("links.linkingWebsites")}
             href={listHref("backlinks/domains")}
             value={latest?.referringDomains}
             then={before?.referringDomains}

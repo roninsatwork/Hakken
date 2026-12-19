@@ -1,6 +1,7 @@
 "use client";
 
 import { cloneElement, useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { readoutRoom } from "@/src/ui/components/charts/placeReadout";
 import { LAYER } from "@/src/ui/lib/layers";
 
 /**
@@ -38,7 +39,8 @@ export function Tooltip({ label, children, shown: shownAtFirst = false, classNam
   align?: "centre" | "end";
   /**
    * Below its control rather than above: a table's heading, whose box hides a tip above it (the Topics canvas,
-   * 6 December 2026: "descriptive hover states over the table titles"). Below, it's kept inside the box that clips it.
+   * 6 December 2026: "descriptive hover states over the table titles"). Below, it's kept inside the box that clips it, and
+   * goes above when that box has no room under the control: a table's last row cut the tip off and scrolled (19 December 2026).
    */
   side?: "above" | "below";
 }) {
@@ -46,20 +48,28 @@ export function Tooltip({ label, children, shown: shownAtFirst = false, classNam
   const [shown, setShown] = useState(shownAtFirst);
   const bubble = useRef<HTMLSpanElement | null>(null);
   const [shift, setShift] = useState(0);
+  const [noRoomBelow, setNoRoomBelow] = useState(false);
+  const below = side === "below" && !noRoomBelow;
   useLayoutEffect(() => {
     if (!shown || !bubble.current) return;
     const rect = bubble.current.getBoundingClientRect();
     const width = typeof window === "undefined" ? 0 : window.innerWidth;
     if (!width || rect.width === 0) return;
-    // Below a heading, the tip keeps inside the nearest box that clips it, as the table's own box does.
+    // Below a heading, the tip keeps inside the nearest box that clips it, as the table's own box does. Else inside the
+    // window, never under the side menu (Anthony, 17 December 2026: "hoever stats never go off screeen"; `readoutRoom`).
     let box: HTMLElement | null = side === "below" ? bubble.current.parentElement : null;
     while (box && getComputedStyle(box).overflowX === "visible") box = box.parentElement;
-    const edge = box ? box.getBoundingClientRect() : { left: 0, right: width };
+    const room = readoutRoom(bubble.current);
+    const edge = box ? box.getBoundingClientRect() : { left: room.left ?? 0, right: room.width };
     // The box is measured where it would sit unshifted: measured as shifted, every render asked for a new shift.
     const over = Math.max(0, rect.right - shift - (edge.right - EDGE));
     const under = Math.max(0, edge.left + EDGE - (rect.left - shift));
     const next = Math.round(under - over);
     if (next !== shift) setShift(next);
+    // Worked out from the control and the tip's height, never from where the tip is now, so it settles at once.
+    const control = bubble.current.parentElement?.getBoundingClientRect();
+    const held = box?.getBoundingClientRect();
+    if (control && held) setNoRoomBelow(control.bottom + EDGE + rect.height > held.bottom && control.top - EDGE - rect.height >= held.top);
   }, [shown, label, shift, side]);
   return (
     <span
@@ -79,8 +89,8 @@ export function Tooltip({ label, children, shown: shownAtFirst = false, classNam
           role="tooltip"
           id={id}
           data-part="tooltip"
-          className={`pointer-events-none absolute ${align === "end" ? "right-0" : "left-1/2"} ${side === "below" ? "top-full mt-2 normal-case" : "-top-2"} w-max max-w-[14rem] whitespace-pre-line rounded-[12px] border border-border-dim bg-card px-3 py-2 text-center text-[12px] font-normal tracking-normal text-foreground shadow-lg ${LAYER.RAISED}`}
-          style={{ transform: `translate(${align === "end" ? `${shift}px` : `calc(-50% + ${shift}px)`}, ${side === "below" ? "0" : "-100%"})` }}
+          className={`pointer-events-none absolute ${align === "end" ? "right-0" : "left-1/2"} ${below ? "top-full mt-2 normal-case" : "-top-2"} w-max max-w-[14rem] whitespace-pre-line border border-border-dim bg-card px-3 py-2 text-center text-[12px] font-normal tracking-normal text-foreground shadow-lg ${LAYER.RAISED}`}
+          style={{ transform: `translate(${align === "end" ? `${shift}px` : `calc(-50% + ${shift}px)`}, ${below ? "0" : "-100%"})` }}
         >
           {label}
         </span>

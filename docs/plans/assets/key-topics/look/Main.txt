@@ -4,9 +4,9 @@
 page-header: Key topics
   primary-action: Add a topic
 notice (info)
+section-bar: Your topics
+table-controls
+  search: Find a topic…
 table: Topic | Covers | Change or remove
-  table-bar: Your topics
-  table-controls
-    search: Find a topic…
   table-footer
     select: Rows per page

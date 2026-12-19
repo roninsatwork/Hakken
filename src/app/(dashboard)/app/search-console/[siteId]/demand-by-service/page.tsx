@@ -26,9 +26,9 @@ import { GoogleCutLine } from "../../_components/GoogleCutLine";
 import { usePerformanceDates } from "../../_components/PerformanceParts";
 import { useSiteFiguresFor } from "../../_components/SearchConsoleFigures";
 import { LiveProblem, NothingOfKind, SearchConsoleGate, hasFigures } from "../../_components/SearchConsoleNotices";
-import { ShownHeading } from "../../_components/SearchConsoleTables";
 import { SearchConsoleSees } from "../../_components/SearchConsoleSees";
 import { periodArg, useSearchConsoleHref, useSearchConsoleRange, useSearchConsoleSiteId, useSearchConsoleStatus } from "../../_components/useSearchConsole";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 /** The table's Show menu: every row, or those whose clicks went up, or down, since the dates before. */
 const MOVED = ["all", "more", "fewer"] as const;
@@ -78,7 +78,7 @@ export default function SearchConsoleDemandPage() {
   const seesData = useMemo(() => demandEyeData({ parts, totals, previous }, wordsReader(t)), [parts, totals, previous, t]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Layers className="h-5 w-5 text-brand" />} title={ts("title")} description={ts("description")} />
       {status ? (
         <SearchConsoleGate status={status} siteId={siteId}>
@@ -172,7 +172,7 @@ function DemandTable({ parts, host, cut }: { parts: readonly DemandPart[] | unde
           className: `${CUT_COLUMN.first} min-w-[160px]`,
           cell: (row) => <RecordLinkCell cut href={href(row)} hover={row.sorted ? row.name : ts("unclassifiedHover")}>{row.name}</RecordLinkCell>,
         },
-        { key: "shown", header: <ShownHeading say={t} />, align: "right", sortable: true, cell: (row) => figure(row.impressions) },
+        { key: "shown", header: <ImpsHeading hover={t("table.shownTitle")} />, align: "right", sortable: true, cell: (row) => figure(row.impressions) },
         {
           key: "shownUp",
           header: <span title={ts("columns.shownUpTitle", { before: dates.inBefore })}>{t("table.change")}</span>,

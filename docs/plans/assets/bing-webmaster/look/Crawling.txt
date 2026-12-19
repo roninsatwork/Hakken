@@ -3,16 +3,18 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Crawling and indexing
 figures
-  figure: Money pages in Bing's index
+  figure: In Bing's index
   figure: Pages Bing read
-  figure: Errors reading your website
-  figure: Blocked by robots.txt
-chart-card: Pages Bing read each day, and its errors
+  figure: Crawl errors
+  figure: Blocked
+chart-card
+  section-bar: Pages Bing read each day, and its errors
+  filter: Google updates
+table-download
+  download: Download CSV
+table-controls
+  search: Find a page…
+  filter: In Bing's index
 table: Page | On Bing | Last read by Bing | Last read by Google
-  table-bar
-    download: Download CSV
-  table-controls
-    search: Find a page…
-    filter: In Bing's index
   table-footer
     select: Rows per page

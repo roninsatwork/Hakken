@@ -1,0 +1,214 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { createRoot } from "react-dom/client";
+import { ArrowLeftRight, Cpu, Info, ListChecks } from "lucide-react";
+import messages from "/Users/ants/Projects/Kakken/messages/en.json";
+import { Button } from "@/src/ui/components/screens/Button";
+import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { DetailHeader, PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { Tooltip } from "@/src/ui/components/screens/Tooltip";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { Select } from "@/src/ui/components/screens/Select";
+import { TICK_COLUMN, TickCell } from "@/src/ui/components/screens/TableTicks";
+import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
+import frame from "./frame.json";
+
+type Model = { id: string; name: string; in: string; out: string };
+const MODELS: Model[] = [
+  { id: "hydrogen", name: "Gemini 4 Hydrogen", in: "$1.50", out: "$7.50" },
+  { id: "helium", name: "Gemini 4 Helium", in: "$1.50", out: "$7.50" },
+  { id: "neon", name: "Gemini 4 Neon", in: "$4.00", out: "$15.00" },
+];
+const EMBEDDING: Model = { id: "embedding", name: "Text Embedding 005", in: "$0.20", out: "$0.20" };
+const named = (id: string) => [...MODELS, EMBEDDING].find((model) => model.id === id);
+const jobWords = messages.ai.models.shared.useCases as Record<string, string>;
+
+type User = { key: string; name: string; type: "Job" | "Agent"; note?: string };
+const USERS: User[] = [
+  { key: "chat", name: "Chat", type: "Job", note: jobWords.chat },
+  { key: "fast-chat", name: "Fast Chat", type: "Job", note: jobWords.fastChat },
+  { key: "agent", name: "Agent", type: "Job", note: jobWords.agent },
+  { key: "workflow", name: "Workflow", type: "Job", note: jobWords.workflow },
+  { key: "report", name: "Report", type: "Job", note: jobWords.report },
+  { key: "router", name: "Router", type: "Job", note: jobWords.router },
+  { key: "title", name: "Title", type: "Job", note: jobWords.title },
+  { key: "transcription", name: "Transcription", type: "Job", note: jobWords.transcription },
+  { key: "speech", name: "Speech", type: "Job", note: jobWords.speech },
+  { key: "vision", name: "Vision", type: "Job", note: jobWords.vision },
+  { key: "realtime", name: "Realtime", type: "Job", note: jobWords.realtime },
+  { key: "embedding", name: "Embedding", type: "Job", note: jobWords.embedding },
+  { key: "decision", name: "Decision", type: "Job", note: jobWords.decision },
+  { key: "the-eye", name: "The Eye", type: "Job", note: jobWords.theEye },
+  { key: "strategy", name: "Insights: Head of Strategy", type: "Agent" },
+  { key: "analyst", name: "Insights: Analyst", type: "Agent" },
+  { key: "topical", name: "Insights: Topical Authority specialist", type: "Agent" },
+  { key: "decisions", name: "Insights: Page decisions specialist", type: "Agent" },
+  { key: "cannibalisation", name: "Insights: Keyword cannibalisation specialist", type: "Agent" },
+];
+const TODAY: Record<string, string> = Object.fromEntries(USERS.map((user) => [user.key,
+  user.type === "Agent" || user.key === "the-eye" ? "neon" : user.key === "embedding" ? "embedding" : user.key === "speech" || user.key === "realtime" ? "" : "hydrogen"]));
+
+const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+/** "10 jobs", or "1 job and 5 agents". */
+function tally(keys: string[]) {
+  const jobs = keys.filter((key) => USERS.find((user) => user.key === key)?.type === "Job").length;
+  const agents = keys.length - jobs;
+  return [jobs ? count(jobs, "job") : "", agents ? count(agents, "agent") : ""].filter(Boolean).join(" and ");
+}
+const footer = (rows: number, words: string) => ({ mode: "paged" as const, page: 1, totalPages: 1, totalCount: rows, pageSize: Math.max(rows, 1), isLoading: false, onPageChange: () => {}, labels: { empty: "Nothing uses this model.", showing: () => words } });
+
+type Swap = { from: string; to: string; keys: string[]; undone?: boolean };
+type Opening = { page: "defaults" | "swap"; from?: string; to?: string; asking?: boolean; done?: Swap };
+
+function Board({ opening }: { opening: Opening }) {
+  const [page, setPage] = useState(opening.page);
+  const [using, setUsing] = useState<Record<string, string>>(() => opening.done ? { ...TODAY, ...Object.fromEntries(opening.done.keys.map((key) => [key, opening.done!.to])) } : TODAY);
+  const [last, setLast] = useState<Swap | null>(opening.done ?? null);
+  const [from, setFrom] = useState(opening.from ?? "hydrogen");
+  const [to, setTo] = useState(opening.to ?? "helium");
+  const [off, setOff] = useState<string[]>([]);
+  const [asking, setAsking] = useState(opening.asking ?? false);
+
+  const rows = USERS.filter((user) => using[user.key] === from);
+  const ticked = rows.filter((row) => !off.includes(row.key)).map((row) => row.key);
+  const old = named(from)!;
+  const next = named(to)!;
+  const inUse = MODELS.filter((model) => Object.values(using).includes(model.id));
+
+  const openSwap = () => { const first = inUse[0].id; setFrom(first); setTo(first === "helium" ? "hydrogen" : "helium"); setOff([]); setPage("swap"); };
+  const pickFrom = (id: string) => { setFrom(id); setOff([]); if (id === to) setTo(MODELS.find((model) => model.id !== id)!.id); };
+  const swap = () => {
+    setUsing({ ...using, ...Object.fromEntries(ticked.map((key) => [key, to])) });
+    setLast({ from, to, keys: ticked });
+    setAsking(false);
+    setPage("defaults");
+  };
+  const undo = () => {
+    if (!last) return;
+    setUsing({ ...using, ...Object.fromEntries(last.keys.filter((key) => using[key] === last.to).map((key) => [key, last.from])) });
+    setLast({ ...last, undone: true });
+  };
+
+  if (page === "defaults") {
+    const jobs = USERS.filter((user) => user.type === "Job");
+    return (
+      <div className="flex h-full w-full flex-col gap-6 pb-12">
+        <PageHeader
+          icon={<Cpu className="h-6 w-6 text-brand" />}
+          title="Model defaults"
+          description="Which model does each job. A company, an agent or a workflow can pick its own. Prices are for a million tokens."
+          action={<Button variant="brand" onClick={openSwap}><ArrowLeftRight className="h-4 w-4" aria-hidden="true" />Swap a model</Button>}
+        />
+        {last ? (
+          <Notice tone={last.undone ? "info" : "done"} action={last.undone ? undefined : <Button variant="quiet" onClick={undo}>Undo</Button>}>
+            {last.undone ? `${tally(last.keys)} ${last.keys.length === 1 ? "is" : "are"} back on ${named(last.from)!.name}.` : `${tally(last.keys)} now ${last.keys.length === 1 ? "uses" : "use"} ${named(last.to)!.name}.`}
+          </Notice>
+        ) : null}
+        <DataTable
+          rows={jobs}
+          rowKey={(row) => row.key}
+          empty={{ icon: <Cpu className="h-8 w-8 text-muted/30" />, label: "No jobs to set up yet" }}
+          footer={footer(jobs.length, count(jobs.length, "job"))}
+          columns={[
+            { key: "job", header: "Job", className: "w-[30%] min-w-[160px]", cell: (row) => <span className="flex items-center gap-2 text-[13px]"><span className="truncate">{row.name}</span>{row.note ? <Tooltip label={row.note} side="below"><button type="button" aria-label={`What ${row.name} does`} className="text-muted hover:text-foreground"><Info className="h-3.5 w-3.5" aria-hidden="true" /></button></Tooltip> : null}</span> },
+            { key: "model", header: "Model", className: "w-[42%]", cell: (row) => (
+              <Select bare aria-label={`Model for ${row.name}`} className="w-full min-w-0" value={using[row.key]} onChange={(value) => setUsing({ ...using, [row.key]: value })}>
+                <option value="">No platform default</option>
+                {row.key === "embedding" ? <option value="embedding">{`${EMBEDDING.name} · Google Vertex AI`}</option> : MODELS.map((model) => <option key={model.id} value={model.id}>{`${model.name} · Google Vertex AI`}</option>)}
+              </Select>
+            ) },
+            { key: "in", header: "Price in", align: "right", cell: (row) => <span className="font-mono text-[12.5px] text-secondary">{named(using[row.key])?.in || "—"}</span> },
+            { key: "out", header: "Price out", align: "right", cell: (row) => <span className="font-mono text-[12.5px] text-secondary">{named(using[row.key])?.out || "—"}</span> },
+          ]}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full w-full flex-col gap-9 pb-12">
+      <DetailHeader
+        back={{ label: "Back to Model defaults", onClick: () => setPage("defaults") }}
+        icon={<ArrowLeftRight className="h-6 w-6 text-brand" />}
+        title="Swap a model"
+        description="Put one model in another's place. Thinking levels stay as they are."
+      />
+      <div className="flex flex-col gap-[22px]">
+        <SectionBar number={1} icon={<Cpu />} title="The two models" />
+        <div className="flex flex-wrap items-center gap-3">
+          <Select aria-label="Swap" value={from} onChange={pickFrom}>
+            {inUse.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}
+          </Select>
+          <Select aria-label="For" value={to} onChange={setTo}>
+            {MODELS.filter((model) => model.id !== from).map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}
+          </Select>
+        </div>
+        <p className="text-[13px] text-secondary">
+          {old.in === next.in && old.out === next.out
+            ? `Both cost ${old.in} for a million tokens in and ${old.out} for a million out.`
+            : `${old.name} costs ${old.in} for a million tokens in and ${old.out} for a million out. ${next.name} costs ${next.in} and ${next.out}.`}
+        </p>
+      </div>
+      <div className="flex flex-col gap-[22px]">
+        <SectionBar number={2} icon={<ListChecks />} title="What will change" description={`The jobs and agents that use ${old.name} today. Untick any you want to leave.`} />
+        <DataTable
+          rows={rows}
+          rowKey={(row) => row.key}
+          empty={{ icon: <Cpu className="h-8 w-8 text-muted/30" />, label: "Nothing uses this model." }}
+          footer={footer(rows.length, tally(rows.map((row) => row.key)))}
+          columns={[
+            { key: "tick", header: "", hiddenHeader: "Swap", ...TICK_COLUMN, cell: (row) => <TickCell label={`Swap ${row.name.replace("Insights: ", "")}`} checked={!off.includes(row.key)} onChange={(on) => setOff(on ? off.filter((key) => key !== row.key) : [...off, row.key])} /> },
+            { key: "name", header: "Used by", className: "w-[38%] min-w-[160px]", cell: (row) => <span className="block truncate text-[13px]" title={row.name}>{row.name}</span> },
+            { key: "type", header: "Type", cell: (row) => <span className="text-[13px] text-secondary">{row.type}</span> },
+            { key: "now", header: "Now", cell: () => <span className="whitespace-nowrap text-[13px] text-secondary">{old.name}</span> },
+            { key: "after", header: "After", cell: (row) => off.includes(row.key) ? <span className="whitespace-nowrap text-[13px] text-muted">No change</span> : <span className="whitespace-nowrap text-[13px]">{next.name}</span> },
+          ]}
+        />
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button variant="outline" onClick={() => setPage("defaults")}>Cancel</Button>
+        <Button variant="brand" disabled={ticked.length === 0} onClick={() => setAsking(true)}>{ticked.length ? `Swap ${tally(ticked)}` : "Swap"}</Button>
+      </div>
+      <HakkenModal isOpen={asking} onClose={() => setAsking(false)} title={`Swap ${tally(ticked)}?`} size="sm">
+        <p className="text-[13px] leading-relaxed text-secondary">{`${ticked.length === 1 ? "It moves" : "They move"} to ${next.name} straight away. ${old.name} stays switched on, so you can undo this.`}</p>
+        <div className="-mx-5 -mb-5 mt-5 flex justify-end gap-2 border-t border-line px-5 py-3">
+          <Button variant="outline" onClick={() => setAsking(false)}>Cancel</Button>
+          <Button variant="brand" onClick={swap}>Swap now</Button>
+        </div>
+      </HakkenModal>
+    </div>
+  );
+}
+
+/** The app's own frame, copied from today's page, with the new page drawn in its page area. */
+function Frame({ children }: { children: ReactNode }) {
+  const holder = useRef<HTMLDivElement>(null);
+  const [slot, setSlot] = useState<Element | null>(null);
+  useEffect(() => {
+    const at = holder.current;
+    if (!at) return;
+    at.innerHTML = frame.html;
+    const stop = (event: Event) => { if ((event.target as Element).closest('a[href="#"]')) event.preventDefault(); };
+    at.addEventListener("click", stop);
+    setSlot(at.querySelector("[data-board-slot]"));
+    return () => at.removeEventListener("click", stop);
+  }, []);
+  return <div className="dark"><div className="antialiased font-sans tracking-tight bg-background text-foreground"><div ref={holder} />{slot ? createPortal(children, slot) : null}</div></div>;
+}
+
+const TEN = USERS.filter((user) => TODAY[user.key] === "hydrogen").map((user) => user.key);
+const VIEWS: Record<string, Opening> = {
+  defaults: { page: "defaults" },
+  swap: { page: "swap", from: "hydrogen", to: "helium" },
+  ask: { page: "swap", from: "hydrogen", to: "helium", asking: true },
+  done: { page: "defaults", done: { from: "hydrogen", to: "helium", keys: TEN } },
+  neon: { page: "swap", from: "neon", to: "helium" },
+};
+function mount(element: HTMLElement, view = "defaults") {
+  const root = createRoot(element);
+  root.render(<Frame><Board opening={VIEWS[view] ?? VIEWS.defaults} /></Frame>);
+  return () => root.unmount();
+}
+declare global { interface Window { HakkenBoards?: { mount: typeof mount } } }
+window.HakkenBoards = { mount };

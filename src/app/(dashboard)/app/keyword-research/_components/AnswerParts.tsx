@@ -50,6 +50,7 @@ export function NamedMost({ answers }: { answers: LookupAnswers }) {
       <CompactList
         rows={answers.mostNamed}
         rowKey={(row) => row.host}
+        searchText={(row) => row.host}
         empty={t("noneNamed")}
         columns={[
           { key: "brand", header: t("brand"), className: "max-w-0", cell: (row) => <MarkedHost host={row.host} owned={row.who === "YOU"} /> },
@@ -77,6 +78,7 @@ export function FanOut({ answers }: { answers: LookupAnswers }) {
       <CompactList
         rows={answers.searches}
         rowKey={(row) => row.query}
+        searchText={(row) => row.query}
         empty={t("noSearches")}
         columns={[
           { key: "query", header: t("query"), className: "max-w-0", cell: (row) => <span title={row.query} className="block truncate text-[13px] text-foreground">{row.query}</span> },

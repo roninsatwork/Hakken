@@ -220,7 +220,7 @@ function BrandedSearches({ latest }: { latest: Point | null }) {
                 href={group.intent ? listHref("keywords", { intent: group.intent }) : undefined}
                 value={(
                   <span className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full" style={{ background: group.colour }} aria-hidden="true" />
+                    <span className="h-2 w-2" style={{ background: group.colour }} aria-hidden="true" />
                     {percent(split[group.key].visits, total)}
                   </span>
                 )}
@@ -334,6 +334,7 @@ function TrackedWebsites({ extras }: { extras: Extras | undefined }) {
         <CompactList
           rows={rivals}
           rowKey={(row) => row.siteId}
+          searchText={(row) => row.host}
           empty="–"
           columns={[
             {

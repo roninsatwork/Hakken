@@ -9,7 +9,7 @@ import { FileText } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
-import { Figure } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
@@ -21,10 +21,14 @@ import { ukDay } from "@/convex/utils/calendarPeriods";
 import { formatDay, formatNumber } from "../../../_components/siteFormat";
 import { useRecordBack, useRecordKey, useSiteRecordHref } from "../../../_components/siteRecordLinks";
 import { useSite, useSiteId } from "../../../_components/useSite";
+import { CentralityPart } from "../../../_components/CentralityPart";
 import { SiteSees } from "../../../_components/SiteSees";
+import { centralityHref } from "../../../../insights/_components/centrality/centralityHrefs";
+import { useQueryOrFailed } from "@/src/hooks/useQueryOrFailed";
 import { useSitePager } from "../../../_components/useSitePagedTable";
 import { useSiteSortedList, type SiteSortColumns } from "../../../_components/useSiteSort";
 import { auditCheckNameFrom } from "@/convex/utils/sees/eyeData/visibility";
+import { auditPageEye, pageCentralityEye } from "@/convex/utils/sees/eyeData/centrality";
 import { auditPageSees } from "@/convex/utils/sees/site";
 
 type Severity = "ERROR" | "WARNING" | "NOTICE";
@@ -46,6 +50,7 @@ type Problem = { check: string; severity: Severity; pages: number };
 export default function SiteAuditPagePage() {
   const t = useTranslations("sites.auditPage");
   const ta = useTranslations("sites.audit");
+  const tc = useTranslations("sites.centrality");
   const tp = useTranslations("sites.problemRecord");
   const router = useRouter();
   const siteId = useSiteId();
@@ -55,6 +60,8 @@ export default function SiteAuditPagePage() {
   const page = useRecordKey("auditPage");
   const months = useMemo(() => lastTwelveMonths(ukDay()), []);
   const audit = useQuery(api.siteCrawlDetail.crawlPageAudit, page ? { siteId, page, from: `${months[0]}-01` } : "skip");
+  // Null for a company without Insights: its pages aren't read for this, so the screen keeps Links in, the menu's count.
+  const reach = useQueryOrFailed(api.sitePageReach.pageReach, page ? { siteId, page } : "skip");
   const label = useMemo(() => auditCheckNameFrom(ta), [ta]);
   const problems = audit?.problems;
   // The columns that sort, as Site audit's (sites-table-sorting-plan.md): the problem A to Z, and how serious, the
@@ -68,11 +75,19 @@ export default function SiteAuditPagePage() {
   // A month's bar is its newest visit (the visits come oldest first).
   const visitOf = useMemo(() => new Map((audit?.history ?? []).map((visit) => [visit.day.slice(0, 7), visit])), [audit]);
 
+  const centrality = reach === null || reach === undefined ? null : (
+    <section id="reach" className="scroll-mt-20">
+      <CentralityPart read={reach} page={page} hrefs={{ links: recordHref({ kind: "auditLinkers", page }), all: centralityHref(siteId, page), dot: (other) => recordHref({ kind: "auditPage", page: other }) }} />
+    </section>
+  );
+  const placed = reach && reach !== "FAILED" && reach.page ? reach : null;
   if (!page || audit === null) {
     return (
-      <div className="flex flex-col gap-6">
-        <DetailHeader back={back} icon={<FileText className="h-6 w-6 text-brand" />} title={page || t("missingTitle")} description={page ? t("missingBody") : t("chooseBody")} />
-        {page ? <SiteSees screen="auditPage" seen={auditPageSees(null, label, page)} /> : null}
+      <div className="flex flex-col gap-9">
+        <DetailHeader back={back} icon={<FileText className="h-6 w-6 text-brand" />} title={page || t("missingTitle")} description={!page ? t("chooseBody") : placed ? t("missingAudit") : t("missingBody")} />
+        {page ? <SiteSees screen="auditPage" seen={auditPageSees(null, label, page)} data={placed ? { page, centrality: pageCentralityEye(placed) } : null} /> : null}
+        {/* A page in the sitemap the audit never reached still has its place, and why nothing links to it. */}
+        {placed ? centrality : null}
       </div>
     );
   }
@@ -106,6 +121,11 @@ export default function SiteAuditPagePage() {
     if ((check === "is_redirect" || check === "redirect_chain") && audit.redirectTo) return t("found.goesTo", { to: audit.redirectTo });
     return pages > 1 ? t("found.alsoOn", { count: pages - 1 }) : t("found.onlyHere");
   };
+  // Each problem by its own name, so a step about one opens that one, then the part and the list about its links.
+  const eyeLinks = [
+    ...(problems ?? []).map((problem) => ({ label: label(problem.check), href: recordHref({ kind: "problem", check: problem.check }) })),
+    ...(placed ? [{ label: tc("linkers.title"), href: recordHref({ kind: "auditLinkers", page }) }] : []),
+  ];
   const errors = (problems ?? []).filter((problem) => problem.severity === "ERROR").length;
   const typical = (value: string | null) => (value === null ? undefined : <span className="text-muted">{t("typical", { value })}</span>);
   const seconds = (ms: number | null) => (ms === null ? null : t("seconds", { value: (ms / 1000).toFixed(1) }));
@@ -113,7 +133,7 @@ export default function SiteAuditPagePage() {
   const whole = (value: number | null) => (value === null ? null : formatNumber(Math.round(value)));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={<FileText className="h-6 w-6 text-brand" />}
@@ -127,15 +147,15 @@ export default function SiteAuditPagePage() {
         ) : undefined}
         action={audit ? <ExternalUrlCell url={audit.url} label={`${t("openPage")} ↗`} /> : undefined}
       />
-      <SiteSees screen="auditPage" seen={audit && auditPageSees(audit, label, page)} data={audit && { page, audit: { ...audit, problems: audit.problems.map((problem) => ({ ...problem, name: label(problem.check) })) } }} />
+      <SiteSees screen="auditPage" seen={audit && auditPageSees(audit, label, page)} data={audit && auditPageEye(page, audit, reach === "FAILED" ? null : reach, label)} links={eyeLinks} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <FigureRow columns={reach === null ? 5 : 4}>
         <Figure label={t("score")} value={whole(audit?.score ?? null) ?? "–"} detail={typical(whole(audit?.typical.score ?? null))} />
         <Figure label={t("speed")} value={seconds(audit?.loadMs ?? null) ?? "–"} detail={typical(seconds(audit?.typical.loadMs ?? null))} />
         <Figure label={t("size")} value={kilobytes(audit?.sizeBytes ?? null) ?? "–"} detail={typical(kilobytes(audit?.typical.sizeBytes ?? null))} />
         <Figure label={t("words")} value={whole(audit?.words ?? null) ?? "–"} detail={typical(whole(audit?.typical.words ?? null))} />
-        <Figure label={t("incoming")} value={whole(audit?.inboundLinks ?? null) ?? "–"} detail={typical(whole(audit?.typical.inboundLinks ?? null))} />
-      </div>
+        {reach === null ? <Figure label={t("incomingShort")} about={t("incoming")} value={whole(audit?.inboundLinks ?? null) ?? "–"} detail={typical(whole(audit?.typical.inboundLinks ?? null))} /> : null}
+      </FigureRow>
 
       <YearBars
         visits
@@ -149,6 +169,8 @@ export default function SiteAuditPagePage() {
           return visit ? visit[part as (typeof PARTS)[number]] : null;
         }}
       />
+
+      {centrality}
 
       <DataTable
         rows={table.pageRows}

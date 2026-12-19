@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
-import { ArrowLeft, Bot } from "lucide-react";
+import { Bot } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 import { formatModelDisplayName } from "@/src/app/(dashboard)/admin/ai/models/_components/modelAdminUtils";
 import { describePurposeAndOwnerProblems } from "@/convex/agentAccountabilityService";
 import { AgentFormSections, parseLimitInput, type AgentFormValues } from "../_components/AgentFormSections";
@@ -169,20 +170,12 @@ export default function NewAgentPage() {
 
   return (
     <div className="flex flex-col gap-6 pb-8">
-      <div>
-        <Link
-          href="/admin/agents"
-          className="text-[13px] text-secondary hover:text-foreground transition-colors inline-flex items-center gap-1.5 mb-2"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          {t("builder.backToAgents")}
-        </Link>
-        <PageHeader
-          icon={<Bot className="w-6 h-6 text-brand" />}
-          title={t("modal.initTitle")}
-          description={t("modal.initDesc")}
-        />
-      </div>
+      <DetailHeader
+        back={{ label: t("builder.backToAgents"), href: "/admin/agents" }}
+        icon={<Bot className="w-6 h-6 text-brand" />}
+        title={t("modal.initTitle")}
+        description={t("modal.initDesc")}
+      />
 
       <form onSubmit={handleSubmit} className="flex w-full flex-col gap-6">
         <SaveError>{action.error}</SaveError>
@@ -206,13 +199,13 @@ export default function NewAgentPage() {
           <WriteButton
             type="submit"
             disabled={isSubmitting || !canCreate}
-            className="rounded-[8px] bg-foreground px-4 py-2 text-[13px] font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+            className={buttonClasses("brand")}
           >
             {isSubmitting ? t("buttons.creating") : t("buttons.createDraft")}
           </WriteButton>
           <Link
             href="/admin/agents"
-            className="rounded-[8px] border border-border-dim px-4 py-2 text-[13px] text-secondary transition-colors hover:text-foreground"
+            className={buttonClasses("outline")}
           >
             {t("buttons.cancel")}
           </Link>

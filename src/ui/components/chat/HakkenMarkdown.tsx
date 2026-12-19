@@ -158,7 +158,7 @@ const InCodeBlock = createContext(false);
 function MarkdownCode(props: ComponentProps<"code">) {
   return useContext(InCodeBlock)
     ? <code {...props} />
-    : <code className="bg-foreground/10 text-foreground px-1.5 py-0.5 rounded-[4px] font-mono text-[12px] tracking-wider" {...props} />;
+    : <code className="bg-foreground/10 text-foreground px-1.5 py-0.5 font-mono text-[12px] tracking-wider" {...props} />;
 }
 
 export function HakkenMarkdown({ content, highlight, highlightOthers, variant = "chat", citations }: HakkenMarkdownProps) {
@@ -179,7 +179,7 @@ export function HakkenMarkdown({ content, highlight, highlightOthers, variant = 
       components={{
         mark: (props) => {
           const { "data-other": other, ...rest } = omitMarkdownNode(props) as ComponentProps<"mark"> & { "data-other"?: string };
-          return <mark className={other ? "rounded-[3px] bg-warning/20 px-0.5 text-foreground" : "rounded-[3px] bg-brand/20 px-0.5 text-foreground"} {...rest} />;
+          return <mark className={other ? "bg-warning/20 px-0.5 text-foreground" : "bg-brand/20 px-0.5 text-foreground"} {...rest} />;
         },
         p: (props) => <p className="mb-3 last:mb-0 leading-[1.6] opacity-90" {...omitMarkdownNode(props)} />,
         a: (props) => {
@@ -218,20 +218,20 @@ export function HakkenMarkdown({ content, highlight, highlightOthers, variant = 
           <td className={`border-b border-border-dim/50 px-3 py-2 align-top first:pl-0 ${props["data-number"] ? "text-right font-mono whitespace-nowrap" : ""}`} {...omitMarkdownNode(props)} />
         ),
         blockquote: (props) => (
-          <blockquote className="border-l-2 border-brand/50 pl-4 py-1 mb-4 italic text-muted bg-foreground/5 rounded-r-[8px]" {...omitMarkdownNode(props)} />
+          <blockquote className="border-l-2 border-brand/50 pl-4 py-1 mb-4 italic text-muted bg-foreground/5" {...omitMarkdownNode(props)} />
         ),
         code: (props) => <MarkdownCode {...omitMarkdownNode(props)} />,
         // A fenced block: the box, its colours the theme's. The three dots are
         // a window's, not a status, so they wear no status colour.
         pre: (props) => (
-          <div className="relative group mb-5 mt-2 overflow-hidden rounded-[12px] border border-border-dim bg-sidebar">
+          <div className="relative group mb-5 mt-2 overflow-hidden border border-border-dim bg-sidebar">
             <div className="flex items-center justify-between px-4 py-2 border-b border-border-dim bg-foreground/5">
               <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-full bg-foreground/20" />
-                <div className="w-2.5 h-2.5 rounded-full bg-foreground/20" />
-                <div className="w-2.5 h-2.5 rounded-full bg-foreground/20" />
+                <div className="w-2.5 h-2.5 bg-foreground/20" />
+                <div className="w-2.5 h-2.5 bg-foreground/20" />
+                <div className="w-2.5 h-2.5 bg-foreground/20" />
               </div>
-              <span className="text-[10px] uppercase tracking-[0.2em] font-mono text-muted">Snippet</span>
+              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">Snippet</span>
             </div>
             <InCodeBlock.Provider value={true}>
               <pre className="p-4 overflow-x-auto text-[13px] font-mono leading-loose text-secondary custom-scrollbar" {...omitMarkdownNode(props)} />

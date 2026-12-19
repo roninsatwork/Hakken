@@ -1,5 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import type { ReactNode } from "react";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 
 /**
  * A quiet link out to the real thing — a business's Google profile, a
@@ -14,7 +15,7 @@ export function VisitLink({ href, icon = false, children }: { href: string; icon
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[8px] border border-border-dim bg-white/[0.03] px-3 py-1.5 text-[12px] font-medium text-secondary transition-all hover:bg-white/[0.06] hover:text-foreground"
+      className={buttonClasses("quiet", "inline-flex items-center gap-1.5 whitespace-nowrap")}
     >
       {icon ? <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /> : null}
       {children}

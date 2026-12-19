@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { ReactNode } from "react";
-import { CheckCircle2, ChevronDown, Clock3, Repeat2, Trash2 } from "lucide-react";
+import { CheckCircle2, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/src/ui/components/screens/Button";
+import { CompactList } from "@/src/ui/components/screens/CompactList";
 import { Field } from "@/src/ui/components/screens/Field";
+import { Select } from "@/src/ui/components/screens/Select";
 import { FieldLabel } from "@/src/ui/components/screens/SettingsCard";
 import {
   addTargetedTime,
@@ -41,46 +43,21 @@ const dayOptions = [
   { value: 0, labelKey: "fields.interval.days.sunday" },
 ];
 
-function SelectShell(props: {
+/** A labelled drop-down: the kit's `Select` under the shared field label, tied to it by id. */
+function LabelledSelect(props: {
   children: ReactNode;
   label: string;
+  value: number;
+  onChange: (value: number) => void;
 }) {
+  const id = useId();
   return (
-    <div className="flex flex-col gap-1.5 min-w-[220px]">
-      <FieldLabel>{props.label}</FieldLabel>
-      <div className="relative">
+    <div className="flex min-w-[220px] flex-col gap-1.5">
+      <FieldLabel htmlFor={id}>{props.label}</FieldLabel>
+      <Select id={id} aria-label={props.label} value={props.value} onChange={(value) => props.onChange(Number(value))} className="w-full" selectClassName="h-[38px]">
         {props.children}
-        <ChevronDown className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-      </div>
+      </Select>
     </div>
-  );
-}
-
-function ModeCard(props: {
-  active: boolean;
-  description: string;
-  icon: React.ReactNode;
-  onClick: () => void;
-  title: string;
-}) {
-  return (
-    // Stays raw: a selected-state mode card whose colours swap with selection — matches no variant.
-    <button
-      type="button"
-      onClick={props.onClick}
-      className={`relative min-h-[136px] flex-1 rounded-[16px] border p-7 text-left transition-all ${
-        props.active
-          ? "border-brand bg-brand/10 text-foreground"
-          : "border-border-dim bg-transparent text-muted hover:border-border"
-      }`}
-    >
-      <span className={`mb-5 flex h-11 w-11 items-center justify-center rounded-full ${props.active ? "bg-brand/20 text-brand" : "bg-foreground/5 text-muted"}`}>
-        {props.icon}
-      </span>
-      <span className={`block text-[18px] font-bold ${props.active ? "text-foreground" : "text-muted"}`}>{props.title}</span>
-      <span className="mt-2 block text-[14px] leading-relaxed text-secondary">{props.description}</span>
-      {props.active && <CheckCircle2 className="absolute right-7 top-7 h-6 w-6 text-brand" />}
-    </button>
   );
 }
 
@@ -101,7 +78,7 @@ function buildSummary(t: ReturnType<typeof useTranslations>, draft: ScheduleDraf
   if (draft.cadence === "hourly") {
     return t("summary.hourly", {
       target,
-      hours: String(draft.everyHours),
+      hours: draft.everyHours,
       localTime: draft.startTimeLocal,
       utcTime,
     });
@@ -142,21 +119,23 @@ export default function ScheduleBuilder({ draft, onChange, targetKind }: Schedul
 
   return (
     <section className="flex flex-col gap-8">
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ModeCard
-          active={draft.mode === "recurring"}
-          description={t("scheduleMode.recurring.description")}
-          icon={<Repeat2 className="h-6 w-6" />}
-          onClick={() => update({ mode: "recurring" })}
-          title={t("scheduleMode.recurring.title")}
-        />
-        <ModeCard
-          active={draft.mode === "targetedTimes"}
-          description={t("scheduleMode.targeted.description")}
-          icon={<Clock3 className="h-6 w-6" />}
-          onClick={() => update({ mode: "targetedTimes" })}
-          title={t("scheduleMode.targeted.title")}
-        />
+      {/* A drop-down, not a pair of cards to press (AGENTS.md, "No view switches": never a choice on a form). */}
+      <div className="flex max-w-[420px] flex-col gap-1.5">
+        <FieldLabel htmlFor="schedule-mode">{t("scheduleMode.label")}</FieldLabel>
+        <Select
+          id="schedule-mode"
+          aria-label={t("scheduleMode.label")}
+          value={draft.mode}
+          onChange={(next) => update({ mode: next as ScheduleDraft["mode"] })}
+          className="w-full"
+          selectClassName="h-[38px]"
+        >
+          <option value="recurring">{t("scheduleMode.recurring.title")}</option>
+          <option value="targetedTimes">{t("scheduleMode.targeted.title")}</option>
+        </Select>
+        <p className="text-[12.5px] leading-relaxed text-secondary">
+          {draft.mode === "recurring" ? t("scheduleMode.recurring.description") : t("scheduleMode.targeted.description")}
+        </p>
       </div>
 
       {draft.mode === "recurring" ? (
@@ -165,64 +144,41 @@ export default function ScheduleBuilder({ draft, onChange, targetKind }: Schedul
         <div className="flex flex-wrap items-start gap-6">
           <div className="flex min-w-[320px] flex-col gap-1.5">
             <FieldLabel>{t("fields.interval.executionInterval")}</FieldLabel>
-            {/* The shared field's own height (46px, `Field`), so the switch and the time beside it are one height. */}
-            <div className="grid h-[46px] grid-cols-4 rounded-[12px] border border-border-dim p-1">
-              {cadenceOptions.map((option) => (
-                // Stays raw: a segmented-control cell whose fill swaps with selection — matches no variant.
-                <button
-                  key={option.id}
-                  type="button"
-                  onClick={() => update({ cadence: option.id })}
-                  className={`rounded-[8px] px-4 text-[13px] font-bold transition-all ${
-                    draft.cadence === option.id ? "bg-foreground/10 text-foreground" : "text-muted hover:bg-foreground/5 hover:text-foreground"
-                  }`}
-                >
-                  {t(option.labelKey)}
-                </button>
+            {/* The kit's segmented choice, square, in place of the one drawn here. */}
+            <Select
+              aria-label={t("fields.interval.executionInterval")}
+              value={draft.cadence}
+              onChange={(next) => ((cadence) => update({ cadence }))(next as typeof draft.cadence)}
+              className="w-full max-w-[320px]"
+            >
+              {(cadenceOptions.map((option) => ({ value: option.id, label: t(option.labelKey) }))).map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
               ))}
-            </div>
+            </Select>
           </div>
 
           {draft.cadence === "hourly" && (
-            <SelectShell label={t("fields.interval.everyXHours")}>
-              <select
-                value={draft.everyHours}
-                onChange={(event) => update({ everyHours: Number(event.target.value) })}
-                className="h-12 w-full appearance-none rounded-[10px] border border-border-dim bg-transparent px-4 pr-11 text-[14px] text-foreground outline-none transition-colors focus:border-brand/40"
-              >
-                {[1, 2, 3, 4, 6, 8, 12, 24].map((hours) => (
-                  <option key={hours} value={hours}>{t("fields.interval.everyHoursOption", { hours })}</option>
-                ))}
-              </select>
-            </SelectShell>
+            <LabelledSelect label={t("fields.interval.everyXHours")} value={draft.everyHours} onChange={(everyHours) => update({ everyHours })}>
+              {[1, 2, 3, 4, 6, 8, 12, 24].map((hours) => (
+                <option key={hours} value={hours}>{t("fields.interval.everyHoursOption", { hours })}</option>
+              ))}
+            </LabelledSelect>
           )}
 
           {draft.cadence === "weekly" && (
-            <SelectShell label={t("fields.interval.dayOfWeek")}>
-              <select
-                value={draft.dayOfWeek}
-                onChange={(event) => update({ dayOfWeek: Number(event.target.value) })}
-                className="h-12 w-full appearance-none rounded-[10px] border border-border-dim bg-transparent px-4 pr-11 text-[14px] text-foreground outline-none transition-colors focus:border-brand/40"
-              >
-                {dayOptions.map((day) => (
-                  <option key={day.value} value={day.value}>{t(day.labelKey)}</option>
-                ))}
-              </select>
-            </SelectShell>
+            <LabelledSelect label={t("fields.interval.dayOfWeek")} value={draft.dayOfWeek} onChange={(dayOfWeek) => update({ dayOfWeek })}>
+              {dayOptions.map((day) => (
+                <option key={day.value} value={day.value}>{t(day.labelKey)}</option>
+              ))}
+            </LabelledSelect>
           )}
 
           {draft.cadence === "monthly" && (
-            <SelectShell label={t("fields.interval.dayOfMonth")}>
-              <select
-                value={draft.dayOfMonth}
-                onChange={(event) => update({ dayOfMonth: Number(event.target.value) })}
-                className="h-12 w-full appearance-none rounded-[10px] border border-border-dim bg-transparent px-4 pr-11 text-[14px] text-foreground outline-none transition-colors focus:border-brand/40"
-              >
-                {Array.from({ length: 31 }, (_, index) => index + 1).map((day) => (
-                  <option key={day} value={day}>{day}</option>
-                ))}
-              </select>
-            </SelectShell>
+            <LabelledSelect label={t("fields.interval.dayOfMonth")} value={draft.dayOfMonth} onChange={(dayOfMonth) => update({ dayOfMonth })}>
+              {Array.from({ length: 31 }, (_, index) => index + 1).map((day) => (
+                <option key={day} value={day}>{day}</option>
+              ))}
+            </LabelledSelect>
           )}
 
           {/* The UTC reading used to sit on the right of the label row; it is
@@ -255,44 +211,52 @@ export default function ScheduleBuilder({ draft, onChange, targetKind }: Schedul
               />
             </div>
             <Button
-              variant="primary"
+              variant="outline"
               onClick={() => onChange(addTargetedTime(draft, pendingTime))}
-              className="h-12 py-0 text-[14px] font-bold shadow-none"
             >
               {t("fields.interval.addTime")}
             </Button>
           </div>
 
-          <div className="rounded-[12px] border border-border-dim p-4">
-            <div className="mb-4 text-[10px] font-mono uppercase tracking-[0.28em] text-muted">{t("fields.interval.configuredTimes")}</div>
-            <div className="flex flex-col gap-3">
-              {normalizeTimes(draft.timesLocal).length === 0 ? (
-                <div className="rounded-[10px] border border-dashed border-border-dim px-4 py-6 text-[13px] text-muted">{t("fields.interval.noConfiguredTimes")}</div>
-              ) : (
-                normalizeTimes(draft.timesLocal).map((time) => (
-                  <div key={time} className="flex items-center justify-between rounded-[10px] border border-border-dim px-4 py-3">
-                    <div className="flex flex-col gap-1">
+          <div className="border border-line p-4">
+            <div className="mb-4 text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">{t("fields.interval.configuredTimes")}</div>
+            {/* The kit's short list owns the rows, the lines between them and the empty line. */}
+            <CompactList
+              rows={normalizeTimes(draft.timesLocal)}
+              rowKey={(time) => time}
+              density="tight"
+              empty={t("fields.interval.noConfiguredTimes")}
+              columns={[
+                {
+                  key: "time",
+                  cell: (time) => (
+                    <span className="flex flex-col gap-1">
                       <span className="font-mono text-[16px] font-bold text-foreground">{time} <span className="font-sans text-[12px] text-muted">{t("fields.interval.localLabel")}</span></span>
                       <span className="font-mono text-[12px] text-muted">{formatUtcPreview(time)} UTC</span>
-                    </div>
-                    {/* Stays raw: a borderless red text action — ghost is grey and destructive is a bordered pill. */}
-                    <button
-                      type="button"
+                    </span>
+                  ),
+                },
+                {
+                  key: "remove",
+                  align: "right",
+                  cell: (time) => (
+                    <Button
+                      variant="ghost"
                       onClick={() => onChange(removeTargetedTime(draft, time))}
-                      className="flex items-center gap-2 rounded-[8px] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.22em] text-red-500 transition-colors hover:bg-red-500/10"
+                      className="inline-flex items-center gap-2 px-3 py-2 text-[12px] text-destructive hover:text-destructive"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                       {t("fields.interval.removeTime")}
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
+                    </Button>
+                  ),
+                },
+              ]}
+            />
           </div>
         </div>
       )}
 
-      <div className="flex items-center gap-4 rounded-[12px] border border-border-dim px-5 py-4 text-[15px] font-semibold text-foreground">
+      <div className="flex items-center gap-4 border border-line px-5 py-4 text-[15px] font-semibold text-foreground">
         <CheckCircle2 className="h-5 w-5 shrink-0 text-brand" />
         <span>{buildSummary(t, draft, targetKind)}</span>
       </div>

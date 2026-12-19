@@ -10,8 +10,10 @@ import { foundTopicValidator, sellingKindValidator } from "./keyTopicsSchema";
 import { closeRoleRun } from "./roleRuns";
 import { requireMySite } from "./siteAccess";
 import { lastMapBuild, startMap } from "./topicalMaps";
-import { adminMutation, tenantQuery, type TenantMutationCtx, type TenantQueryCtx } from "./tenantFunctions";
+import { moduleMutation, moduleQuery, type TenantMutationCtx, type TenantQueryCtx } from "./tenantFunctions";
+import { insightsOn } from "./topicResults";
 import { appError } from "./utils/appError";
+import { MENU_FEATURES } from "./utils/coreModules";
 import { bothCover, COVERS_LENGTH, MOST_KEY_TOPICS, sameName, tidyCovers, tidyName, TOPIC_NAME_LENGTH } from "./utils/keyTopics";
 import { isTrackedHold } from "./utils/websitePairing";
 
@@ -27,6 +29,10 @@ import { isTrackedHold } from "./utils/websitePairing";
  *
  * A change sorts the saved keywords again a few minutes after the last one (`topicKeySort.ts`), so nobody waits a month
  * or presses anything to see it.
+ *
+ * Only Insights uses them, so they close with it (docs/plans/active/key-topics-hidden-without-insights-plan-2026-12-19.md):
+ * while it's switched off for a company the page is hidden, these functions refuse, and nothing is sorted or looked for.
+ * What was saved is kept for when it's back on.
  */
 
 type Reader = { db: QueryCtx["db"] };
@@ -59,7 +65,8 @@ const topicValidator = v.object({ _id: v.id("keyTopics"), name: v.string(), cove
 const shown = (row: TopicRow) => ({ _id: row._id, name: row.name, covers: row.covers });
 
 /** The Key topics page: the website's topics, and whether every one of them is still as Hakken read it. */
-export const myKeyTopics = tenantQuery({
+export const myKeyTopics = moduleQuery({
+  module: MENU_FEATURES.insights,
   args: { siteId: v.id("companyWebsites") },
   returns: v.object({ topics: v.array(topicValidator), limit: v.number(), allFromWebsite: v.boolean(), /** What a press of either AI button uses. */ credits: v.number() }),
   handler: async (ctx, args) => {
@@ -70,7 +77,8 @@ export const myKeyTopics = tenantQuery({
 });
 
 /** The last reading of the website for topics, or null where nobody has pressed for one. */
-export const myFoundTopics = tenantQuery({
+export const myFoundTopics = moduleQuery({
+  module: MENU_FEATURES.insights,
   args: { siteId: v.id("companyWebsites") },
   returns: v.union(v.null(), v.object({ press: v.number(), status: v.union(v.literal("READING"), v.literal("DONE"), v.literal("FAILED")), sells: sellingKindValidator, hasTopics: v.boolean(), topics: v.array(foundTopicValidator) })),
   handler: async (ctx, args) => {
@@ -85,7 +93,8 @@ export const myFoundTopics = tenantQuery({
 });
 
 /** What Suggest what it covers found, for the press that asked. */
-export const mySuggestion = tenantQuery({
+export const mySuggestion = moduleQuery({
+  module: MENU_FEATURES.insights,
   args: { siteId: v.id("companyWebsites"), press: v.number() },
   returns: v.union(v.null(), v.object({ status: v.union(v.literal("READING"), v.literal("DONE"), v.literal("FAILED")), name: v.string(), covers: v.string() })),
   handler: async (ctx, args) => {
@@ -134,7 +143,9 @@ async function insertTopics(ctx: MutationCtx, hold: Doc<"companyWebsites">, topi
   return added;
 }
 
-export const addKeyTopic = adminMutation({
+export const addKeyTopic = moduleMutation({
+  module: MENU_FEATURES.insights,
+  guard: "admin",
   args: { siteId: v.id("companyWebsites"), name: v.string(), covers: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -152,7 +163,9 @@ export const addKeyTopic = adminMutation({
 });
 
 /** The topics left ticked on Add topics from your website, taken from what was read, never from the browser. */
-export const addFoundTopics = adminMutation({
+export const addFoundTopics = moduleMutation({
+  module: MENU_FEATURES.insights,
+  guard: "admin",
   args: { siteId: v.id("companyWebsites"), press: v.number(), names: v.array(v.string()) },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -175,7 +188,9 @@ async function ownTopic(ctx: TenantMutationCtx, hold: Doc<"companyWebsites">, to
   return topic;
 }
 
-export const saveKeyTopic = adminMutation({
+export const saveKeyTopic = moduleMutation({
+  module: MENU_FEATURES.insights,
+  guard: "admin",
   args: { siteId: v.id("companyWebsites"), topicId: v.id("keyTopics"), name: v.string(), covers: v.string() },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -193,7 +208,9 @@ export const saveKeyTopic = adminMutation({
 });
 
 /** One topic made part of another: what they cover becomes one list, and the other comes off. */
-export const joinKeyTopics = adminMutation({
+export const joinKeyTopics = moduleMutation({
+  module: MENU_FEATURES.insights,
+  guard: "admin",
   args: { siteId: v.id("companyWebsites"), topicId: v.id("keyTopics"), otherId: v.id("keyTopics") },
   returns: topicValidator,
   handler: async (ctx, args) => {
@@ -212,7 +229,9 @@ export const joinKeyTopics = adminMutation({
   },
 });
 
-export const removeKeyTopic = adminMutation({
+export const removeKeyTopic = moduleMutation({
+  module: MENU_FEATURES.insights,
+  guard: "admin",
   args: { siteId: v.id("companyWebsites"), topicId: v.id("keyTopics") },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -275,13 +294,17 @@ async function beginRead(ctx: TenantMutationCtx, siteId: HoldId, kind: "FIND" | 
   return { press };
 }
 
-export const findMyTopics = adminMutation({
+export const findMyTopics = moduleMutation({
+  module: MENU_FEATURES.insights,
+  guard: "admin",
   args: { siteId: v.id("companyWebsites") },
   returns: v.object({ press: v.number() }),
   handler: async (ctx, args) => await beginRead(ctx, args.siteId, "FIND"),
 });
 
-export const suggestWhatItCovers = adminMutation({
+export const suggestWhatItCovers = moduleMutation({
+  module: MENU_FEATURES.insights,
+  guard: "admin",
   args: { siteId: v.id("companyWebsites"), name: v.string() },
   returns: v.object({ press: v.number() }),
   handler: async (ctx, args) => await beginRead(ctx, args.siteId, "SUGGEST", readTopic(args.name, "").name),
@@ -377,6 +400,8 @@ export const sortIfSettled = internalMutation({
   handler: async (ctx, args) => {
     const hold = await ctx.db.get(args.companyWebsiteId);
     if (!hold || hold.keyTopicsChangedAt !== args.changedAt) return null;
+    // Switched off since the change, or changed by a super admin, who passes the switch: nobody would see it sorted.
+    if (!(await insightsOn(ctx, hold.companyId))) return null;
     await ctx.scheduler.runAfter(0, internal.topicKeySort.sortAgain, { companyWebsiteId: args.companyWebsiteId });
     // A website with a topical map has it made again, asking only about the key topics added or changed
     // (topical-maps-build-plan-2026-12-10.md, "How a map is made"). One with none waits for its monthly build.

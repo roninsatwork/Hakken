@@ -3,12 +3,17 @@
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
-import { Check, Loader2, MessageSquare, MinusCircle, ThumbsDown, ThumbsUp } from "lucide-react";
+import { useId } from "react";
+import { Loader2, MessageSquare } from "lucide-react";
 import { useTranslations } from "next-intl";
 import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
 import type { AdminActionRunner } from "@/src/hooks/useAdminAction";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { TextAreaField } from "@/src/ui/components/screens/Field";
+import { Select } from "@/src/ui/components/screens/Select";
+import { FieldLabel } from "@/src/ui/components/screens/SettingsCard";
 
 type AgentRunFeedback = Doc<"agentRunFeedback">;
 export type FeedbackRating = AgentRunFeedback["rating"];
@@ -58,6 +63,7 @@ export function FeedbackModal({
 }) {
   const t = useTranslations("admin.agents.details.runs.feedback");
   const upsertFeedback = useMutation(api.agentRunFeedback.upsertForRun);
+  const ratingId = useId();
 
   const handleSubmit = async () => {
     if (!draft) return;
@@ -87,73 +93,54 @@ export function FeedbackModal({
     >
       {draft && (
         <div className="flex flex-col gap-6">
-          <div className="p-3 rounded-[8px] bg-white/[0.03] border border-border-dim">
+          <div className="p-3 border border-line">
             <p className="text-[13px] text-secondary leading-relaxed line-clamp-3">{draft.objective}</p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2">
-            {([
-              { rating: "POSITIVE" as const, label: t("positive"), icon: ThumbsUp },
-              { rating: "NEUTRAL" as const, label: t("neutral"), icon: MinusCircle },
-              { rating: "NEGATIVE" as const, label: t("negative"), icon: ThumbsDown },
-            ]).map(({ rating, label, icon: Icon }) => (
-              // Stays raw: a selected-state rating pill whose fill swaps with selection — matches no variant.
-              <button
-                key={rating}
-                type="button"
-                onClick={() => onDraftChange({ ...draft, rating })}
-                className={`px-3 py-2.5 rounded-[8px] border text-[13px] font-medium flex items-center justify-center gap-2 transition-all ${
-                  draft.rating === rating
-                    ? "bg-brand text-on-brand border-brand"
-                    : "bg-white/[0.02] text-secondary border-border-dim hover:text-foreground hover:bg-white/[0.05]"
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                {label}
-              </button>
-            ))}
+          {/* One of three, so a drop-down: a row of buttons is never a choice on a form (AGENTS.md, "No view switches"). */}
+          <div className="flex flex-col gap-1.5">
+            <FieldLabel htmlFor={ratingId}>{t("ratingLabel")}</FieldLabel>
+            <Select
+              id={ratingId}
+              value={draft.rating}
+              onChange={(next) => onDraftChange({ ...draft, rating: next as FeedbackDraft["rating"] })}
+              className="w-full sm:max-w-[320px]"
+            >
+              <option value="POSITIVE">{t("positive")}</option>
+              <option value="NEUTRAL">{t("neutral")}</option>
+              <option value="NEGATIVE">{t("negative")}</option>
+            </Select>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <span className="text-[12px] uppercase tracking-widest font-mono text-muted">{t("labelsHeading")}</span>
-            <div className="flex flex-wrap gap-2">
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2 text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">{t("labelsHeading")}</legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {feedbackLabels.map((option) => {
                 const selected = draft.labels.includes(option.label);
                 return (
-                  // Stays raw: a selected-state label chip whose tint swaps with selection — matches no variant.
-                  <button
+                  <Checkbox
                     key={option.label}
-                    type="button"
-                    onClick={() => {
+                    label={t(option.textKey)}
+                    checked={selected}
+                    onChange={() => {
                       const labels = selected
                         ? draft.labels.filter((label) => label !== option.label)
                         : [...draft.labels, option.label];
                       onDraftChange({ ...draft, labels });
                     }}
-                    className={`px-3 py-1.5 rounded-[8px] border text-[12px] flex items-center gap-2 transition-all ${
-                      selected
-                        ? "bg-brand/15 text-brand border-brand/30"
-                        : "bg-white/[0.02] text-secondary border-border-dim hover:text-foreground hover:bg-white/[0.05]"
-                    }`}
-                  >
-                    {selected && <Check className="w-3.5 h-3.5" />}
-                    {t(option.textKey)}
-                  </button>
+                  />
                 );
               })}
             </div>
-          </div>
+          </fieldset>
 
-          <label className="flex flex-col gap-2">
-            <span className="text-[12px] uppercase tracking-widest font-mono text-muted">{t("commentHeading")}</span>
-            <textarea
-              value={draft.comment}
-              onChange={(event) => onDraftChange({ ...draft, comment: event.target.value })}
-              rows={4}
-              className="w-full rounded-[8px] bg-black/20 border border-border-dim px-3 py-2 text-[13px] text-foreground outline-none focus:border-brand/50 resize-none"
-              placeholder={t("commentPlaceholder")}
-            />
-          </label>
+          <TextAreaField
+            label={t("commentHeading")}
+            value={draft.comment}
+            onChange={(event) => onDraftChange({ ...draft, comment: event.target.value })}
+            rows={4}
+            placeholder={t("commentPlaceholder")}
+          />
 
           <div className="flex justify-end gap-3">
             <Button variant="ghost" onClick={onClose} disabled={action.isBusy()}>
@@ -163,7 +150,7 @@ export function FeedbackModal({
               type="button"
               onClick={handleSubmit}
               disabled={action.isBusy()}
-              className="px-5 py-2.5 rounded-[8px] bg-brand text-on-brand text-[13px] font-medium hover:opacity-90 transition-all disabled:opacity-50 flex items-center gap-2"
+              className={buttonClasses("brand")}
             >
               {action.isBusy() ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageSquare className="w-4 h-4" />}
               {t("save")}

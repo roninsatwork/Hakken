@@ -2,45 +2,56 @@
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Overview
-chart-card: Search and AI answers
+chart-card
+  section-bar: Search and AI answers
 figure: Keywords →
   figure-foot
-    sparkline
-figure: Estimated visits a month →
+    day-bars
+figure: Traffic →
   figure-foot
-    sparkline
-figure: In Google's AI Overviews →
+    day-bars
+figure: AI Overviews →
   figure-foot
-    sparkline
+    day-bars
 figure: Named by AI →
   figure-foot
-    sparkline
-chart-card: Backlink profile
-figure: Website strength →
+    day-bars
+chart-card
+  section-bar: Backlink profile
+figure: Site strength →
   figure-foot
     ring
-figure: Home page strength →
+figure: Home strength →
   figure-foot
     ring
 figure: Links to you →
   figure-foot
-    sparkline
-figure: Linking websites →
+    day-bars
+figure: Ref. domains →
   figure-foot
-    sparkline
-chart-card: Performance
+    day-bars
+chart-card
+  section-bar: Performance
   filter: Compare: Your website only
   filter: Show
-chart-card: Organic positions
+chart-card
+  section-bar: Organic positions
   filter: Positions
-chart-card: Ranking pages
+chart-card
+  section-bar: Ranking pages
   filter: Split by: Classification
   filter: Show
-chart-card: Branded and other searches
+chart-card
+  section-bar: Branded and other searches
 figure: Brand →
 figure: Commercial →
 figure: Informational →
 figure: Other
-chart-card: Your tracked websites
+chart-card
+  section-bar: Your tracked websites
   filter: Count: Searches
-compact-list: Website | Overlap | In common | Of yours | Searches | Visits
+table-controls
+  search: Search
+table: Website | Overlap | In common | Of yours | Searches | Visits
+  table-footer
+    select: Rows per page

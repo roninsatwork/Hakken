@@ -3,6 +3,7 @@ import type { AnalyticsPeriod } from "./googleAnalyticsSchema";
 import type { SiteReader } from "./siteAccess";
 import { readServiceDays, readServices, type ServiceRow, type ServicesAnswer } from "./googleAnalyticsServiceReads";
 import { pathOfAddress } from "./utils/sees/analytics";
+import type { DatesRead } from "./utils/assistantDates";
 import { SERVICE_GROUPS, groupNameInEnglish, openingSplit, perHundredOf, type ServiceGroup } from "./utils/serviceGroups";
 import { SERVICE_ORDERS, type ServiceOrder } from "./utils/analyticsScreens";
 
@@ -82,7 +83,7 @@ function serviceNamed(rows: readonly ServiceRow[], said: string | undefined): Se
     ?? null;
 }
 
-export async function servicesForAssistant(ctx: SiteReader, common: Common, ask: Ask, base: { ok: boolean; website: string; screen: string; period: string; figuresTo?: string }) {
+export async function servicesForAssistant(ctx: SiteReader, common: Common, ask: Ask, base: { ok: boolean; website: string; screen: string; period: string } & DatesRead) {
   const answer = await readServices(ctx, common);
   const link = ask.linkTo("services");
   if (answer.state === "noServices") return { ...base, ok: false, problem: "This website has no Classification whose type is Service, so it has no Services page. Its pages can be sorted in Page classification." };

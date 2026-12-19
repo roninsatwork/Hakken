@@ -41,6 +41,8 @@ import { DatesMenu } from "@/src/ui/components/screens/DatesMenu";
 import { Meter } from "@/src/ui/components/screens/Meter";
 import { Ring } from "@/src/ui/components/screens/Ring";
 import { FromToGrid } from "@/src/ui/components/screens/FromToGrid";
+import { RankRows } from "@/src/ui/components/screens/RankRows";
+import { ReachRings } from "@/src/ui/components/screens/ReachRings";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { DetailHeader, PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
@@ -215,7 +217,7 @@ const PARTS: Part[] = [
       <FigureRow>
         <Figure label="Searches a month" value="3,600" detail={<span className="text-secondary">United Kingdom · CPC $6.20</span>} />
         <Figure label="Keywords" value="793" detail={<Change by={-3} />} href="#" />
-        <Figure label="That you don't" value="2,310" detail={<span className="text-secondary">Listed below</span>} emphasis />
+        <Figure label="That you don't" value="2,310" detail={<span className="text-secondary">Listed below</span>} />
         <Figure label="Difficulty" value="64" detail={<Meter value={0.64} size="md" />} />
       </FigureRow>
     ),
@@ -415,6 +417,38 @@ const PARTS: Part[] = [
       <div className="flex flex-wrap items-center gap-2">
         <Select value="basket" onChange={noop} chip={{ label: "Show", choice: "Added to basket", changed: false }}><option value="basket">Added to basket</option></Select>
       </div>
+    ),
+  },
+  {
+    id: "rank-rows",
+    name: "Rank rows — where each website ranks, a row per keyword",
+    source: "src/ui/components/screens/RankRows.tsx",
+    use: "A dot per website at its position on Google, 1 on the left. Yours orange, larger and in front; tracked websites in RIVAL_COLOURS. Pointing at a dot shows the website, its position and its page. A row with an href opens its keyword's page.",
+    render: () => (
+      <RankRows
+        heading="Keyword"
+        label="Where each website ranks"
+        hover={{ position: "Position", page: "Page" }}
+        rows={[
+          { key: "ai agency", label: "ai agency", href: "#", dots: [{ key: "a", name: "agency-one.co.uk", position: 2, colour: CHART_SERIES_BLUE, page: "agency-one.co.uk/ai-agency/" }, { key: "b", name: "agency-two.com", position: 4, colour: CHART_SERIES_VIOLET }, { key: "you", name: "example.co.uk", position: 9, colour: CHART_SERIES_ORANGE, page: "/ai-agency/", yours: true }] },
+          { key: "ai agency london", label: "ai agency london", href: "#", dots: [{ key: "a", name: "agency-one.co.uk", position: 3, colour: CHART_SERIES_BLUE }, { key: "you", name: "example.co.uk", position: 12, colour: CHART_SERIES_ORANGE, yours: true }] },
+        ]}
+      />
+    ),
+  },
+  {
+    id: "reach-rings",
+    name: "Reach rings — how many clicks away a page's other pages are",
+    source: "src/ui/components/screens/ReachRings.tsx",
+    use: "The page in the middle, orange, with a ring for 1, 2 and 3 clicks. A dot a page: blue for the pages that link to it, grey for the rest. Pointing at a dot shows its clicks and the words it links with. A dot opens its page.",
+    render: () => (
+      <ReachRings
+        centre={{ name: "/ai-agency/", figures: [{ value: "19th of 142", label: "Centrality" }] }}
+        dots={[{ key: "a", name: "/ai-consultancy/", ring: 1, href: "#", words: "Automations" }, { key: "b", name: "/seo-agency/", ring: 1, href: "#", words: "AI tools" }, { key: "c", name: "/", ring: 2, href: "#" }, { key: "d", name: "/hub/ai-tools/", ring: 3, href: "#" }]}
+        ringName={(ring) => (ring === 1 ? "1 click" : `${ring} clicks`)}
+        label="The pages 1, 2 and 3 clicks away from /ai-agency/"
+        hover={{ clicks: (ring) => (ring === 1 ? "Click to /ai-agency/" : "Clicks to /ai-agency/"), words: "The words it links with" }}
+      />
     ),
   },
   {

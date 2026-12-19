@@ -20,9 +20,13 @@ import {
   type ReplayMode,
 } from "@/src/app/(dashboard)/admin/agents/_lib/runStatusRules";
 import { formatMoney, type LabelRef } from "@/src/app/(dashboard)/admin/agents/_lib/observabilityFormat";
+import { SMALL_LABEL } from "@/src/app/(dashboard)/admin/agents/_lib/agentLook";
 import { describeStepKind, describeStepStatus } from "@/src/app/(dashboard)/admin/agents/_lib/jobWaterfall";
 import type { AdminActionRunner } from "@/src/hooks/useAdminAction";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { CodeBlock } from "@/src/ui/components/screens/CodeBlock";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { SectionLabel } from "@/src/ui/components/screens/SectionLabel";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
@@ -74,12 +78,12 @@ export function RunDetailModal({
           <Loader2 className="w-6 h-6 animate-spin" />
         </div>
       ) : runDetail === null ? (
-        <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-4 py-6 text-[13px] text-secondary">
+        <div className="border border-line px-4 py-6 text-[13px] text-secondary">
           {t("notFound")}
         </div>
       ) : (
         <div className="flex flex-col gap-5">
-          <div className="border border-border-dim rounded-[8px] bg-white/[0.02] px-4 py-3 flex flex-col gap-3">
+          <div className="border border-line px-4 py-3 flex flex-col gap-3">
             <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
@@ -90,7 +94,7 @@ export function RunDetailModal({
                   >
                     {runDetail.run.status.replace("_", " ")}
                   </StatusLabel>
-                  <span className="text-[11px] font-mono text-muted">{runDetail.run.triggerType}</span>
+                  <span className="text-[11px] text-muted">{runDetail.run.triggerType}</span>
                   {runDetail.run.isRehearsal && (
                     <StatusLabel tone="info" size="md">{t("rehearsalNote")}</StatusLabel>
                   )}
@@ -122,8 +126,8 @@ export function RunDetailModal({
             </div>
 
             {(runDetail.run.finalOutput || runDetail.run.error) && (
-              <div className="rounded-[8px] border border-border-dim bg-black/20 px-3 py-2">
-                <div className="text-[10px] uppercase tracking-widest font-mono text-muted mb-1">
+              <div className="border-t border-line-faint pt-3">
+                <div className={`${SMALL_LABEL} mb-1`}>
                   {runDetail.run.error ? t("error") : t("finalOutput")}
                 </div>
                 <p className={`text-[12px] leading-relaxed whitespace-pre-wrap ${runDetail.run.error ? "text-destructive" : "text-secondary"}`}>
@@ -133,9 +137,9 @@ export function RunDetailModal({
             )}
           </div>
 
-          <div className="border border-border-dim rounded-[14px] bg-card px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="border border-line px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="text-[12px] uppercase tracking-widest text-muted">{t("whatYouCanDo")}</h3>
+              <SectionLabel as="h3">{t("whatYouCanDo")}</SectionLabel>
               <p className="text-[12px] text-secondary mt-1 leading-relaxed">
                 {runDetail.evalFixtureContext.activeCount > 0
                   ? t("covered", { count: runDetail.evalFixtureContext.activeCount })
@@ -156,45 +160,40 @@ export function RunDetailModal({
             <div className="flex flex-wrap gap-2 shrink-0">
               {canReplay(runDetail.run.status) && (
                 <Button
-                  variant="accent"
+                  variant="outline"
                   onClick={() => onReplay(runDetail.run._id, "CURRENT_ACTIVE")}
                   disabled={action.isBusy(runDetail.run._id)}
-                  className="flex items-center gap-2"
                 >
                   {action.isBusy(runDetail.run._id) ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
                   {t("runAgainNow")}
                 </Button>
               )}
               {canReplay(runDetail.run.status) && runDetail.run.agentVersionId && (
-                // Stays raw: an info-tinted bordered pill — no variant wears the info tone.
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
                   onClick={() => onReplay(runDetail.run._id, "SAME_VERSION")}
                   disabled={action.isBusy(runDetail.run._id)}
-                  className="px-3 py-2 rounded-[8px] border border-info/20 bg-info/10 text-info text-[12px] font-semibold hover:bg-info/15 transition-all disabled:opacity-50 flex items-center gap-2"
                 >
                   {action.isBusy(runDetail.run._id) ? <Loader2 className="w-4 h-4 animate-spin" /> : <ClipboardCheck className="w-4 h-4" />}
                   {t("runAgainAsWas")}
-                </button>
+                </Button>
               )}
               {canReplay(runDetail.run.status) && (
-                // Stays raw: an info-tinted bordered pill — no variant wears the info tone.
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
                   onClick={() => onReflect(runDetail.run._id)}
                   disabled={action.isBusy(runDetail.run._id)}
-                  className="px-3 py-2 rounded-[8px] border border-info/20 bg-info/10 text-info text-[12px] font-semibold hover:bg-info/15 transition-all disabled:opacity-50 flex items-center gap-2"
                 >
                   {action.isBusy(runDetail.run._id) ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lightbulb className="w-4 h-4" />}
                   {t("askChange")}
-                </button>
+                </Button>
               )}
               {runDetail.evalFixtureContext.canCreateFromRun && (
                 <WriteButton
                   type="button"
                   onClick={() => onCreateEvalFixture(runDetail.run._id)}
                   disabled={action.isBusy(runDetail.run._id)}
-                  className="px-3 py-2 rounded-[8px] border border-brand/30 bg-brand/10 text-brand text-[12px] font-semibold hover:bg-brand/15 transition-all disabled:opacity-50 flex items-center gap-2"
+                  className={buttonClasses("outline")}
                 >
                   {action.isBusy(runDetail.run._id) ? <Loader2 className="w-4 h-4 animate-spin" /> : <ClipboardCheck className="w-4 h-4" />}
                   {runDetail.evalFixtureContext.activeCount > 0 ? t("updateEval") : t("createEval")}
@@ -204,10 +203,10 @@ export function RunDetailModal({
           </div>
 
           {(runDetail.replayContext.sourceRun || runDetail.replayContext.replayRuns.length > 0) && (
-            <div className="border border-border-dim rounded-[14px] bg-card px-4 py-3 flex flex-col gap-3">
+            <div className="border border-line px-4 py-3 flex flex-col gap-3">
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                 <div>
-                  <h3 className="text-[12px] uppercase tracking-widest text-muted">{t("otherTimes")}</h3>
+                  <SectionLabel as="h3">{t("otherTimes")}</SectionLabel>
                   <p className="text-[12px] text-secondary mt-1">
                     {t("otherTimesHint")}
                   </p>
@@ -220,15 +219,15 @@ export function RunDetailModal({
               </div>
 
               {runDetail.replayContext.sourceRun && runDetail.replayContext.comparison && (
-                <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-3 py-3 flex flex-col gap-3">
+                <div className="border-t border-line-faint pt-3 flex flex-col gap-3">
                   <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-[11px] uppercase tracking-widest font-mono text-muted">{t("replayOf")}</div>
+                      <div className={SMALL_LABEL}>{t("replayOf")}</div>
                       {/* Stays raw: an inline brand text link drawn as a button — matches no variant. */}
                       <button
                         type="button"
                         onClick={() => onInspectRun(runDetail.replayContext.sourceRun?.runId || null)}
-                        className="text-[13px] text-brand hover:text-brand-light transition-colors text-left break-all"
+                        className="text-[13px] font-mono text-brand hover:text-brand-light transition-colors text-left break-all"
                       >
                         {runDetail.replayContext.sourceRun.runId}
                       </button>
@@ -242,28 +241,29 @@ export function RunDetailModal({
                       </StatusLabel>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
+                  <div className="grid grid-cols-2 lg:grid-cols-5 border-l border-t border-line">
                     {[
-                      { label: t("deltas.latency"), value: formatSignedDurationDelta(runDetail.replayContext.comparison.latencyDeltaMs) ?? tLabels("notAvailable") },
-                      { label: t("deltas.cost"), value: formatSignedCurrencyDelta(runDetail.replayContext.comparison.costDeltaUsd) ?? tLabels("notAvailable") },
-                      { label: t("deltas.tokens"), value: formatSignedNumberDelta(runDetail.replayContext.comparison.tokenDelta) ?? tLabels("notAvailable") },
-                      { label: t("deltas.steps"), value: formatSignedNumberDelta(runDetail.replayContext.comparison.stepCountDelta) ?? tLabels("notAvailable") },
+                      { label: t("deltas.latency"), value: formatSignedDurationDelta(runDetail.replayContext.comparison.latencyDeltaMs) ?? tLabels("notAvailable"), number: true },
+                      { label: t("deltas.cost"), value: formatSignedCurrencyDelta(runDetail.replayContext.comparison.costDeltaUsd) ?? tLabels("notAvailable"), number: true },
+                      { label: t("deltas.tokens"), value: formatSignedNumberDelta(runDetail.replayContext.comparison.tokenDelta) ?? tLabels("notAvailable"), number: true },
+                      { label: t("deltas.steps"), value: formatSignedNumberDelta(runDetail.replayContext.comparison.stepCountDelta) ?? tLabels("notAvailable"), number: true },
                       {
                         label: t("deltas.output"),
                         value: runDetail.replayContext.comparison.outputChanged ? t("deltas.changed") : t("deltas.same"),
+                        number: false,
                       },
                     ].map((item) => (
-                      <div key={item.label} className="rounded-[8px] border border-border-dim bg-black/20 px-3 py-2 min-w-0">
-                        <div className="text-[10px] uppercase tracking-widest font-mono text-muted truncate">{item.label}</div>
-                        <div className="text-[13px] text-foreground font-semibold mt-1 truncate">{item.value}</div>
+                      <div key={item.label} className="border-b border-r border-line px-3 py-2 min-w-0">
+                        <div className={`${SMALL_LABEL} truncate`}>{item.label}</div>
+                        <div className={`text-[13px] text-foreground font-semibold mt-1 truncate ${item.number ? "font-mono" : ""}`}>{item.value}</div>
                       </div>
                     ))}
                   </div>
                   {runDetail.replayContext.timelineDiff.length > 0 && (
                     <div className="flex flex-col gap-2">
-                      <div className="text-[11px] uppercase tracking-widest font-mono text-muted">{t("timelineDiff")}</div>
+                      <div className={SMALL_LABEL}>{t("timelineDiff")}</div>
                       {runDetail.replayContext.timelineDiff.map((diff) => (
-                        <div key={diff.stepIndex} className="rounded-[8px] border border-border-dim bg-black/20 px-3 py-3 flex flex-col gap-3">
+                        <div key={diff.stepIndex} className="border border-line px-3 py-3 flex flex-col gap-3">
                           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-2">
                               <TagLabel className="capitalize">{t("step", { index: diff.stepIndex })}</TagLabel>
@@ -271,10 +271,10 @@ export function RunDetailModal({
                                 {diff.changeType.toLowerCase()}
                               </StatusLabel>
                               {diff.durationDeltaMs !== undefined && (
-                                <TagLabel>{formatSignedDurationDelta(diff.durationDeltaMs)}</TagLabel>
+                                <TagLabel className="font-mono">{formatSignedDurationDelta(diff.durationDeltaMs)}</TagLabel>
                               )}
                             </div>
-                            <div className="flex flex-wrap gap-2 text-[10px] uppercase tracking-widest font-mono text-muted">
+                            <div className={`flex flex-wrap gap-2 ${SMALL_LABEL}`}>
                               {diff.kindChanged && <span>{t("kindWord")}</span>}
                               {diff.statusChanged && <span>{t("statusWord")}</span>}
                               {diff.outputChanged && <span>{t("outputWord")}</span>}
@@ -282,12 +282,12 @@ export function RunDetailModal({
                             </div>
                           </div>
                           <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
-                            <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-3 py-2 min-w-0">
-                              <div className="text-[10px] uppercase tracking-widest font-mono text-muted mb-1">{t("original")}</div>
+                            <div className="border border-line-faint px-3 py-2 min-w-0">
+                              <div className={`${SMALL_LABEL} mb-1`}>{t("original")}</div>
                               {diff.source ? (
                                 <div className="flex flex-col gap-1">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-[10px] uppercase font-mono tracking-widest text-muted">{diff.source.kind.replace("_", " ")}</span>
+                                    <span className="text-[11px] text-muted">{diff.source.kind.replace("_", " ")}</span>
                                     <StatusLabel tone={getStepTone(diff.source.status)}>{diff.source.status}</StatusLabel>
                                   </div>
                                   <p className="text-[11px] text-secondary leading-relaxed whitespace-pre-wrap">{diff.source.summary}</p>
@@ -296,12 +296,12 @@ export function RunDetailModal({
                                 <p className="text-[11px] text-muted">{t("noOriginalStep")}</p>
                               )}
                             </div>
-                            <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-3 py-2 min-w-0">
-                              <div className="text-[10px] uppercase tracking-widest font-mono text-muted mb-1">{t("replay")}</div>
+                            <div className="border border-line-faint px-3 py-2 min-w-0">
+                              <div className={`${SMALL_LABEL} mb-1`}>{t("replay")}</div>
                               {diff.replay ? (
                                 <div className="flex flex-col gap-1">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-[10px] uppercase font-mono tracking-widest text-muted">{diff.replay.kind.replace("_", " ")}</span>
+                                    <span className="text-[11px] text-muted">{diff.replay.kind.replace("_", " ")}</span>
                                     <StatusLabel tone={getStepTone(diff.replay.status)}>{diff.replay.status}</StatusLabel>
                                   </div>
                                   <p className="text-[11px] text-secondary leading-relaxed whitespace-pre-wrap">{diff.replay.summary}</p>
@@ -320,16 +320,16 @@ export function RunDetailModal({
 
               {runDetail.replayContext.replayRuns.length > 0 && (
                 <div className="flex flex-col gap-2">
-                  <div className="text-[11px] uppercase tracking-widest font-mono text-muted">{t("recentReplays")}</div>
+                  <div className={SMALL_LABEL}>{t("recentReplays")}</div>
                   {runDetail.replayContext.replayRuns.map((replay) => (
-                    // Stays raw: a whole card row made clickable, status label inside — matches no variant.
+                    // Stays raw: a whole row made clickable, status label inside — matches no variant.
                     <button
                       key={replay.runId}
                       type="button"
                       onClick={() => onInspectRun(replay.runId)}
-                      className="rounded-[8px] border border-border-dim bg-white/[0.02] px-3 py-2 text-left hover:bg-white/[0.05] transition-colors flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
+                      className="border border-line px-3 py-2 text-left hover:bg-foreground/[0.03] transition-colors flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2"
                     >
-                      <span className="text-[12px] text-secondary break-all">{replay.runId}</span>
+                      <span className="text-[12px] font-mono text-secondary break-all">{replay.runId}</span>
                       <StatusLabel
                         tone={getStatusTone(replay.status)}
                         icon={replay.status === "PENDING_APPROVAL" ? "approval" : undefined}
@@ -344,30 +344,21 @@ export function RunDetailModal({
             </div>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-            <div className="border border-border-dim rounded-[14px] bg-card px-4 py-3">
-              <div className="text-[10px] uppercase tracking-widest text-muted">{t("statSteps")}</div>
-              <div className="text-[20px] font-semibold text-foreground mt-1">{runDetail.steps.length}</div>
-            </div>
-            <div className="border border-border-dim rounded-[14px] bg-card px-4 py-3">
-              <div className="text-[10px] uppercase tracking-widest text-muted">{t("statTools")}</div>
-              <div className="text-[20px] font-semibold text-foreground mt-1">{runDetail.toolCalls.length}</div>
-            </div>
-            <div className="border border-border-dim rounded-[14px] bg-card px-4 py-3">
-              <div className="text-[10px] uppercase tracking-widest text-muted">{t("statApprovals")}</div>
-              <div className="text-[20px] font-semibold text-foreground mt-1">{runDetail.approvals.length}</div>
-            </div>
-          </div>
+          <FigureRow columns={3}>
+            <Figure label={t("statSteps")} value={runDetail.steps.length} />
+            <Figure label={t("statTools")} value={runDetail.toolCalls.length} />
+            <Figure label={t("statApprovals")} value={runDetail.approvals.length} />
+          </FigureRow>
 
           <div className="flex flex-col gap-3">
-            <h3 className="text-[12px] uppercase tracking-widest text-muted">{t("stepByStep")}</h3>
+            <SectionLabel as="h3">{t("stepByStep")}</SectionLabel>
             {runDetail.timeline.length === 0 ? (
-              <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-4 py-6 text-[13px] text-secondary">
+              <div className="border border-line px-4 py-6 text-[13px] text-secondary">
                 {t("didNotGetFar")}
               </div>
             ) : (
               runDetail.timeline.map((step) => (
-                <div key={step.stepId} className="border border-border-dim rounded-[8px] bg-white/[0.02] px-4 py-3 flex flex-col gap-3">
+                <div key={step.stepId} className="border border-line px-4 py-3 flex flex-col gap-3">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <TagLabel>{step.stepIndex}. {label(describeStepKind(step.kind))}</TagLabel>
@@ -375,7 +366,7 @@ export function RunDetailModal({
                         {label(describeStepStatus(step.status))}
                       </StatusLabel>
                       {step.durationMs !== undefined && (
-                        <TagLabel>{formatRunDuration(step.durationMs)}</TagLabel>
+                        <TagLabel className="font-mono">{formatRunDuration(step.durationMs)}</TagLabel>
                       )}
                     </div>
                     <span className="text-[11px] font-mono text-muted">{formatDateTime(step.startedAt)}</span>
@@ -385,25 +376,19 @@ export function RunDetailModal({
                   {(step.inputPreview || step.outputPreview || step.errorPreview) && (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
                       {step.inputPreview && (
-                        <div className="rounded-[8px] border border-border-dim bg-black/20 px-3 py-2 min-w-0">
-                          <div className="text-[10px] uppercase tracking-widest text-muted mb-1">{t("whatWeSent")}</div>
-                          <pre className="text-[11px] text-secondary whitespace-pre-wrap overflow-x-auto">{step.inputPreview}</pre>
-                        </div>
+                        <CodeBlock label={t("whatWeSent")} value={step.inputPreview} className="min-w-0" />
                       )}
                       {(step.outputPreview || step.errorPreview) && (
-                        <div className="rounded-[8px] border border-border-dim bg-black/20 px-3 py-2 min-w-0">
-                          <div className="text-[10px] uppercase tracking-widest font-mono text-muted mb-1">
-                            {step.errorPreview ? t("whatWentWrong") : t("whatCameBack")}
-                          </div>
-                          <pre className={`text-[11px] whitespace-pre-wrap overflow-x-auto ${step.errorPreview ? "text-destructive" : "text-secondary"}`}>
-                            {step.errorPreview || step.outputPreview}
-                          </pre>
-                        </div>
+                        <CodeBlock
+                          label={step.errorPreview ? t("whatWentWrong") : t("whatCameBack")}
+                          value={step.errorPreview || step.outputPreview}
+                          className="min-w-0"
+                        />
                       )}
                     </div>
                   )}
 
-                  <div className="flex flex-wrap gap-3 text-[11px] font-mono text-muted">
+                  <div className="flex flex-wrap gap-3 text-[11px] text-muted">
                     {/* Left as tokens. It is the unit this is actually
                         measured in, and calling them words would be plainer
                         but wrong — a token is roughly three quarters of one. */}
@@ -434,9 +419,9 @@ export function RunDetailModal({
 
           {runDetail.toolCalls.length > 0 && (
             <div className="flex flex-col gap-3">
-              <h3 className="text-[12px] uppercase tracking-widest font-mono text-muted">{t("toolCalls")}</h3>
+              <SectionLabel as="h3">{t("toolCalls")}</SectionLabel>
               {runDetail.toolCalls.map((toolCall) => (
-                <div key={toolCall._id} className="border border-border-dim rounded-[8px] bg-white/[0.02] px-4 py-3 flex flex-col gap-2">
+                <div key={toolCall._id} className="border border-line px-4 py-3 flex flex-col gap-2">
                   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                     <div className="min-w-0">
                       <div className="text-[13px] font-semibold text-foreground truncate">{toolCall.normalizedToolName}</div>
@@ -446,27 +431,20 @@ export function RunDetailModal({
                       {toolCall.status.replace("_", " ")}
                     </StatusLabel>
                   </div>
-                  <div className="flex flex-wrap gap-3 text-[11px] font-mono text-muted">
+                  <div className="flex flex-wrap gap-3 text-[11px] text-muted">
                     <span>{toolCall.sideEffectLevel.toLowerCase()}</span>
                     <span>{toolCall.requiredRole.toLowerCase()}</span>
                     {toolCall.confirmationRequired && <span>{t("confirmationRequired")}</span>}
                     <span>{t("args", { mode: toolCall.argumentViewMode.toLowerCase() })}</span>
+                    {toolCall.rawArgumentsAvailable && toolCall.argumentViewMode !== "RAW" && (
+                      <span>{t("rawRestricted")}</span>
+                    )}
                   </div>
-                  <div className="rounded-[8px] border border-border-dim bg-black/20 px-3 py-2 min-w-0">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
-                      <div className="text-[10px] uppercase tracking-widest font-mono text-muted">
-                        {toolCall.argumentViewMode === "RAW" ? t("rawArguments") : t("redactedArguments")}
-                      </div>
-                      {toolCall.rawArgumentsAvailable && toolCall.argumentViewMode !== "RAW" && (
-                        <span className="text-[10px] uppercase tracking-widest font-mono text-muted">
-                          {t("rawRestricted")}
-                        </span>
-                      )}
-                    </div>
-                    <pre className="text-[11px] text-secondary overflow-x-auto whitespace-pre-wrap">
-                      {toolCall.argumentsPreview}
-                    </pre>
-                  </div>
+                  <CodeBlock
+                    label={toolCall.argumentViewMode === "RAW" ? t("rawArguments") : t("redactedArguments")}
+                    value={toolCall.argumentsPreview}
+                    className="min-w-0"
+                  />
                   {(toolCall.resultJson || toolCall.error) && (
                     <p className={`text-[12px] leading-relaxed line-clamp-4 ${toolCall.error ? "text-destructive" : "text-secondary"}`}>
                       {toolCall.error || toolCall.resultJson}
@@ -479,9 +457,9 @@ export function RunDetailModal({
 
           {runDetail.approvals.length > 0 && (
             <div className="flex flex-col gap-3">
-              <h3 className="text-[12px] uppercase tracking-widest font-mono text-muted">{t("approvals")}</h3>
+              <SectionLabel as="h3">{t("approvals")}</SectionLabel>
               {runDetail.approvals.map((approval) => (
-                <div key={approval._id} className="border border-border-dim rounded-[8px] bg-white/[0.02] px-4 py-3 flex flex-col gap-2">
+                <div key={approval._id} className="border border-line px-4 py-3 flex flex-col gap-2">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                     <StatusLabel tone={approval.status === "APPROVED" ? "success" : approval.status === "REJECTED" ? "danger" : "info"}>
                       {approval.status}
@@ -490,13 +468,11 @@ export function RunDetailModal({
                   </div>
                   {approval.message && <p className="text-[12px] text-secondary leading-relaxed">{approval.message}</p>}
                   {approval.previewJson && (
-                    <pre className="text-[11px] text-secondary bg-black/20 border border-border-dim rounded-[8px] p-3 overflow-x-auto whitespace-pre-wrap">
-                      {approval.previewJson}
-                    </pre>
+                    <CodeBlock label={t("approvalPreview")} value={approval.previewJson} />
                   )}
                   {approval.decisionReason && (
                     <p className="text-[12px] text-secondary leading-relaxed">
-                      <span className="text-muted font-mono">{t("decisionLabel")}</span> {approval.decisionReason}
+                      <span className="text-muted">{t("decisionLabel")}</span> {approval.decisionReason}
                     </p>
                   )}
                 </div>

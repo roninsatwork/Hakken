@@ -6,14 +6,15 @@ import { BriefcaseBusiness } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { servicesEyeData } from "@/convex/utils/sees/analyticsServices";
 import { serviceAddressOf } from "@/convex/utils/sees/eyeData/googleAnalyticsServices";
-import { SERVICE_GROUPS, perHundredOf, type ServiceGroup } from "@/convex/utils/serviceGroups";
+import { SERVICE_GROUPS, perHundredOf } from "@/convex/utils/serviceGroups";
 import { DownloadButton, saveTextFile } from "@/src/ui/components/screens/DownloadButton";
 import { ListTable } from "@/src/ui/components/screens/ListTable";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { CUT_COLUMN, PageLinkCell } from "../../../sites/_components/SiteCells";
 import { toCsv } from "../../../sites/_components/siteFormat";
+import { usePageKinds } from "../../../_components/usePageKinds";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
 import { useSiteSearch } from "../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../sites/_components/useSiteSort";
@@ -36,7 +37,7 @@ export default function AnalyticsServicesPage() {
   const status = useAnalyticsStatus();
   const siteId = useAnalyticsSiteId();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<BriefcaseBusiness className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {status ? (
         <AnalyticsGate status={status} siteId={siteId}>
@@ -58,7 +59,7 @@ function ServicesBody({ status }: { status: AnalyticsStatus }) {
   if (answer.state === "noServices") return <Notice>{t("noServices", { host: status.host })}</Notice>;
   if (answer.state !== "ready") return <Notice>{t("collecting")}</Notice>;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <ServicesSees answer={answer} groups={groups} />
       {answer.everyDevice ? <Notice>{t("everyDevice")}</Notice> : null}
       {answer.leftOut > 0 ? <Notice>{t("leftOut", { most: answer.services.length, count: answer.leftOut })}</Notice> : null}
@@ -114,9 +115,12 @@ const nameOf = (service: Service) => serviceAddressOf(service);
  */
 function ServicesTable({ answer, groups, host, onOpen }: { answer: ServicesAnswer; groups: ServiceGroups; host: string; onOpen: (service: Service) => void }) {
   const t = useTranslations("googleAnalytics.services.table");
+  const tl = useTranslations("googleAnalytics.table");
   const tm = useTranslations("googleAnalytics.services.map");
   const tf = useTranslations("googleAnalytics.filters");
   const hrefOf = useOpenService();
+  // A classification ticked on other dates still says what it is.
+  const pageKinds = usePageKinds(useAnalyticsSiteId());
   const [period] = usePeriod();
   const [device] = useDevice();
   const [search, setSearch, settled] = useSiteSearch();
@@ -125,7 +129,6 @@ function ServicesTable({ answer, groups, host, onOpen }: { answer: ServicesAnswe
   const listed = useMemo(() => groups.services.filter((service) => groups.inGroup(service) && (!term || service.name.toLowerCase().includes(term) || serviceAddressOf(service).toLowerCase().includes(term))), [groups, term]);
   const sorted = useSiteSortedList(listed, SORTS, { opening: "visits", name: nameOf });
   const paged = useSitePager(sorted.rows);
-  const groupOptions = [{ value: "", label: tm("everyService") }, ...SERVICE_GROUPS.map((key) => ({ value: key, label: groups.names[key] }))];
   const bar = [tf(`periods.${periodWord(period)}`), tf(`devices.${device}`).toLowerCase()].join(" · ");
   const csv = () => toCsv(
     [t("csv.service"), t("csv.address"), t("csv.group"), t("csv.visits"), t("csv.visitsBefore"), t("csv.events"), t("csv.eventsBefore"), t("csv.per100"), t("csv.started")],
@@ -144,20 +147,15 @@ function ServicesTable({ answer, groups, host, onOpen }: { answer: ServicesAnswe
       search={{ value: search, onChange: setSearch, placeholder: t("find") }}
       filters={(
         <div className="flex flex-wrap items-center gap-3">
-          <Select aria-label={t("showLabel")} chip={{ label: t("showLabel"), choice: groups.group ? groups.names[groups.group] : null }} value={groups.group} onChange={(next) => groups.setGroup(next as ServiceGroup | "")}>
-            {groupOptions.map((one) => <option key={one.value} value={one.value}>{one.label}</option>)}
-          </Select>
-          {answer.classifications.length > 1 ? (
-            <Select aria-label={t("classificationLabel")} chip={{ label: t("classificationLabel"), choice: answer.classifications.find((one) => one.id === groups.classification)?.name ?? null }} value={groups.classification} onChange={groups.setClassification}>
-              <option value="">{t("everyClassification")}</option>
-              {answer.classifications.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
-            </Select>
+          <TickSelect align={groups.classes.all.length > 1 ? "start" : "end"} label={t("showLabel")} everyWord={tm("everyService")} choices={SERVICE_GROUPS.map((key) => ({ key, label: groups.names[key] }))} ticked={groups.picks.ticked} onChange={groups.picks.set} />
+          {groups.classes.all.length > 1 ? (
+            <TickSelect align="end" label={t("classificationLabel")} everyWord={t("everyClassification")} choices={groups.classes.all.map((id) => ({ key: id, label: answer.classifications.find((one) => one.id === id)?.name ?? pageKinds.label(id) }))} ticked={groups.classes.ticked} onChange={groups.classes.set} />
           ) : null}
         </div>
       )}
       sort={sorted.tableSort}
       onRowClick={onOpen}
-      empty={{ icon: <BriefcaseBusiness className="h-8 w-8 text-muted/30" />, label: term || groups.group ? t("noMatch") : t("empty") }}
+      empty={{ icon: <BriefcaseBusiness className="h-8 w-8 text-muted/30" />, label: term ? t("noMatch") : groups.picks.picked || groups.classes.picked ? tl("noTicked") : t("empty") }}
       footer={paged.footer}
       columns={[
         {

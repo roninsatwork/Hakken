@@ -95,11 +95,12 @@ afterEach(() => {
 });
 
 describe("Reports, the list", () => {
-  it("lists every report written, newest first, each opening from its Written day", () => {
+  it("lists the monthly SEO Reports, newest first, the whole row opening the report", () => {
     answer();
     render(<ReportsPage />);
 
-    expect(screen.getByText("Every report written for ronins.example, newest first. Click one to open it.")).toBeInTheDocument();
+    // Only SEO Reports are listed here (Anthony, 17 December 2026: "This is not every report at all").
+    expect(screen.getByText("Your monthly SEO Reports for ronins.example, newest first. Open one to read it.")).toBeInTheDocument();
     const headings = screen.getAllByRole("columnheader").map((cell) => cell.textContent);
     expect(headings.indexOf("Written")).toBeLessThan(headings.indexOf("Report"));
     expect(headings).not.toContain("Covers");
@@ -109,15 +110,22 @@ describe("Reports, the list", () => {
     expect(newest).toHaveAttribute("href", "/app/insights/site_1/reports/report_1");
     expect(newest.compareDocumentPosition(older) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getAllByText("SEO Report")).toHaveLength(2);
+    // The whole row opens it, and ends in an arrow (Anthony, 17 December 2026: "i dont want that text clickable only the row").
+    const row = newest.closest("tr") as HTMLElement;
+    expect(row).toHaveClass("cursor-pointer");
+    fireEvent.click(within(row).getByText("SEO Report"));
+    expect(nav.push).toHaveBeenCalledWith("/app/insights/site_1/reports/report_1");
+    // No title bar over the table: the page's title names it.
+    expect(document.querySelector('[data-part="table-bar"]')).toBeNull();
   });
 
-  it("keeps its search and Type tick list inside the table's box, and narrows by the search", () => {
+  it("keeps its search and Type tick list in their own box above the table, and narrows by the search", () => {
     answer();
     render(<ReportsPage />);
 
     const controls = document.querySelector('[data-part="table-controls"]') as HTMLElement;
     expect(within(controls).getByPlaceholderText("Search reports…")).toBeInTheDocument();
-    expect(within(controls).getByText("Type:")).toBeInTheDocument();
+    expect(within(controls).getByRole("button", { name: /^Type/ })).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText("Search reports…"), { target: { value: "November" } });
     expect(screen.queryByRole("link", { name: "4th December 2026 at 06:12" })).not.toBeInTheDocument();
@@ -190,12 +198,12 @@ describe("The SEO Report", () => {
     const summary = document.querySelector('[data-part="executive-summary"]') as HTMLElement;
     expect(within(summary).getByText("Your guides did best. They brought most of the new visits.")).toBeInTheDocument();
     expect(within(summary).getByText("Organic Search visits")).toBeInTheDocument();
-    expect(within(summary).getByText("▲ 120 more than 5 Oct to 3 Nov")).toBeInTheDocument();
+    expect(within(summary).getByText("▲ 120 more")).toBeInTheDocument();
     // Search Console ends on its own newest day, 1 December.
-    expect(within(summary).getByText("▲ 90 more than 3 Oct to 1 Nov")).toBeInTheDocument();
+    expect(within(summary).getByText("▲ 90 more")).toBeInTheDocument();
     expect(within(summary).getByText("Named in AI answers")).toBeInTheDocument();
     // Set against the AI check before the newest, as the AI answers part is, never the 30 days before.
-    expect(within(summary).getByText("▲ 30 more than the October check")).toBeInTheDocument();
+    expect(within(summary).getByText("▲ 30 more")).toBeInTheDocument();
     expect(within(summary).queryAllByRole("link")).toHaveLength(0);
   });
 
@@ -499,7 +507,7 @@ describe("The SEO Report", () => {
     render(<ReportPage />);
 
     const part = document.querySelector('[data-part="site-health"]') as HTMLElement;
-    expect(within(part).getByText(/^▲ 1 point higher than/)).toBeInTheDocument();
+    expect(within(part).getByText("▲ 1 point higher")).toBeInTheDocument();
     expect(within(part).queryByText(/1 points/)).not.toBeInTheDocument();
   });
 

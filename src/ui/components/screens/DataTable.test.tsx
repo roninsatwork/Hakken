@@ -2,6 +2,7 @@ import { fireEvent, renderWithProviders as render, screen } from "@/src/test/ren
 import { describe, expect, it, vi } from "vitest";
 
 import { DataTable, type DataTableColumn } from "./DataTable";
+import { TableBar } from "./TableBar";
 
 /**
  * Two jobs here, and the second is the one that matters.
@@ -121,6 +122,18 @@ describe("DataTable", () => {
     expect(onRowClick).toHaveBeenCalledWith(PEOPLE[1]);
   });
 
+  // A row that opens a page has plain words and no link of its own, so it's a stop for Tab and opens on Enter.
+  it("opens a row from the keyboard, as the mouse does", () => {
+    const onRowClick = vi.fn();
+    renderTable({ onRowClick });
+
+    const row = screen.getByText("Grace Hopper").closest("tr") as HTMLElement;
+    expect(row).toHaveAttribute("tabindex", "0");
+    fireEvent.keyDown(row, { key: "Enter" });
+
+    expect(onRowClick).toHaveBeenCalledWith(PEOPLE[1]);
+  });
+
   it("leaves rows unclickable when no handler is given", () => {
     renderTable();
 
@@ -225,21 +238,20 @@ describe("the standard shape every screen inherits", () => {
       search: { value: "", onChange: vi.fn(), placeholder: "Search people" },
     });
 
-    // The table's own box holds the search row since 2026-11-26, so the count
-    // stops there: inside it, only the search box itself has a border.
+    // The search's own box is the only line round it (`ControlsBox`): the search inside draws none.
     const input = screen.getByPlaceholderText("Search people");
     let bordered = 0;
-    for (let node = input.parentElement; node && node !== container && node.dataset.part !== "table"; node = node.parentElement) {
-      if (/(?:^|\s)border(?:\s|$)/.test(node.className)) bordered += 1;
+    for (let node = input.parentElement; node && node !== container; node = node.parentElement) {
+      if (/(?:^|\s)border(?:\s|$)/.test(node.className) && node.dataset.part !== "search") bordered += 1;
     }
 
     expect(bordered).toBe(1);
   });
 
-  it("puts the search row inside the table's box, under its title", () => {
-    // Anthony, 2026-11-26: "why is this not in the table", then "yes im happy
-    // with this make this a rule". Above the box, the row floated between the
-    // table and the part over it.
+  it("puts the search and filters in a box of their own, above the table's box", () => {
+    // Anthony, 17 December 2026, on the SEO Reports canvas: inside the table's box the search read as a row ("this
+    // looks like one table with three rows"), so "split the table out onto 2 boxes with the gap between them", then
+    // "that's the new style - and every table should follow this style". It replaces the rule of 26 November.
     const { container } = renderTable({
       search: { value: "", onChange: vi.fn(), placeholder: "Search people" },
       filters: <button type="button">Show</button>,
@@ -247,11 +259,59 @@ describe("the standard shape every screen inherits", () => {
     });
 
     const box = container.querySelector('[data-part="table"]');
-    const row = container.querySelector('[data-part="table-controls"]');
-    expect(box?.contains(screen.getByPlaceholderText("Search people"))).toBe(true);
-    expect(box?.contains(screen.getByRole("button", { name: "Show" }))).toBe(true);
-    expect(row?.previousElementSibling).toBe(screen.getByTestId("title"));
-    expect(row?.nextElementSibling?.querySelector("table")).not.toBe(null);
+    const controls = container.querySelector('[data-part="table-controls"]');
+    expect(box?.contains(screen.getByPlaceholderText("Search people"))).toBe(false);
+    expect(controls?.contains(screen.getByPlaceholderText("Search people"))).toBe(true);
+    expect(controls?.contains(screen.getByRole("button", { name: "Show" }))).toBe(true);
+    expect(controls?.nextElementSibling).toBe(box);
+    expect(controls?.parentElement).toHaveClass("gap-4");
+    // A title stays at the top of the table's own box.
+    expect(box?.firstElementChild).toBe(screen.getByTestId("title"));
+  });
+
+  it("puts a table bar's download above the search and filters, outside the table's box", () => {
+    // Anthony, 17 December 2026: "lets put download CSV above the search and filter bar", then "this is not where i
+    // asked them to be on our table component". The title stays at the top of the table's own box.
+    const { container } = renderTable({
+      search: { value: "", onChange: vi.fn(), placeholder: "Search people" },
+      cardHeader: <TableBar footer={{ isLoading: false, totalCount: 2 }} noun="people" title="People" actions={<button type="button">Download CSV</button>} />,
+    });
+
+    // Since the same day, a titled table opens with its numbered bar: the title on it, the download on its right, then
+    // the search box, then the table's box ("these section headings need to go into the pages").
+    const box = container.querySelector('[data-part="table"]');
+    const bar = container.querySelector('[data-part="section-bar"]');
+    const controls = container.querySelector('[data-part="table-controls"]');
+    expect(box?.contains(screen.getByRole("button", { name: "Download CSV" }))).toBe(false);
+    expect(bar?.querySelector('[data-part="table-download"]')?.contains(screen.getByRole("button", { name: "Download CSV" }))).toBe(true);
+    expect(bar?.nextElementSibling).toBe(controls);
+    expect(bar?.contains(screen.getByRole("heading", { name: "People" }))).toBe(true);
+    expect(box?.contains(screen.getByRole("heading", { name: "People" }))).toBe(false);
+  });
+
+  it("keeps an untitled table's download above the search, on its own", () => {
+    const { container } = renderTable({
+      search: { value: "", onChange: vi.fn(), placeholder: "Search people" },
+      cardHeader: <TableBar footer={{ isLoading: false, totalCount: 2 }} noun="people" actions={<button type="button">Download CSV</button>} />,
+    });
+
+    const download = container.querySelector('[data-part="table-download"]');
+    expect(download?.nextElementSibling).toBe(container.querySelector('[data-part="table-controls"]'));
+    expect(container.querySelector('[data-part="section-bar"]')).toBeNull();
+  });
+
+  it("ends a row that opens a page in an arrow, and only that kind of row", () => {
+    // Anthony, 17 December 2026: "i dont want that text clickable only the row".
+    const { container } = renderTable({ onRowClick: vi.fn() });
+    const firstRow = container.querySelector("tbody tr");
+    expect(firstRow?.querySelectorAll("td")).toHaveLength(3);
+    expect(firstRow?.lastElementChild?.querySelector("svg")).not.toBe(null);
+    // Only a picture: a screen reader hears the table's own headings and cells, no more.
+    expect(firstRow?.lastElementChild).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getAllByRole("columnheader")).toHaveLength(2);
+
+    const plain = renderTable({}).container.querySelector("tbody tr");
+    expect(plain?.querySelectorAll("td")).toHaveLength(2);
   });
 
   it("renders exactly one table and one search box", () => {
@@ -276,8 +336,8 @@ describe("the standard shape every screen inherits", () => {
     renderTable();
 
     const row = document.querySelector("tbody tr");
-    expect(row).toHaveClass("border-b", "border-border-dim/50", "hover:bg-foreground/[0.02]");
-    expect(row?.querySelector("td")).toHaveClass("px-4", "py-3");
+    expect(row).toHaveClass("border-b", "border-line-faint", "hover:bg-foreground/[0.02]");
+    expect(row?.querySelector("td")).toHaveClass("px-3", "py-3");
   });
 
   it("keeps a right-aligned column right-aligned in header and body alike", () => {

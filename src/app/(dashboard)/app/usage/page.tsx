@@ -19,6 +19,7 @@ import { useSiteSortedList, type SiteSortColumns } from "../sites/_components/us
 import { CreditsChart } from "./_components/CreditsChart";
 import { NOT_TIED, UsageFrame } from "./_components/UsageFrame";
 import { useUsageMonth, useUsageWords, type UsageWords } from "./_components/usageWords";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 
 /**
  * Usage → Overview, the first screen (docs/plans/active/usage-for-clients-plan-2026-11-23.md, row 1, Way 2 on the
@@ -75,7 +76,7 @@ function Boxes({ summary, words }: { summary: Summary | undefined; words: UsageW
     return (
       <FigureRow columns={3}>
         <Figure label={words.t("overview.used", { month: "" })} value="…" />
-        <Figure emphasis label={words.t("overview.leftNow")} value="…" />
+        <Figure label={words.t("overview.leftNow")} value="…" />
         <Figure label={words.t("overview.nextMonth")} value="…" />
       </FigureRow>
     );
@@ -94,14 +95,12 @@ function Boxes({ summary, words }: { summary: Summary | undefined; words: UsageW
       />
       {current ? (
         <Figure
-          emphasis
           label={words.t("overview.leftNow")}
           value={words.number(Math.max(0, summary.plan.left - summary.counting))}
           detail={words.t("overview.leftEnds", { date: words.dayMonth(lastDay) })}
         />
       ) : (
         <Figure
-          emphasis
           label={words.t("figures.endedUnused")}
           value={words.number(Math.max(0, summary.plan.granted - summary.used))}
           detail={words.t("figures.endedOn", { date: words.dayMonth(lastDay) })}
@@ -129,7 +128,6 @@ function PackBoxes({ summary, packs, used, words }: { summary: Summary; packs: N
         detail={words.t("overview.usedBefore", { credits: words.number(summary.previous.used), month: words.monthName(summary.previous.month) })}
       />
       <Figure
-        emphasis
         label={words.t("overview.leftNow")}
         value={words.number(Math.max(0, packs.leftNow - summary.counting))}
         detail={packs.monthlyPack ? words.t("overview.moreCome", { credits: words.number(packs.monthlyPack.credits), date: words.dayMonth(packs.nextPackAt) }) : null}
@@ -154,7 +152,7 @@ function PackBoxes({ summary, packs, used, words }: { summary: Summary; packs: N
 const LOW_SHARE = 0.3;
 
 function PacksNotice({ packs, words }: { packs: NonNullable<Summary["packs"]>; words: UsageWords }) {
-  const seePacks = <Link href="/app/usage/credits" className="px-3 py-1.5 rounded-[8px] border border-border-dim bg-white/[0.03] text-[12px] font-medium text-secondary hover:text-foreground hover:bg-white/[0.06] transition-all">{words.t("overview.seePacks")}</Link>;
+  const seePacks = <Link href="/app/usage/credits" className={buttonClasses("outline", "min-h-8 px-3 py-1 text-[12.5px]")}>{words.t("overview.seePacks")}</Link>;
   if (packs.leftNow <= 0) {
     // With no monthly pack, nothing comes on the 1st: the company asks for one.
     return (

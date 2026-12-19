@@ -4,11 +4,10 @@
 page-header: Who to follow
   primary-action: Add a person
 notice (info)
-table: Person | Channels | Topic | Articles | In knowledge | Newest | Our pick | Actions
-  table-bar
-  table-controls
-    search: Find a person…
-    filter: Channel
-    filter: Topic
-    filter: Show
+table-controls
+  search: Find a person…
+  filter: Channel
+  filter: Topic
+  filter: Show
+table: Person | Channels | Topic | Articles | In knowledge | Newest | Our pick
   table-footer

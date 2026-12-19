@@ -3,16 +3,19 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Bing against Google
 figures
-  figure: Bing's share of your search clicks
-  figure: Keywords Bing ranks higher
-  figure: Keywords Google ranks higher
-  figure: Keywords only on Bing
-chart-card: Bing's share of your search clicks, week by week
+  figure: Bing's share
+  figure: Bing higher
+  figure: Google higher
+  figure: Only on Bing
+chart-card
+  section-bar: Bing's share of your search clicks, week by week
+  filter: Google updates
+table-download
+  download: Download CSV
+table-controls
+  search: Find a keyword…
+  filter: Who ranks you higher
 table: Keyword | Bing position | Google position | Bing clicks | Google clicks | Who ranks you higher
   table-bar
-    download: Download CSV
-  table-controls
-    search: Find a keyword…
-    filter: Who ranks you higher
   table-footer
     select: Rows per page

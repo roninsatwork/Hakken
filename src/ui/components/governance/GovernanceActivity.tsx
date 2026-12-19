@@ -3,14 +3,17 @@
 import { useState } from "react";
 import { useQuery } from "convex/react";
 import { AlertTriangle, Loader2 } from "lucide-react";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 
 import { api } from "@/convex/_generated/api";
 import type { RiskMix } from "@/convex/governanceActivityService";
 
-import { RISK_COLOURS, RUN_OUTCOME_COLOURS, SIDE_EFFECT_COLOURS } from "./governanceColours";
-import { OPENING_PERIOD, type MenuPeriod } from "@/convex/utils/calendarPeriods";
+import { RISK_COLOURS, SIDE_EFFECT_COLOURS } from "./governanceColours";
+import { openingOn, ukDay, type MenuPeriod } from "@/convex/utils/calendarPeriods";
 import { DatesMenu } from "@/src/ui/components/screens/DatesMenu";
 import { ChartTooltipRow, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
 import { HoverArea, useHoverReadout } from "@/src/app/(dashboard)/app/sites/_components/HoverReadout";
@@ -41,16 +44,6 @@ type GovernanceActivityProps = {
   systems: number;
 };
 
-/** Label, figure, and the one line that says what the figure means. */
-function Tile({ label, value, hint }: { label: string; value: string; hint: string }) {
-  return (
-    <div className="rounded-[12px] border border-border-dim bg-sidebar/40 p-4">
-      <p className="text-[12px] text-secondary">{label}</p>
-      <p className="mt-1 text-[24px] font-medium leading-none text-foreground">{value}</p>
-      <p className="mt-1.5 text-[12px] text-muted">{hint}</p>
-    </div>
-  );
-}
 
 type Segment = { key: string; label: string; value: number; colour: string };
 
@@ -80,7 +73,7 @@ function ProportionBar({ segments, empty, shareWord }: { segments: Segment[]; em
           );
         }}
       >
-        <div className="flex h-[22px] gap-[2px] overflow-hidden rounded-[4px]">
+        <div className="flex h-[22px] gap-[2px] overflow-hidden">
           {total === 0 ? (
             <div className="w-full bg-border-dim" />
           ) : (
@@ -104,7 +97,7 @@ function ProportionBar({ segments, empty, shareWord }: { segments: Segment[]; em
           {segments.map((segment) => (
             <li key={segment.key} className="flex items-center gap-2 text-[12px] text-secondary">
               <span
-                className="h-2.5 w-2.5 shrink-0 rounded-[2px]"
+                className="h-2.5 w-2.5 shrink-0"
                 style={{ backgroundColor: segment.colour }}
                 aria-hidden="true"
               />
@@ -118,24 +111,29 @@ function ProportionBar({ segments, empty, shareWord }: { segments: Segment[]; em
   );
 }
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+/**
+ * One numbered part of the page: its bar, then the part at full width with nothing behind it (the new look,
+ * docs/design-system/README.md: "No part has a box or card behind it. Lines split the page.").
+ */
+function Part({ number, title, action, children }: { number: number; title: string; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="rounded-[12px] border border-border-dim bg-sidebar/40 p-4">
-      <p className="mb-3 text-[13px] font-medium text-foreground">{title}</p>
+    <section className="flex flex-col gap-[22px]">
+      <SectionBar number={number} title={title} action={action} />
       {children}
-    </div>
+    </section>
   );
 }
 
 export function GovernanceActivity({ riskMix, systems }: GovernanceActivityProps) {
   const t = useTranslations("admin.governance.dashboard.activity");
-  // The Dates menu's seven periods (sees-header-and-rolling-dates-plan.md), opening on last month.
-  const [period, setPeriod] = useState<MenuPeriod>(OPENING_PERIOD);
+  // The Dates menu's seven periods (sees-header-and-rolling-dates-plan.md), opening on This month as every Dates menu
+  // does (Anthony, 17 December 2026), or Last month on the 1st.
+  const [period, setPeriod] = useState<MenuPeriod>(() => openingOn(ukDay()));
   const activity = useQuery(api.governanceActivity.getGovernanceActivity, { period });
 
   if (activity === undefined) {
     return (
-      <div className="flex items-center justify-center rounded-[12px] border border-border-dim bg-sidebar/40 p-10">
+      <div className="flex items-center justify-center p-10">
         <Loader2 className="h-5 w-5 animate-spin text-brand" aria-hidden="true" />
       </div>
     );
@@ -144,67 +142,47 @@ export function GovernanceActivity({ riskMix, systems }: GovernanceActivityProps
   const { actions, oversight, runs } = activity;
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-[13px] font-medium text-foreground">{t("title")}</p>
+    <div className="flex flex-col gap-9">
+      <Part number={1} title={t("title")} action={<DatesMenu label={t("rangeLabel")} value={{ period }} newest={null} custom={false} onChange={(choice) => setPeriod(choice.period)} />}>
+        {activity.truncated ? (
+          // A truncated chart on a compliance page is a claim about the estate that happens to be false. If the ceiling
+          // was reached, say so.
+          <Notice tone="warning">{t("truncated")}</Notice>
+        ) : null}
+  <FigureRow>
+          <Figure
+            label={t("tiles.runs.label")}
+            value={runs.total.toLocaleString()}
+            detail={t("tiles.runs.hint", { count: runs.perDay })}
+          />
+          <Figure
+            label={t("tiles.actions.label")}
+            value={actions.total.toLocaleString()}
+            detail={
+              actions.total === 0
+                ? t("tiles.actions.none")
+                : t("tiles.actions.hint", { percent: actions.readShare })
+            }
+          />
+          <Figure
+            label={t("tiles.oversight.labelShort")} about={t("tiles.oversight.label")}
+            value={oversight.decided.toLocaleString()}
+            detail={
+              oversight.medianMinutes === null
+                ? t("tiles.oversight.none")
+                : t("tiles.oversight.hint", { minutes: oversight.medianMinutes })
+            }
+          />
+          <Figure
+            label={t("tiles.unfinished.label")}
+            value={runs.unfinished.toLocaleString()}
+            detail={t("tiles.unfinished.hint", { count: oversight.refused })}
+          />
+        </FigureRow>
+      </Part>
 
-        <DatesMenu label={t("rangeLabel")} value={{ period }} newest={null} custom={false} onChange={(choice) => setPeriod(choice.period)} />
-      </div>
-
-      {activity.truncated ? (
-        <p className="flex items-start gap-2 rounded-[12px] border border-border-dim bg-sidebar/40 px-4 py-3 text-[12px] text-secondary">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#b45309] dark:text-[#fbbf24]" aria-hidden="true" />
-          {/* A truncated chart on a compliance page is a claim about the estate
-              that happens to be false. If the ceiling was reached, say so. */}
-          {t("truncated")}
-        </p>
-      ) : null}
-
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile
-          label={t("tiles.runs.label")}
-          value={runs.total.toLocaleString()}
-          hint={t("tiles.runs.hint", { count: runs.perDay })}
-        />
-        <Tile
-          label={t("tiles.actions.label")}
-          value={actions.total.toLocaleString()}
-          hint={
-            actions.total === 0
-              ? t("tiles.actions.none")
-              : t("tiles.actions.hint", { percent: actions.readShare })
-          }
-        />
-        <Tile
-          label={t("tiles.oversight.label")}
-          value={oversight.decided.toLocaleString()}
-          hint={
-            oversight.medianMinutes === null
-              ? t("tiles.oversight.none")
-              : t("tiles.oversight.hint", { minutes: oversight.medianMinutes })
-          }
-        />
-        <Tile
-          label={t("tiles.unfinished.label")}
-          value={runs.unfinished.toLocaleString()}
-          hint={t("tiles.unfinished.hint", { count: oversight.refused })}
-        />
-      </div>
-
-      <Panel title={t("chart.title")}>
-        <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-secondary">
-          {(["finished", "waited", "unfinished"] as const).map((band) => (
-            <span key={band} className="flex items-center gap-1.5">
-              <span
-                className="h-2.5 w-2.5 rounded-[2px]"
-                style={{ backgroundColor: RUN_OUTCOME_COLOURS[band] }}
-                aria-hidden="true"
-              />
-              {t(`chart.${band}`)}
-            </span>
-          ))}
-        </div>
-
+      {/* No key under the chart: its hover names every band (docs/design-system/README.md, "Charts"). */}
+      <Part number={2} title={t("chart.title")}>
         {runs.total === 0 ? (
           /* A flat line across an empty window reads as a broken chart rather
              than as a quiet month. Say which it is. */
@@ -221,10 +199,10 @@ export function GovernanceActivity({ riskMix, systems }: GovernanceActivityProps
             }}
           />
         )}
-      </Panel>
+      </Part>
 
-      <div className="grid gap-2 lg:grid-cols-2">
-        <Panel title={t("touched.title")}>
+      {/* One under the other, each full width: never two side by side. */}
+      <Part number={3} title={t("touched.title")}>
           <ProportionBar
             empty={t("touched.empty")}
             shareWord={(share) => t("shareOfActions", { share })}
@@ -245,9 +223,9 @@ export function GovernanceActivity({ riskMix, systems }: GovernanceActivityProps
               },
             ]}
           />
-        </Panel>
+      </Part>
 
-        <Panel title={t("risk.title", { count: systems })}>
+      <Part number={4} title={t("risk.title", { count: systems })}>
           <ProportionBar
             empty={t("risk.empty")}
             shareWord={(share) => t("shareOfSystems", { share })}
@@ -259,15 +237,14 @@ export function GovernanceActivity({ riskMix, systems }: GovernanceActivityProps
             ]}
           />
           {riskMix.unrated > 0 ? (
-            <p className="mt-2.5 flex items-start gap-2 text-[12px] text-[#b45309] dark:text-[#fbbf24]">
+            <p className="mt-2.5 flex items-start gap-2 text-[12px] text-warning">
               <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               {t("risk.warning")}
             </p>
           ) : null}
-        </Panel>
-      </div>
+      </Part>
 
-      <Panel title={t("busiest.title")}>
+      <Part number={5} title={t("busiest.title")}>
         {activity.busiest.length === 0 ? (
           <p className="text-[12px] text-muted">{t("busiest.empty")}</p>
         ) : (
@@ -283,7 +260,7 @@ export function GovernanceActivity({ riskMix, systems }: GovernanceActivityProps
                 {/* The rating travels with the count. Unrated and busy is urgent
                     in a way unrated and dormant is not, and the two facts were
                     two screens apart. */}
-                <span className="rounded-full bg-border-dim/60 px-2 py-0.5 text-[11px] text-secondary">
+                <span className="text-[11px] text-secondary">
                   {t(`risk.${system.risk.toLowerCase()}`)}
                 </span>
                 <span className="w-20 shrink-0 text-right tabular-nums text-secondary">
@@ -293,7 +270,7 @@ export function GovernanceActivity({ riskMix, systems }: GovernanceActivityProps
             ))}
           </ul>
         )}
-      </Panel>
+      </Part>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { CountFilters, type CountFilter } from "@/src/ui/components/screens/CountFilters";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
@@ -191,13 +192,13 @@ export function UnansweredScreen({
                         ? `/admin/companies/${row.companyId}/ai/pages/add`
                         : "/admin/ai/knowledge/add"
                   }
-                  className="px-3 py-1 rounded-[8px] bg-brand text-on-brand text-[12px] font-medium hover:opacity-90 transition-opacity mr-2"
+                  className={buttonClasses("accent", "mr-2")}
                 >
                   {t("feedWiki")}
                 </Link>
                 <WriteButton
                   onClick={() => void dismiss(row)}
-                  className="px-3 py-1 rounded-[8px] border border-border-dim text-secondary text-[12px] font-medium hover:text-foreground transition-colors"
+                  className={buttonClasses("quiet")}
                 >
                   {t("dismiss")}
                 </WriteButton>

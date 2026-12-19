@@ -105,7 +105,13 @@ describe("the pages behind a square, and the lines by page kind", () => {
   test("a square's pages add up to it, by page kind and by channel; the landing pages kept by kind draw a line a day", async () => {
     const t = harness();
     const { siteId, admin } = await connected(t);
-    fakeGoogle(history(70));
+    // Beside the plain day's Perplexity visits, which Google files as Referral, ChatGPT's leads in Google's own channel.
+    const chatGpt = history(70).filter((visit) => visit.source === "perplexity.ai")
+      .map((visit) => ({ ...visit, channel: "AI Assistant", source: "chatgpt.com", sessions: 1, engaged: 1, views: 1, events: { generate_lead: [1, 0] as [number, number] } }));
+    // A website's own link on the page Perplexity's visits land on: a Referral too, its form sent three times a visit. Nobody
+    // at all came on 12 September.
+    const partner = chatGpt.map((visit) => ({ ...visit, channel: "Referral", source: "partner.test", events: { generate_lead: [3, 0] as [number, number] } }));
+    fakeGoogle([...history(70), ...chatGpt, ...partner].filter((visit) => visit.date !== "2026-09-12"));
     await admin.mutation(api.googleAnalyticsConnect.saveWhatCounts, {
       siteId,
       events: [{ eventName: "generate_lead", counted: true, hakkenValue: 250 }, { eventName: "click_tel", counted: true, hakkenValue: 150 }],
@@ -137,6 +143,27 @@ describe("the pages behind a square, and the lines by page kind", () => {
     expect(channelPages.collecting).toBe(false);
     expect(channelPages.rows.reduce((sum, row) => sum + row.did, 0)).toBe(leadByChannel.cells[0].visits);
 
+    // AI assistants are one channel under one name, as Channels has them, whatever Google filed them under: the square
+    // carried Google's "AI Assistant" and opened a list that came up empty (ronins.co.uk, 18 December 2026).
+    expect(byChannel.columns.map((column) => column.key).sort()).toEqual(["AI assistants", "Direct", "Organic Search", "Referral"]);
+    const pagesBehind = (key: string, eventName: string) => admin.query(api.googleAnalyticsConversionsMap.analyticsConversionsPages, { ...period, columns: "channel", key, eventName });
+    for (const [index, column] of byChannel.columns.entries()) {
+      for (const row of byChannel.rows) {
+        const behind = await pagesBehind(column.key, row.eventName);
+        expect(behind.rows.reduce((sum, page) => sum + page.did, 0), `${row.eventName} from ${column.key}`).toBe(row.cells[index].visits);
+        // In times as in visits: a channel with its assistants' visits taken out kept none of its events' own times.
+        expect(behind.rows.reduce((sum, page) => sum + page.times, 0), `${row.eventName} from ${column.key}, in times`).toBe(row.cells[index].times);
+      }
+    }
+    expect((await pagesBehind("AI assistants", "generate_lead")).rows.length).toBeGreaterThan(0);
+    // A link saved with Google's name opens the same list, under the name the app uses.
+    expect(await pagesBehind("AI Assistant", "generate_lead")).toEqual(await pagesBehind("AI assistants", "generate_lead"));
+    const channelLines = await admin.query(api.googleAnalyticsConversionsMap.analyticsConversionsByKindChart, { ...period, columns: "channel", eventName: "generate_lead" });
+    expect(channelLines.columns.map((column) => column.key).sort()).toEqual(["AI assistants", "Direct", "Organic Search", "Referral"]);
+    // The day nobody came is drawn with nought for every channel, as every other day chart has it, never left out.
+    expect(channelLines.points).toHaveLength(30);
+    expect(channelLines.points[11]).toMatchObject({ day: "2026-09-12", cells: channelLines.columns.map(() => ({ visits: 0, did: 0, times: 0 })) });
+
     // The lines by page kind: the landing pages kept a day at a time, folded by kind as they arrived (DAY_ONLY_LISTS),
     // one line for Unclassified over last month's days; their visits add up to the map's column for the same dates.
     const lines = await admin.query(api.googleAnalyticsConversionsMap.analyticsConversionsByKindChart, { ...period, columns: "kind", eventName: "generate_lead" });
@@ -146,5 +173,20 @@ describe("the pages behind a square, and the lines by page kind", () => {
     expect(lines.points.length).toBeGreaterThan(20);
     expect(lines.points.reduce((sum, point) => sum + point.cells[kindAt].visits, 0)).toBe(byKind.columns[at].visits);
     expect(lines.points.reduce((sum, point) => sum + point.cells[kindAt].did, 0)).toBe(lead.cells[at].visits);
+    // Never filled back: where they begin on 11 September the line begins there too, the day nobody came still nought.
+    await t.run(async (ctx) => {
+      for (const day of await ctx.db.query("googleAnalyticsDays").collect()) if (day.list === "landingKind" && day.day < "2026-09-11") await ctx.db.delete(day._id);
+    });
+    const begun = await admin.query(api.googleAnalyticsConversionsMap.analyticsConversionsByKindChart, { ...period, columns: "kind", eventName: "generate_lead" });
+    expect(begun.points).toHaveLength(20);
+    // The card says which day that is, and a year draws the days there are instead of nothing (18 December 2026).
+    expect(begun.heldFrom).toBe("2026-09-11");
+    expect(lines.heldFrom).toBeUndefined();
+    const year = await admin.query(api.googleAnalyticsConversionsMap.analyticsConversionsByKindChart, { ...period, period: "last12Months", columns: "kind", eventName: "generate_lead" });
+    expect(year).toMatchObject({ held: true, heldFrom: "2026-09-11" });
+    expect(year.points[0].day).toBe("2026-09-11");
+    // The same days on a device nobody used at first: nought, never a line that starts late.
+    expect((await admin.query(api.googleAnalyticsConversionsMap.analyticsConversionsByKindChart, { ...period, device: "tablet", columns: "kind", eventName: "generate_lead" })).points).toHaveLength(20);
+    expect(begun.points.slice(0, 2)).toMatchObject([{ day: "2026-09-11" }, { day: "2026-09-12", cells: begun.columns.map(() => ({ visits: 0, did: 0, times: 0 })) }]);
   });
 });

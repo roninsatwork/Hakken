@@ -8,11 +8,11 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { TickCell } from "@/src/ui/components/screens/TableTicks";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
-import { SegmentedChoice, SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
@@ -28,6 +28,8 @@ import { SiteSees } from "../../../../_components/SiteSees";
 import { useSitePager } from "../../../../_components/useSitePagedTable";
 import { useSiteSortedList, type SiteSortColumns } from "../../../../_components/useSiteSort";
 import { FigureCell, ratingText } from "../../../local/_components/LocalParts";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
+import { SiteViewSwitch } from "@/src/app/(dashboard)/app/sites/_components/SiteViewSwitch";
 
 type Stance = "RECOMMENDED" | "NAMED" | "WARNED_AGAINST" | "NOT_NAMED";
 type Business = { name: string; host: string | null; rating: number | null; reviews: number | null; you: boolean; place: number };
@@ -111,7 +113,7 @@ export default function SiteAnswerPage() {
   const placeDetail = shown && shown.named.of > 0 ? t("namedBusinesses", { count: shown.named.of }) : t("namedNobody");
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={<MessageSquareQuote className="h-6 w-6 text-brand" />}
@@ -120,9 +122,9 @@ export default function SiteAnswerPage() {
         description={record ? t(record.text === null ? "descriptionNotKept" : "description", { engine: shown ? nameOf(record.engine, shown.askedAs) : engineLabel(record.engine), day: formatDay(record.day) }) : undefined}
         pills={record ? <StatusLabel tone={STANCE_TONES[record.stance]}>{ta(`stances.${record.stance}`)}</StatusLabel> : undefined}
         action={record && shown && choices.length > 1 ? (
-          <SegmentedChoice
-            size="compact"
+          <SiteViewSwitch
             label={t("whereAsked")}
+            face={t("whereAsked")}
             value={record.engine}
             options={choices.map((other) => ({ value: other.engine, label: nameOf(other.engine, other.askedAs) }))}
             onChange={(engine) => {
@@ -136,31 +138,30 @@ export default function SiteAnswerPage() {
       <p className="max-w-2xl text-[12px] text-secondary">{t("howAsked", { platformName })}</p>
 
       {record === undefined || shown === undefined ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" aria-label={tr("loading")} />
+        <LoadingBlock className="h-40" label={tr("loading")} />
       ) : (
         <>
           {app ? (
             <FigureRow>
               <Figure
                 label={t("figures.whereYouCame")}
-                emphasis
                 value={you ? t("placeOf", { place: ordinal(you.place), of: businesses.length }) : placeValue}
                 detail={<span className="text-secondary">{businesses[0] && !businesses[0].you ? t("figures.cameFirst", { name: businesses[0].name }) : placeDetail}</span>}
               />
-              <Figure label={t("figures.businessesShown")} value={businesses.length} detail={<span className="text-secondary">{t("figures.businessesShownDetail")}</span>} />
+              <Figure label={t("figures.businessesShownShort")} about={t("figures.businessesShown")} value={businesses.length} detail={<span className="text-secondary">{t("figures.businessesShownDetail")}</span>} />
               <Figure label={t("figures.pagesRead")} value={shown.read.length} detail={<span className="text-secondary">{t("figures.pagesReadDetail", { count: cited })}</span>} />
               <Figure label={t("figures.searchesRan")} value={shown.searches.length} detail={<span className="text-secondary">{t("figures.searchesRanDetail")}</span>} />
             </FigureRow>
           ) : shown.askedAs === "PAGE" ? (
             <FigureRow>
-              <Figure label={t("figures.whereYouCame")} emphasis value={placeValue} detail={<span className="text-secondary">{placeDetail}</span>} />
+              <Figure label={t("figures.whereYouCame")} value={placeValue} detail={<span className="text-secondary">{placeDetail}</span>} />
               <Figure label={t("figures.sourcesCited")} value={sources.length} detail={<span className="text-secondary">{yourSources > 0 ? t("figures.yoursOf", { count: yourSources }) : t("figures.noneYours")}</span>} />
-              <Figure label={t("figures.googlePosition")} value="–" detail={<span className="text-secondary">{t("figures.notTracked")}</span>} />
+              <Figure label={t("figures.googlePositionShort")} about={t("figures.googlePosition")} value="–" detail={<span className="text-secondary">{t("figures.notTracked")}</span>} />
               <Figure label={t("figures.mapPlace")} value="–" detail={<span className="text-secondary">{t("figures.notTracked")}</span>} />
             </FigureRow>
           ) : (
             <FigureRow>
-              <Figure label={t("figures.whereYouCame")} emphasis value={placeValue} detail={<span className="text-secondary">{placeDetail}</span>} />
+              <Figure label={t("figures.whereYouCame")} value={placeValue} detail={<span className="text-secondary">{placeDetail}</span>} />
               <Figure label={t("figures.sourcesCited")} value={sources.length} detail={<span className="text-secondary">{yourSources > 0 ? t("figures.yoursOf", { count: yourSources }) : t("figures.noneYours")}</span>} />
               <Figure label={t("figures.searchesRan")} value={shown.searches.length > 0 ? shown.searches.length : record.searches.length} detail={<span className="text-secondary">{t("figures.searchesRanDetail")}</span>} />
               <Figure
@@ -254,16 +255,15 @@ export default function SiteAnswerPage() {
                     {
                       key: "tracked",
                       header: t("columns.tracked"),
+                      className: "relative",
+                      // The whole cell ticks, and a click on it never opens the search.
                       cell: (row) => (
-                        // The tick is its own control: ticking it does not open the search.
-                        <span onClick={(event) => event.stopPropagation()}>
-                        <Checkbox
+                        <TickCell
                           label={t("everyCheck")}
                           checked={row.tracked}
                           disabled={action.isBusy(`track:${row.query}`)}
                           onChange={(next) => void action.run(() => track({ siteId, prompt: record.prompt, queries: [row.text], track: next }), { key: `track:${row.query}`, fallbackMessage: t("trackFailed") })}
                         />
-                        </span>
                       ),
                     },
                   ]}

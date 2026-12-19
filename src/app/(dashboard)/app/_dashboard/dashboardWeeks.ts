@@ -6,20 +6,20 @@ export function weekOf(day: string): string {
 }
 
 /**
- * Days added up week by week, oldest week first: each week's Monday as `day`, the newest day in it as `lastDay`, and its
- * total. The last week's `lastDay` is the chart's last day, so the chart marks Google's updates up to it (`chartDates`),
- * not only up to that week's Monday: an update starting on Wednesday 16 December 2026 had no G.
+ * A year's days from its first whole week: the week the year's first day cuts is left out. Drawn, it read as a fall: the week
+ * of 15 December 2025 showed 42 clicks and had 101 (google-update-lengths-plan-2026-12-19.md).
  */
-export function weeksOf<Day extends { day: string }, Total>(
-  days: readonly Day[],
-  empty: () => Total,
-  add: (total: Total, day: Day) => Total,
-): Array<{ day: string; lastDay: string; total: Total }> {
-  const weeks = new Map<string, { day: string; lastDay: string; total: Total }>();
-  for (const day of days) {
-    const monday = weekOf(day.day);
-    const week = weeks.get(monday) ?? { day: monday, lastDay: day.day, total: empty() };
-    weeks.set(monday, { day: monday, lastDay: day.day > week.lastDay ? day.day : week.lastDay, total: add(week.total, day) });
-  }
-  return [...weeks.values()].sort((one, other) => one.day.localeCompare(other.day));
+export function wholeWeeks<Day extends { day: string }>(days: readonly Day[]): Day[] {
+  const first = days[0]?.day;
+  if (!first || weekOf(first) === first) return [...days];
+  return days.filter((day) => weekOf(day.day) !== weekOf(first));
+}
+
+/**
+ * A week's row, dated to its last day held, so a Google update that started after its Monday is marked. A week still going is
+ * drawn as a part of one, so it doesn't read as a fall.
+ */
+export function weekRow(monday: string, newest: string, label: string, value: number) {
+  const sunday = new Date(Date.parse(`${monday}T00:00:00Z`) + 6 * 86_400_000).toISOString().slice(0, 10);
+  return { day: monday, lastDay: sunday < newest ? sunday : newest, label, value, ...(sunday > newest ? { part: true } : {}) };
 }

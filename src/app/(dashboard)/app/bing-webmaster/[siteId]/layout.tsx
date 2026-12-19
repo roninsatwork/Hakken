@@ -26,6 +26,7 @@ import { DatesMenu, type DateChoice } from "@/src/ui/components/screens/DatesMen
 import { OpeningPeriodContext } from "../../sites/_components/useCalendarPeriod";
 import { useSetSiteParams } from "../../sites/_components/useSiteParam";
 import { STEPS, STEP_KEY, bingQuery, pageForPath, useBingDates, useStep, useBingSiteId, useBingStatus, type BingPageId } from "../_components/useBing";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * One website in the Bing Webmaster section (docs/plans/active/bing-webmaster-plan.md
@@ -44,8 +45,8 @@ export default function BingSiteLayout({ children }: { children: React.ReactNode
   const status = useBingStatus();
   const wasOpen = useWebsiteWasOpen(siteId, Boolean(status));
   const setParams = useSetSiteParams();
-  // A website whose Bing days begin this month opens on This month until the 1st (agreed 2026-10-20).
-  const opening = openingPeriod(status?.connection?.oldestDay, ukDay());
+  // This month once Bing has sent a day of it, else Last month (Anthony, 17 December 2026; `openingPeriod`).
+  const opening = openingPeriod(status?.connection?.newestDay, status?.connection?.oldestDay, ukDay());
   const { period, choice, setChoice } = useBingDates(opening);
   const [step, setStep] = useStep(period);
   // A new period draws in its own step (rule 8): a step chosen for the last one is dropped.
@@ -64,7 +65,7 @@ export default function BingSiteLayout({ children }: { children: React.ReactNode
     return (
       <>
         <Header />
-        <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+        <LoadingBlock className="h-24" />
       </>
     );
   }
@@ -92,7 +93,7 @@ export default function BingSiteLayout({ children }: { children: React.ReactNode
   return (
     <OpeningPeriodContext.Provider value={opening}>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         {/* The standard website header (2026-10-30): the name is the switch, on its own row; "Updated …" and the filters under it. */}
         <DetailHeader
           layout="compact"

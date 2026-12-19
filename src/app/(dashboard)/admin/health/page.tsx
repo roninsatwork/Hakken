@@ -7,6 +7,7 @@ import { HeartPulse } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
 import { TABLE_PAGE_SIZE, paginateItems } from "@/src/ui/components/screens/pagination";
 import type {
   ConnectionHealth,
@@ -96,10 +97,7 @@ function RunObservatoryLoading({
 
   return (
     <section className="flex flex-col gap-3">
-      <div>
-        <h2 className="text-[15px] font-semibold text-foreground">{t("lastDaysTitle")}</h2>
-        <p className="mt-1 text-[13px] leading-relaxed text-secondary">{t("countingRuns")}</p>
-      </div>
+      <SectionBar number={1} title={t("lastDaysTitle")} description={t("countingRuns")} />
 
       <HealthRunTable
         rows={undefined}

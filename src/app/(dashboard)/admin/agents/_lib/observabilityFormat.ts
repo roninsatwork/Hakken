@@ -107,13 +107,13 @@ export function formatCountChange(current: number, previous: number): Change {
 export function formatRateChange(current: number, previous: number, options?: { higherIsBetter?: boolean }): Change {
   const higherIsBetter = options?.higherIsBetter ?? true;
   const points = (current - previous) * 100;
-  const rounded = Math.round(Math.abs(points) * 10) / 10;
+  const shownPoints = Math.round(Math.abs(points) * 10) / 10;
 
-  if (rounded === 0) return { label: { key: "change.aboutSame" }, direction: "flat" };
+  if (shownPoints === 0) return { label: { key: "change.aboutSame" }, direction: "flat" };
 
   const improved = points > 0 === higherIsBetter;
   return {
-    label: { key: points > 0 ? "change.ptsHigher" : "change.ptsLower", params: { points: rounded } },
+    label: { key: points > 0 ? "change.ptsHigher" : "change.ptsLower", params: { points: shownPoints } },
     direction: improved ? "up" : "down",
   };
 }

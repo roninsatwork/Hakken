@@ -12,6 +12,7 @@ import { Field } from "@/src/ui/components/screens/Field";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { RowIconButton } from "@/src/ui/components/screens/Table";
 import { SaveAction, SaveError } from "@/src/ui/components/screens/SaveControls";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 
 type PackRow = { key: string; packId: Id<"creditPacks"> | null; price: string; credits: string; companies: number };
@@ -67,14 +68,14 @@ export default function CreditPacksPage() {
       <SettingsCard title={t("card")}>
         <p className="text-[12px] leading-relaxed text-secondary">{t("hint")}</p>
         {rows === null ? (
-          <div className="h-32 animate-pulse rounded-[12px] bg-card/40" aria-busy="true" />
+          <LoadingBlock className="h-32" />
         ) : (
           rows.map((row) => {
             const price = pounds(row.price);
             const credits = whole(row.credits);
             const perCredit = price > 0 && credits > 0 ? Math.round((price * 10_000) / credits) / 100 : null;
             return (
-              <div key={row.key} className="grid grid-cols-1 items-end gap-4 border-b border-border-dim/50 pb-4 md:grid-cols-3">
+              <div key={row.key} className="grid grid-cols-1 items-end gap-4 border-b border-line-faint pb-4 md:grid-cols-3">
                 <Field label={t("price")} inputMode="decimal" value={row.price} onChange={(event) => change(row.key, "price", event.target.value)} />
                 <Field label={t("credits")} inputMode="numeric" value={row.credits} onChange={(event) => change(row.key, "credits", event.target.value)} />
                 <div className="flex items-center justify-between gap-3 pb-3">

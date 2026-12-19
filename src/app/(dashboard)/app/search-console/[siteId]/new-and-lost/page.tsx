@@ -1,5 +1,6 @@
 "use client";
 
+import { useConsoleChartUpdates } from "../../_components/consoleUpdates";
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useConvex } from "convex/react";
@@ -15,7 +16,7 @@ import { DownloadButton, saveTextFile } from "@/src/ui/components/screens/Downlo
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
 
-import { keywordColumn, ShownHeading } from "../../_components/SearchConsoleTables";
+import { keywordColumn } from "../../_components/SearchConsoleTables";
 import { SITE_SERIES_COLOURS } from "@/src/ui/components/charts/SiteCharts";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { datedRow } from "../../../sites/_components/datedRows";
@@ -36,6 +37,7 @@ import { newLostSees } from "@/convex/utils/sees/searchConsoleScreens";
 import { newLostEyeData } from "@/convex/utils/sees/eyeData/searchConsoleChanges";
 import { wordsReader } from "@/convex/utils/sees/eyeData/searchConsoleWords";
 import { useSearchConsolePeriodWords } from "../../_components/useSearchConsole";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 const FIRSTS = { key: "asc", status: "asc", when: "desc", clicks: "desc", impressions: "desc", position: "asc" } as const;
 
@@ -101,6 +103,7 @@ export default function SearchConsoleNewLostPage() {
   const whole = counts ? (what === "lost" ? 0 : counts.newKeywords) + (what === "new" ? 0 : counts.lostKeywords) : null;
   const barFooter = listedMost !== null && whole !== null && !term && !band ? { ...list.footer, totalCount: whole } : list.footer;
 
+  const updatesSource = useConsoleChartUpdates("newLost");
   const periods = list.result?.periods ?? [];
   // The eye's figures: the four counts against the span before's, where on Google the new and lost sit, and the chart's
   // days, weeks or months (ask-hakken-every-chart-page-plan-2026-11-03.md, section 6).
@@ -125,7 +128,7 @@ export default function SearchConsoleNewLostPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Sparkles className="h-5 w-5 text-brand" />} title={t("newLost.title")} description={t("newLost.description", { days: status?.limits.lostAfterDays ?? "…" })} />
       {status ? (
         <SearchConsoleGate status={status} siteId={siteId}>
@@ -156,6 +159,7 @@ export default function SearchConsoleNewLostPage() {
                 steps={steps}
                 series={GAIN_LOSS}
                 ticks
+                updates={{ source: updatesSource, lines: ([["new", "gained"], ["lost", "lost"]] as const).map(([key, part]) => ({ key, noun: t(`newLost.${part}`), moves: "count", count: (parts: Record<string, number>) => parts[part] ?? 0, say: formatNumber })) }}
                 netLabel={t("newLost.net")}
                 startLegend={t("newLost.gained")}
                 loading={list.result === undefined}
@@ -198,7 +202,7 @@ export default function SearchConsoleNewLostPage() {
               },
               { key: "when", header: t("table.when"), sortable: true, cell: (row) => <span className="whitespace-nowrap text-[12px] text-secondary">{formatShortDay(row.when)}</span> },
               { key: "clicks", header: t("table.clicks"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-foreground">{formatNumber(row.clicks)}</span> },
-              { key: "impressions", header: <ShownHeading say={t} />, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.impressions)}</span> },
+              { key: "impressions", header: <ImpsHeading hover={t("table.shownTitle")} />, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.impressions)}</span> },
               { key: "position", header: t("table.position"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatPosition(row.position)}</span> },
             ]}
           />

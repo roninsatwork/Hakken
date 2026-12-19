@@ -9,6 +9,7 @@ import { useAdminAction } from "@/src/hooks/useAdminAction";
 import Header from "@/src/ui/components/layout/Header";
 import { ListForm } from "../../_components/ListForm";
 import { LISTS_HREF, listHref, lookupHref } from "../../_components/useLookup";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * New list (keyword-research-plan.md, board 7): a research list's name and
@@ -36,7 +37,7 @@ export default function NewResearchListPage() {
     return (
       <>
         <Header />
-        <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+        <LoadingBlock className="h-24" />
       </>
     );
   }

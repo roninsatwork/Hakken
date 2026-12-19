@@ -73,8 +73,10 @@ function countDrift() {
   let paletteClasses = 0;
   let hexInClasses = 0;
   const perFile = new Map<string, number>();
+  let scanned = 0;
 
   for (const file of collectSourceFiles(SRC_ROOT)) {
+    scanned += 1;
     const content = readFileSync(file, "utf8");
     const paletteMatches = content.match(PALETTE_CLASS_PATTERN)?.length ?? 0;
     const hexMatches = content.match(HEX_CLASS_PATTERN)?.length ?? 0;
@@ -85,7 +87,7 @@ function countDrift() {
     }
   }
 
-  return { paletteClasses, hexInClasses, total: paletteClasses + hexInClasses, perFile };
+  return { paletteClasses, hexInClasses, total: paletteClasses + hexInClasses, perFile, scanned };
 }
 
 /**
@@ -111,6 +113,7 @@ function countDrift() {
 // 2026-10-07: the chat's code block took the theme's colours (4), and 2 left as slack were taken up: 683 → 677.
 // 2026-10-08: the profile's Preferences tab lost its hand-drawn theme pictures (27): 677 → 650.
 // 2026-10-08: the profile's AI Messaging Pool box went, its red warning with it (1): 650 → 649.
+// 2026-12-17: the new look's rollout and its fresh check put Save, toasts, Calls, Governance, Profile and Ask Hakken's parts on the theme's colours: 599 → 515.
 const DRIFT_BASELINE = ratchets.theme;
 
 /**
@@ -149,12 +152,14 @@ describe("status colour helpers stay consolidated", () => {
 
 describe("theme drift ratchet", () => {
   it(`hardcoded colour count never rises above the baseline (${DRIFT_BASELINE})`, () => {
-    const { total, perFile } = countDrift();
+    const { total, perFile, scanned } = countDrift();
 
     // A ratchet asserting `total <= 1052` passes just as happily at zero, and
     // zero is what a broken walk returns. The count is the evidence; this is
-    // the evidence that the count was taken.
-    expect(perFile.size, 'no files were scanned at all, so the baseline below is measuring nothing').toBeGreaterThan(50);
+    // the evidence that the count was taken. It counts the files read, not the
+    // files with a colour left: once the admin pages took the theme's colours
+    // (17 December 2026) only a handful still had one.
+    expect(scanned, 'no files were scanned at all, so the baseline below is measuring nothing').toBeGreaterThan(500);
 
     if (total > DRIFT_BASELINE) {
       const worst = [...perFile.entries()]

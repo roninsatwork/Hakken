@@ -3,6 +3,10 @@ import { backTarget } from "./analyticsBack";
 
 /** A page's own screen goes back to the screen it was opened from (landing-pages-flow-plan.md LF9). */
 describe("where a page's own screen goes back to", () => {
+  test("an event opened from Connection goes back to Connection (17 December 2026)", () => {
+    expect(backTarget("connection?period=this-month")).toEqual({ path: "connection?period=this-month", screen: "connection", name: null });
+  });
+
   test("the screen it was opened from, its address whole: dates, filters, sort and the table's page", () => {
     expect(backTarget("landing-pages?period=90&sort=left&direction=asc&page=2")).toEqual({
       path: "landing-pages?period=90&sort=left&direction=asc&page=2", screen: "landingPages", name: null,
@@ -21,7 +25,7 @@ describe("where a page's own screen goes back to", () => {
   });
 
   test("anything else goes back to All pages: never an outside address, never a screen the section does not have", () => {
-    for (const from of [null, undefined, "https://evil.example/", "//evil.example", "/app/admin", "sites/123", "connection?x=1", `landing-pages?q=${"x".repeat(3_000)}`]) {
+    for (const from of [null, undefined, "https://evil.example/", "//evil.example", "/app/admin", "sites/123", "visits/group?x=1", `landing-pages?q=${"x".repeat(3_000)}`]) {
       expect(backTarget(from)).toBeNull();
     }
   });

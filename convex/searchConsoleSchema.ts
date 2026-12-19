@@ -1,4 +1,5 @@
 import { defineTable } from "convex/server";
+import { partsValidator } from "./utils/updateChanges";
 import { v } from "convex/values";
 import { CALENDAR_PERIODS, calendarPeriodValidator, type CalendarPeriod } from "./utils/calendarPeriods";
 
@@ -199,6 +200,13 @@ export const periodValidator = v.union(calendarPeriodValidator, v.literal(VOLATI
  */
 export const storedNumbersValidator = v.union(v.string(), v.array(v.number()));
 
+export const pagePartValidator = v.object({
+  pages: v.array(v.string()),
+  clicks: storedNumbersValidator,
+  impressions: storedNumbersValidator,
+  positionSums: storedNumbersValidator,
+});
+
 const packedRows = {
   keys: v.array(v.string()),
   /** A pair's page, row for row with its search in `keys`. Only on `pair` lists. */
@@ -334,6 +342,11 @@ export const searchConsoleTables = {
     namedClicks: v.optional(v.number()),
     /** The collection that last wrote it: a day fetched again drops what that fetch did not return. */
     fetchedAt: v.number(),
+    /**
+     * When the day's lists were last fetched whole (data audit, 16 December 2026): fetched before Google finished
+     * them (`searchConsoleRunDays.ts:listsDue`), they're fetched again whatever the totals. Missing when not known.
+     */
+    listsAt: v.optional(v.number()),
   }).index("by_hold_country_type_day", ["companyWebsiteId", "country", "searchType", "day"]),
 
   /**
@@ -454,6 +467,12 @@ export const searchConsoleTables = {
     kinds: v.optional(v.union(v.array(v.string()), v.string())),
     kindBook: v.optional(v.array(v.string())),
     volumes: v.optional(storedNumbersValidator),
+    /**
+     * The main home country's own pages (`countryPage`): each page's clicks from searches of five words or more that
+     * Google names (`utils/freshness.ts`), added up from the build's own searches (sitemap-and-freshness-plan-2026-12-18.md,
+     * step 6). Absent where the span's searches weren't added up, and on a build before 19 December 2026.
+     */
+    longTail: v.optional(storedNumbersValidator),
     estimates: v.optional(v.array(v.number())),
     /**
      * A list kept in key order (`pair` by keyword, `pairByPage` by page): the
@@ -468,6 +487,23 @@ export const searchConsoleTables = {
     .index("by_hold_country_type_list_period", ["companyWebsiteId", "country", "searchType", "list", "period", "which", "part"])
     // Each build's parts apart: a report is read from its newest complete build, swapped in whole (2026-10-05).
     .index("by_hold_slot_built", ["companyWebsiteId", "country", "searchType", "list", "period", "which", "builtAt", "part"]),
+
+  /**
+   * What Position bands, Brand and non-brand and Volatility added up to while a finished Google update ran, and on the days
+   * it's set against (google-update-lengths-plan-2026-12-19.md): saved before their day rows go at 90 days
+   * (`searchConsoleUpdateChanges.saveChartSpans`). Two small rows an update.
+   */
+  searchConsoleUpdateSpans: defineTable({
+    companyWebsiteId: v.id("companyWebsites"),
+    country: v.optional(v.string()),
+    searchType: searchTypeValidator,
+    /** The days added up, "2026-11-10_2026-11-24", and the last of them, for clearing. */
+    span: v.string(),
+    to: v.string(),
+    parts: partsValidator,
+  })
+    .index("by_hold_country_type_span", ["companyWebsiteId", "country", "searchType", "span"])
+    .index("by_hold_to", ["companyWebsiteId", "to"]),
 
   /**
    * Each day's, week's and month's keywords by band of Google's average
@@ -551,6 +587,25 @@ export const searchConsoleTables = {
     positionSums: storedNumbersValidator,
     builtAt: v.number(),
   }).index("by_hold_week", ["companyWebsiteId", "week", "part"]),
+
+  /**
+   * Each page's web clicks, impressions and place while a finished Google update ran, and on the days it's set against, every
+   * country (google-update-lengths-plan-2026-12-19.md): added up once by the nightly build before the page lines go at 90 days
+   * (`searchConsoleUpdatePages.ts`). Kept two years, pages as the week's are.
+   */
+  searchConsoleUpdatePages: defineTable({
+    companyWebsiteId: v.id("companyWebsites"),
+    /** The days added up, "2026-11-10_2026-11-24", and the last of them, for clearing. */
+    span: v.string(),
+    to: v.string(),
+    part: v.number(),
+    pages: v.array(v.string()),
+    clicks: storedNumbersValidator,
+    impressions: storedNumbersValidator,
+    positionSums: storedNumbersValidator,
+  })
+    .index("by_hold_span", ["companyWebsiteId", "span", "part"])
+    .index("by_hold_to", ["companyWebsiteId", "to"]),
 
   /**
    * Each page's web clicks, impressions and place for one whole month, every country (Anthony, 16 December 2026: "we can

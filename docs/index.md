@@ -5,14 +5,14 @@ feature_area: coverage inventory and prioritized queue
 audience: all documentation audiences
 source_repository: roninsatwork/Hakken
 source_path: docs/index.md
-last_reviewed: '2026-12-07T12:14:45+00:00'
+last_reviewed: '2026-12-17T08:54:23+00:00'
 reviewed_against: current implementation
 status: Needs review
 ---
 # Hakken Documentation
 
 > **Product:** Hakken · **Document type:** documentation index · **Feature area:** coverage inventory and prioritized queue
-> **Reviewed:** 7 December 2026, 12:14:45 GMT (Europe/London)
+> **Reviewed:** 17 December 2026, 08:54:23 GMT (Europe/London)
 > **Source path:** `docs/index.md` · **Status:** Needs review
 
 
@@ -109,6 +109,10 @@ require revalidation; presence alone does not make them current.
 - [Public Website Plan](./plans/active/public-website-plan.md) — active plan for the pre-login public website, including home, platform, showcase, trust, and contact work.
 - [User Directory Plan](./plans/active/user-directory-plan.md) — active plan for the platform-wide user directory, login recording, and user activity aggregation.
 - [Email Design System Plan](./plans/active/email-design-system-plan.md) — active plan for the shared outbound email shell, plain-text parity, sender identity, and accessible colour contract.
+- [Hakken Design System](./design-system/README.md) — the new look (Way 4, 17 Dec 2026): brand book, never list, tokens and a page per part. Built on dev on 17 Dec 2026, not committed.
+- [New look on the client screens: results, 17 Dec 2026](./design-system/checks/2026-12-17-client-screens.md) — what the rollout's checks found on 232 client pages, the tables that scroll sideways at 1,330 wide and a column for Anthony at 3,200.
+- [New Look Build Plan](./plans/active/new-look-build-plan-2026-12-17.md) — shared parts changed in place so every page takes the new look, then the client Dashboard. Waiting for Anthony's go.
+- [New Look Rollout Plan](./plans/active/new-look-rollout-plan-2026-12-17.md) — the new look on every client screen, and how each screen is checked: automatic checks, every screen by hand in both looks, Anthony at 3,200 wide, then a fresh helper. Questions answered; waiting for his go.
 - Workspace Sales Data Plan (not included in this copy) — active plan for the optional workspace spreadsheet-import vertical and module gating.
 - Workspace Customer CRM Plan (not included in this copy) — active plan for customer records, profiles, typed-in details, and sales history inside workspace sections.
 - Workspace Customer Research Agent Plan (not included in this copy) — active plan for internet backfill, prospect discovery, researched-field provenance, and customer/prospect write boundaries.
@@ -447,6 +451,74 @@ subdivision, not claims that unseen subfeatures were reviewed.
 | M15 | **Agent reads, objective work and tool synchronization** — implemented modules located; detailed review incomplete | changed | `convex/agentReads.ts; agentObjectiveLoopService.ts; agentRunStepWriter.ts; utils/agentTools.ts; builtInToolSync.ts; decisionRegistry.ts` | [Agents](./end-user/agents.md) / [Developer](./developer/agents.md); [Tools](./developer/ai-tools-and-connectors.md) | P2 pending. Inspect role/read scope, tool-call limits and model/Decision use beyond reviewed eye/chart paths; refresh agent operations/AI guides as evidence requires. Triage only 2026-11-05T08:52:48+00:00; no current full-review timestamp claimed. |
 | M16 | **Route/API/schema references and shared chart kit** — implemented modules located; detailed review incomplete | changed | `src/app page.tsx inventory; convex/schema.ts; convex/_generated/api.d.ts; src/ui/components/screens/ChartCard.tsx; scripts/drawing-kit/parts.tsx` | [Routes](./developer/route-reference.md), [API/schema](./developer/convex-api-and-schema-reference.md), [Screen kit](./developer/screen-kit.md) | P2 pending. Regenerate scoped references from static source; review chart registration, hover/layout and look-test contracts; verify source paths before changing any declared counts. No artificial end-user pair. Triage only 2026-11-05T08:52:48+00:00; no current full-review timestamp claimed. |
 
+
+### 17 December Review and Remaining Queue
+
+Reviewed 2026-12-17T08:54:23+00:00 (17 December 2026, 08:54:23 GMT (Europe/London)). Git-resolved root:
+`/Users/ants/Projects/Kakken`; branch `dev`; expected Hakken origin and required
+identity files validated. No fetch or pull. Existing edits, including Search
+Console source, data-audit records, Drawing guide and Writing guide, were
+excluded from edits. Nested `developer/AGENTS.md` and `end-user/AGENTS.md`
+were found and read; contrary to the previous checkpoint, nested files exist.
+They contain agent feature guides rather than a separate maintenance policy.
+
+Discovery is partial: **503 page files and six route handlers**. History since
+7 December, Insights front/legacy routes and source headers/constants for
+Topics, Topical Maps, reports, Pages, page months and Cannibalisation were
+inspected. This pass did not re-audit hooks, shared UI, integration writes,
+authorization across all handlers, schemas/indexes, notifications, billing,
+storage, scripts or every test. Those areas retain earlier dates and gaps.
+File counts are not a count of features.
+
+| Unit | Capability, evidence and status at this review | Audience coverage and next work |
+|---|---|---|
+| M32 | Changed: earlier Insights retirement. `src/app/(dashboard)/app/insights/page.tsx:InsightsFront` now forwards through `REPORTS_FRONT`; `[...rest]/page.tsx:InsightsForward` still forwards unmatched paths to `/app`. `convex/insightsRetired.ts:retiredStep/closeRetiredRun` retains retirement handling. | P1 partial. [Platform overview](./end-user/platform-overview.md) availability corrected; earlier paired guides remain Possibly deprecated. Remaining references need review before M32 closes. No deletion. |
+| M33 | Changed since last triage: Topics plus Topical Maps. `convex/topicScreens.ts:newestBuild` checks owned-site access and `insightsOn`; `convex/topicalMaps.ts:lastMapBuild` reads finished maps. New screen routes exist. Local implementation, not live acceptance. | P1 pending. No complete current user/developer pair. Review build, buying, credits, retention, advice through the eye, cleanup and tests. The 7 December statement that Insights opens Topics is superseded by Reports. |
+| M35 | Newly discovered in this maintenance inventory: new Insights Reports capability. `convex/seoReports.ts` has retry/watch and retention constants; report routes exist under `insights/[siteId]/reports`. Implementation located, full behavior uncertain. | P1 pending user/developer pair. Review gathering, judging, writing, jobs, company access, retries, cleanup, credits and tests before a guide. Earlier [reports guide](./end-user/insights-reports-and-exports.md) is historical workflow coverage, not a current replacement guide. |
+| M36 | Newly discovered: new Insights Pages and monthly comparisons. `convex/insightsPages.ts` imports section reads, uses tenant builders and defines `MOST_TICKED = 5`, `PAGE_KEYWORDS_MOST = 8000`; `insightsPageMonths.ts` located. Local implementation; limits and data completeness not fully verified. | P1 pending user/developer pair. Verify actual source-section reads, connected-site catch-up, monthly versus daily comparisons, missing states and tests. Existing [Analytics](./developer/google-analytics.md) and [Search Console](./developer/search-console.md) coverage is related, not complete coverage of this new journey. |
+| M37 | Newly discovered: new Insights Cannibalisation. `convex/insightsCannibalisationReads.ts` reads held Visibility results and map page reads; constants bound keyword and link reads. Pair/keyword routes exist. Local implementation; full authorization/data flow uncertain. | P1 pending user/developer pair. Distinguish this from the [earlier competing-page workflow](./end-user/competing-pages-and-search-ownership.md); inspect scoring, data age, advice and tests before documenting use. |
+
+Initial queue: **18 open units**. Three newly discovered capability units bring
+it to **21 open units**. Classification this pass: three new inventory entries,
+two changed families, zero newly confirmed removals; the earlier possibly
+removed workflow remains open. Entries can overlap the historical 89-unit
+baseline; no reliable whole-library denominator exists. No unseen area is
+marked reviewed or complete.
+
+Priority: M32 remaining references → M33 Topics/Topical Maps → M35 Reports →
+M36 Pages → M37 Cannibalisation → M34 billing → M27 schedules → M28 removed
+assets → M29 Generative Search → M30 structure/export → M20 Analytics →
+M21/M26 eye/models → M25 Wiki → M22 Live → M13 connected reports → M14
+Visibility → M15 agents → M16 references → M23 checks → M31 push checks.
+All earlier detailed queue requirements remain open. Fetch ownership is no
+longer an open design choice: current root instructions require source
+sections to collect and retain data; Insights reads their saved data. This
+records current instructions, without changing PRODUCT.md or dated plans.
+
+One narrow overview correction was attempted and completed (100%). **Zero
+full feature pairs attempted or completed; zero queue units closed (0/21).**
+Overall current documentation coverage is unknown. The overview remains Needs
+review; its word count does not imply a full refresh. No new durable guide was
+added, so audience indexes need no new entry.
+
+**Documentation status: UPDATED. STOPPED_DUE_TO_EXECUTION_OR_CONTEXT_LIMIT.**
+Source output and inherited records consumed the available review context;
+remaining capacity is reserved for checking edits and saving this handoff.
+This is why fewer than eight pairs were refreshed despite more than eight
+pending. Next: finish M32 references, starting with the framework overview,
+then review M33 fully. Application/product fixes, PRODUCT.md discrepancies,
+live acceptance and rename cutover remain outside this documentation pass.
+
+Validation: `git diff --check` passed. Both changed files have valid YAML,
+required metadata and correct identity. All 683 relative links/anchors in these
+files resolved. No empty Markdown files were found. The unfinished-text search
+matched only historical validation prose. `wc -w`: overview 1,372; index count
+is recorded in automation memory after this note. No dedicated docs-only npm
+check was found; app/test/build gates and live checks were not run. Only these
+two files were written by this pass. One of 48 baseline dirty/untracked files
+changed concurrently (Search Console Cannibalisation test); other baseline
+fingerprints matched. Further Search Console test/design text edits appeared
+concurrently. None were written, reverted or included as maintenance work.
 
 ### 7 December Review and Remaining Queue
 
@@ -939,6 +1011,7 @@ from this table because they are navigation/coverage records rather than feature
 | [developer/websites-and-visibility.md](./developer/websites-and-visibility.md) | 1325 | developer |
 | [developer/workflow-automation.md](./developer/workflow-automation.md) | 3736 | developer |
 | [developer/workflow-runtime-internals.md](./developer/workflow-runtime-internals.md) | 4638 | developer |
+| [developer/working-with-anthony.md](./developer/working-with-anthony.md) | 3398 | developer |
 | [developer/writing-guide.md](./developer/writing-guide.md) | 1639 | developer |
 | [end-user/administration.md](./end-user/administration.md) | 2389 | end-user |
 | [end-user/agent-operations-and-review.md](./end-user/agent-operations-and-review.md) | 1874 | end-user |

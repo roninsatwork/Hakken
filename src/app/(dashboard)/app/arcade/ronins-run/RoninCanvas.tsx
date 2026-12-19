@@ -205,7 +205,7 @@ export default function RoninCanvas({
   return (
     <div
       ref={frame}
-      className={`relative isolate overflow-hidden border border-border-dim bg-sidebar ${fullscreen ? 'h-screen w-screen flex flex-col justify-center' : 'rounded-2xl'}`}
+      className={`relative isolate overflow-hidden border border-line bg-sidebar ${fullscreen ? 'h-screen w-screen flex flex-col justify-center' : ''}`}
     >
       <div
         className="relative mx-auto w-full"
@@ -217,7 +217,7 @@ export default function RoninCanvas({
             : undefined
         }
       >
-        <div className="relative flex items-center justify-between gap-3 border-b border-border-dim bg-sidebar/90 px-4 py-3 backdrop-blur-md sm:px-6">
+        <div className="relative flex items-center justify-between gap-3 border-b border-line bg-sidebar/90 px-4 py-3 sm:px-6">
           <div className="min-w-0">
             <p className="font-serif text-lg font-semibold italic tracking-wide text-foreground sm:text-2xl">
               {arcade('title')}
@@ -286,7 +286,7 @@ export default function RoninCanvas({
         {snapshot.status === 'ready' && (
           <nav
             aria-label={t('chooseMap')}
-            className="grid grid-cols-2 gap-2 border-b border-border-dim bg-sidebar p-3 sm:grid-cols-4"
+            className="grid grid-cols-2 gap-2 border-b border-line bg-sidebar p-3 sm:grid-cols-4"
           >
             {NIGHT_HEIST_LEVELS.map((id, index) => {
               const locked = index >= (progress?.unlocked ?? 1);
@@ -338,7 +338,7 @@ export default function RoninCanvas({
           className="block aspect-[1586/992] w-full outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
         />
         {soundSettings && (
-          <div className="absolute right-4 top-20 rounded-xl border border-border-dim bg-card p-4 text-sm text-foreground shadow-lg">
+          <div className="absolute right-4 top-20 border border-line bg-sidebar p-4 text-sm text-foreground ">
             <label className="flex flex-col gap-3">
               {t('volume')}
               <input
@@ -355,7 +355,7 @@ export default function RoninCanvas({
         {fullscreenError && (
           <p
             role="status"
-            className="pointer-events-none absolute right-4 top-20 rounded-lg bg-card p-3 text-sm text-foreground"
+            className="pointer-events-none absolute right-4 top-20 bg-sidebar p-3 text-sm text-foreground"
           >
             {t('fullscreenFailed')}
           </p>
@@ -430,7 +430,7 @@ export default function RoninCanvas({
         {playing && (
           <>
             <div
-              className="absolute bottom-4 left-4 flex items-center gap-2 rounded-full border border-border-dim bg-sidebar/85 px-4 py-2 text-xs text-foreground backdrop-blur-sm"
+              className="absolute bottom-4 left-4 flex items-center gap-2 border border-line bg-sidebar/85 px-4 py-2 text-xs text-foreground "
               role="status"
             >
               <Flag className="h-3.5 w-3.5 text-success" />
@@ -438,7 +438,7 @@ export default function RoninCanvas({
                 ? t('escapeObjective')
                 : t('collectObjective', { count: 3 - snapshot.seals })}
             </div>
-            <div className="absolute bottom-4 right-4 flex items-center gap-2 rounded-full border border-border-dim bg-sidebar/85 px-4 py-2 text-xs text-foreground backdrop-blur-sm">
+            <div className="absolute bottom-4 right-4 flex items-center gap-2 border border-line bg-sidebar/85 px-4 py-2 text-xs text-foreground ">
               <Zap
                 className={`h-3.5 w-3.5 ${snapshot.dashCooldown > 0 ? 'text-secondary' : 'text-warning'}`}
               />
@@ -448,7 +448,7 @@ export default function RoninCanvas({
             </div>
             <div
               data-testid="spirit-status"
-              className={`absolute left-1/2 top-24 w-max max-w-[90%] -translate-x-1/2 rounded-xl border bg-sidebar/90 px-4 py-2 text-center text-xs backdrop-blur-sm ${snapshot.spiritSeconds > 0 && snapshot.spiritSeconds <= RULES.spiritWarning ? 'border-warning/40 text-warning' : 'border-info/30 text-info'}`}
+              className={`absolute left-1/2 top-24 w-max max-w-[90%] -translate-x-1/2 border bg-sidebar/90 px-4 py-2 text-center text-xs ${snapshot.spiritSeconds > 0 && snapshot.spiritSeconds <= RULES.spiritWarning ? 'border-warning/40 text-warning' : 'border-info/30 text-info'}`}
             >
               <p className="flex items-center justify-center gap-2 font-medium" role="status">
                 <Flame className="h-4 w-4 shrink-0" />
@@ -472,7 +472,7 @@ export default function RoninCanvas({
                   aria-valuemin={0}
                   aria-valuemax={RULES.spiritDuration}
                   aria-valuenow={Math.ceil(snapshot.spiritSeconds)}
-                  className="mt-2 h-1 overflow-hidden rounded-full bg-foreground/10"
+                  className="mt-2 h-1 overflow-hidden bg-foreground/10"
                 >
                   <div
                     className="h-full bg-current"
@@ -488,7 +488,7 @@ export default function RoninCanvas({
             </div>
             {snapshot.threat > 0.3 && snapshot.spiritSeconds === 0 && (
               <div
-                className="absolute left-1/2 top-44 -translate-x-1/2 rounded-full border border-warning/30 bg-sidebar/90 px-4 py-2 text-xs font-medium text-warning"
+                className="absolute left-1/2 top-44 -translate-x-1/2 border border-warning/30 bg-sidebar/90 px-4 py-2 text-xs font-medium text-warning"
                 role="status"
               >
                 {snapshot.threat >= 1 ? t('chased') : t('spotted')}
@@ -497,9 +497,9 @@ export default function RoninCanvas({
           </>
         )}
         {(paused || terminal) && (
-          <div className="absolute inset-0 flex items-center justify-center bg-sidebar/65 p-6 backdrop-blur-sm">
-            <div className="w-full max-w-sm rounded-2xl border border-border-dim bg-card/95 p-7 text-center text-foreground shadow-xl sm:p-9">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-foreground/5">
+          <div className="absolute inset-0 flex items-center justify-center bg-sidebar/65 p-6 ">
+            <div className="w-full max-w-sm border border-line bg-sidebar p-7 text-center text-foreground sm:p-9">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center bg-foreground/5">
                 {paused ? (
                   <Pause className="h-5 w-5 text-secondary" />
                 ) : escaped ? (
@@ -528,7 +528,7 @@ export default function RoninCanvas({
                     : t('caughtDescription')}
               </p>
               {terminal && (
-                <div className="mt-5 flex justify-center gap-6 border-y border-border-dim py-4">
+                <div className="mt-5 flex justify-center gap-6 border-y border-line py-4">
                   <div>
                     <p className="text-xs text-secondary">{t('time')}</p>
                     <p className="mt-1 font-mono text-xl">{timeLabel(snapshot.seconds)}</p>
@@ -616,17 +616,17 @@ export default function RoninCanvas({
       </div>
       <div
         id="night-heist-controls"
-        className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-border-dim bg-sidebar px-5 py-3 text-[11px] text-secondary"
+        className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-t border-line bg-sidebar px-5 py-3 text-[11px] text-secondary"
       >
         <span>
           {t('moveControls')}{' '}
-          <kbd className="ml-1 rounded border border-border-dim px-1.5 py-0.5 text-foreground">
+          <kbd className="ml-1 border border-line px-1.5 py-0.5 text-foreground">
             {t('moveKeys')}
           </kbd>
         </span>
         <span>
           {t('dashControl')}{' '}
-          <kbd className="ml-1 rounded border border-border-dim px-1.5 py-0.5 text-foreground">
+          <kbd className="ml-1 border border-line px-1.5 py-0.5 text-foreground">
             {t('dashKey')}
           </kbd>
         </span>

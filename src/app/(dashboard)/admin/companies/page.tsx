@@ -1,24 +1,18 @@
 "use client";
 
-import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import {
   Building2,
   Plus,
-  Trash2,
-  Edit2,
 } from "lucide-react";
-import type { Doc } from "@/convex/_generated/dataModel";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useServerPagedTable } from "@/src/hooks/useServerPagedTable";
-import { useAdminAction } from "@/src/hooks/useAdminAction";
 import {
   PageHeader,
   PagePrimaryAction,
 } from "@/src/ui/components/screens/PageHeader";
-import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
@@ -28,41 +22,14 @@ import {
 } from "@/src/ui/components/screens/pagination";
 import { useRunFormat } from "@/src/app/(dashboard)/admin/companies/[id]/websites/runs/runFormat";
 
-const loadDeleteCompanyDialog = () => import("./DeleteCompanyDialog");
-const DeleteCompanyDialog = lazy(() =>
-  loadDeleteCompanyDialog().then((module) => ({ default: module.DeleteCompanyDialog })),
-);
-
-/**
- * A company's data collection, from `companies.getPaginatedCompanies`: its
- * switch and schedule, its newest collection, and when its work is next sent
- * — after the Planner's run and then the Collector's, not at the company's own
- * time, since that wakes nothing (2026-09-25).
- */
-type CompanyCollection = {
-  isActive: boolean;
-  intervalStr: string | null;
-  last: { startedAt: number; status: string } | null;
-  nextAt: number | null;
-  nextWhy: "OFF" | "NOT_SCHEDULED" | null;
-};
-
-type CompanyRow = Doc<"companies"> & { userCount: number; userCountIsCapped?: boolean; collection: CompanyCollection };
-
 export default function CompaniesPage() {
   const router = useRouter();
   const t = useTranslations('admin.companies');
   // A collection's status in the words its own Collection runs screens use.
   const tCollection = useTranslations("admin.seoCollection");
   const { when } = useRunFormat();
-  const action = useAdminAction({ scope: "admin-companies" });
-  const deleteCompany = useMutation(api.companies.deleteCompany);
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [deletingCompany, setDeletingCompany] = useState<CompanyRow | null>(null);
-  const [submitError, setSubmitError] = useState("");
-  const [dialogActivated, setDialogActivated] = useState(false);
-  const isSubmitting = action.isBusy();
 
   const itemsPerPage = TABLE_PAGE_SIZE;
   // The house footer — Previous, Page X of Y, Next — over a query that still
@@ -79,16 +46,6 @@ export default function CompaniesPage() {
     setSearchTerm(v);
   };
 
-  const confirmDelete = async () => {
-    if (!deletingCompany) return;
-    setSubmitError("");
-    const outcome = await action.run(() => deleteCompany({ id: deletingCompany._id }), {
-      suppressErrorToast: true,
-      fallbackMessage: t("errors.deleteFailed"),
-    });
-    if (outcome.ok) setDeletingCompany(null);
-    else setSubmitError(outcome.message);
-  };
 
   return (
     <div className="flex flex-col gap-5">
@@ -127,7 +84,7 @@ export default function CompaniesPage() {
             header: t('tenantName'),
             cell: (company) => (
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-full bg-card border border-border-dim flex items-center justify-center text-foreground font-semibold text-[13px]">
+                <div className="w-8 h-8 border border-line flex items-center justify-center text-foreground font-semibold text-[13px]">
                   {company.name.charAt(0).toUpperCase()}
                 </div>
                 <span className="font-medium text-[13px] text-foreground block leading-tight">
@@ -180,43 +137,9 @@ export default function CompaniesPage() {
               </TagLabel>
             ),
           },
-          {
-            key: "actions",
-            header: t('actions'),
-            align: "right",
-            cell: (company) => (
-              <RowActions>
-                {/* Its Overview tab edits its name and plan (add-company-page-plan.md, AC5). */}
-                <RowIconButton label={t('editTitle')} onClick={() => router.push(`/admin/companies/${company._id}/overview`)}>
-                  <Edit2 className="w-4 h-4" />
-                </RowIconButton>
-                <RowIconButton label={t('deleteAndWipe')} tone="danger" onClick={() => {
-                  void loadDeleteCompanyDialog();
-                  setDialogActivated(true);
-                  setDeletingCompany(company);
-                }}>
-                  <Trash2 className="w-4 h-4" />
-                </RowIconButton>
-              </RowActions>
-            ),
-          },
         ]}
       />
 
-      {dialogActivated ? (
-        <Suspense fallback={null}>
-          <DeleteCompanyDialog
-            companyName={deletingCompany?.name ?? null}
-            isSubmitting={isSubmitting}
-            error={submitError}
-            onClose={() => {
-              setDeletingCompany(null);
-              setSubmitError("");
-            }}
-            onConfirm={confirmDelete}
-          />
-        </Suspense>
-      ) : null}
     </div>
   );
 }

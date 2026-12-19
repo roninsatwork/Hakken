@@ -51,7 +51,7 @@ export function ChartReadoutTable({ heading, against = null, note, columns, rows
           "px-2 text-right text-[13px]",
           totalRow ? "border-t border-border-dim pb-0.5 pt-1.5" : "py-1",
           band && "bg-hover",
-          band && last && "rounded-b-[6px]",
+          band && last && "",
         )}
       >
         <div className={cn(
@@ -79,7 +79,7 @@ export function ChartReadoutTable({ heading, against = null, note, columns, rows
             data-readout-head=""
             className={cn(
               "flex items-center justify-end gap-1.5 whitespace-nowrap px-2 pb-1 pt-0.5 text-[13px] font-medium",
-              column.tone === "band" ? "rounded-t-[6px] bg-hover text-foreground" : column.drawn ? "text-foreground" : "text-secondary",
+              column.tone === "band" ? "bg-hover text-foreground" : column.drawn ? "text-foreground" : "text-secondary",
             )}
           >
             {column.drawn ? <span aria-hidden className="h-[2px] w-3 shrink-0 rounded-full bg-foreground" /> : null}

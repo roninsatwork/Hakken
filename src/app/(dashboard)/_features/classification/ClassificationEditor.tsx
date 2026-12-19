@@ -211,7 +211,6 @@ export function ClassificationEditorPage({ companyWebsiteId, classificationId, s
                 edited();
               }}
               className="w-full"
-              selectClassName="h-[46px] rounded-[12px]"
             >
               {(types.choices ?? []).map((each) => <option key={each.key} value={each.key}>{each.name}</option>)}
             </Select>
@@ -265,7 +264,6 @@ export function ClassificationEditorPage({ companyWebsiteId, classificationId, s
               value={newKind}
               onChange={(next) => setNewKind(next as LineKind)}
               className="w-full"
-              selectClassName="h-[46px] rounded-[12px]"
             >
               {LINE_KINDS.map((kind) => <option key={kind} value={kind}>{words.kind(kind)}</option>)}
             </Select>

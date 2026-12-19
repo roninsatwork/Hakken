@@ -5,7 +5,8 @@ import { isTrackedHold } from "./utils/websitePairing";
 import { readCrawling, readList, readPerformance, shownRows } from "./bingWebmasterReads";
 import { pathOfAddress } from "./utils/sees/analytics";
 import { BING_SCREENS, type BingScreen } from "./utils/bingScreens";
-import { calendarPeriodValidator } from "./utils/calendarPeriods";
+import { calendarPeriodValidator, ukDay } from "./utils/calendarPeriods";
+import { datesRead } from "./utils/assistantDates";
 
 /**
  * Every Bing Webmaster screen, as the Assistant reads it
@@ -57,7 +58,7 @@ export const bingWebmasterInternal = internalQuery({
       website: host,
       screen: args.screen,
       period,
-      figuresTo: connection.newestDay,
+      ...datesRead(period, connection.newestDay, ukDay()),
       link,
       rule: "These are the figures the screen shows. Bing's figures cover every country; Google's beside them are the website's main home country's web results, from Search Console. Give them with the link, in plain words.",
     };

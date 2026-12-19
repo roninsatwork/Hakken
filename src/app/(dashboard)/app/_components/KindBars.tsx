@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ChartTooltipRow, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
 import { RecordLinkCell } from "../sites/_components/SiteCells";
 import { HoverArea, useHoverReadout } from "../sites/_components/HoverReadout";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** One kind's row: its name, where it opens, its share in each measure (0 to 1), and the line of numbers beside the bars. */
 export type KindBarsRow = {
@@ -41,7 +42,7 @@ export function KindBars({ rows, colours, shown, loading = false, children }: {
 }) {
   const router = useRouter();
   const { hover, bind } = useHoverReadout<string>();
-  if (loading) return <div className="h-40 animate-pulse rounded-xl bg-sidebar/30" aria-busy="true" />;
+  if (loading) return <LoadingBlock className="h-40" />;
   const widest = Math.max(0.0001, ...rows.flatMap((row) => row.shares.filter((_, index) => shown[index])));
   return (
     <HoverArea
@@ -64,12 +65,12 @@ export function KindBars({ rows, colours, shown, loading = false, children }: {
           key={row.key}
           {...bind(row.key)}
           onClick={() => router.push(row.href)}
-          className="grid cursor-pointer grid-cols-1 items-center gap-1.5 rounded-lg px-2 py-2 transition-colors hover:bg-hover md:grid-cols-[150px_minmax(0,1fr)_minmax(220px,auto)] md:gap-4"
+          className="grid cursor-pointer grid-cols-1 items-center gap-1.5 px-2 py-2 transition-colors hover:bg-hover md:grid-cols-[150px_minmax(0,1fr)_minmax(220px,auto)] md:gap-4"
         >
           <RecordLinkCell href={row.href}>{row.label}</RecordLinkCell>
           <div className="flex flex-col gap-1" aria-hidden="true">
             {row.shares.map((share, index) => (shown[index]
-              ? <span key={index} className="block h-3.5 rounded-[3px]" style={{ width: `${Math.max(0.5, (share / widest) * 100)}%`, background: colours[index] }} />
+              ? <span key={index} className="block h-3.5" style={{ width: `${Math.max(0.5, (share / widest) * 100)}%`, background: colours[index] }} />
               : null))}
           </div>
           <span className="text-[12px] tabular-nums text-secondary">{row.line}</span>

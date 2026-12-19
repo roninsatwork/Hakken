@@ -152,7 +152,7 @@ function spread(dimension: string, before: readonly string[], count: number, siz
   return Math.min(count, most);
 }
 
-type Filter = { filter?: { fieldName: string; inListFilter?: { values: string[] }; stringFilter?: { value: string } }; andGroup?: { expressions: Filter[] } };
+type Filter = { filter?: { fieldName: string; inListFilter?: { values: string[] }; stringFilter?: { value: string } }; andGroup?: { expressions: Filter[] }; orGroup?: { expressions: Filter[] }; notExpression?: Filter };
 
 /** The values a filter keeps, by dimension: an ask for one page, a few events, a home country. */
 function kept(filter: Filter | undefined, into = new Map<string, Set<string>>()): Map<string, Set<string>> {
@@ -161,6 +161,13 @@ function kept(filter: Filter | undefined, into = new Map<string, Set<string>>())
     for (const one of filter.andGroup.expressions) kept(one, into);
     return into;
   }
+  // Landing pages each beside its own address (Funnel's visits that saw another page): the landing pages are what's kept.
+  if (filter.orGroup) {
+    const landings = filter.orGroup.expressions.flatMap((one) => [...kept(one).values()].flatMap((values) => [...values]));
+    into.set("landingPage", new Set(landings));
+    return into;
+  }
+  if (filter.notExpression) return into;
   const field = filter.filter;
   if (field) into.set(field.fieldName, new Set((field.inListFilter?.values ?? [field.stringFilter?.value ?? ""]).map((value) => value.toLowerCase())));
   return into;

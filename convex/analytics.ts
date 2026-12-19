@@ -6,6 +6,7 @@ import type { QueryCtx } from "./_generated/server";
 import { requireSuperAdmin } from "./authz";
 import {
     createTimelineMap,
+    daysOfGroups,
     buildModelCostContext,
     computeCostFromMap,
     formatAnalyticsDateGroup,
@@ -625,8 +626,10 @@ export const getCompanyMetrics = adminQuery({
        }
     }
 
+    const groups = daysOfGroups(startDate, endDate, aggregationType);
     const timeline = Object.keys(timelineMap).map(k => ({
        date: k,
+       ...(groups.get(k) ?? {}),
        cost: Number(timelineMap[k].cost.toFixed(4)),
        messages: timelineMap[k].messages,
        internalMessages: timelineMap[k].internalMessages,
@@ -1013,8 +1016,10 @@ export const getGlobalAnalytics = superAdminQuery({
        }
     }
 
+    const groups = daysOfGroups(startDate, endDate, aggregationType);
     const timeline = Object.keys(timelineMap).map(k => ({
        date: k,
+       ...(groups.get(k) ?? {}),
        cost: Number(timelineMap[k].cost.toFixed(4)),
        messages: timelineMap[k].messages,
        inputTokens: timelineMap[k].inputTokens,

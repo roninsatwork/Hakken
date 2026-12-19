@@ -1,0 +1,34 @@
+import fs from "node:fs";
+import { unpackNumbers, unpackedPart } from "@/convex/utils/searchConsolePacks";
+import { onWebsite } from "@/convex/utils/sitemapReading";
+import { normalisePage } from "@/convex/utils/pageClassification";
+const keyOf=(a:string)=>{const p=normalisePage(a);return p.length>1?p.replace(/\/+$/,""):p;};
+const HOSTS:any={ronins:"ronins.co.uk",handles:"morehandles.co.uk",conterra:"conterraops.com"};
+const TODAY="2026-12-18"; const back=(m:number)=>{const d=new Date(TODAY+"T12:00:00Z");d.setUTCMonth(d.getUTCMonth()-m);return d.toISOString().slice(0,10);};
+console.log("cuts",back(3),back(6),back(12),back(24));
+const all:any={};
+for (const name of Object.keys(HOSTS)) {
+  const raw=JSON.parse(fs.readFileSync(`raw/${name}.json`,"utf8")); const addr=JSON.parse(fs.readFileSync(`raw/${name}-addr.json`,"utf8")); const host=HOSTS[name];
+  type P={page:string;changed:string|null;clicks:number;was:number;imps:number;long:number;longWas:number};
+  const pages=new Map<string,P>(); const get=(a:string)=>{const k=keyOf(a);let p=pages.get(k);if(!p){p={page:normalisePage(a),changed:null,clicks:0,was:0,imps:0,long:0,longWas:0};pages.set(k,p);}return p;};
+  let sitemap=0;
+  for (const part of (Array.isArray(raw.parts)?raw.parts:[])) part.pages.forEach((a:string,i:number)=>{const p=get(a);p.page=normalisePage(a);sitemap++;p.changed=part.lastmods[i]?part.lastmods[i].slice(0,10):null;(p as any).inMap=true;});
+  const book:any[]=raw.pageBooks.filter((b:any)=>b.record>=0).sort((a:any,b:any)=>a.record-b.record); const terms=book.flatMap((b:any)=>b.terms);
+  let t={now:0,was:0,imps:0};
+  for (const part of raw.periods) { const u:any=unpackedPart(part); const keys=typeof part.keys==="string"?unpackNumbers(part.keys).map(n=>terms[n]):part.keys;
+    keys.forEach((a:string,i:number)=>{ if(!a||!onWebsite(a,host)) return; const p=get(a); if(part.which==="NOW"){p.clicks+=u.clicks[i];p.imps+=u.impressions[i];t.now+=u.clicks[i];t.imps+=u.impressions[i];}else{p.was+=u.clicks[i];t.was+=u.clicks[i];} }); }
+  const kb:any={}; for(const [m,b] of Object.entries<any>(raw.books)) { kb[m]={}; b.forEach((c:any)=>kb[m][c.chunk]=c.keywords); }
+  let named={now:0,long:0,longWas:0,was:0}; const dayset=new Set();
+  for (const part of raw.pairs) { dayset.add(part.start); const u:any=unpackedPart(part); const m=part.start.slice(0,7); const ks=typeof part.keys==="string"?unpackNumbers(part.keys).map(n=>kb[m][Math.floor(n/4000)]?.[n%4000]??""):part.keys;
+    ks.forEach((k:string,i:number)=>{ const a0=u.pages[i]; const a=a0?.startsWith("~")?addr[parseInt(a0.slice(1),36)]:a0; if(!a||!onWebsite(a,host)) return; const c=u.clicks[i]; if(!c) return; const long=k.trim().split(/\s+/).length>=5; const p=get(a); if(m==="2026-12"){named.now+=c;if(long){p.long+=c;named.long+=c;}}else{named.was+=c;if(long){p.longWas+=c;named.longWas+=c;}} }); }
+  const rows=[...pages.values()]; const dated=rows.filter(p=>p.changed);
+  const byDay=new Map<string,number>(); dated.forEach(p=>byDay.set(p.changed!,(byDay.get(p.changed!)??0)+1)); const top=[...byDay].sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const bulk=new Set([...byDay].filter(([,n])=>n>=50&&n>=dated.length/10).map(([d])=>d));
+  const band=(p:P)=>!p.changed?"none":bulk.has(p.changed)?"bulk":p.changed>=back(3)?"3m":p.changed>=back(6)?"6m":p.changed>=back(12)?"12m":p.changed>=back(24)?"2y":"old";
+  const bands:any={}; for(const p of rows){const b=bands[band(p)]??={pages:0,clicks:0,was:0,imps:0,long:0,longWas:0};b.pages++;b.clicks+=p.clicks;b.was+=p.was;b.imps+=p.imps;b.long+=p.long;b.longWas+=p.longWas;}
+  console.log("\n==",name,"sitemap",sitemap,"rows",rows.length,"pair days",dayset.size,t,named,"\ntop days",JSON.stringify(top),"bulk",[...bulk],"\n",JSON.stringify(bands,null,0));
+  console.log("oldest",rows.filter(p=>p.changed).sort((a,b)=>a.changed!<b.changed!?-1:1).slice(0,8).map(p=>`${p.changed} ${p.page} ${p.clicks}/${p.was} ${p.imps} L${p.long}`).join("\n"));
+  console.log("nodate",rows.filter(p=>!p.changed).sort((a,b)=>b.clicks-a.clicks).slice(0,14).map(p=>`${p.page} ${p.clicks} ${p.imps}`).join(" | "));
+  all[name]={rows:rows.map(p=>({...p,band:band(p)})),bands,bulk:[...bulk],total:t};
+}
+fs.writeFileSync("figures.json",JSON.stringify(all));

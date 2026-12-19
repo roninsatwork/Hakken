@@ -113,6 +113,8 @@ export type ListRow = {
   gap: number | null;
   /** Keyword cannibalisation: days Google swapped the page it showed most; null for a period not counted day by day. */
   swaps?: number | null;
+  /** A page: its clicks from searches of five words or more that Google names; left out where they weren't added up. */
+  longTail?: number | null;
 };
 
 /** A row of a list as kept or asked: figures as sums, and what is known beside them. */
@@ -127,6 +129,8 @@ export type SourceRow = {
   volume?: number;
   /** A keyword using the website's brand words, judged when its list was built (core-data plan, N5). */
   brand?: boolean;
+  /** A page's clicks from long-tail searches (`utils/freshness.ts`). */
+  longTail?: number;
 };
 
 const known = (value: number | undefined) => (value === undefined || value < 0 ? null : value);
@@ -220,6 +224,7 @@ export function shapeRows(
       next: null,
       nextShare: null,
       gap: null,
+      ...(row.longTail === undefined ? {} : { longTail: row.longTail }),
     };
   });
 }

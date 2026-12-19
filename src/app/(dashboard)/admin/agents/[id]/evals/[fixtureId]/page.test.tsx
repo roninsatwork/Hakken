@@ -89,7 +89,7 @@ describe("AgentCheckDetailPage", () => {
     render(<AgentCheckDetailPage />);
 
     expect(await screen.findByText("Setup only")).toBeInTheDocument();
-    expect(screen.getByText(/asks it nothing, so it is not evidence the agent works/)).toBeInTheDocument();
+    expect(screen.getByText(/asks it nothing, so it doesn't prove the agent works/)).toBeInTheDocument();
     expect(screen.queryByText("Passing")).not.toBeInTheDocument();
   });
 

@@ -212,6 +212,7 @@ describe("Settings → a website, as picked on 5 December 2026", () => {
       "/app/settings/websites/site_1/topics",
       "/app/settings/websites/site_1/countries",
       "/app/settings/websites/site_1/collection",
+      "/app/settings/websites/site_1/sitemap",
       "/app/settings/websites/site_1/classifications",
       "/app/settings/websites/site_1/classify",
       "/app/settings/websites/site_1/tracked-searches",
@@ -232,6 +233,16 @@ describe("Settings → a website, as picked on 5 December 2026", () => {
     expect(within(menu).queryByRole("link", { name: /Tracked keywords/ })).toBeNull();
     expect(within(menu).queryByRole("link", { name: /Tracked websites/ })).toBeNull();
     expect(within(menu).getByRole("link", { name: /Tracked AI searches/ })).toBeInTheDocument();
+  });
+
+  // Only Insights uses key topics, so they close with it (key-topics-hidden-without-insights-plan-2026-12-19.md).
+  it("leaves out Key topics while Insights is switched off for the company, and nothing else", async () => {
+    const withoutInsights = MENU_FEATURE_KEYS.filter((key) => key !== "insights");
+    open(<YourWebsitePage />, "ADMIN", "/app/settings/websites/site_1", { "companies:getMyWorkspaceModules": { companyName: "More Handles", enabledModules: withoutInsights } });
+    await screen.findByDisplayValue("More Handles");
+    const menu = screen.getByRole("navigation", { name: "morehandles.co.uk's settings" });
+    expect(within(menu).queryByRole("link", { name: /Key topics/ })).toBeNull();
+    expect(within(menu).getAllByRole("link")).toHaveLength(9);
   });
 
   it("switches a source on at once, and a source not connected offers its Connection page", async () => {

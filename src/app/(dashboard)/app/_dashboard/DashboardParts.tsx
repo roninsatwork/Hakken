@@ -3,6 +3,7 @@
 import { useMemo, type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
+import { ChangeLine } from "@/src/ui/components/screens/Change";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { periodSpan, spanBefore, ukDay, type MenuPeriod } from "@/convex/utils/calendarPeriods";
@@ -10,7 +11,8 @@ import { useSpanName } from "@/src/hooks/useSpanName";
 import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_ROSE, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { HakkenSees } from "@/src/ui/components/screens/HakkenSees";
-import { Sparkline } from "@/src/ui/components/screens/Sparkline";
+import { DayBars } from "@/src/ui/components/screens/DayBars";
+import { InSection, SectionBar } from "@/src/ui/components/screens/SectionBar";
 import { DASHBOARD_ARTICLE_DAYS, ReadingRoomFront } from "../news/_components/NewsFrontPage";
 import { formatDay, formatNumber } from "../sites/_components/siteFormat";
 
@@ -23,14 +25,12 @@ import { formatDay, formatNumber } from "../sites/_components/siteFormat";
  */
 
 /** A section's name over its charts, with the section's own menu icon. */
-export function DashboardSection({ title, icon, line, children }: { title: string; icon: ReactNode; line?: string; children: ReactNode }) {
+export function DashboardSection({ number, title, icon, line, children }: { number: number; title: string; icon: ReactNode; line?: string; children: ReactNode }) {
+  // The new look's numbered bar over each part (docs/design-system/components/SectionBar), counted down the page from 01.
   return (
-    <section className="flex flex-col gap-4" aria-label={title}>
-      <div>
-        <h2 data-part-title className="flex items-center gap-2 text-[14px] font-medium text-foreground">{icon}{title}</h2>
-        {line ? <p className="text-[12px] text-secondary">{line}</p> : null}
-      </div>
-      {children}
+    <section className="flex flex-col gap-[22px]" aria-label={title}>
+      <SectionBar number={number} icon={icon} title={title} description={line} />
+      <InSection.Provider value>{children}</InSection.Provider>
     </section>
   );
 }
@@ -40,7 +40,7 @@ const percentChange = (now: number, before: number) => {
   return `${change < 10 ? Number(change.toFixed(1)) : Math.round(change)}%`;
 };
 
-/** The four numbers, each with a small line of its days, added up over the company's own websites or the one chosen. */
+/** The four numbers, each with a bar for each of its days, added up over the company's own websites or the one chosen. */
 export function DashboardNumbers({ period, siteId, firstSite, websites }: {
   period: MenuPeriod;
   siteId?: Id<"companyWebsites">;
@@ -49,6 +49,7 @@ export function DashboardNumbers({ period, siteId, firstSite, websites }: {
   websites: readonly string[];
 }) {
   const t = useTranslations("dashboard.numbers");
+  const tChange = useTranslations("ui.change");
   const ts = useTranslations("dashboard.sections");
   const figures = useQuery(api.dashboard.dashboardFigures, { period, ...(siteId ? { siteId } : {}) });
   const websitesKey = websites.join(",");
@@ -66,16 +67,17 @@ export function DashboardNumbers({ period, siteId, firstSite, websites }: {
   const tp = useTranslations("common.periods");
   const words = { before: spanName(before ? { from: before.from, to: before.to } : null) ?? tp(`before.${period}`) };
   if (!figures || (!figures.analytics && !figures.searchConsole)) return null;
+  // Under each number, only its move; what it's set against goes in the box's (i) (docs/design-system/components/Figure).
   const versus = (now: number, then: number | null) => {
     if (then === null || then === 0) return undefined;
-    if (now === then) return <span className="text-secondary">{t("same", { before: words.before })}</span>;
-    return now > then
-      ? <span className="text-success">{t("more", { change: percentChange(now, then), before: words.before })}</span>
-      : <span className="text-destructive">{t("fewer", { change: percentChange(now, then), before: words.before })}</span>;
+    const against = tChange("against", { before: words.before });
+    if (now === then) return <ChangeLine by={0} against={against}>{tChange("noChange")}</ChangeLine>;
+    return <ChangeLine by={now - then} against={against}>{tChange(now > then ? "more" : "fewer", { change: percentChange(now, then) })}</ChangeLine>;
   };
-  // Each small line shows its day's figure when pointed at, as every chart does (Anthony, 6 December 2026: "every chart needs a hover").
+  // A bar for each day under each number, in the new look (docs/design-system/components/DayBars). Each shows its day's
+  // figure when pointed at, as every chart does (Anthony, 6 December 2026: "every chart needs a hover").
   const line = (name: string, days: ReadonlyArray<{ day: string; value: number }>, colour: string) => (
-    <Sparkline
+    <DayBars
       values={days.map((day) => day.value)}
       colour={colour}
       label={t("days", { name })}

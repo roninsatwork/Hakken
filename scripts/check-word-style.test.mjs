@@ -154,14 +154,15 @@ describe("check:words", () => {
     admin: { unnamed: "on the month before" },
   };
 
-  test("reads every client line by rule, and leaves out the platform's own admin screens", () => {
+  // The admin screens' lines too, since 17 December 2026, as check:reading reads them.
+  test("reads every line by rule, the admin screens' too", () => {
     const found = styleFaultsOf(messages);
-    expect([...found["named-month"].keys()]).toEqual(["live.unnamed"]);
+    expect([...found["named-month"].keys()]).toEqual(["live.unnamed", "admin.unnamed"]);
     expect([...found.colon.keys()]).toEqual(["live.colon"]);
   });
 
   test("a new fault fails, naming its rule", () => {
-    const { fresh, stale } = checkWordStyle(messages, { "named-month": ["live.unnamed"] });
+    const { fresh, stale } = checkWordStyle(messages, { "named-month": ["live.unnamed", "admin.unnamed"] });
     expect(fresh.map((fault) => `${fault.rule} ${fault.key}`)).toEqual(["colon live.colon"]);
     expect(stale).toEqual([]);
   });

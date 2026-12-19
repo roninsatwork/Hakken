@@ -43,7 +43,8 @@ export type OverviewFiguresInput = {
   now: Whole | null | undefined;
   before: Whole | null | undefined;
   chart?: { events: readonly string[]; points: readonly DayPoint[] } | null;
-  daysBefore?: { held: boolean; shift: number; events: readonly string[]; points: readonly DayPoint[] } | null;
+  /** With a longer month's last days apart, as `beyond`: no chart draws them, and they are read out with the rest. */
+  daysBefore?: { held: boolean; shift: number; events: readonly string[]; points: readonly DayPoint[]; beyond?: readonly DayPoint[] } | null;
   splits: Partial<Record<OverviewSplitName, OverviewSplitAnswer | null>>;
   pages?: readonly PageRow[] | null;
   /** A row's name and an event's, in the reader's words. */
@@ -175,7 +176,7 @@ export function overviewFigures(input: OverviewFiguresInput) {
       return event.counted && (times > 0 || timesBefore > 0) ? [{ name: eventName(event.name), times, timesBefore: channel.hasBefore ? timesBefore : null, visitsThatDid: didNow[at] ?? 0 }] : [];
     }).sort((left, right) => right.times - left.times) : [],
     days: chart ? chart.points.map((point) => dayRow(point, chart.events, namedEvents)) : [],
-    daysBefore: daysBefore?.held ? daysBefore.points.map((point) => dayRow(point, daysBefore.events, namedEvents, daysBefore.shift)) : [],
+    daysBefore: daysBefore?.held ? [...daysBefore.points, ...(daysBefore.beyond ?? [])].map((point) => dayRow(point, daysBefore.events, namedEvents, daysBefore.shift)) : [],
     channels: rowsOf("channel"),
     classifications: rowsOf("kind"),
     devices: rowsOf("device"),

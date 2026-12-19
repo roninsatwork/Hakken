@@ -3,7 +3,7 @@ import { isFirstStep } from "../../conversionSteps";
 import { NOT_SET } from "../../landingFlow";
 import { pathOfAddress } from "../analytics";
 import { fallOneExplains, type Channel } from "./googleAnalyticsChannels";
-import { GROUP_LEAST, RATE_APART, SHARE_POINTS, beside, changeOf, headline, nameIn, namesOf, perHundred, perHundredApart, rateMoved, rowNameOf, sumOf, visitMovers, visitsBeforeOf } from "./googleAnalyticsShared";
+import { leastOf, isSmall, RATE_APART, SHARE_POINTS, beside, changeOf, headline, nameIn, namesOf, perHundred, perHundredApart, rateMoved, rowNameOf, sumOf, visitMovers, visitsBeforeOf } from "./googleAnalyticsShared";
 import { isNumber, isRow, moved, partOf, rowsOf, type OwnFound, type Row } from "./shared";
 
 /**
@@ -14,9 +14,6 @@ import { isNumber, isRow, moved, partOf, rowsOf, type OwnFound, type Row } from 
  * so the eye and Ask Hakken agree with the page. Worked from More Handles', Hurtwood House's and Ronins' saved figures.
  */
 
-/** A website with fewer visits than this has too little for the usual bars: a channel of 20 visits still says something. */
-const SMALL_WEBSITE = 2_000;
-const LEAST_SMALL = 20;
 /** A change under this share of the dates before is no news. */
 const LEAST_CHANGE = 0.02;
 /** A row's share of what's done this many points from its share of the visits. */
@@ -219,7 +216,7 @@ export function overviewFindings(data: Row): OwnFound[] {
   const rateMeasure = shop ? "boughtPerHundred" : "eventsPerHundred";
   const shareMeasure = shop ? "shareOfBought" : "shareOfEvents";
   const theirVisits = nameIn(names, "theirVisits", "their share of all visits");
-  const least = visits >= SMALL_WEBSITE ? GROUP_LEAST : LEAST_SMALL;
+  const least = leastOf(visits);
   const visitsChange = changeOf(visits, visitsBefore);
   const rate = perHundred(done, visits);
   const rateBefore = doneBefore !== null && visitsBefore ? perHundred(doneBefore, visitsBefore) : null;
@@ -286,7 +283,7 @@ export function overviewFindings(data: Row): OwnFound[] {
   found.push(...perHundredApart("kinds", kinds, rate, website, doneField, rateMeasure, least).filter((one) => one.kind === "rowBelow"));
 
   // Each page's own news: come from nowhere with nothing to show for it, and the visits with no page at all.
-  const jumped = pageJumped(pages, doneField, visits >= SMALL_WEBSITE ? PAGE_JUMP : PAGE_JUMP_SMALL, nameIn(names, "datesBefore", "The dates before"));
+  const jumped = pageJumped(pages, doneField, !isSmall(visits) ? PAGE_JUMP : PAGE_JUMP_SMALL, nameIn(names, "datesBefore", "The dates before"));
   if (jumped) found.push(jumped);
   const noPage = pages.find((row) => row.key === NOT_SET);
   if (noPage && isNumber(noPage.visits) && noPage.visits >= visits * NO_PAGE_SHARE && noPage.visits >= least) {

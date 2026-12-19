@@ -26,6 +26,7 @@ import { SiteMark } from "../../sites/_components/SiteMark";
 import { OpeningPeriodContext } from "../../sites/_components/useCalendarPeriod";
 import { useSite, useSiteId } from "../../sites/_components/useSite";
 import { sharedSiteQuery } from "../../sites/_components/useSiteParam";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * Generative Search's pages, in its menu's order. Mentions is the first; Share of voice joined it on 24 November 2026
@@ -117,7 +118,7 @@ function GenerativeSiteFrame({ children }: { children: React.ReactNode }) {
     return (
       <>
         <Header />
-        <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+        <LoadingBlock className="h-24" />
       </>
     );
   }
@@ -132,9 +133,9 @@ function GenerativeSiteFrame({ children }: { children: React.ReactNode }) {
 
   if (onRecord) {
     return (
-      <OpeningPeriodContext.Provider value={openingPeriod(site.heldFrom, ukDay())}>
+      <OpeningPeriodContext.Provider value={openingPeriod(site.latestDay, site.heldFrom, ukDay())}>
         <Header />
-        <div className="flex flex-col gap-6 pb-8">{children}</div>
+        <div className="flex flex-col gap-9 pb-8">{children}</div>
       </OpeningPeriodContext.Provider>
     );
   }
@@ -146,9 +147,9 @@ function GenerativeSiteFrame({ children }: { children: React.ReactNode }) {
   const named = site.counts.aiNamed === null || site.counts.aiAsked === null ? null : `${site.counts.aiNamed}/${site.counts.aiAsked}`;
 
   return (
-    <OpeningPeriodContext.Provider value={openingPeriod(site.heldFrom, ukDay())}>
+    <OpeningPeriodContext.Provider value={openingPeriod(site.latestDay, site.heldFrom, ukDay())}>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <DetailHeader
           layout="compact"
           back={{ label: t("site.back"), href: `/app/generative-search${query}` }}

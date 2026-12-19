@@ -1,0 +1,32 @@
+<!-- @dsCard height=288 -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<div class="hk-cover">
+<style>
+.hk-cover{position:relative;width:960px;height:288px;background:var(--bg-main,#222224);overflow:hidden;font-family:var(--font-sans,Inter,sans-serif)}
+.hk-cover .brand{fill:var(--brand,#E8E4DC)}
+.hk-cover .side{fill:var(--bg-sidebar,#18181A)}
+.hk-cover .orange{fill:var(--chart-orange,#f97316)}
+.hk-cover .blue{fill:var(--chart-blue,#3b82f6)}
+.hk-cover .card{fill:var(--bg-card,#2C2C2E)}
+.hk-cover .rule{stroke:var(--line,rgba(255,255,255,0.14));stroke-width:1}
+.hk-cover .name{position:absolute;left:48px;top:168px;margin:0;font-size:64px;line-height:.95;font-weight:600;letter-spacing:-0.02em;color:var(--text-primary,#fff)}
+.hk-cover .tag{position:absolute;left:48px;top:240px;margin:0;font-size:13px;color:var(--text-secondary,#A1A1A6)}
+</style>
+<svg width="960" height="112" viewBox="0 0 960 112" aria-hidden="true" style="position:absolute;left:0;top:0">
+<!-- blocks: brand 312x112, bg-sidebar 232x112 (side-menu), chart-orange 120x112, chart-blue 64x56, bg-card 232x112 -->
+<!-- arrangement: a flush strip of unequal bands across the top, as the side menu and page sit side by side -->
+<!-- pattern: hairline rules (line token, 1px) crossing the strip, because the look splits blocks with thin lines, never boxes -->
+<!-- steps and radii: side-menu 232, control 34, button-sm 32, radius-none 0 -->
+<rect class="side" x="0" y="0" width="232" height="112"></rect>
+<rect class="brand" x="232" y="0" width="312" height="112"></rect>
+<rect class="orange" x="544" y="0" width="120" height="112"></rect>
+<rect class="blue" x="664" y="56" width="64" height="56"></rect>
+<rect class="card" x="728" y="0" width="232" height="112"></rect>
+<line class="rule" x1="0" y1="34" x2="960" y2="34"></line>
+<line class="rule" x1="0" y1="78" x2="960" y2="78"></line>
+<line class="rule" x1="232" y1="0" x2="232" y2="112"></line>
+<line class="rule" x1="728" y1="0" x2="728" y2="112"></line>
+</svg>
+<p class="name">Hakken Design System</p>
+<p class="tag">Square, ruled and dark first. Words in Inter, numbers in JetBrains Mono.</p>
+</div>

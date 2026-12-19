@@ -59,4 +59,31 @@ describe("the points a chart draws", () => {
     expect(points.at(-1)).toEqual({ grain: "month", start: "2025-10-01", end: "2025-10-12" });
     expect(points.every((point) => point.grain === "month")).toBe(true);
   });
+
+  test("the week two spans meet in is drawn in one of them, the one with most of its days (18 December 2026)", () => {
+    const newest = "2026-12-10";
+    const now = pointsBetween("2025-12-11", newest, newest);
+    const before = pointsBetween("2024-12-11", "2025-12-10", newest);
+    // 8 to 14 December: four of its days are in the last 12 months and three in the 12 before.
+    expect(now[0]).toEqual({ grain: "week", start: "2025-12-08", end: "2025-12-14" });
+    expect(before.at(-1)).toEqual({ grain: "month", start: "2025-12-01", end: "2025-12-07" });
+    // Two days on it's the other way round, and still in one only.
+    expect(pointsBetween("2025-12-13", "2026-12-12", "2026-12-12")[0].start).toBe("2025-12-15");
+    expect(pointsBetween("2024-12-13", "2025-12-12", "2026-12-12").at(-1)!.start).toBe("2025-12-08");
+  });
+
+  test("whatever weekday or month end two spans meet on, the week or month between them is drawn once", () => {
+    // Both spans end long before the newest day, so they meet inside weeks (2026) and inside months (2025).
+    for (const [newest, meets] of [["2026-12-10", "2026-04-01"], ["2026-12-10", "2025-03-01"]] as const) {
+      const day = (count: number) => new Date(Date.parse(`${meets}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
+      for (let offset = 0; offset < 31; offset += 1) {
+        const before = pointsBetween(day(offset - 90), day(offset - 1), newest);
+        const now = pointsBetween(day(offset), day(offset + 89), newest);
+        const starts = [...before, ...now].map((point) => point.start);
+        expect([meets, offset, new Set(starts).size]).toEqual([meets, offset, starts.length]);
+        // The next point starts the day after the last one ends: none is left out between them.
+        expect(now[0].start).toBe(new Date(Date.parse(`${before.at(-1)!.end}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10));
+      }
+    }
+  });
 });

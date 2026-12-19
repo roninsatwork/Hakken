@@ -18,6 +18,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Header from "@/src/ui/components/layout/Header";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import dynamic from "next/dynamic";
+import { MENU_PANEL } from "@/src/ui/components/screens/ControlFace";
 
 const ChatMessage = dynamic(() => import("@/src/ui/components/chat/ChatMessage"));
 
@@ -134,13 +135,12 @@ export default function AgenticTestingSandbox() {
       <div className="flex flex-col flex-1 min-h-[calc(100vh-140px)]">
         
         {/* Background Centralized Aura */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[40vw] h-[40vw] bg-indigo-500/5 blur-[150px] rounded-full pointer-events-none z-0" />
 
         {/* Header Container */}
-        <div className="relative w-full flex items-center justify-between z-50 bg-card border border-border-dim rounded-[20px] p-3 shadow-sm pr-4 shrink-0 mt-6 lg:mt-0">
+        <div className="relative w-full flex items-center justify-between z-50 border-b border-line p-3 pr-4 shrink-0 mt-6 lg:mt-0">
          <div className="flex items-center gap-3 pl-2">
-            <div className="w-10 h-10 rounded-[12px] bg-indigo-500/10 flex items-center justify-center border border-indigo-500/20">
-               <Bot className="w-5 h-5 text-indigo-400" />
+            <div className="w-10 h-10 bg-brand/10 flex items-center justify-center border border-brand/20">
+               <Bot className="w-5 h-5 text-brand" />
             </div>
             <div className="flex flex-col">
                <span className="text-[14px] font-bold tracking-wide text-foreground">{t("sandboxExec")}</span>
@@ -152,7 +152,7 @@ export default function AgenticTestingSandbox() {
             {activeThreadId && (
                <button 
                  onClick={handleReset}
-                 className="flex items-center gap-2 px-3 py-2 hover:bg-white/5 rounded-[8px] transition-colors text-muted"
+                 className="flex items-center gap-2 px-3 py-2 hover:bg-foreground/5 transition-colors text-muted"
                  title={t("resetSession")}
                >
                   <RefreshCcw className="w-4 h-4" />
@@ -162,7 +162,7 @@ export default function AgenticTestingSandbox() {
             <button 
               type="button"
               onClick={() => setAgentDropdownOpen(!agentDropdownOpen)}
-              className={`h-10 px-4 flex items-center gap-2 rounded-full transition-colors border ${agentDropdownOpen ? 'bg-foreground/5 border-border-dim text-foreground' : 'hover:bg-foreground/5 bg-sidebar text-foreground border-border-dim'}`}
+              className={`h-10 px-4 flex items-center gap-2 transition-colors border border-line-control ${agentDropdownOpen ? 'bg-foreground/5 text-foreground' : 'hover:bg-foreground/5 text-foreground'}`}
             >
               <span className="text-[13px] font-medium tracking-wide">
                  {selectedAgentId === "any" ? t("anyAutoRoute") : selectedAgent ? selectedAgent.name : t("selectAgent")}
@@ -173,7 +173,7 @@ export default function AgenticTestingSandbox() {
             {/* Agent Dropdown */}
             {agentDropdownOpen && (
                 <div 
-                  className="absolute top-full right-0 mt-2 w-[280px] sm:w-[320px] bg-card dark:bg-[#1a1a1c] border border-border-dim rounded-[16px] shadow-2xl p-2 z-[9999] flex flex-col"
+                  className={`absolute top-full right-0 mt-2 w-[280px] sm:w-[320px] ${MENU_PANEL} p-2 z-[9999] flex flex-col`}
                 >
                   <div className="px-4 py-3 pb-2 border-b border-border-dim mb-1">
                     <span className="text-[11px] font-medium text-muted tracking-widest uppercase">{t("selectIdentity")}</span>
@@ -190,17 +190,17 @@ export default function AgenticTestingSandbox() {
                           setChosenAgentId("any");
                           setAgentDropdownOpen(false);
                         }}
-                        className={`flex items-center justify-between w-full p-3.5 rounded-[12px] text-left transition-colors cursor-pointer mb-1 ${selectedAgentId === "any" ? 'bg-indigo-500/10' : 'hover:bg-foreground/5'}`}
+                        className={`flex items-center justify-between w-full p-3.5 text-left transition-colors cursor-pointer mb-1 ${selectedAgentId === "any" ? 'bg-brand/10' : 'hover:bg-foreground/5'}`}
                       >
                         <div className="flex flex-col gap-0.5 pointer-events-none">
-                           <span className={`text-[14px] font-bold ${selectedAgentId === "any" ? 'text-indigo-400' : 'text-foreground/90'}`}>
+                           <span className={`text-[14px] font-bold ${selectedAgentId === "any" ? 'text-brand' : 'text-foreground/90'}`}>
                               {t("anyAutoRoute")}
                            </span>
                            <span className="text-[12px] text-muted leading-tight pr-4">{t("autoRoute")}</span>
                         </div>
                         {selectedAgentId === "any" && (
-                          <div className="w-5 h-5 rounded-full bg-indigo-500 flex items-center justify-center flex-shrink-0">
-                            <Check className="w-3 h-3 text-white" />
+                          <div className="w-5 h-5 bg-brand flex items-center justify-center flex-shrink-0">
+                            <Check className="w-3 h-3 text-on-brand" />
                           </div>
                         )}
                       </div>
@@ -215,14 +215,14 @@ export default function AgenticTestingSandbox() {
                           setChosenAgentId(agent._id);
                           setAgentDropdownOpen(false);
                         }}
-                        className={`flex items-center justify-between w-full p-3.5 rounded-[12px] text-left transition-colors cursor-pointer ${selectedAgentId === agent._id ? 'bg-indigo-500/10' : 'hover:bg-foreground/5'}`}
+                        className={`flex items-center justify-between w-full p-3.5 text-left transition-colors cursor-pointer ${selectedAgentId === agent._id ? 'bg-brand/10' : 'hover:bg-foreground/5'}`}
                       >
-                        <span className={`text-[14px] font-medium pointer-events-none ${selectedAgentId === agent._id ? 'text-indigo-400' : 'text-foreground/80'}`}>
+                        <span className={`text-[14px] font-medium pointer-events-none ${selectedAgentId === agent._id ? 'text-brand' : 'text-foreground/80'}`}>
                            {agent.name}
                         </span>
                         {selectedAgentId === agent._id && (
-                          <div className="w-5 h-5 rounded-full bg-indigo-500 flex items-center justify-center flex-shrink-0">
-                            <Check className="w-3 h-3 text-white" />
+                          <div className="w-5 h-5 bg-brand flex items-center justify-center flex-shrink-0">
+                            <Check className="w-3 h-3 text-on-brand" />
                           </div>
                         )}
                       </div>
@@ -248,8 +248,8 @@ export default function AgenticTestingSandbox() {
                     animate={{ opacity: 1, y: 0 }}
                     className="flex gap-4 w-full justify-start mb-6 items-center"
                   >
-                    <div className="w-8 h-8 rounded-[10px] bg-indigo-500/20 flex-shrink-0 flex items-center justify-center border border-indigo-500/30">
-                       <Loader2 className="w-4 h-4 text-indigo-400 animate-spin" />
+                    <div className="w-8 h-8 bg-brand/20 flex-shrink-0 flex items-center justify-center border border-brand/30">
+                       <Loader2 className="w-4 h-4 text-brand animate-spin" />
                     </div>
                     <AnimatePresence mode="wait">
                        <motion.div 
@@ -258,7 +258,7 @@ export default function AgenticTestingSandbox() {
                           animate={{ opacity: 1, y: 0 }}
                           exit={{ opacity: 0, y: -2 }}
                           transition={{ duration: 0.15 }}
-                          className="text-[13px] font-mono tracking-wide text-indigo-400/80"
+                          className="text-[13px] font-mono tracking-wide text-brand/80"
                        >
                           {t(`phases.${HOLLYWOOD_PHASES[loadingPhase]}`)}
                        </motion.div>
@@ -269,9 +269,9 @@ export default function AgenticTestingSandbox() {
              </div>
          ) : (
              <div className="w-full flex flex-col items-center justify-center py-[10vh] animate-in fade-in zoom-in-95 duration-500">
-                <div className="w-16 h-16 rounded-[24px] bg-sidebar border border-border-dim shadow-sm flex items-center justify-center mb-6 relative">
-                   <div className="absolute inset-0 bg-indigo-500/10 rounded-[24px] animate-pulse pointer-events-none" />
-                   <AlertTriangle className="w-8 h-8 text-indigo-400 opacity-80" />
+                <div className="w-16 h-16 bg-sidebar border border-border-dim shadow-sm flex items-center justify-center mb-6 relative">
+                   <div className="absolute inset-0 bg-brand/10 animate-pulse pointer-events-none" />
+                   <AlertTriangle className="w-8 h-8 text-brand opacity-80" />
                 </div>
                 <h3 className="text-xl font-bold tracking-tight text-foreground mb-2">{t("airGapped")}</h3>
                 <p className="text-[14px] text-secondary max-w-[400px] text-center font-light leading-relaxed">
@@ -282,12 +282,12 @@ export default function AgenticTestingSandbox() {
       </div>
 
       {/* Input Composer */}
-      <div className="w-full flex justify-center z-20 shrink-0 sticky bottom-0 bg-background/95 backdrop-blur-3xl pb-8 pt-6 mt-auto">
+      <div className="w-full flex justify-center z-20 shrink-0 sticky bottom-0 bg-background pb-8 pt-6 mt-auto">
         <form 
           onSubmit={handleStart}
           className="w-full relative"
         >
-          <div className="relative flex flex-col bg-card border border-border-dim rounded-[32px] p-4 pb-3 shadow-[0_8px_30px_rgb(0,0,0,0.12)] focus-within:bg-sidebar transition-colors duration-300">
+          <div className="relative flex flex-col border border-line-control p-4 pb-3 focus-within:border-brand/50 transition-colors duration-300">
             
             <div className="flex items-start gap-3 w-full pl-2">
               <textarea
@@ -311,12 +311,12 @@ export default function AgenticTestingSandbox() {
               <button
                 type="submit"
                 disabled={!content.trim() && !showLoader}
-                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all ${
+                className={`w-10 h-10 flex items-center justify-center transition-all ${
                   showLoader 
                     ? 'bg-transparent cursor-not-allowed opacity-50' 
                     : content.trim() 
-                      ? 'bg-indigo-500 text-white shadow-[0_0_20px_rgba(99,102,241,0.3)] hover:bg-indigo-400 hover:scale-105' 
-                      : 'bg-white/5 text-muted cursor-not-allowed'
+                      ? 'bg-brand text-on-brand hover:opacity-90'
+                      : 'bg-foreground/5 text-muted cursor-not-allowed'
                 }`}
               >
                 {showLoader ? (

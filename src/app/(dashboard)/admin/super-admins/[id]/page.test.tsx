@@ -35,10 +35,15 @@ const logins = [
   },
 ];
 
-/** The page opens on costs; the sign-in history is the other tab. */
+/** The page opens on costs; the sign-in history is the other choice in its Show drop-down. */
+function showSignIns() {
+  const option = screen.getByRole("option", { name: "Recent sign-ins" });
+  fireEvent.change(option.closest("select")!, { target: { value: "logins" } });
+}
+
 function renderOnLoginsTab() {
   const result = render(<UserProfilePage />);
-  fireEvent.click(screen.getByText("Security & Logins"));
+  showSignIns();
   return result;
 }
 
@@ -93,7 +98,7 @@ describe("Super-admin UserProfilePage", () => {
     render(<UserProfilePage />);
     expect(loginArgs).toEqual(["skip"]);
 
-    fireEvent.click(screen.getByText("Security & Logins"));
+    showSignIns();
     expect(loginArgs.at(-1)).toEqual({ userId: "user123", searchTerm: "" });
   });
 });

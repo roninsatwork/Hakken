@@ -28,6 +28,8 @@ import { unpackNumbers } from "./utils/searchConsolePacks";
 const KEY = Buffer.from(new Uint8Array(32).fill(5)).toString("base64");
 const NOW = Date.parse("2026-09-27T09:30:00Z");
 const NEWEST = "2026-09-26";
+/** Four days on, once Google has finished NEWEST's lists: New and lost notes a day only then (`listsSettled`, 17 December 2026). */
+const FINISHED = NOW + 4 * 24 * 60 * 60 * 1000;
 /** The first of the 90 days a run fetches with nothing held. */
 const WINDOW_FROM = "2026-06-29";
 const PROPERTY = "sc-domain:acme-shop.test";
@@ -275,13 +277,16 @@ describe("collecting the main country and a country kept ready", () => {
     expect(period("device", "NOW", "thisMonth")).toMatchObject({ keys: ["MOBILE", "DESKTOP"], clicks: [6, 2] });
     expect(gbr.periods.some((part) => part.list === "country")).toBe(false);
     expect(gbr.weeks.filter((week) => week.grain === "WEEK" && week.otherClicks > 0).map((week) => [week.week, week.otherClicks])).toEqual([["2026-07-27", 2], ["2026-09-21", 8]]);
-    // New and lost, kept for every home country.
-    expect(gbr.seen.map((row) => row.key).sort()).toEqual(expect.arrayContaining(["boiler repair", "emergency plumber", "plumber leeds"]));
-    expect(gbr.seenDays.length).toBeGreaterThan(0);
     // The main country's periods stand apart: Mozambique's searches only.
     const main = await keptOf(t, siteId, undefined);
     expect(main.periods.find((part) => part.list === "query" && part.which === "NOW" && part.period === "thisMonth")?.keys).toEqual(["ai agency"]);
-    expect(main.seen.map((row) => row.key)).toContain("ai agency");
+    // New and lost, kept for every home country, once Google has finished the newest days and the next run fetched them.
+    vi.setSystemTime(FINISHED);
+    await collect(t);
+    const gbrSeen = await keptOf(t, siteId, "gbr");
+    expect(gbrSeen.seen.map((row) => row.key).sort()).toEqual(expect.arrayContaining(["boiler repair", "emergency plumber", "plumber leeds"]));
+    expect(gbrSeen.seenDays.length).toBeGreaterThan(0);
+    expect((await keptOf(t, siteId, undefined)).seen.map((row) => row.key)).toContain("ai agency");
   });
 });
 
@@ -314,6 +319,10 @@ describe("reading the home countries", () => {
 
     const days = await reader.query(api.searchConsoleReads.searchConsolePerformance, { siteId, searchType: "web", from: "2026-08-01", to: NEWEST, country: "moz" });
     expect(days).toMatchObject({ live: false, totals: { clicks: 4 } });
+    // New and lost notes a day once Google has finished it, and the next run fetched it again (17 December 2026).
+    vi.setSystemTime(FINISHED);
+    await collect(t);
+    asks.length = 0;
     const newLost = await reader.query(api.searchConsoleChanges.searchConsoleNewLost, { siteId, searchType: "web", from: "2026-08-28", to: NEWEST, step: "week", country: "moz", page: 1, rows: 25 });
     expect(newLost.notKept).toBe(false);
     expect(newLost.rows.map((one) => one.key)).toContain("ai agency");
@@ -617,6 +626,38 @@ describe("Pages: the home country's own pages (2026-11-18)", () => {
     for (const other of [{ country: "moz" }, { searchType: "news" as const }, { from: "2026-09-02", period: undefined }]) {
       expect(await reader.query(api.searchConsoleLists.searchConsoleListPage, { ...month, inCountry: true, ...other })).toMatchObject({ live: true, rows: [] });
     }
+  });
+});
+
+/**
+ * Each page's clicks from long-tail searches (sitemap-and-freshness-plan-2026-12-18.md, step 6): added up with the build's
+ * own searches, so Google is asked nothing more, for every period its searches were.
+ */
+describe("a page's long-tail clicks (2026-12-19)", () => {
+  test("are added up for each period and its dates before from searches of five words or more; a long period's dates before have none", async () => {
+    const { t, siteId, connectionId, reader } = await setup(["gbr"]);
+    await t.run(async (ctx) => await ctx.db.patch(connectionId, { newestDay: undefined, oldestDay: undefined }));
+    const home = "https://acme-shop.test/";
+    const held = figures();
+    held.gbr.web[NEWEST].pair = [pair("plumber leeds", home, 5), pair("how much does a plumber cost", home, 2), pair("who is the best plumber in leeds", home, 1)];
+    held.gbr.web["2026-08-20"] = { total: row("", 5, 120), pair: [pair("how much does a boiler cost", home, 3), pair("boiler repair", home, 1)], page: [row(home, 4)] };
+    const asks = fakeGoogle(held);
+    await collect(t);
+    const listed = (await keptOf(t, siteId, undefined)).periods.filter((part) => part.list === "countryPage" && part.keys.length > 0);
+    const longTail = (period: string, which: string) => {
+      const part = listed.find((one) => one.period === period && one.which === which);
+      return part?.longTail?.[part.keys.indexOf(home)];
+    };
+    expect([longTail("thisMonth", "NOW"), longTail("thisMonth", "BEFORE")]).toEqual([3, 3]);
+    // A long period's own searches are asked of Google already; its dates before are asked for no searches, so say nothing.
+    expect([longTail("last12Months", "NOW"), longTail("last12Months", "BEFORE")]).toEqual([6, undefined]);
+    // Not one pair asked for the dates before a long period alone.
+    expect(asks.filter((ask) => ask.dimensions.join("+") === "query+page" && ask.endDate < "2025-09-01")).toEqual([]);
+
+    const file = await reader.action(api.searchConsoleLists.exportSearchConsoleList, {
+      siteId, searchType: "web", dimension: "page", from: "2026-09-01", to: NEWEST, period: "thisMonth", inCountry: true, headers: ["Page", "Long-tail clicks"], fields: ["key", "longTail"],
+    });
+    expect(file.csv.split("\n")).toEqual(["Page,Long-tail clicks", `${home},3`]);
   });
 });
 

@@ -258,7 +258,8 @@ describe("the map and the table", () => {
     const first = within(screen.getAllByRole("row")[1]).getByRole("link", { name: "/ai-agency/" });
     expect(first).toHaveAttribute("title", "AI Agency\n/ai-agency/");
     expect(first.getAttribute("href")).toContain("/app/analytics/site_1/all-pages/page?");
-    expect(tableRows()[0]).toContain("1.3 per 100 visits");
+    // One line a row (17 December 2026): the rate per 100 visits on the count's hover.
+    expect(screen.getAllByRole("row")[1].querySelector('[title="1.3 per 100 visits"]')).not.toBeNull();
     unmount();
     const searched = open("q=agency");
     expect(tableRows().every((row) => /agency/i.test(row))).toBe(true);

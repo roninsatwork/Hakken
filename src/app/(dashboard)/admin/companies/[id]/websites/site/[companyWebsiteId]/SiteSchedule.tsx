@@ -167,7 +167,7 @@ export function SiteSchedule({
               </Select>
             </SettingRow>
             {paired ? (
-              <div className="flex flex-col gap-3 border-t border-border-dim pt-5">
+              <div className="flex flex-col gap-3 border-t border-line pt-5">
                 <p className="text-[13px] text-foreground">
                   {pair === storedPair && pairDay !== null
                     ? t("collectedWith", { host: pairHost, day: pairDay })
@@ -175,11 +175,11 @@ export function SiteSchedule({
                 </p>
                 <CardLink href={siteSchedulesHref(pair as Id<"companyWebsites">)}>{t("changePair", { host: pairHost })}</CardLink>
               </div>
-            ) : <div className="border-t border-border-dim">{dayChoice}</div>}
+            ) : <div className="border-t border-line">{dayChoice}</div>}
           </>
         )}
 
-        <div className="mt-2 flex flex-col gap-2 border-t border-border-dim pt-4">
+        <div className="mt-2 flex flex-col gap-2 border-t border-line pt-4">
           <p className="text-[13px] text-foreground">{next}</p>
           {data.owned ? <p className="text-[12px] text-muted">{t("competitorsFollow")}</p> : null}
           <Link
@@ -193,7 +193,7 @@ export function SiteSchedule({
 
         <SaveError>{error}</SaveError>
 
-        <div className="mt-2 flex justify-end border-t border-border-dim pt-4">
+        <div className="mt-2 flex justify-end border-t border-line pt-4">
           <SaveAction
             onClick={handleSave}
             isSaving={action.isBusy()}

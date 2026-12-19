@@ -55,11 +55,13 @@ describe("SaveError", () => {
   it("renders only when an error is present", () => {
     const { rerender } = render(<SaveError />);
 
-    expect(document.querySelector(".text-red-400")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
     rerender(<SaveError>Save failed</SaveError>);
 
-    expect(screen.getByText("Save failed")).toHaveClass("text-red-400");
+    // A problem notice since 17 December 2026: the red line down its left edge says it's a problem.
+    const notice = screen.getByText("Save failed").closest('[data-part="notice"]');
+    expect(notice?.className).toContain("shadow-[inset_2px_0_0_var(--color-destructive)]");
   });
 });
 

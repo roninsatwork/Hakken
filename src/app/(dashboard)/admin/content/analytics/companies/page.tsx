@@ -89,6 +89,7 @@ function CompaniesScreen() {
             { key: "readers", name: t("measures.readers"), colour: MEASURE_COLOURS.readers },
             { key: "companies", name: t("measures.companies"), colour: MEASURE_COLOURS.companies },
           ]}
+          unique={["readers", "companies"]}
           exportName="content-analytics-readers"
         />
       ) : null}

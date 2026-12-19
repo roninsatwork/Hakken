@@ -55,7 +55,7 @@ function SourcePage({ data, companyId, companyWebsiteId, slug }: {
         description={t(`gives.${row.key}`)}
       />
       <SettingsCard title={t("pageTitle")}>
-        <div className="flex flex-col divide-y divide-border-dim">
+        <div className="flex flex-col divide-y divide-line-faint">
           <SettingRow label={t("columns.status")}>{row.status}</SettingRow>
           <SettingRow label={t("columns.howOften")}>
             {row.how ? <span className="text-[13px] text-secondary">{row.how}</span> : <NoFigure />}

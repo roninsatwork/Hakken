@@ -2,8 +2,10 @@ import { changeOf, wholeFrom } from "./wholeMoved";
 import { isNumber, isRow, type OwnFound, type Row } from "./shared";
 import { topicsFindings } from "./insightsTopics";
 import { mapLinksFindings, mapPageFindings, mapPlanFindings, mapsFindings } from "./insightsMaps";
-import { insightsPageFindings } from "./insightsPages";
+import { insightsPageFindings, insightsPageKeywordFindings } from "./insightsPages";
 import { insightsCannibalisationPairFindings } from "./insightsCannibalisation";
+import { centralityFindings } from "./insightsCentrality";
+import { freshnessFindings } from "./insightsFreshness";
 import { fairHealth, fairNamedInAi } from "../../seoReportFair";
 import type { SeoReportBody } from "../../seoReportShape";
 
@@ -80,6 +82,13 @@ export const INSIGHTS_OWN: Readonly<Record<string, { general: boolean; find: (da
   "insights.mapLinks": { general: false, find: mapLinksFindings },
   // Pages (15 December 2026): one page's figures from every section, joined.
   "insights.page": { general: false, find: insightsPageFindings },
+  // A page's keyword (18 December 2026): where the website and each tracked website rank on Google for it.
+  "insights.pageKeyword": { general: false, find: insightsPageKeywordFindings },
   // Cannibalisation (16 December 2026): a pair of pages Google showed for the same keywords, each page's figures beside.
   "insights.cannibalisationPair": { general: false, find: insightsCannibalisationPairFindings },
+  // Harmonic Centrality (19 December 2026): how easy each page of a website is to get to, and one group of a big one's.
+  "insights.centrality": { general: false, find: centralityFindings },
+  "insights.centralityGroup": { general: false, find: centralityFindings },
+  // Freshness (19 December 2026): which pages nobody has changed in a year, and what Google still sends them.
+  "insights.freshness": { general: false, find: freshnessFindings },
 };

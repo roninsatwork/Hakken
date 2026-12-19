@@ -41,6 +41,8 @@ import {
 } from "./useSearchConsole";
 import { SearchConsoleSees } from "./SearchConsoleSees";
 import { recordSees } from "@/convex/utils/sees/searchConsoleScreens";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
 
 const CHIPS: readonly ChipId[] = ["tracked", "band", "device"];
 
@@ -134,7 +136,7 @@ export function SearchConsoleRecordScreen({ dimension }: { dimension: "query" | 
   ];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={dimension === "query" ? <Search className="h-5 w-5 text-brand" /> : <FileText className="h-5 w-5 text-brand" />}
@@ -170,7 +172,7 @@ export function SearchConsoleRecordScreen({ dimension }: { dimension: "query" | 
           <ResultKindSwitch />
           {/* A page's figures and its keywords are the country chosen's, as Pages' row is, since 18 November 2026. */}
           {days === undefined ? (
-            <div className="h-[104px] animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+            <LoadingBlock className="h-[104px]" />
           ) : days.totals === null ? (
             <NothingOfKind from={range.from} to={range.to} />
           ) : (
@@ -180,20 +182,19 @@ export function SearchConsoleRecordScreen({ dimension }: { dimension: "query" | 
             <PerformanceDaysCard
               figures={{ days: days.days, daysBefore: days.daysBefore ?? [], totals: days.totals, previous: days.previous, named: null }}
               host={host}
+              record={{ dimension: isKeyword ? "query" : "page", key }}
               heldFrom={status.connection ? status.historyFrom : null}
               exportName={`${host}-search-console-${isKeyword ? "keyword" : "page"}-${range.from}-to-${range.to}`}
             />
           ) : (
-            <div className="h-[340px] animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+            <LoadingBlock className="h-[340px]" />
           )}
           <KeywordPagesBands bands={bands} host={host} of={isKeyword ? "pages" : "keywords"} />
-          <section className="flex flex-col gap-3">
-            <div>
-              <h2 className="text-[16px] font-semibold text-foreground">{t(dimension === "query" ? "record.pagesFor" : "record.keywordsFor")}</h2>
-              {/* A page's keywords add up to its own clicks, both the country's (More Handles' tubular latch guide in
-                  October: 87 and 87), so no line sets one against the other, as it did while a page counted every country. */}
-              <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-secondary">{t(dimension === "query" ? "record.pagesHint" : "record.keywordsHint")}</p>
-            </div>
+          <section className="flex flex-col gap-4">
+            {/* A page's keywords add up to its own clicks, both the country's (More Handles' tubular latch guide in
+                October: 87 and 87), so no line sets one against the other, as it did while a page counted every country.
+                The table opens with its numbered bar, as every part does (17 December 2026). */}
+            <SectionBar title={t(dimension === "query" ? "record.pagesFor" : "record.keywordsFor")} description={t(dimension === "query" ? "record.pagesHint" : "record.keywordsHint")} />
             {list.preparing ? <p className="text-[12px] text-muted">{t("table.preparing")}</p> : null}
             {list.noSearches ? <p className="text-[12px] text-muted">{t("table.noSearches", { kind })}</p> : null}
             <DataTable

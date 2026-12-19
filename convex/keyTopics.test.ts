@@ -68,6 +68,10 @@ describe("who may read and change a website's key topics", () => {
     expect((await member.query(api.keyTopics.myKeyTopics, { siteId })).topics.map((topic) => topic.name)).toEqual(["Boilers"]);
     await expect(member.mutation(api.keyTopics.addKeyTopic, { siteId, name: "Drains", covers: "" })).rejects.toThrow();
     await expect(member.mutation(api.keyTopics.findMyTopics, { siteId })).rejects.toThrow();
+    await expect(member.mutation(api.keyTopics.suggestWhatItCovers, { siteId, name: "Drains" })).rejects.toThrow();
+    const topicId = await idOf(setup, "Boilers");
+    await expect(member.mutation(api.keyTopics.saveKeyTopic, { siteId, topicId, name: "Boilers", covers: "New" })).rejects.toThrow();
+    await expect(member.mutation(api.keyTopics.removeKeyTopic, { siteId, topicId })).rejects.toThrow();
     await expect(stranger.query(api.keyTopics.myKeyTopics, { siteId })).rejects.toThrow();
     await expect(stranger.mutation(api.keyTopics.removeKeyTopic, { siteId, topicId: await idOf(setup, "Boilers") })).rejects.toThrow();
     expect(await names(setup)).toEqual(["Boilers"]);
@@ -81,6 +85,40 @@ describe("who may read and change a website's key topics", () => {
       return await ctx.db.insert("keyTopics", { companyId: setup.companyId, companyWebsiteId, name: "Taps", covers: "", from: "PERSON", updatedAt: Date.now() });
     });
     await expect(setup.admin.mutation(api.keyTopics.removeKeyTopic, { siteId: setup.siteId, topicId })).rejects.toThrow("isn't on your list");
+  });
+});
+
+describe("with Insights switched off for the company", () => {
+  const switchOff = (setup: Setup) => setup.t.run(async (ctx) => { await ctx.db.insert("featureSwitches", { companyId: setup.companyId, featuresOff: ["insights"], updatedAt: Date.now() }); });
+
+  test("its admin can't read, change or pay for topics, and the saved ones are kept", async () => {
+    const setup = await setUp();
+    const { admin, siteId, t } = setup;
+    await admin.mutation(api.keyTopics.addKeyTopic, { siteId, name: "Boilers", covers: "Repairs" });
+    const topicId = await idOf(setup, "Boilers");
+    await switchOff(setup);
+    const off = "switched off for your workspace";
+    await expect(admin.query(api.keyTopics.myKeyTopics, { siteId })).rejects.toThrow(off);
+    await expect(admin.query(api.keyTopics.myFoundTopics, { siteId })).rejects.toThrow(off);
+    await expect(admin.query(api.keyTopics.mySuggestion, { siteId, press: 1 })).rejects.toThrow(off);
+    await expect(admin.mutation(api.keyTopics.addKeyTopic, { siteId, name: "Drains", covers: "" })).rejects.toThrow(off);
+    await expect(admin.mutation(api.keyTopics.addFoundTopics, { siteId, press: 1, names: ["Drains"] })).rejects.toThrow(off);
+    await expect(admin.mutation(api.keyTopics.saveKeyTopic, { siteId, topicId, name: "Boilers", covers: "New" })).rejects.toThrow(off);
+    await expect(admin.mutation(api.keyTopics.joinKeyTopics, { siteId, topicId, otherId: topicId })).rejects.toThrow(off);
+    await expect(admin.mutation(api.keyTopics.removeKeyTopic, { siteId, topicId })).rejects.toThrow(off);
+    await expect(admin.mutation(api.keyTopics.findMyTopics, { siteId })).rejects.toThrow(off);
+    await expect(admin.mutation(api.keyTopics.suggestWhatItCovers, { siteId, name: "Drains" })).rejects.toThrow(off);
+    expect(generate).not.toHaveBeenCalled();
+    expect(await charges(setup)).toEqual([]);
+    expect(await t.run(async (ctx) => (await ctx.db.query("keyTopics").collect()).map((row) => row.name))).toEqual(["Boilers"]);
+  });
+
+  test("a change made just before it went off sorts nothing", async () => {
+    const setup = await setUp();
+    await setup.admin.mutation(api.keyTopics.addKeyTopic, { siteId: setup.siteId, name: "Boilers", covers: "" });
+    await switchOff(setup);
+    await finishScheduled(setup.t);
+    expect(sorted).not.toHaveBeenCalled();
   });
 });
 

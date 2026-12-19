@@ -19,6 +19,8 @@ type AdminConfirmationModalProps = {
   children: ReactNode;
   cancelLabel: ReactNode;
   confirmLabel: ReactNode;
+  /** The yes button: red for a removal, the default. `brand` for a yes that removes nothing, such as swapping a model. */
+  confirmVariant?: "destructive" | "brand";
   isSubmitting: boolean;
   onConfirm: () => void;
   error?: ReactNode;
@@ -33,6 +35,7 @@ export function ConfirmationModal({
   children,
   cancelLabel,
   confirmLabel,
+  confirmVariant = "destructive",
   isSubmitting,
   onConfirm,
   error,
@@ -46,12 +49,12 @@ export function ConfirmationModal({
 
   return (
     <HakkenModal isOpen={isOpen} onClose={handleClose} title={title} size={size}>
-      <div className="text-secondary mb-6 text-[15px] leading-relaxed flex flex-col gap-4">
+      <div className="text-secondary text-[13px] leading-relaxed flex flex-col gap-4">
         {children}
         {warning ? (
-          <div className="bg-red-500/10 border border-red-500/20 rounded-[10px] p-4 text-red-500/90 text-[13px]">
+          <div className="border border-destructive/40 p-4 text-destructive text-[13px]">
             {warning.title ? (
-              <strong className="font-semibold block mb-1 uppercase tracking-widest text-[11px]">
+              <strong className="font-semibold block mb-1 uppercase tracking-[0.08em] text-[11px]">
                 {warning.title}
               </strong>
             ) : null}
@@ -61,26 +64,19 @@ export function ConfirmationModal({
         <ModalFormError>{error}</ModalFormError>
       </div>
 
-      <div className="flex justify-end gap-4 mt-8 pt-6 border-t border-border-dim">
+      {/* The safe choice first, as a second button, then the action, under a line (docs/design-system/components/ConfirmationModal). */}
+      <div className="flex justify-end gap-2 mt-5 -mx-5 -mb-5 px-5 py-3 border-t border-line">
         <Button
-          variant="ghost"
+          variant="outline"
           onClick={handleClose}
-          className="rounded-[10px] text-sm hover:bg-foreground/5"
           disabled={isSubmitting}
         >
           {cancelLabel}
         </Button>
         {canWriteHere ? (
-          // Raw on purpose: a solid red fill with a white face — the
-          // `destructive` variant is the tinted chip, and no variant is this.
-          <button
-            type="button"
-            onClick={onConfirm}
-            disabled={isSubmitting}
-            className="px-5 py-2.5 rounded-[10px] bg-red-500/90 text-white hover:bg-red-500 transition-all text-sm font-medium shadow-lg shadow-red-500/20 disabled:opacity-50"
-          >
+          <Button variant={confirmVariant} onClick={onConfirm} disabled={isSubmitting}>
             {confirmLabel}
-          </button>
+          </Button>
         ) : null}
       </div>
     </HakkenModal>

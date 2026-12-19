@@ -1,12 +1,13 @@
 "use client";
 
+import { useConsoleChartUpdates } from "../../_components/consoleUpdates";
 import { useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { Activity } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { Change } from "@/src/ui/components/screens/Change";
-import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figure";
 import { ExplorerToolbar } from "@/src/ui/components/screens/ChartExplorer";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import type { StatusTone } from "@/src/ui/components/screens/statusTone";
@@ -24,6 +25,7 @@ import { countryArg, useSearchConsoleCountry } from "../../_components/useSearch
 import { useChartPeriods } from "../../_components/useChartPeriods";
 import { volatilityEyeData } from "@/convex/utils/sees/eyeData/searchConsoleLists";
 import { wordsReader } from "@/convex/utils/sees/eyeData/searchConsoleWords";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 const CHIPS: readonly ChipId[] = ["brand", "way"];
 const TONE: Record<"NORMAL" | "HIGH" | "VERY_HIGH", StatusTone> = { NORMAL: "success", HIGH: "warning", VERY_HIGH: "danger" };
@@ -78,6 +80,8 @@ export default function SearchConsoleVolatilityPage() {
   const update = facts?.update ?? null;
   // Its figures keep the newest seven days whatever the menu says, so they name the day they end on (calendar-periods-plan.md).
   const newestWords = facts?.newestDay ? formatShortDay(facts.newestDay) : "…";
+  // The 7 days before the last 7, named by their last day, as the (i) of the clicks box says it: "Compared with the 7 days to 2 Oct."
+  const weekBeforeWords = facts?.newestDay ? formatShortDay(new Date(Date.parse(`${facts.newestDay}T00:00:00Z`) - 7 * 86_400_000).toISOString().slice(0, 10)) : "…";
   const clickChange = facts && facts.clicks.before !== null && facts.clicks.before > 0 ? (facts.clicks.now - facts.clicks.before) / facts.clicks.before : null;
   // The eye's figures: the four boxes' (with the same days' times shown), the keywords on screen and the chart, each
   // part named as the page names it; "Do first" may open the search that moved most (section 6 of
@@ -87,6 +91,7 @@ export default function SearchConsoleVolatilityPage() {
   const seesData = useMemo(() => volatilityEyeData({ facts, rows: shownRows, periods }, wordsReader(t), { shortDay: formatShortDay }), [facts, shownRows, periods, t]);
   const moved = shownRows?.find((row) => row.clicks > 0 && row.positionChange !== null);
   const seesLinks = useMemo(() => (moved ? [{ label: moved.key, href: recordHref("keywords/keyword", moved.key) }] : []), [moved, recordHref]);
+  const updatesSource = useConsoleChartUpdates("chart");
   return (
     <SearchConsoleListScreen
       icon={<Activity className="h-5 w-5 text-brand" />}
@@ -97,14 +102,13 @@ export default function SearchConsoleVolatilityPage() {
       heroes={
         <FigureRow>
           <Figure
-            emphasis
             label={latest ? tv("latestDay", { day: formatShortDay(latest.day) }) : tv("latestDayNone")}
             value={latest ? score(latest.volatility) : facts ? "–" : "…"}
             detail={latest?.level ? <StatusLabel tone={TONE[latest.level]}>{tv(`levels.${latest.level}`)}</StatusLabel> : <span className="text-secondary">{tv("noLevel")}</span>}
           />
           {update ? (
             <Figure
-              label={tv("during")}
+              label={tv("duringShort")} about={tv("during")}
               value={score(update.during)}
               detail={<span className="text-secondary">{update.before === null ? tv("noBefore") : tv("beforeIt", { score: score(update.before) })}</span>}
             />
@@ -116,18 +120,18 @@ export default function SearchConsoleVolatilityPage() {
             />
           )}
           <Figure
-            label={tv("moved5")}
+            label={tv("moved5Short")} about={tv("moved5")}
             value={latest ? formatNumber(latest.movedUp5 + latest.movedDown5) : "…"}
             detail={<span className="text-secondary">{latest ? tv("downUp", { down: latest.movedDown5, up: latest.movedUp5, day: formatShortDay(latest.day) }) : ""}</span>}
           />
           <Figure
-            label={tv("clicks7", { day: newestWords })}
+            label={tv("clicks7Short", { day: newestWords })} about={tv("clicks7", { day: newestWords })}
             value={facts ? formatNumber(facts.clicks.now) : "…"}
             detail={clickChange === null ? <span className="text-secondary">{tv("noBefore")}</span> : (
-              <span className="inline-flex items-center gap-1.5">
+              <>
                 <Change by={Math.round(clickChange * 100)} format={(value) => `${formatNumber(value)}%`} />
-                <span className="text-secondary">{tv("onWeekBefore")}</span>
-              </span>
+                <FigureNote>{tv("againstWeekBefore", { day: weekBeforeWords })}</FigureNote>
+              </>
             )}
           />
         </FigureRow>
@@ -166,6 +170,12 @@ export default function SearchConsoleVolatilityPage() {
             }]}
             />
           )}
+          updates={{
+            source: updatesSource,
+            // A day's score is out of 10, so an update's is the average of its days that have one: two decimals, so a small
+            // move isn't two equal figures.
+            lines: series.map((line) => ({ key: line.key, noun: line.name, moves: "rate", count: (parts: Record<string, number>) => parts[line.key] ?? 0, per: (parts: Record<string, number>) => parts.scored ?? 0, say: (value: number) => value.toFixed(2) })),
+          }}
           exportName={`${host}-search-console-volatility-${list.range.from}-to-${list.range.to}`}
           host={host}
           from={chart.from}
@@ -177,7 +187,7 @@ export default function SearchConsoleVolatilityPage() {
           )}
         >
           {periods === undefined ? (
-            <div className="h-[280px] animate-pulse rounded-xl bg-sidebar/30" aria-busy="true" />
+            <LoadingBlock className="h-[280px]" />
           ) : figures?.preparing || figures?.notBuilt ? (
             <p className="py-10 text-center text-[13px] text-secondary">{t(figures.preparing ? "chart.preparing" : "chart.notBuilt")}</p>
           ) : periods.every((period) => period.volatility === undefined) ? (

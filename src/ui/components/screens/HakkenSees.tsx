@@ -9,6 +9,7 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { LAYER } from "@/src/ui/lib/layers";
 import { cn } from "@/src/ui/lib/utils";
+import { useOpeningPeriod } from "@/src/hooks/useOpeningPeriod";
 import { publishSees } from "./hakkenSeesStore";
 import { SeesWords } from "./SeesWriting";
 
@@ -41,6 +42,11 @@ export type SeesPage = {
   /** Places a step may link to beyond the rule's own steps: the section's other screens. */
   links?: ReadonlyArray<{ label: string; href: string }>;
   /**
+   * The period the screen opened on, where its address names none: set from the section's layout as the page is
+   * published (`useOpeningPeriod`), so a press on a screen opened on This month is about This month.
+   */
+  opening?: string;
+  /**
    * False when these dates give the team nothing to write about, as with no campaign at all: the rule's words stand, at once and for
    * nothing, rather than a press that takes minutes to say the same (campaigns-new-page-plan-2026-11-05.md, step 8).
    */
@@ -66,13 +72,17 @@ export type SeesPage = {
 export function HakkenSees({ says, steps, advice, ask, name, page, linked }: { says: string[]; steps: HakkenSeesStep[]; advice?: string; ask?: SeesAsk; name?: (eventName: string) => string; page?: SeesPage; linked?: (text: string) => ReactNode }) {
   const screen = usePathname() ?? "";
   const held = advice ?? says.join(" ");
+  // The period the screen opened on, as its section's layout set it (Anthony, 17 December 2026: every Dates menu opens on
+  // This month). The eye is drawn in the top bar, outside the section, so the page carries it there.
+  const opening = useOpeningPeriod();
+  const shown = page ? { ...page, opening: page.opening ?? opening } : undefined;
   // Published once per change of words, not per render: the arrays are new each time. The page's figures by the
   // query's own answer, which stays the same object until its figures change — never written out on every render.
-  const words = JSON.stringify({ says, steps, ask, page: page ? { ...page, data: undefined } : null });
+  const words = JSON.stringify({ says, steps, ask, page: shown ? { ...shown, data: undefined } : null });
   const data = useSteadyData(page?.data);
   // New words or figures replace the box in place, so an open panel stays open; only leaving the screen clears it.
   useEffect(() => {
-    publishSees({ screen, says, steps, advice: held, ...(ask ? { ask } : {}), ...(name ? { name } : {}), ...(linked ? { linked } : {}), ...(page ? { page: { ...page, data } } : {}) });
+    publishSees({ screen, says, steps, advice: held, ...(ask ? { ask } : {}), ...(name ? { name } : {}), ...(linked ? { linked } : {}), ...(shown ? { page: { ...shown, data } } : {}) });
   }, [screen, words, held, data]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => publishSees(null, screen), [screen]);
   return null;
@@ -128,7 +138,7 @@ export function SeesBubble({ says, steps, researching = false, id }: { says: str
       aria-label={t("title", { platformName })}
       data-part="sees-bubble"
       className={cn(
-        "absolute right-0 top-full mt-[22px] flex w-[min(520px,calc(100vw-32px))] flex-col gap-3 rounded-[14px] border border-border-dim bg-card p-5 text-left shadow-2xl sm:-right-6",
+        "absolute right-0 top-full mt-[22px] flex w-[min(520px,calc(100vw-32px))] flex-col gap-3 border border-border-dim bg-card p-5 text-left shadow-2xl sm:-right-6",
         "max-h-[min(70vh,720px)] overflow-y-auto",
         LAYER.HEADER,
       )}

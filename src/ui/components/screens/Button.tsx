@@ -57,33 +57,34 @@ export type ButtonVariant =
   | "outline";
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
+  // The new look (docs/design-system/components/Button, 17 December 2026): every button square. The main button is solid
+  // cream with dark words, the rest are outlined. `primary`, `brand` and `pill` are all the main button now.
   primary:
-    "px-6 py-2.5 rounded-[10px] bg-foreground text-background text-sm font-medium " +
-    "hover:bg-foreground/90 transition-all shadow-xl shadow-foreground/10 disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 min-h-[38px] py-1.5 px-[18px] bg-brand text-on-brand border border-brand text-[13px] font-medium " +
+    "hover:opacity-90 transition-opacity disabled:opacity-40",
   pill:
-    "flex items-center gap-2 px-8 py-3 rounded-full bg-foreground text-background " +
-    "font-bold tracking-wide text-[13px] hover:opacity-90 transition-all " +
-    "disabled:opacity-30 disabled:cursor-not-allowed shadow-[0_0_30px_rgba(255,255,255,0.05)]",
+    "inline-flex items-center justify-center gap-2 min-h-[38px] py-1.5 px-[18px] bg-brand text-on-brand border border-brand text-[13px] font-medium " +
+    "hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed",
   quiet:
-    "px-3 py-1.5 rounded-[8px] border border-border-dim bg-white/[0.03] text-[12px] " +
-    "font-medium text-secondary hover:text-foreground hover:bg-white/[0.06] " +
-    "transition-all disabled:opacity-50",
+    "px-3 py-1.5 border border-line-control bg-transparent text-[12px] " +
+    "font-medium text-foreground hover:bg-foreground/[0.04] " +
+    "transition-colors disabled:opacity-50",
   ghost:
-    "px-5 py-2.5 rounded-[8px] text-[13px] font-medium text-secondary " +
-    "hover:text-foreground hover:bg-white/5 transition-all disabled:opacity-50",
+    "px-5 py-2.5 text-[13px] font-medium text-secondary " +
+    "hover:text-foreground hover:bg-foreground/5 transition-colors disabled:opacity-50",
   accent:
-    "px-3 py-2 rounded-[8px] border border-brand/30 bg-brand/10 text-brand text-[12px] " +
-    "font-semibold hover:bg-brand/15 transition-all disabled:opacity-50",
+    "px-3 py-2 border border-brand/60 bg-transparent text-brand text-[12px] " +
+    "font-medium hover:bg-brand/10 transition-colors disabled:opacity-50",
   destructive:
-    "px-6 py-2.5 rounded-full border border-red-500/20 bg-red-500/10 text-red-500 " +
-    "text-[13px] font-bold tracking-widest uppercase hover:bg-red-500/20 transition-colors",
-  icon: "p-2 rounded-full text-secondary hover:text-foreground hover:bg-foreground/5 transition-all",
+    "inline-flex items-center justify-center gap-2 min-h-[38px] py-1.5 px-[18px] border border-destructive/60 bg-transparent text-destructive " +
+    "text-[13px] font-medium hover:bg-destructive/10 transition-colors disabled:opacity-50",
+  icon: "p-2 text-secondary hover:text-foreground hover:bg-foreground/5 transition-colors",
   brand:
-    "px-4 py-2.5 rounded-[10px] bg-brand text-on-brand text-[13px] font-medium " +
+    "inline-flex items-center justify-center gap-2 min-h-[38px] py-1.5 px-[18px] bg-brand text-on-brand border border-brand text-[13px] font-medium " +
     "hover:opacity-90 transition-opacity disabled:opacity-40",
   outline:
-    "px-4 py-2 rounded-[10px] border border-border-dim text-secondary " +
-    "hover:text-foreground text-[13px] font-medium transition-colors",
+    "inline-flex items-center justify-center gap-2 min-h-[38px] py-1.5 px-[18px] border border-foreground/30 bg-transparent text-foreground " +
+    "hover:bg-foreground/[0.04] text-[13px] font-medium transition-colors disabled:opacity-50",
 };
 
 /** Keyboard focus is visible on every variant; a pointer click shows nothing new. */

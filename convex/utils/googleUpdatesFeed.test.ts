@@ -101,40 +101,29 @@ describe("Google's update list from its Search Status page (V14)", () => {
     expect(filed).not.toHaveProperty("comingIn");
   });
 
-  test("a release note that names the day it came out starts on that day, not the day Google posted it (feed, 2026-12-16)", () => {
-    const released: FeedIncident = {
+  test("a release posted late starts on the day Google's words name, not the day of the post, and says the post's day", () => {
+    // Google's own note for December 2026, posted a fortnight after the update came out (read 19 December 2026).
+    const posted: FeedIncident = {
       ...ANNOUNCED,
+      end: "2026-12-18T10:10:00+00:00",
       updates: [
-        { when: "2026-12-16T16:35:47+00:00", text: "Released the December 2026 core update on December 2, 2026. This core update applies to all locations and languages where Google Search is available. Our guidance about general core updates <https://developers.google.com/search/updates/core-updates> applies. The rollout may take up to 3 weeks to complete.", status: "SERVICE_INFORMATION" },
         ...ANNOUNCED.updates!,
+        { when: "2026-12-16T16:35:00+00:00", text: "Released the December 2026 core update on December 2, 2026. This core update applies to all locations and languages where Google Search is available. The rollout may take up to 3 weeks to complete.", status: "SERVICE_INFORMATION" },
+        { when: "2026-12-18T10:09:00+00:00", text: "The rollout was complete as of December 18, 2026.", status: "AVAILABLE" },
       ],
+      most_recent_update: { status: "AVAILABLE" },
     };
-    const [filed] = feedUpdates([released]);
-    expect(filed).toEqual({
-      titleEn: "December 2026 core update",
-      descriptionEn: "Released the December 2026 core update on December 2, 2026. This core update applies to all locations and languages where Google Search is available. Our guidance about general core updates applies. The rollout may take up to 3 weeks to complete.",
-      startedOn: "2026-12-02",
-      finishedOn: "",
-      expectedDays: 21,
-      url: "https://status.search.google.com/incidents/Dec2026",
-    });
+    expect(feedUpdates([posted])).toEqual([expect.objectContaining({ startedOn: "2026-12-02", finishedOn: "2026-12-18", postedOn: "2026-12-16" })]);
+    expect(feedUpdates([SPAM])[0]).not.toHaveProperty("postedOn");
   });
 
-  test("an update released in Google's first note keeps the day Google opened it unless the note names another", () => {
-    expect(feedUpdates([SPAM])[0].startedOn).toBe("2026-09-24");
-    const named = { ...SPAM, updates: [{ ...SPAM.updates![1], text: "Released the September 2026 spam update on September 23, 2026." }] };
-    expect(feedUpdates([named])[0].startedOn).toBe("2026-09-23");
-  });
-
-  test("the day a release note names: either way round, never one that isn't real or comes after the note", () => {
+  test("the day a release names: none, one after the post, or no real day is no day", () => {
     expect([
-      releasedOnOf("Released the December 2026 core update on December 2, 2026.", "2026-12-16"),
-      releasedOnOf("Released the December 2026 core update on 2 December 2026.", "2026-12-16"),
-      releasedOnOf("Released the December 2026 core update.", "2026-12-16"),
-      releasedOnOf("Released the November 2026 core update on November 31, 2026.", "2026-12-16"),
+      releasedOnOf("Released the December 2026 core update on December 2, 2026. More words.", "2026-12-16"),
+      releasedOnOf("Released the June 2026 spam update. It was announced on June 2, 2026.", "2026-06-24"),
       releasedOnOf("Released the December 2026 core update on December 20, 2026.", "2026-12-16"),
-      releasedOnOf("Released the December 2026 core update on December 16, 2026.", "2026-12-16"),
-    ]).toEqual(["2026-12-02", "2026-12-02", "", "", "", "2026-12-16"]);
+      releasedOnOf("Released the February 2026 core update on February 31, 2026.", "2026-03-16"),
+    ]).toEqual(["2026-12-02", null, null, null]);
   });
 
   test("the month an announcement names, or none", () => {

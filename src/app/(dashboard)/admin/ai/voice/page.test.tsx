@@ -56,8 +56,8 @@ describe("SpokenVoicePage", () => {
     expect(table?.querySelectorAll("tbody tr")).toHaveLength(3);
 
     const row = table?.querySelector("tbody tr");
-    expect(row).toHaveClass("border-border-dim/50");
-    expect(row?.querySelector("td")).toHaveClass("px-4", "py-3");
+    expect(row).toHaveClass("border-line-faint");
+    expect(row?.querySelector("td")).toHaveClass("px-3", "py-3");
   });
 
   it("marks which voice is in use", () => {

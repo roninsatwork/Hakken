@@ -113,9 +113,9 @@ export function MessageFeedbackControls({ message }: { message: Pick<Doc<"messag
           aria-pressed={isPositive}
           disabled={isSaving}
           onClick={() => submit("POSITIVE", ["GREAT_ANSWER"])}
-          className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+          className={`flex items-center gap-1.5 border px-2.5 py-1 text-[11px] transition-colors ${
             isPositive
-              ? "border-sky-500/40 bg-sky-500/10 text-sky-500"
+              ? "border-info/50 text-info"
               : "border-border-dim text-muted hover:text-secondary hover:bg-hover/40"
           }`}
         >
@@ -127,9 +127,9 @@ export function MessageFeedbackControls({ message }: { message: Pick<Doc<"messag
           aria-pressed={isNegative}
           disabled={isSaving}
           onClick={() => submit("NEGATIVE")}
-          className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+          className={`flex items-center gap-1.5 border px-2.5 py-1 text-[11px] transition-colors ${
             isNegative
-              ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
+              ? "border-warning/50 text-warning"
               : "border-border-dim text-muted hover:text-secondary hover:bg-hover/40"
           }`}
         >
@@ -141,9 +141,9 @@ export function MessageFeedbackControls({ message }: { message: Pick<Doc<"messag
           type="button"
           disabled={saveState === "saving" || saveState === "saved"}
           onClick={() => void save()}
-          className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+          className={`flex items-center gap-1.5 border px-2.5 py-1 text-[11px] transition-colors ${
             saveState === "saved"
-              ? "border-sky-500/40 bg-sky-500/10 text-sky-500"
+              ? "border-info/50 text-info"
               : "border-border-dim text-muted hover:text-secondary hover:bg-hover/40"
           }`}
         >
@@ -171,9 +171,9 @@ export function MessageFeedbackControls({ message }: { message: Pick<Doc<"messag
               type="button"
               disabled={isSaving}
               onClick={() => submit("NEGATIVE", [option.key])}
-              className={`rounded-full border px-2.5 py-1 text-[11px] transition-colors ${
+              className={`border px-2.5 py-1 text-[11px] transition-colors ${
                 mine?.labels.includes(option.key)
-                  ? "border-amber-500/40 bg-amber-500/10 text-amber-500"
+                  ? "border-warning/50 text-warning"
                   : "border-border-dim text-muted hover:text-secondary hover:bg-hover/40"
               }`}
             >
@@ -201,13 +201,13 @@ export function MessageFeedbackControls({ message }: { message: Pick<Doc<"messag
               }}
               placeholder="What should it have said?"
               aria-label="What should it have said?"
-              className="flex-1 min-w-[220px] bg-transparent border-0 border-b border-border-dim rounded-none px-0 pb-1 text-[12px] text-foreground focus:outline-none focus:border-brand/50 placeholder:text-muted/70"
+              className="flex-1 min-w-[220px] bg-transparent border-0 border-b border-border-dim px-0 pb-1 text-[12px] text-foreground focus:outline-none focus:border-brand/50 placeholder:text-muted/70"
             />
             <button
               type="button"
               disabled={!correction.trim() || isSaving}
               onClick={() => void sendCorrection()}
-              className="rounded-full border border-border-dim px-2.5 py-1 text-[11px] text-muted hover:text-foreground hover:bg-hover/40 transition-colors disabled:opacity-40"
+              className="border border-border-dim px-2.5 py-1 text-[11px] text-muted hover:text-foreground hover:bg-hover/40 transition-colors disabled:opacity-40"
             >
               Send
             </button>

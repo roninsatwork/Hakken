@@ -1,0 +1,25 @@
+// The chart card with Way 3's new drop-down (Anthony's comment, 19 December 2026: "we also need a new drop down to turn
+// these on an off and we can default these to off"). Each chart has its own, last in its row of menus, and opens on Off.
+import { createContext, useState, type ComponentProps } from "react";
+import { ChartCard as Today } from "@/src/ui/components/screens/ChartCard?real";
+import { Select } from "@/src/ui/components/screens/Select";
+import messages from "/Users/ants/Projects/Kakken/messages/en.json";
+import { LIT } from "./next-intl";
+
+export const Lengths = createContext(true);
+declare global { interface Window { __HK_LENGTHS?: boolean } }
+
+export function ChartCard(props: ComponentProps<typeof Today>) {
+  const [on, setOn] = useState(window.__HK_LENGTHS ?? false);
+  if (window.__HK_WAY !== 3) return <Today {...props} />;
+  // Off, only the Gs show, so the line says that.
+  const hint = on || typeof props.hint !== "string" || !props.hint.includes(LIT) ? props.hint
+    : props.hint.startsWith("The last 12 months.") ? messages.dashboard.searchConsole.hint : "Each G is one of Google's updates. Point at a G to read about it.";
+  const menu = (
+    <Select aria-label="Google updates" value={on ? "on" : "off"} onChange={(next) => setOn(next === "on")} chip={{ label: "Google updates", choice: on ? "On" : "Off", changed: false }}>
+      <option value="off">Off</option>
+      <option value="on">On</option>
+    </Select>
+  );
+  return <Lengths.Provider value={on}><Today {...props} hint={hint} controls={<div className="flex flex-wrap items-center gap-2">{props.controls}{menu}</div>} /></Lengths.Provider>;
+}

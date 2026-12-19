@@ -35,6 +35,7 @@ import { curveSees } from "@/convex/utils/sees/searchConsoleScreens";
 import { curveEyeData } from "@/convex/utils/sees/eyeData/searchConsoleChanges";
 import { wordsReader } from "@/convex/utils/sees/eyeData/searchConsoleWords";
 import { useSearchConsolePeriodWords } from "../../_components/useSearchConsole";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 /** A row a position: the whole website's figures there, and its click-through rate on mobile and on desktop where they're in. */
 type Point = CurvePoint & { key: string; mobile: number | null; desktop: number | null };
@@ -108,7 +109,7 @@ export default function SearchConsoleCtrCurvePage() {
   const host = status?.host ?? "";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Percent className="h-5 w-5 text-brand" />} title={t("ctrCurve.title")} description={t("ctrCurve.description", { period: periodWords.period })} />
       {status ? (
         <SearchConsoleGate status={status} siteId={siteId}>
@@ -150,7 +151,7 @@ export default function SearchConsoleCtrCurvePage() {
               // The lean table, as drawn (20 November 2026): the name cut to one line, and the devices as its last two columns.
               { key: "position", header: t("table.position"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <span className="block truncate text-[13px] text-foreground">{row.position}</span> },
               { key: "keywords", header: t("table.keywords"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.keywords)}</span> },
-              { key: "impressions", header: <span title={t("table.shownTitle")}>{t("table.shown")}</span>, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.impressions)}</span> },
+              { key: "impressions", header: <ImpsHeading hover={t("table.shownTitle")} />, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.impressions)}</span> },
               { key: "clicks", header: t("table.clicks"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-foreground">{formatNumber(row.clicks)}</span> },
               { key: "mobile", header: <span title={t("ctrCurve.table.mobileTitle")}>{td("MOBILE")}</span>, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatFineRate(row.mobile)}</span> },
               { key: "desktop", header: <span title={t("ctrCurve.table.desktopTitle")}>{td("DESKTOP")}</span>, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatFineRate(row.desktop)}</span> },

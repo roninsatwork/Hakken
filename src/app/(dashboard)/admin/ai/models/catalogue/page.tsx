@@ -18,7 +18,10 @@ import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import useDebounce from "@/src/hooks/useDebounce";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { isModelCostMeasurable } from "@/convex/utils/modelPricing";
-import { cn } from "@/src/ui/lib/utils";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
+import { ControlsBox } from "@/src/ui/components/screens/ControlsBox";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { Switch } from "@/src/ui/components/screens/SettingsCard";
 import {
   buildDefaultJobsByModelId,
   formatModelTag,
@@ -36,8 +39,9 @@ export default function AIModelCataloguePage() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const debouncedSearch = useDebounce(searchTerm, 400);
-  const [statusFilter, setStatusFilter] = useState<ModelStatusFilter>("active");
-  const [providerFilter, setProviderFilter] = useState("all");
+  // Tick lists (AGENTS.md: "Filters are tick lists"): models on to start, every provider ticked.
+  const [statuses, setStatuses] = useState<string[]>(["active"]);
+  const [pickedProviders, setPickedProviders] = useState<string[] | null>(null);
   const [page, setPage] = useState(1);
   const [modelError, setModelError] = useState("");
   const pageSize = TABLE_PAGE_SIZE;
@@ -55,7 +59,13 @@ export default function AIModelCataloguePage() {
     loadMore,
   } = usePaginatedQuery(
     api.aiModels.getPaginatedModels,
-    { searchTerm: debouncedSearch, statusFilter, providerFilter },
+    statuses.length === 0 || pickedProviders?.length === 0
+      ? "skip"
+      : {
+        searchTerm: debouncedSearch,
+        statusFilter: statuses.length === 1 ? (statuses[0] as ModelStatusFilter) : undefined,
+        providers: pickedProviders ?? undefined,
+      },
     { initialNumItems: pageSize }
   );
   // The pager wants a total, and a total means counting the catalogue on every
@@ -68,13 +78,16 @@ export default function AIModelCataloguePage() {
   // flag. Ten rows, unaffected by the page or the filters.
   const globalDefaultsResult = useQuery(api.aiModels.getGlobalModelDefaults);
   const defaultJobsByModelId = buildDefaultJobsByModelId(globalDefaultsResult);
-  const isLoading = paginationStatus === "LoadingFirstPage";
+  // Nothing ticked shows nothing, rather than waiting on a list never asked for.
+  const nothingTicked = statuses.length === 0 || pickedProviders?.length === 0;
+  const isLoading = !nothingTicked && paginationStatus === "LoadingFirstPage";
   const pageStart = (page - 1) * pageSize;
   const models = fetchedModels.slice(pageStart, pageStart + pageSize);
-  const isFiltered = Boolean(debouncedSearch.trim()) || providerFilter !== "all";
+  const isFiltered = Boolean(debouncedSearch.trim()) || pickedProviders !== null;
   const totalIsKnown = !isFiltered && Boolean(counts?.computedAt) && !counts?.isPartial;
+  const countFor = (status: string) => (counts ? (status === "active" ? counts.enabledModels : counts.totalModels - counts.enabledModels) : 0);
   const knownTotal = totalIsKnown && counts
-    ? (statusFilter === "active" ? counts.enabledModels : counts.totalModels - counts.enabledModels)
+    ? statuses.reduce((sum, status) => sum + countFor(status), 0)
     : fetchedModels.length;
   const totalCount = knownTotal;
   // When no rollup can answer, the only total anyone has is how much has been
@@ -98,13 +111,14 @@ export default function AIModelCataloguePage() {
     setPage(1);
   };
 
-  const handleStatusFilterChange = (value: ModelStatusFilter) => {
-    setStatusFilter(value);
+  const handleStatusesChange = (next: string[]) => {
+    setStatuses(next);
     setPage(1);
   };
 
-  const handleProviderFilterChange = (value: string) => {
-    setProviderFilter(value);
+  const handleProvidersChange = (next: string[]) => {
+    // Every provider ticked is no filter at all, so a provider added later shows too.
+    setPickedProviders(next.length === providers.length ? null : next);
     setPage(1);
   };
 
@@ -130,53 +144,35 @@ export default function AIModelCataloguePage() {
           dropdowns and a toggle in beside the search box, squeezing its
           placeholder down to "Sea" — with two controls instead of four there is
           room for the search to grow and still read as a search box. */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div className="flex min-w-0 flex-1">
+      <ControlsBox
+        search={
           <TableSearchInput
             value={searchTerm}
             onChange={handleSearchChange}
             placeholder={tc("searchPlaceholder")}
             clearLabel={tc("clearSearch")}
           />
-        </div>
-
-        <select
-          aria-label={tc("providerFilterAria")}
-          value={providerFilter}
-          onChange={(event) => handleProviderFilterChange(event.target.value)}
-          className="h-10 shrink-0 rounded-[8px] border border-border-dim bg-card px-3 text-[13px] text-foreground outline-none focus:border-brand/50 sm:w-[200px]"
-        >
-          <option value="all">{tc("allProviders")}</option>
-          {providers.map((provider) => (
-            <option key={provider._id} value={provider.providerKey}>{provider.displayName}</option>
-          ))}
-        </select>
-
-        <div className="grid shrink-0 grid-cols-2 gap-1 rounded-[8px] border border-border-dim bg-card p-1 sm:w-[220px]">
-          {[
-            { value: "active" as const, labelKey: "filterActive" },
-            { value: "inactive" as const, labelKey: "filterInactive" },
-          ].map((option) => (
-            // Stays raw: a segmented-control half whose fill swaps with selection — matches no variant.
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => handleStatusFilterChange(option.value)}
-              className={cn(
-                "h-8 rounded-[6px] px-3 text-[12px] font-medium transition-colors",
-                statusFilter === option.value
-                  ? "bg-foreground/10 text-foreground shadow-sm"
-                  : "text-muted hover:bg-foreground/5 hover:text-secondary"
-              )}
-            >
-              {tc(option.labelKey)}
-            </button>
-          ))}
-        </div>
-      </div>
+        }
+      >
+        <TickSelect
+          label={tc("providerChip")}
+          everyWord={tc("everyProvider")}
+          choices={providers.map((provider) => ({ key: provider.providerKey, label: provider.displayName }))}
+          ticked={pickedProviders ?? providers.map((provider) => provider.providerKey)}
+          onChange={handleProvidersChange}
+        />
+        <TickSelect
+          label={tc("showChip")}
+          everyWord={tc("everyModel")}
+          choices={[{ key: "active", label: tc("filterActive") }, { key: "inactive", label: tc("filterInactive") }]}
+          ticked={statuses}
+          onChange={handleStatusesChange}
+          align="end"
+        />
+      </ControlsBox>
 
       <DataTable
-        rows={isLoading || (paginationStatus === "LoadingMore" && models.length === 0) ? undefined : models}
+        rows={nothingTicked ? [] : isLoading || (paginationStatus === "LoadingMore" && models.length === 0) ? undefined : models}
         rowKey={(model) => model._id}
         onRowClick={(model) => router.push(`/admin/ai/models/${model._id}`)}
         empty={{
@@ -185,7 +181,7 @@ export default function AIModelCataloguePage() {
           action: (
             <Link
               href="/admin/ai/models/providers"
-              className="mt-2 h-9 px-5 rounded-full bg-foreground text-background font-medium text-[13px] inline-flex items-center gap-2 hover:opacity-90 transition-all shadow-sm"
+              className={buttonClasses("outline", "mt-2")}
             >
               <RefreshCw className="w-4 h-4" />
               {tc("openProviders")}
@@ -289,35 +285,17 @@ export default function AIModelCataloguePage() {
             /* The column is the control. An Active column beside a separate
                Deactivate button would print the same fact twice. */
             cell: (model) => (
-              // Stays raw: an on/off switch drawn as its own control — matches no variant.
-              <button
-                type="button"
-                role="switch"
-                aria-checked={model.isEnabled}
-                aria-label={model.isEnabled ? tc("ariaDeactivate", { name: model.friendlyName || model.displayName }) : tc("ariaActivate", { name: model.friendlyName || model.displayName })}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  toggleStatus(model._id, model.isEnabled);
-                }}
-                className="flex items-center gap-2 group/switch"
-              >
-                <span
-                  className={cn(
-                    "relative h-5 w-9 rounded-full transition-colors",
-                    model.isEnabled ? "bg-brand" : "bg-foreground/15"
-                  )}
-                >
-                  <span
-                    className={cn(
-                      "absolute top-0.5 h-4 w-4 rounded-full shadow-sm transition-all",
-                      model.isEnabled ? "left-[18px] bg-on-brand" : "left-0.5 bg-white"
-                    )}
-                  />
-                </span>
-                <span className="text-[12px] text-secondary group-hover/switch:text-foreground transition-colors">
+              // The kit's switch, with its state in words beside it.
+              <span className="flex items-center gap-2">
+                <Switch
+                  label={model.isEnabled ? tc("ariaDeactivate", { name: model.friendlyName || model.displayName }) : tc("ariaActivate", { name: model.friendlyName || model.displayName })}
+                  checked={model.isEnabled}
+                  onChange={() => toggleStatus(model._id, model.isEnabled)}
+                />
+                <span className="text-[12px] text-secondary">
                   {model.isEnabled ? tc("active") : tc("inactive")}
                 </span>
-              </button>
+              </span>
             ),
           },
         ]}

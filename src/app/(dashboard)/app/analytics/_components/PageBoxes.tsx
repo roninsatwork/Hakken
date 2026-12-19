@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { periodBounds, shiftMonths, ukDay } from "@/convex/utils/calendarPeriods";
 import { pageBoxesSeen } from "@/convex/utils/sees/eyeData/googleAnalyticsPage";
-import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figure";
 import { ChangeLine } from "@/src/ui/components/screens/Change";
 import { useSeesPart } from "@/src/ui/components/screens/hakkenSeesStore";
 import { formatNumber } from "../../sites/_components/siteFormat";
@@ -36,17 +36,18 @@ export function useBeforeNamed(): string {
   return tf(`before.${word}`);
 }
 
-/** A count against the span before, in plain words (3.4% fewer than September), as the kit's `ChangeLine` colours it. */
+/**
+ * A count against the span before, as a box says it under its number: ▼ 3.4% fewer. What it's set against,
+ * "Compared with September.", goes in the box's (i) (docs/design-system/components/Figure).
+ */
 function MoreOrFewer({ now, before }: { now: number; before: number | null | undefined }) {
   const t = useTranslations("googleAnalytics.page.boxes");
+  const tc = useTranslations("ui.change");
   const named = useBeforeNamed();
   const change = changeOf(now, before);
-  if (change === null) return <span className="block text-muted">{t("nothingBefore", { before: named })}</span>;
-  return (
-    <span className="block">
-      <ChangeLine by={change}>{t(change > 0 ? "more" : change < 0 ? "fewer" : "same", { change: formatPercent(Math.abs(change)), before: named })}</ChangeLine>
-    </span>
-  );
+  if (change === null) return <ChangeLine by={null} against={t("nothingBefore", { before: named })} />;
+  const words = change === 0 ? tc("noChange") : tc(change > 0 ? "more" : "fewer", { change: formatPercent(Math.abs(change)) });
+  return <ChangeLine by={change} against={tc("against", { before: named })}>{words}</ChangeLine>;
 }
 
 /** A part of a whole as people say it: "1 in 4" while it is a half or less, a percentage above. */
@@ -81,13 +82,14 @@ export function PageBoxes({ answer, page }: { answer: PageAnswer; page: string }
   useSeesPart("boxes", seen);
 
   if (!row) return null;
-  const line = (words: string) => <span className="block text-secondary">{words}</span>;
-  const quiet = (words: string) => <span className="block text-muted">{words}</span>;
+  // What a number means goes in its box's (i); under the number there's only its change.
+  const line = (words: string) => <FigureNote>{words}</FigureNote>;
+  const quiet = line;
 
   const views = <Figure label={t("views")} value={formatNumber(row.views)} detail={<MoreOrFewer now={row.views} before={answer.viewsBefore} />} />;
   const startedHere = (
     <Figure
-      label={t("started")}
+      label={t("startedShort")} about={t("started")}
       value={started ? formatNumber(started.visits) : story.live ? "…" : "–"}
       detail={started ? <>
         {line(t("startedShare", { share: formatPercent(started.websiteVisits > 0 ? started.visits / started.websiteVisits : null) }))}
@@ -113,7 +115,6 @@ export function PageBoxes({ answer, page }: { answer: PageAnswer; page: string }
         <Figure
           label={t("bought")}
           value={formatNumber(product.itemsBought)}
-          emphasis
           detail={line(ofAll === null ? t("noneSold") : "oneIn" in ofAll ? t("oneInSold", { count: ofAll.oneIn }) : t("shareSold", { share: ofAll.percent }))}
         />
         {startedHere}
@@ -128,9 +129,9 @@ export function PageBoxes({ answer, page }: { answer: PageAnswer; page: string }
       {views}
       {startedHere}
       <Figure
-        label={sale && !sale.shop ? t("converted") : t("whoBought")}
+        label={sale && !sale.shop ? t("convertedShort") : t("whoBoughtShort")}
+        about={sale && !sale.shop ? t("converted") : t("whoBought")}
         value={sale ? formatNumber(sale.visits) : boxes === undefined ? "…" : "–"}
-        emphasis
         detail={sale ? <>
           {line(t("ofThem", { share: formatPercent(share) }))}
           {quiet(t("wholeWebsite", { share: formatPercent(websiteShare) }))}
@@ -138,7 +139,7 @@ export function PageBoxes({ answer, page }: { answer: PageAnswer; page: string }
         </> : boxes === undefined ? null : quiet(t("noSale"))}
       />
       <Figure
-        label={t("scrolled")}
+        label={t("scrolledShort")} about={t("scrolled")}
         value={story.live && story.read === null ? "…" : formatPercent(story.read)}
         detail={story.read === null && !story.live ? quiet(t("notCounting")) : <>
           {line(t("ofPeople"))}

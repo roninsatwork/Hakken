@@ -1,5 +1,6 @@
 "use client";
 
+import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { lazy, Suspense, use, useState } from "react";
 import { formatDateTime } from "@/src/lib/dates";
 import Link from "next/link";
@@ -7,10 +8,12 @@ import { useRouter } from "next/navigation";
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
-import { ArrowLeft, ChevronDown, Loader2, Save } from "lucide-react";
+import { ChevronDown, Loader2, Save } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/src/ui/lib/utils";
-import { Button } from "@/src/ui/components/screens/Button";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
+import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { Field } from "@/src/ui/components/screens/Field";
@@ -174,38 +177,27 @@ export default function ModelPricingPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="flex flex-col gap-5 w-full h-full pb-12">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border-dim pb-5">
-        <div className="flex items-center gap-4">
-          <Button
-            variant="icon"
-            onClick={() => router.push("/admin/ai/models/catalogue")}
-            aria-label={t("back")}
-            className="flex h-10 w-10 flex-shrink-0 items-center justify-center p-0 border border-border-dim bg-sidebar/40"
+      {/* A record's page: the kit's header, its way back on a quiet row above the title (never an arrow box). */}
+      <DetailHeader
+        back={{ label: t("back"), href: "/admin/ai/models/catalogue" }}
+        title={model.friendlyName || model.displayName || model.modelId}
+        description={<span className="font-mono">{model.providerModelId || model.modelId}</span>}
+        pills={
+          <StatusLabel tone={model.isEnabled ? "success" : "neutral"}>
+            {model.isEnabled ? t("active") : t("inactive")}
+          </StatusLabel>
+        }
+        action={
+          <WriteButton
+            onClick={handleSave}
+            disabled={action.isBusy("save")}
+            className={buttonClasses("brand")}
           >
-            <ArrowLeft className="w-4 h-4 text-secondary" />
-          </Button>
-          <div>
-            <h1 className="text-[24px] font-semibold tracking-tight text-foreground">
-              {model.friendlyName || model.displayName || model.modelId}
-            </h1>
-            <div className="flex items-center gap-2 mt-1 text-[12px]">
-              <span className="font-mono text-secondary">{model.providerModelId || model.modelId}</span>
-              <span className="text-muted">·</span>
-              <span className={cn("font-medium", model.isEnabled ? "text-[#10b981]" : "text-muted")}>
-                {model.isEnabled ? t("active") : t("inactive")}
-              </span>
-            </div>
-          </div>
-        </div>
-        <WriteButton
-          onClick={handleSave}
-          disabled={action.isBusy("save")}
-          className="h-10 px-5 rounded-[8px] bg-brand text-on-brand text-[13px] font-medium flex items-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-50"
-        >
-          {action.isBusy("save") ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          {t("save")}
-        </WriteButton>
-      </div>
+            {action.isBusy("save") ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+            {t("save")}
+          </WriteButton>
+        }
+      />
       <SaveError>{saveError}</SaveError>
 
       {/* What this model is doing, which is the question the old "Legacy
@@ -231,16 +223,15 @@ export default function ModelPricingPage({ params }: { params: Promise<{ id: str
           <WriteButton
             type="button"
             onClick={openDefaultConfirmation}
-            className="h-9 shrink-0 rounded-[8px] border border-border-dim px-4 text-[12px] font-medium text-secondary transition-colors hover:text-foreground"
+            className={buttonClasses("outline", "shrink-0")}
           >
             {t("makeDefaultButton")}
           </WriteButton>
         )}
       </div>
 
-      <section className="border border-border-dim rounded-[8px] bg-card px-5 py-5">
-        <h2 className="text-[14px] font-semibold text-foreground">{t("nameTitle")}</h2>
-        <p className="text-[12px] text-secondary mt-1 mb-4">
+      <SettingsCard title={t("nameTitle")}>
+        <p className="text-[12px] text-secondary">
           {t("nameSub")}
         </p>
         {/* The heading above already names this box. */}
@@ -252,11 +243,10 @@ export default function ModelPricingPage({ params }: { params: Promise<{ id: str
           placeholder={model.displayName}
           className="max-w-md"
         />
-      </section>
+      </SettingsCard>
 
-      <section className="border border-border-dim rounded-[8px] bg-card px-5 py-5">
-        <h2 className="text-[14px] font-semibold text-foreground">{t("costTitle")}</h2>
-        <p className="text-[12px] text-secondary mt-1 mb-4">
+      <SettingsCard title={t("costTitle")}>
+        <p className="text-[12px] text-secondary">
           {t("costSub")}
         </p>
 
@@ -288,7 +278,7 @@ export default function ModelPricingPage({ params }: { params: Promise<{ id: str
         </button>
 
         {showMorePrices && (
-          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl border-t border-border-dim pt-4">
+          <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl border-t border-line-faint pt-4">
             <PriceField
               label={t("priceInLong")}
               value={standardAbove}
@@ -308,7 +298,7 @@ export default function ModelPricingPage({ params }: { params: Promise<{ id: str
             />
           </div>
         )}
-      </section>
+      </SettingsCard>
 
       {/* Nine read-only fields became one line. Three of them read "Not
           recorded" on every model, three were constants that never varied, and

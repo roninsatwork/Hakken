@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { readFixture } from "../../src/test/readFixture";
-import { viewsCountedDifferently } from "./viewsCounted";
+import { LEAST_VISITS, viewsCountedDifferently } from "./viewsCounted";
 
 type Website = { views: number; viewsBefore: number; visits: number; visitsBefore: number };
 const allPages = readFixture("moreHandlesAllPages") as Record<string, { website: Website }>;
@@ -22,8 +22,14 @@ describe("page views that look counted differently", () => {
     expect(viewsCountedDifferently({ views: 5_000, viewsBefore: 10_000, visits: 1_000, visitsBefore: 2_000 })).toBeNull();
   });
 
-  test("a small website's figures move by chance, so it says nothing", () => {
-    expect(viewsCountedDifferently({ views: 900, viewsBefore: 300, visits: 300, visitsBefore: 300 })).toBeNull();
+  test("a small website's month says so too: ronins.co.uk's November against its October", () => {
+    expect(viewsCountedDifferently({ views: 338, viewsBefore: 622, visits: 288, visitsBefore: 245 })).toEqual({ pagesAVisit: 1.2, pagesAVisitBefore: 2.5 });
+  });
+
+  test("too few visits move by chance, so it says nothing", () => {
+    const few = LEAST_VISITS - 1;
+    expect(viewsCountedDifferently({ views: few * 3, viewsBefore: few, visits: few, visitsBefore: few })).toBeNull();
+    expect(viewsCountedDifferently({ views: few * 3, viewsBefore: 900, visits: few, visitsBefore: 900 })).toBeNull();
   });
 
   test("a figure it hasn't got says nothing", () => {

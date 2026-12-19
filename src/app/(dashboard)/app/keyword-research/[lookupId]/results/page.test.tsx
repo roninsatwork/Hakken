@@ -98,11 +98,11 @@ describe("a lookup's Google's results", () => {
     expect(box("keywordResearch.results.yourPosition")).toHaveTextContent("18");
     expect(box("keywordResearch.results.yourPosition")).toHaveTextContent("keywordResearch.results.positionPage 2");
     // Plug & Play is in the top ten, Lightflows isn't.
-    expect(box("keywordResearch.results.competitors")).toHaveTextContent("1");
-    expect(box("keywordResearch.results.competitors")).toHaveTextContent("keywordResearch.results.competitorsSome 1 2");
+    expect(box("keywordResearch.results.competitorsShort")).toHaveTextContent("1");
+    expect(box("keywordResearch.results.competitorsShort")).toHaveTextContent("keywordResearch.results.competitorsSome 1 2");
     // Page rank out of 1,000: awwwards.com's strength of 89 out of 100.
-    expect(box("keywordResearch.results.highestRank")).toHaveTextContent("890");
-    expect(box("keywordResearch.results.highestRank")).toHaveTextContent("awwwards.com");
+    expect(box("keywordResearch.results.highestRankShort")).toHaveTextContent("890");
+    expect(box("keywordResearch.results.highestRankShort")).toHaveTextContent("awwwards.com");
     expect(box("keywordResearch.results.topTraffic")).toHaveTextContent("16,700");
   });
 
@@ -241,9 +241,9 @@ describe("a result's own page", () => {
 
     expect(box("keywordResearch.results.pageRank")).toHaveTextContent("640");
     expect(box("keywordResearch.results.pageRank")).toHaveTextContent("keywordResearch.result.pageRankDetail");
-    expect(box("keywordResearch.result.refDomains")).toHaveTextContent("1,700");
+    expect(box("keywordResearch.result.refDomainsShort")).toHaveTextContent("1,700");
     expect(box("keywordResearch.result.traffic")).toHaveTextContent("2,200");
-    expect(box("keywordResearch.result.keywords")).toHaveTextContent("113");
+    expect(box("keywordResearch.result.keywordsShort")).toHaveTextContent("113");
     expect(screen.getByText("Web Design Agency London | Plug & Play")).toBeInTheDocument();
     expect(screen.getAllByText("web design agency").length).toBeGreaterThan(0);
   });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { countLine, datedHere } from "@/src/ui/components/charts/ChartUpdates";
 import {
   CHART_SERIES_EMERALD,
   CHART_SERIES_VIOLET,
@@ -12,11 +12,9 @@ import type { Id } from "@/convex/_generated/dataModel";
 import {
   Building2,
   Users,
-  Activity,
   TrendingUp,
   Loader2,
   BrainCircuit,
-  Layers,
   Network
 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -25,12 +23,15 @@ import { motion } from "framer-motion";
 import { CHART_CROSSHAIR, ChartTooltip } from "@/src/ui/components/charts/ChartTooltip";
 import { ChartReveal, revealKey } from "@/src/ui/components/screens/ChartReveal";
 import ChartExportWrapper from "@/src/ui/components/charts/ChartExportWrapper";
-import TimeframeDropdown from "@/src/ui/components/TimeframeDropdown";
+import { DatesMenu } from "@/src/ui/components/screens/DatesMenu";
+import { useAdminDates } from "../../../../_components/useAdminDates";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Leaderboard } from "@/src/ui/components/screens/Leaderboard";
-import type { LucideIcon } from "lucide-react";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
 import { IncompleteFiguresNotice } from "@/src/ui/components/screens/IncompleteFiguresNotice";
 
+const DatedChart = dynamic(() => import("@/src/ui/components/charts/DatedChart").then((module) => module.DatedChart));
 const AreaChart = dynamic(() => import("recharts").then((module) => module.AreaChart));
 const Area = dynamic(() => import("recharts").then((module) => module.Area));
 const XAxis = dynamic(() => import("recharts").then((module) => module.XAxis));
@@ -39,15 +40,6 @@ const CartesianGrid = dynamic(() => import("recharts").then((module) => module.C
 const RechartsTooltip = dynamic(() => import("recharts").then((module) => module.Tooltip));
 const ResponsiveContainer = dynamic(() => import("recharts").then((module) => module.ResponsiveContainer));
 
-type TimeframeOption = "today" | "yesterday" | "7d" | "14d" | "30d" | "60d" | "90d" | "180d" | "365d" | "ytd" | "custom";
-
-type MetricBlockProps = {
-  title: string;
-  value: string;
-  sub: string;
-  icon: LucideIcon;
-  delay?: number;
-};
 
 type ProviderDistributionRow = {
   providerKey: string;
@@ -65,42 +57,12 @@ function formatProviderName(providerKey: string, unknownLabel: string) {
   return providerKey;
 }
 
-const MetricBlock = ({ title, value, sub, icon: Icon, delay = 0 }: MetricBlockProps) => (
-  <motion.div
-    initial={{ opacity: 0, y: 15 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ delay }}
-    className="flex flex-col gap-3 p-6 rounded-[20px] bg-card/40 backdrop-blur-2xl border border-border-dim shadow-sm relative overflow-hidden group hover:border-brand/30 transition-colors"
-  >
-    <div className="absolute top-0 right-0 w-32 h-32 bg-brand/5 blur-[40px] rounded-full pointer-events-none -translate-y-10 translate-x-10 group-hover:bg-brand/10 transition-colors" />
-    <div className="flex items-center gap-3 text-secondary">
-      <Icon className="w-5 h-5 opacity-70 text-brand" />
-      <span className="text-[13px] font-medium tracking-wide">{title}</span>
-    </div>
-    <div className="flex flex-col gap-1 z-10">
-      <span className="text-3xl font-bold tracking-tight text-foreground">{value}</span>
-      <span className="text-[11px] font-mono tracking-widest uppercase text-muted/80">{sub}</span>
-    </div>
-  </motion.div>
-);
-
 const ProviderUsageList = ({ providers }: { providers?: ProviderDistributionRow[] }) => {
   const t = useTranslations("admin.companyDetails.providerUsage");
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 15 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.45 }}
-      className="bg-foreground/[0.02] border border-border-dim rounded-[24px] overflow-hidden flex flex-col shadow-lg backdrop-blur-xl"
-    >
-      <div className="px-6 py-5 border-b border-border-dim bg-foreground/[0.03] flex flex-col gap-1.5">
-        <div className="flex items-center gap-3">
-          <Network className="w-4 h-4 text-brand opacity-80" />
-          <h2 className="text-[14px] font-bold text-foreground">{t("title")}</h2>
-        </div>
-        <span className="text-[11px] font-mono tracking-widest text-muted opacity-60 uppercase">{t("subtitle")}</span>
-      </div>
-      <div className="flex flex-col p-4">
+    <section className="flex flex-col gap-[22px]">
+      <SectionBar number={2} icon={<Network />} title={t("title")} description={t("subtitle")} />
+      <div className="flex flex-col">
         {/* Unranked: this is every provider there is, not the leaders of a
             longer list, and numbering it would imply a race it is not in. */}
         <Leaderboard<ProviderDistributionRow>
@@ -121,7 +83,7 @@ const ProviderUsageList = ({ providers }: { providers?: ProviderDistributionRow[
           ]}
         />
       </div>
-    </motion.section>
+    </section>
   );
 };
 
@@ -130,15 +92,11 @@ export default function CompanyAiUsagePage() {
   const companyId = params.id as Id<"companies">;
   const t = useTranslations('admin.companyDetails');
 
-  const [timeframe, setTimeframe] = useState<TimeframeOption>("30d");
-  const [customStart, setCustomStart] = useState<string>("");
-  const [customEnd, setCustomEnd] = useState<string>("");
+  const dates = useAdminDates();
 
   const data = useQuery(api.analytics.getCompanyMetrics, {
     companyId,
-    timeframe,
-    customStart: (timeframe === "custom" && customStart) ? new Date(customStart).getTime() : undefined,
-    customEnd: (timeframe === "custom" && customEnd) ? new Date(customEnd).getTime() + 86399999 : undefined
+    ...dates.range,
   });
 
   const planStatus = useQuery(api.plans.getCompanyPlanStatus, { companyId });
@@ -150,23 +108,14 @@ export default function CompanyAiUsagePage() {
   };
 
   return (
-    <div className="flex flex-col gap-8 w-full pb-12 antialiased">
+    <div className="flex flex-col gap-9 w-full pb-12 antialiased">
       <IncompleteFiguresNotice coverage={data?.coverage} />
       <PageHeader
-        icon={<Building2 className="w-6 h-6 text-[#10b981]" />}
+        icon={<Building2 className="w-6 h-6 text-brand" />}
         title={t('aiUsageTitle')}
         description={t('aiUsageSubtitle')}
         action={
-          <div className="flex flex-col items-end gap-3 z-20">
-            <TimeframeDropdown
-              timeframe={timeframe}
-              setTimeframe={setTimeframe}
-              customStart={customStart}
-              setCustomStart={setCustomStart}
-              customEnd={customEnd}
-              setCustomEnd={setCustomEnd}
-            />
-          </div>
+          <DatesMenu value={dates.choice} newest={null} onChange={dates.setChoice} />
         }
       />
 
@@ -179,151 +128,137 @@ export default function CompanyAiUsagePage() {
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="flex flex-col gap-8 w-full"
+          className="flex flex-col gap-9 w-full"
         >
-          {/* SaaS Core Row */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            <MetricBlock
-              icon={Activity}
-              title={t('metrics.tokenVolume')}
+          <FigureRow>
+            <Figure
+              label={t('metrics.tokenVolume')}
               value={(data.aggregates.totalTokens ?? 0).toLocaleString()}
-              sub={`${(data.aggregates.totalInputTokens ?? 0).toLocaleString()} IN • ${(data.aggregates.totalOutputTokens ?? 0).toLocaleString()} OUT`}
-              delay={0.1}
+              detail={<span className="text-secondary">{t("metrics.tokensInOut", { input: (data.aggregates.totalInputTokens ?? 0).toLocaleString(), output: (data.aggregates.totalOutputTokens ?? 0).toLocaleString() })}</span>}
             />
-            <MetricBlock
-              icon={Layers}
-              title={t("monthlyQuota")}
+            <Figure
+              label={t("monthlyQuota")}
               value={(planStatus?.messagesUsed ?? 0).toLocaleString()}
-              sub={planStatus ? `Limit: ${planStatus.messageLimit === -1 ? 'Unlimited' : (planStatus.messageLimit ?? 0).toLocaleString()}` : "Fetching..."}
-              delay={0.2}
+              detail={
+                <span className="text-secondary">
+                  {planStatus
+                    ? planStatus.messageLimit === -1
+                      ? t("metrics.noLimit")
+                      : t("metrics.limit", { limit: (planStatus.messageLimit ?? 0).toLocaleString() })
+                    : t("metrics.loading")}
+                </span>
+              }
             />
-            <MetricBlock
-              icon={BrainCircuit}
-              title={t("knowledgeAssets")}
+            <Figure
+              label={t("knowledgeAssets")}
               value={(data.aggregates.knowledgeDocuments ?? 0).toLocaleString()}
-              sub={t("knowledgeAssetsSub").toUpperCase()}
-              delay={0.3}
+              detail={<span className="text-secondary">{t("knowledgeAssetsSub")}</span>}
             />
-            <MetricBlock
-              icon={Users}
-              title={t('metrics.activeIndividuals')}
+            <Figure
+              label={t('metrics.activeIndividuals')}
               value={(data.aggregates.activeUsers ?? 0).toLocaleString()}
-              sub={t('metrics.loginsDesc')}
-              delay={0.4}
+              detail={<span className="text-secondary">{t('metrics.loginsDesc')}</span>}
             />
-          </div>
+          </FigureRow>
 
           {/* Main Analytical Dynamic Recharts Span */}
-          <div className="flex flex-col gap-6 mt-[-12px]">
+          <div className="flex flex-col gap-6">
             <ChartExportWrapper exportName={`company-${companyId}-daily`} className="w-full flex">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.4 }}
-              className="w-full flex flex-col p-6 rounded-[24px] bg-[#00000005] dark:bg-[#ffffff05] border border-border-dim shadow-lg min-h-[400px]"
-            >
-              <div className="flex items-center justify-between mb-8">
-                <div className="flex items-center gap-3">
-                  <TrendingUp className="w-5 h-5 text-brand" />
-                  <h3 className="text-[15px] font-bold tracking-wide">{getAggregationLabel(data.aggregates.aggregationType)}</h3>
-                </div>
-              </div>
+            <div className="w-full flex flex-col gap-[22px] min-h-[400px]">
+              <SectionBar number={1} icon={<TrendingUp />} title={getAggregationLabel(data.aggregates.aggregationType)} />
 
-              <div className="w-full h-[300px] min-h-[300px]">
+              <div className="w-full min-h-[300px]">
                 {data.timeline && data.timeline.length > 0 ? (
-                  <ChartReveal replay={revealKey(data.timeline, "date")}>
-                    <ResponsiveContainer width="100%" height={300} debounce={50}>
-                      <AreaChart data={data.timeline}>
-                        <defs>
-                          <linearGradient id="colorInternal" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor={CHART_SERIES_VIOLET} stopOpacity={0.1} />
-                            <stop offset="95%" stopColor={CHART_SERIES_VIOLET} stopOpacity={0} />
-                          </linearGradient>
-                          <linearGradient id="colorExternal" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor={CHART_SERIES_EMERALD} stopOpacity={0.1} />
-                            <stop offset="95%" stopColor={CHART_SERIES_EMERALD} stopOpacity={0} />
-                          </linearGradient>
-                        </defs>
-                        <XAxis
-                          dataKey="date"
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fontSize: 11, fill: '#888888' }}
-                          dy={10}
-                        />
-                        <YAxis
-                          yAxisId="left"
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fontSize: 11, fill: '#888888' }}
-                          width={40}
-                        />
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ffffff10" />
-                        <RechartsTooltip
-                          cursor={CHART_CROSSHAIR}
-                          content={
-                            <ChartTooltip
-                              seriesLabel={(entry) =>
-                                entry.dataKey === "internalMessages" ? t("internalExecutions") : t("externalWidgetTraffic")
+                  <DatedChart name="company-messages" xKey="date" rows={data.timeline} updates={{ source: datedHere(data.timeline, ({ internalMessages, externalMessages }) => ({ internalMessages, externalMessages })), lines: [countLine("internalMessages", t("internalExecutions"), (value) => value.toLocaleString("en-GB")), countLine("externalMessages", t("externalWidgetTraffic"), (value) => value.toLocaleString("en-GB"))] }}>
+                    {({ top, axis, lengths }) => (
+                      <ChartReveal replay={revealKey(data.timeline, "date")}>
+                        <ResponsiveContainer width="100%" height={300} debounce={50}>
+                          <AreaChart data={data.timeline} margin={{ top: top(5), right: 5, bottom: 5, left: 5 }}>
+                            <defs>
+                              <linearGradient id="colorInternal" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor={CHART_SERIES_VIOLET} stopOpacity={0.1} />
+                                <stop offset="95%" stopColor={CHART_SERIES_VIOLET} stopOpacity={0} />
+                              </linearGradient>
+                              <linearGradient id="colorExternal" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor={CHART_SERIES_EMERALD} stopOpacity={0.1} />
+                                <stop offset="95%" stopColor={CHART_SERIES_EMERALD} stopOpacity={0} />
+                              </linearGradient>
+                            </defs>
+                            <XAxis {...axis}
+                              dataKey="date"
+                              axisLine={false}
+                              tickLine={false}
+                              tick={{ fontSize: 11, fill: '#888888' }}
+                              dy={10}
+                            />
+                            <YAxis
+                              yAxisId="left"
+                              axisLine={false}
+                              tickLine={false}
+                              tick={{ fontSize: 11, fill: '#888888' }}
+                              width={40}
+                            />
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ffffff10" />
+                            <RechartsTooltip
+                              cursor={CHART_CROSSHAIR}
+                              content={
+                                <ChartTooltip
+                                  seriesLabel={(entry) =>
+                                    entry.dataKey === "internalMessages" ? t("internalExecutions") : t("externalWidgetTraffic")
+                                  }
+                                />
                               }
                             />
-                          }
-                        />
 
-                        {/* No entrance animation: it can wedge and render the series as nothing — see GovernanceRunsChart.tsx. */}
-                        <Area isAnimationActive={false}
-                          yAxisId="left"
-                          type="monotone"
-                          dataKey="internalMessages"
-                          stroke={CHART_SERIES_VIOLET}
-                          strokeWidth={3}
-                          fillOpacity={1}
-                          fill="url(#colorInternal)"
-                        />
-                        <Area isAnimationActive={false}
-                          yAxisId="left"
-                          type="monotone"
-                          dataKey="externalMessages"
-                          stroke={CHART_SERIES_EMERALD}
-                          strokeWidth={3}
-                          fillOpacity={1}
-                          fill="url(#colorExternal)"
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </ChartReveal>
+                            {/* No entrance animation: it can wedge and render the series as nothing — see GovernanceRunsChart.tsx. */}
+                            <Area isAnimationActive={false}
+                              yAxisId="left"
+                              type="monotone"
+                              dataKey="internalMessages"
+                              stroke={CHART_SERIES_VIOLET}
+                              strokeWidth={3}
+                              fillOpacity={1}
+                              fill="url(#colorInternal)"
+                            />
+                            <Area isAnimationActive={false}
+                              yAxisId="left"
+                              type="monotone"
+                              dataKey="externalMessages"
+                              stroke={CHART_SERIES_EMERALD}
+                              strokeWidth={3}
+                              fillOpacity={1}
+                              fill="url(#colorExternal)"
+                            />
+                            {lengths}
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      </ChartReveal>
+                    )}
+                  </DatedChart>
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center text-muted opacity-50 relative z-10 bottom-8">
                     <AreaChart className="w-12 h-12 mb-3" />
-                    <span className="text-[12px] uppercase font-mono tracking-widest">{t('chart.noData')}</span>
+                    <span className="text-[12px]">{t('chart.noData')}</span>
                   </div>
                 )}
               </div>
-            </motion.div>
+            </div>
             </ChartExportWrapper>
           </div>
 
           <ProviderUsageList providers={data.providerDistribution} />
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-2">
-            <motion.section
-              initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}
-              className="bg-foreground/[0.02] border border-border-dim rounded-[24px] overflow-hidden flex flex-col shadow-lg backdrop-blur-xl"
-            >
-              <div className="px-6 py-5 border-b border-border-dim bg-foreground/[0.03] flex flex-col gap-1.5">
-                <div className="flex items-center gap-3">
-                  <Users className="w-4 h-4 text-brand opacity-80" />
-                  <h2 className="text-[14px] font-bold text-foreground">{t('leaderboard.title')}</h2>
-                </div>
-              </div>
-              <div className="flex flex-col p-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section className="flex flex-col gap-[22px]">
+              <SectionBar number={3} icon={<Users />} title={t('leaderboard.title')} />
+              <div className="flex flex-col">
                 <Leaderboard
                   rows={data.topUsers}
                   rowKey={(user) => user.id}
                   nameHeader={t('leaderboard.personColumn')}
                   name={(user) => user.name}
                   sub={(user) => user.email}
-                  avatar={{ src: (user) => user.image, shape: "circle" }}
+                  avatar={{ src: (user) => user.image }}
                   empty={t('leaderboard.empty')}
                   stats={[
                     {
@@ -334,26 +269,18 @@ export default function CompanyAiUsagePage() {
                   ]}
                 />
               </div>
-            </motion.section>
+            </section>
 
-            <motion.section
-              initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}
-              className="bg-foreground/[0.02] border border-border-dim rounded-[24px] overflow-hidden flex flex-col shadow-lg backdrop-blur-xl"
-            >
-              <div className="px-6 py-5 border-b border-border-dim bg-foreground/[0.03] flex flex-col gap-1.5">
-                <div className="flex items-center gap-3">
-                  <BrainCircuit className="w-4 h-4 text-brand opacity-80" />
-                  <h2 className="text-[14px] font-bold text-foreground">{t('leaderboard.orchestratorsTitle')}</h2>
-                </div>
-              </div>
-              <div className="flex flex-col p-4">
+            <section className="flex flex-col gap-[22px]">
+              <SectionBar number={4} icon={<BrainCircuit />} title={t('leaderboard.orchestratorsTitle')} />
+              <div className="flex flex-col">
                 <Leaderboard
                   rows={data.topAgents}
                   rowKey={(agent) => agent.id}
                   nameHeader={t('leaderboard.agentColumn')}
                   name={(agent) => agent.name}
                   sub={() => t('leaderboard.agentType')}
-                  avatar={{ src: (agent) => agent.avatar, shape: "rounded" }}
+                  avatar={{ src: (agent) => agent.avatar }}
                   empty={t('leaderboard.empty')}
                   stats={[
                     {
@@ -364,7 +291,7 @@ export default function CompanyAiUsagePage() {
                   ]}
                 />
               </div>
-            </motion.section>
+            </section>
           </div>
 
         </motion.div>

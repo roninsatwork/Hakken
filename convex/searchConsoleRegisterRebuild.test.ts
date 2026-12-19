@@ -104,6 +104,8 @@ describe("New and lost's register rebuilt from Google", () => {
   test("holds what Google showed in the country, each day the website holds, with its day counts", async () => {
     const { t, siteId } = await setup();
     const asks = fakeGoogle();
+    // Once Google has finished the newest day: a day still settling isn't noted (`listsSettled`, 17 December 2026).
+    vi.setSystemTime(NOW + 4 * 24 * 60 * 60 * 1000);
     await t.action(internal.searchConsoleRegisterRebuild.rebuildRegister, {});
     await finishScheduled(t);
     expect(await register(t, siteId)).toEqual([

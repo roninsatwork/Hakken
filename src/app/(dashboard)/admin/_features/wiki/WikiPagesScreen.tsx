@@ -20,7 +20,6 @@ import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
-import { RowIconButton } from "@/src/ui/components/screens/Table";
 import { TableFilterSelect } from "@/src/ui/components/screens/TableControls";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
@@ -89,30 +88,10 @@ export function WikiPagesScreen({ companyId, basePath }: { companyId?: Id<"compa
   // Taking pages off the shelf (Anthony, 2026-08-20: clearing a workspace's
   // documents left "the wiki still full" with no way to empty it).
   const action = useAdminAction({ scope: "admin-wiki-pages" });
-  const deletePageCompany = useMutation(api.wikiPages.deletePageForCompany);
-  const deletePageGlobal = useMutation(api.wikiPages.deletePageForGlobal);
   const clearWikiCompany = useMutation(api.wikiPages.clearWikiForCompany);
-  const [pageToDelete, setPageToDelete] = useState<{ pageId: Id<"wikiPages">; title: string } | null>(null);
-  const [deletePageError, setDeletePageError] = useState("");
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
   const [clearWikiError, setClearWikiError] = useState("");
 
-  const handleConfirmPageDelete = async () => {
-    if (!pageToDelete) return;
-    setDeletePageError("");
-    const outcome = await action.run(
-      () =>
-        companyId
-          ? deletePageCompany({ companyId, pageId: pageToDelete.pageId })
-          : deletePageGlobal({ pageId: pageToDelete.pageId }),
-      { key: "delete", suppressErrorToast: true, fallbackMessage: t("delete.failed") },
-    );
-    if (outcome.ok) {
-      setPageToDelete(null);
-      return;
-    }
-    if (outcome.message) setDeletePageError(outcome.message);
-  };
 
   const handleConfirmClearWiki = async () => {
     if (!companyId) return;
@@ -268,37 +247,8 @@ export function WikiPagesScreen({ companyId, basePath }: { companyId?: Id<"compa
             cell: (row) =>
               row.sourceCount > 0 ? <span className="text-[13px] tabular-nums text-secondary">{row.sourceCount}</span> : <NoFigure />,
           },
-          {
-            key: "actions",
-            hiddenHeader: t("delete.button"),
-            align: "right",
-            // A read-only viewer gets no Delete, as PagePrimaryAction removes itself.
-            cell: (row) =>
-              canWrite ? (
-                <RowIconButton label={t("delete.button")} tone="danger" onClick={() => setPageToDelete({ pageId: row.pageId, title: row.title })}>
-                  <Trash2 className="h-4 w-4" aria-hidden="true" />
-                </RowIconButton>
-              ) : null,
-          },
         ]}
       />
-
-      <ConfirmationModal
-        isOpen={pageToDelete !== null}
-        onClose={() => {
-          setPageToDelete(null);
-          setDeletePageError("");
-        }}
-        title={t("delete.title")}
-        size="sm"
-        cancelLabel={t("delete.cancel")}
-        confirmLabel={t("delete.action")}
-        isSubmitting={action.isBusy("delete")}
-        onConfirm={() => void handleConfirmPageDelete()}
-        error={deletePageError || undefined}
-      >
-        <p>{t("delete.confirm", { title: pageToDelete?.title ?? "" })}</p>
-      </ConfirmationModal>
 
       {companyId ? (
         <ConfirmationModal

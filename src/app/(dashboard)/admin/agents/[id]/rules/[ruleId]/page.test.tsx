@@ -93,7 +93,7 @@ describe("EditAgentRulePage", () => {
 
     await screen.findByPlaceholderText(NAME);
     fireEvent.change(screen.getByPlaceholderText(NAME), { target: { value: "  Office location  " } });
-    fireEvent.click(screen.getByRole("button", { name: `${FORM}.priority.levels.CRITICAL` }));
+    fireEvent.change(screen.getByRole("combobox", { name: `${FORM}.priority.label` }), { target: { value: "CRITICAL" } });
     fireEvent.click(screen.getByRole("button", { name: SUBMIT }));
 
     await waitFor(() => expect(updateRuleMock).toHaveBeenCalled());

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
+import { ChangeLine } from "@/src/ui/components/screens/Change";
 import { Layers } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_TEAL } from "@/src/ui/components/charts/chartPalette";
@@ -19,7 +20,7 @@ import { lastTwelveMonths } from "../../../_components/YearChart";
 import { ukDay } from "@/convex/utils/calendarPeriods";
 import { useSiteRange } from "../../../_components/SiteDateRange";
 import { ListDownload } from "../../../_components/SiteDownloads";
-import { Figure } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figure";
 import { FromToGrid } from "@/src/ui/components/screens/FromToGrid";
 import { ChartReadoutTable } from "@/src/ui/components/charts/ChartReadoutTable";
 import { Meter } from "@/src/ui/components/screens/Meter";
@@ -86,6 +87,7 @@ const sum = (bands: Bands) => BANDS.reduce((total, band) => total + bands[band],
  */
 export default function SiteBandsPage() {
   const t = useTranslations("sites.bands");
+  const tChange = useTranslations("ui.change");
   const tb = useTranslations("sites.overview.bands");
   const to = useTranslations("sites.overview");
   const siteId = useSiteId();
@@ -126,13 +128,12 @@ export default function SiteBandsPage() {
   const partHeld = isPartHeld(coverage);
   const held = coverage?.searches.held ?? null;
 
+  // Under the number, only the move; the check it's set against goes in the box's (i) (docs/design-system/components/Figure).
   const change = (now: number, was: number | undefined) => {
-    if (!before || was === undefined) return <span className="text-muted">{t("noBefore")}</span>;
-    const day = formatShortDay(before.day);
-    const text = now > was ? t("up", { count: formatNumber(now - was), day })
-      : now < was ? t("down", { count: formatNumber(was - now), day })
-        : t("same", { day });
-    return <span className="text-secondary">{text}</span>;
+    if (!before || was === undefined) return <ChangeLine by={null} against={t("noBefore")} />;
+    const against = t("againstCheck", { day: formatShortDay(before.day) });
+    if (now === was) return <ChangeLine by={0} against={against}>{tChange("noChange")}</ChangeLine>;
+    return <ChangeLine by={now - was} neutral against={against}>{tChange(now > was ? "up" : "down", { count: formatNumber(Math.abs(now - was)), change: formatNumber(Math.abs(now - was)) })}</ChangeLine>;
   };
 
   const { rows: movedSorted, tableSort: movedSort } = useSiteSortedList(moved?.rows, MOVED_SORTS, { opening: "volume", name: keywordOf });
@@ -144,7 +145,7 @@ export default function SiteBandsPage() {
   const host = site?.host ?? "site";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<Layers className="h-5 w-5 text-brand" />}
         title={t("title")}
@@ -161,17 +162,20 @@ export default function SiteBandsPage() {
       <SiteSees screen="keywordsBands" seen={moves?.seen} data={sees} />
 
       {latest ? (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <FigureRow columns={3}>
           <Figure
             label={t("pageOne")}
             value={formatNumber(pageOne(latest.bands))}
             detail={(
-              <div className="flex flex-col gap-1">
-                <span className="text-muted">{t("pageOneShare", { share: `${total ? Math.round((pageOne(latest.bands) / total) * 100) : 0}%`, total: formatNumber(total) })}</span>
+              <>
+                <FigureNote>{t("pageOneShare", { share: `${total ? Math.round((pageOne(latest.bands) / total) * 100) : 0}%`, total: formatNumber(total) })}</FigureNote>
                 {change(pageOne(latest.bands), before ? pageOne(before.bands) : undefined)}
+              </>
+            )}
+            foot={(
+              <div className="flex flex-col gap-1">
                 {/* The top three and the rest of page one, side by side in the kit's Meter, each opening its own searches below. */}
                 <HoverArea
-                  className="mt-2"
                   hover={pageOneHover}
                   readout={() => (
                     <ChartTooltipSurface heading={t("pageOne")}>
@@ -203,7 +207,7 @@ export default function SiteBandsPage() {
             href={listHref("keywords", { band: "p11_20" })}
             detail={(
               <div className="flex flex-col gap-1">
-                <span className="text-muted">{t("pageTwoMeaning")}</span>
+                <FigureNote>{t("pageTwoMeaning")}</FigureNote>
                 {change(latest.bands.p11_20, before?.bands.p11_20)}
               </div>
             )}
@@ -213,12 +217,12 @@ export default function SiteBandsPage() {
             value={formatNumber(further(latest.bands))}
             detail={(
               <div className="flex flex-col gap-1">
-                <span className="text-muted">{t("furtherMeaning")}</span>
+                <FigureNote>{t("furtherMeaning")}</FigureNote>
                 {change(further(latest.bands), before ? further(before.bands) : undefined)}
               </div>
             )}
           />
-        </div>
+        </FigureRow>
       ) : null}
 
       <YearBars

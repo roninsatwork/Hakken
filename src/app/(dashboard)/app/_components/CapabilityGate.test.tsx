@@ -7,6 +7,7 @@ import { CapabilityGate } from "./CapabilityGate";
 import TasksLayout from "../tasks/layout";
 import CallsLayout from "../calls/layout";
 import ReceptionLayout from "../reception/layout";
+import KeyTopicsLayout from "../settings/websites/[siteId]/topics/layout";
 import { DEFAULT_COMPANY_MODULE_KEYS } from "@/convex/utils/coreModules";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn() }));
@@ -24,6 +25,8 @@ const SECTIONS = [
   { name: "tasks", Layout: TasksLayout, key: "tasks" },
   { name: "calls", Layout: CallsLayout, key: "calls" },
   { name: "reception", Layout: ReceptionLayout, key: "reception" },
+  // Key topics, its add page and a topic's page, inside a website's Settings: only Insights uses them.
+  { name: "key topics", Layout: KeyTopicsLayout, key: "insights" },
 ] as const;
 
 describe("capability section gates", () => {

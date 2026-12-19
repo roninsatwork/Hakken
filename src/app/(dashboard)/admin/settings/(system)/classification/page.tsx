@@ -5,16 +5,14 @@ import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useRouter } from "next/navigation";
 import { useFormatter, useLocale, useTranslations } from "next-intl";
-import { Layers, Pencil, Plus, Trash2 } from "lucide-react";
+import { Layers, Plus } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
-import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { CLASSIFICATION_TYPES_ROOT, classificationTypeHref } from "./classificationTypeRoutes";
-import { RemoveClassificationTypeDialog, type RemovingType } from "./RemoveClassificationTypeDialog";
 
 type TypeRow = FunctionReturnType<typeof api.classificationTypes.classificationTypeList>["types"][number];
 
@@ -22,8 +20,9 @@ type TypeRow = FunctionReturnType<typeof api.classificationTypes.classificationT
  * System Settings → Classification (docs/plans/active/classification-types-
  * plan.md, CT2; drawn as board 1, approved 2026-10-15): the page types every
  * company's classifications pick from, and how many classifications use
- * each. The pencil, or the row, opens the type's own page;
- * the bin, after a yes, removes an added type no classification uses. A page
+ * each. The row opens the type's own page, where an added type no
+ * classification uses is removed after a yes (a row opens its page or carries
+ * buttons, never both: docs/design-system/components/RowActions). A page
  * inside System Settings, so its header has no rule of its own.
  */
 export default function ClassificationTypesPage() {
@@ -33,14 +32,12 @@ export default function ClassificationTypesPage() {
   const router = useRouter();
   const data = useQuery(api.classificationTypes.classificationTypeList, { language });
   const [pageNumber, setPageNumber] = useState(1);
-  const [removing, setRemoving] = useState<RemovingType | null>(null);
 
   const rows = data?.types;
   const full = data !== undefined && data.types.length >= data.most;
   const totalPages = Math.max(1, Math.ceil((rows?.length ?? 0) / TABLE_PAGE_SIZE));
   const safePage = Math.min(pageNumber, totalPages);
   const open = (row: TypeRow) => router.push(classificationTypeHref(row.key));
-  const removable = (row: TypeRow) => !row.builtIn && row.classifications === 0 && !row.more;
 
   return (
     <div className="flex flex-col gap-6">
@@ -91,29 +88,9 @@ export default function ClassificationTypesPage() {
               </span>
             ),
           },
-          {
-            key: "actions",
-            header: "",
-            hiddenHeader: t("columns.actions"),
-            align: "right",
-            className: "w-24",
-            cell: (row) => (
-              <RowActions alwaysVisible>
-                <RowIconButton navigates label={t("edit", { name: row.name })} onClick={() => open(row)}>
-                  <Pencil className="h-4 w-4" />
-                </RowIconButton>
-                {removable(row) ? (
-                  <RowIconButton tone="danger" label={t("remove", { name: row.name })} onClick={() => setRemoving({ key: row.key, name: row.name })}>
-                    <Trash2 className="h-4 w-4" />
-                  </RowIconButton>
-                ) : null}
-              </RowActions>
-            ),
-          },
         ]}
       />
 
-      <RemoveClassificationTypeDialog removing={removing} onClose={() => setRemoving(null)} onRemoved={() => setRemoving(null)} />
     </div>
   );
 }

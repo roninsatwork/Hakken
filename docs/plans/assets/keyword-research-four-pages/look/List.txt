@@ -11,13 +11,13 @@ figures
   figure: Search volume
   figure: Not in the top #
   figure: #th to #th
+table-download
+  primary-action: Tick keywords to track them
+  download: Download CSV
+table-controls
+  search: Find a keyword…
+  filter: Tracked
 table: Tick every keyword | Keyword | Volume | KD | Position | Page
-  table-bar
-    primary-action: Tick keywords to track them
-    download: Download CSV
-  table-controls
-    search: Find a keyword…
-    filter: Tracked
   checkbox: Tick every keyword
   table-footer
     select: Rows per page

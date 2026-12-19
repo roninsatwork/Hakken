@@ -48,6 +48,7 @@ import {
 } from "./utils/searchConsoleViews";
 import { brandWordsOf, connectionOf, trackedOf } from "./searchConsoleListSources";
 import { GOOGLE_MOST_ROWS, LISTS_OF } from "./searchConsoleApi";
+import { csvCell, csvLine } from "./utils/csv";
 import { EXPORT_FIELDS, exportFileName, exportValue } from "./utils/searchConsoleExport";
 import { type Row as PackedRow } from "./utils/searchConsolePacks";
 import { NOT_SORTED_KIND, pageKindsFrom, type PageKinds, type PageKindSetup } from "./utils/pageKinds";
@@ -113,6 +114,8 @@ const rowValidator = v.object({
   gap: nullable(v.number()),
   /** Keyword cannibalisation: days Google swapped the page it showed most; null for a period not counted day by day. */
   swaps: v.optional(nullable(v.number())),
+  /** A page's clicks from searches of five words or more that Google names (Pages' download, Insights' Freshness). */
+  longTail: v.optional(nullable(v.number())),
   title: v.optional(v.string()), // A page's title, from the website's page list (google-analytics-plan.md GA27): only on the rows shown.
 });
 
@@ -878,18 +881,11 @@ export const exportRows = internalQuery({
       const row = pageKinds && named.kind !== null
         ? { ...named, kind: named.kind === NOT_SORTED_KIND ? "Unclassified" : (pageKinds.nameOf(named.kind) ?? named.kind) }
         : named;
-      return fields.map((field) => cell(exportValue(row, field))).join(",");
+      return csvLine(fields.map((field) => exportValue(row, field)));
     });
     return { host: website?.displayHost ?? "site", lines: inParts(lines), cut: list.cut };
   },
 });
-
-/** A cell of a download: quoted where needed, and never read as a formula by a spreadsheet. */
-function cell(value: string | number | null): string {
-  if (value === null) return "";
-  const text = typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
-  return /[",;\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
 
 /**
  * A list whole, as CSV, built here and returned for the page to save — in the
@@ -915,7 +911,7 @@ export const exportSearchConsoleList = moduleAction({
     const lines = found.lines.flat();
     return {
       fileName: exportFileName(found.host, args.view, args.dimension, args.from, args.to),
-      csv: [headers.map(cell).join(","), ...lines].join("\n"),
+      csv: [headers.map(csvCell).join(","), ...lines].join("\n"),
       rows: lines.length,
       cut: found.cut,
     };

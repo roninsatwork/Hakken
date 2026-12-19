@@ -1,12 +1,10 @@
 "use client";
 
-import { useQuery, useMutation } from "convex/react";
-import { useAdminAction } from "@/src/hooks/useAdminAction";
+import { useQuery } from "convex/react";
 import { useServerPagedTable } from "@/src/hooks/useServerPagedTable";
 import { api } from "@/convex/_generated/api";
-import { lazy, Suspense, useState } from "react";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { Bot, Workflow, Plus, Trash2, Settings } from "lucide-react";
+import { Bot, Workflow, Plus } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -18,13 +16,11 @@ import {
   type AgentWorkKind,
 } from "@/convex/utils/agentWork";
 import { PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
-import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
-import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
-import { SectionMenu } from "../../app/_components/SectionMenu";
 import { CUT_COLUMN } from "../../app/sites/_components/SiteCells";
 import { useSiteSearch } from "../../app/sites/_components/useSiteParam";
 import { useScheduleSummary } from "../_lib/useScheduleSummary";
@@ -34,22 +30,21 @@ type Status = "working" | "active" | "draft";
 const STATUSES: readonly Status[] = ["working", "active", "draft"];
 /** One agent as the list shows it: what it does, when it runs, and its status now. */
 type Row = { agent: Agent; work: AgentWork; runs: string; status: Status };
-type Filters = { what: "all" | AgentWorkKind; when: "all" | AgentRunKind; status: "all" | Status };
+type Filters = { what: AgentWorkKind[]; when: AgentRunKind[]; status: Status[] };
 
-const loadAgentDeleteDialog = () => import("./AgentDeleteDialog");
-const AgentDeleteDialog = lazy(() =>
-  loadAgentDeleteDialog().then((module) => ({ default: module.AgentDeleteDialog })),
-);
 
-/** A choice from the address, or every one. */
-const chosen = <Value extends string>(raw: string | null, allowed: readonly Value[]): Value | "all" =>
-  raw !== null && (allowed as readonly string[]).includes(raw) ? (raw as Value) : "all";
+/** The choices ticked, from the address (`?what=collect,own`), or every one when it names none. */
+const chosen = <Value extends string>(raw: string | null, allowed: readonly Value[]): Value[] => {
+  const picked = (raw ?? "").split(",").filter((value): value is Value => (allowed as readonly string[]).includes(value));
+  return raw === null ? [...allowed] : picked;
+};
 
 /**
  * Agents (docs/plans/active/agents-and-clarity-plan.md, Part 5; drawn on the
  * Hakken — Agents canvas and liked 2026-10-16, after Conterra's agents list):
- * the filters down the left — what an agent does, when it runs, its status —
- * each with its count, following the other choices; then the list itself,
+ * three tick lists beside the search — what an agent does, when it runs, its
+ * status (17 December 2026: filters are tick lists, never a side menu of
+ * counts); then the list itself,
  * every agent's work and when it runs read from its role (`agentWork.ts`) and
  * the Schedules page's own rows, 15 a page. The choices stay in the address.
  *
@@ -71,12 +66,8 @@ export default function AgentsPage() {
   // Live, so the list changes while an agent works instead of saying
   // "Active" identically for a working agent and an idle one.
   const workingAgentIds = useQuery(api.agentRuns.getWorkingAgentIds);
-  const deleteAgent = useMutation(api.agents.deleteAgent);
-  const action = useAdminAction({ scope: "admin-agents-delete" });
 
   const [search, setSearch, term] = useSiteSearch();
-  const [deletingAgent, setDeletingAgent] = useState<Agent | null>(null);
-  const [deleteDialogActivated, setDeleteDialogActivated] = useState(false);
 
   const filters: Filters = {
     what: chosen(params.get("what"), AGENT_WORK_KINDS),
@@ -112,45 +103,30 @@ export default function AgentsPage() {
     return { agent, work, runs: runsOf(work, schedule), status: working.has(agent._id) ? "working" : agent.isActive ? "active" : "draft" };
   };
 
-  // Narrowed and paged on the server, 15 a page; the counts beside each choice, and the exact total, asked once beside it.
+  // Narrowed and paged on the server, 15 a page; the exact total asked once beside it. A filter with every choice
+  // ticked isn't sent.
+  const narrowedBy = <Value extends string>(ticked: Value[], every: readonly Value[]) => (ticked.length === every.length ? undefined : ticked);
   const asked = {
     searchTerm: term || undefined,
-    ...(filters.what !== "all" ? { what: filters.what } : {}),
-    ...(filters.when !== "all" ? { when: filters.when } : {}),
-    ...(filters.status !== "all" ? { status: filters.status } : {}),
+    what: narrowedBy(filters.what, AGENT_WORK_KINDS),
+    when: narrowedBy(filters.when, AGENT_RUN_KINDS),
+    status: narrowedBy(filters.status, STATUSES),
   };
   const agents = useServerPagedTable(api.agents.getPaginatedAgents, asked, TABLE_PAGE_SIZE, { fill: true });
   const counts = useQuery(api.agentInventory.getAgentFilterCounts, asked);
   const pageRows = agents.isLoading ? undefined : agents.rows.map(rowOf);
   const total = counts?.total ?? agents.loadedCount;
   const totalPages = counts ? Math.max(1, Math.ceil(counts.total / TABLE_PAGE_SIZE)) : agents.totalPages;
+  const narrowed = Boolean(asked.what || asked.when || asked.status);
 
-  const hrefWith = (key: keyof Filters, value: string) => {
-    const next = new URLSearchParams(params.toString());
-    if (value === "all") next.delete(key);
-    else next.set(key, value);
-    const query = next.toString();
-    return query ? `${pathname}?${query}` : pathname;
+  /** Ticks go in the address, so they stay as the rows are opened and come back. */
+  const tick = (key: keyof Filters, every: readonly string[]) => (next: string[]) => {
+    const query = new URLSearchParams(params.toString());
+    if (next.length === every.length) query.delete(key);
+    else query.set(key, next.join(","));
+    const rest = query.toString();
+    router.replace(rest ? `${pathname}?${rest}` : pathname);
   };
-  /** A choice's count, and "+" when the counts reached the catalogue's limit. */
-  const countFor = (key: keyof Filters, value: string) => {
-    if (!counts) return null;
-    const count = counts[key][value] ?? 0;
-    return `${count}${counts.capped ? "+" : ""}`;
-  };
-  const group = (key: keyof Filters, values: readonly string[], label: (value: string) => string) => ({
-    id: key,
-    label: t(`filters.${key}`),
-    items: ["all", ...values]
-      // "Your own agents" appears once there is one, or while it is the choice.
-      .filter((value) => key !== "what" || value !== "own" || filters.what === "own" || (counts?.what.own ?? 0) > 0)
-      .map((value) => ({ id: `${key}:${value}`, label: label(value), href: hrefWith(key, value), count: countFor(key, value) })),
-  });
-  const chosenLabels = [
-    filters.what !== "all" ? t(`what.${filters.what}`) : null,
-    filters.when !== "all" ? t(`when.${filters.when}`) : null,
-    filters.status !== "all" ? t(`statusFilter.${filters.status}`) : null,
-  ].filter(Boolean);
 
   /**
    * What this agent actually runs. The runtime applies an agent's own model
@@ -171,20 +147,7 @@ export default function AgentsPage() {
   // ten fields, and work typed into a modal is lost to a stray backdrop click.
   const handleOpenAdd = () => router.push("/admin/agents/new");
 
-  const confirmDelete = async () => {
-    if (!deletingAgent) return;
-    const outcome = await action.run(() => deleteAgent({ id: deletingAgent._id }), {
-      suppressErrorToast: true,
-      fallbackMessage: t("errors.delete"),
-    });
-    if (outcome.ok) setDeletingAgent(null);
-  };
 
-  const openDelete = (agent: Agent) => {
-    void loadAgentDeleteDialog();
-    setDeleteDialogActivated(true);
-    setDeletingAgent(agent);
-  };
 
   const isLoading = agents.isLoading || activeModelsData === undefined;
   const footer = {
@@ -215,30 +178,21 @@ export default function AgentsPage() {
         }
       />
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <aside className="lg:sticky lg:top-4 lg:self-start">
-          <SectionMenu
-            label={t("filters.label")}
-            groups={[
-              group("what", AGENT_WORK_KINDS, (value) => t(`what.${value}`)),
-              group("when", AGENT_RUN_KINDS, (value) => t(`when.${value}`)),
-              group("status", ["active", "working", "draft"], (value) => t(`statusFilter.${value}`)),
-            ]}
-            currentId=""
-            currentIds={[`what:${filters.what}`, `when:${filters.when}`, `status:${filters.status}`]}
-            openAtFirst={["what", "when", "status"]}
-          />
-          <p className="hidden px-3 pt-4 text-[12px] text-muted lg:block">{t("filters.kept")}</p>
-        </aside>
-
+      <div className="flex flex-col">
         <section className="flex min-w-0 flex-col gap-3">
           <DataTable
             rows={isLoading ? undefined : pageRows}
             rowKey={(row) => row.agent._id}
             search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
             onRowClick={(row) => router.push(`/admin/agents/${row.agent._id}`)}
-            cardHeader={<TableBar footer={footer} noun="agents" title={chosenLabels.length ? chosenLabels.join(" · ") : t("table.allAgents")} />}
-            empty={{ icon: <Bot className="w-8 h-8 text-muted/30" />, label: term || chosenLabels.length ? t("table.noneMatch") : t("table.empty") }}
+            filters={
+              <>
+                <TickSelect label={t("filters.what")} everyWord={t("filters.everyWhat")} choices={AGENT_WORK_KINDS.map((key) => ({ key, label: t(`what.${key}`) }))} ticked={filters.what} onChange={tick("what", AGENT_WORK_KINDS)} />
+                <TickSelect label={t("filters.when")} everyWord={t("filters.everyWhen")} choices={AGENT_RUN_KINDS.map((key) => ({ key, label: t(`when.${key}`) }))} ticked={filters.when} onChange={tick("when", AGENT_RUN_KINDS)} />
+                <TickSelect label={t("filters.status")} everyWord={t("filters.everyStatus")} choices={STATUSES.map((key) => ({ key, label: t(`statusFilter.${key}`) }))} ticked={filters.status} onChange={tick("status", STATUSES)} align="end" />
+              </>
+            }
+            empty={{ icon: <Bot className="w-8 h-8 text-muted/30" />, label: term || narrowed ? t("table.noneMatch") : t("table.empty") }}
             footer={footer}
             columns={[
               {
@@ -280,44 +234,11 @@ export default function AgentsPage() {
                   </StatusLabel>
                 ),
               },
-              {
-                key: "actions",
-                header: t("table.actions"),
-                align: "right",
-                cell: (row) => (
-                  <RowActions>
-                    <RowIconButton navigates label={t("table.configure")} onClick={() => router.push(`/admin/agents/${row.agent._id}`)}>
-                      <Settings className="w-4 h-4" />
-                    </RowIconButton>
-                    {/* An agent holding a role is switched off, never deleted (`agents.deleteAgent` refuses it), so only one a person made offers it. */}
-                    {row.agent.systemKey ? null : (
-                      <RowIconButton label={t("buttons.delete")} tone="danger" onClick={() => openDelete(row.agent)}>
-                        <Trash2 className="w-4 h-4" />
-                      </RowIconButton>
-                    )}
-                  </RowActions>
-                ),
-              },
             ]}
           />
         </section>
       </div>
 
-      {deleteDialogActivated && (
-        <Suspense fallback={null}>
-          <AgentDeleteDialog
-            agentName={deletingAgent?.name ?? ""}
-            isOpen={Boolean(deletingAgent)}
-            isSubmitting={action.isBusy()}
-            error={action.error ?? ""}
-            onClose={() => {
-              setDeletingAgent(null);
-              action.clearError();
-            }}
-            onConfirm={confirmDelete}
-          />
-        </Suspense>
-      )}
     </div>
   );
 }

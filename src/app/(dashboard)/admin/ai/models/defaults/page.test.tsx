@@ -12,8 +12,10 @@ vi.mock("@/src/context/SystemSettingsContext", () => ({
 }));
 
 
+const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
   usePathname: vi.fn(() => "/admin/ai/models/defaults"),
+  useRouter: () => ({ push }),
   useSearchParams: vi.fn(() => new URLSearchParams()),
 }));
 
@@ -70,10 +72,12 @@ function getConvexPath(functionReference: unknown) {
 describe("AIModelDefaultsPage", () => {
   const setGlobalModelDefault = vi.fn();
   const clearGlobalModelDefault = vi.fn();
-  const setDefaultModel = vi.fn();
+  const undoModelSwap = vi.fn();
+  let lastSwap: unknown = null;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    lastSwap = null;
     vi.mocked(useQuery).mockImplementation((...args: Parameters<typeof useQuery>) => {
       const queryFn = args[0];
       const path = getConvexPath(queryFn);
@@ -81,48 +85,37 @@ describe("AIModelDefaultsPage", () => {
       // reading the whole catalogue and filtering in the browser.
       if (path.includes("getModelPickerOptions")) return models as unknown as ReturnType<typeof useQuery>;
       if (path.includes("getProviders")) return providers as unknown as ReturnType<typeof useQuery>;
+      if (path.includes("getLastModelSwap")) return lastSwap as ReturnType<typeof useQuery>;
       return defaults as unknown as ReturnType<typeof useQuery>;
     });
     vi.mocked(useMutation).mockImplementation((mutationFn: Parameters<typeof useMutation>[0]) => {
       const path = getConvexPath(mutationFn);
       if (path.includes("clearGlobalModelDefault")) return clearGlobalModelDefault as unknown as ReturnType<typeof useMutation>;
-      if (path.includes("setDefaultModel")) return setDefaultModel as unknown as ReturnType<typeof useMutation>;
+      if (path.includes("undoModelSwap")) return undoModelSwap as unknown as ReturnType<typeof useMutation>;
       return setGlobalModelDefault as unknown as ReturnType<typeof useMutation>;
     });
     setGlobalModelDefault.mockResolvedValue(undefined);
     clearGlobalModelDefault.mockResolvedValue(undefined);
-    setDefaultModel.mockResolvedValue(undefined);
+    undoModelSwap.mockResolvedValue({ jobs: 1, companies: 0, agents: 0 });
   });
 
 
-  it("says what each job is, prices the choice, and flags only the unset rows", () => {
+  it("says what each job does behind its (i), and prices the choice in two columns", () => {
     render(<AIModelDefaultsPage />);
 
-    // The internal key used to be printed under every label, saying the same
-    // word twice — once for a person and once for a machine.
-    expect(screen.queryByText("chat", { exact: true })).not.toBeInTheDocument();
-
-    // A reader has no way to know what "Router" is unless the screen says so.
+    fireEvent.focus(screen.getByRole("button", { name: "What Router does" }));
     expect(screen.getByText(/Deciding which model or skill should handle a request/)).toBeInTheDocument();
-    expect(screen.getByText("Ordinary conversations with people.")).toBeInTheDocument();
 
-    // Cost is the trade-off being made here, shown where it is made.
-    // The unit is stated once in the panel header rather than on all ten rows.
     // Both fixture rows point at the same model, so both show its price.
-    expect(screen.getAllByText("$0.50 in · $1.50 out")).toHaveLength(2);
-    expect(screen.getByText(/Prices are per million tokens/)).toBeInTheDocument();
-
-    // "Configured" on every row carried no information. Only the exception does.
-    expect(screen.queryByText("Configured")).not.toBeInTheDocument();
-    // Both fixture rows now carry a default — the Router one deliberately set to
-    // a model that cannot do the job — so nothing is unset.
-    expect(screen.queryByText("Not set")).not.toBeInTheDocument();
+    expect(screen.getAllByText("$0.50")).toHaveLength(2);
+    expect(screen.getAllByText("$1.50")).toHaveLength(2);
+    expect(screen.getByText(/Prices are for a million tokens/)).toBeInTheDocument();
   });
 
   it("renders platform defaults without provider cards or catalogue filters", async () => {
     render(<AIModelDefaultsPage />);
 
-    expect(screen.getByText("Model Defaults")).toBeInTheDocument();
+    expect(screen.getByText("Model defaults")).toBeInTheDocument();
     expect(screen.getByText("Chat")).toBeInTheDocument();
     expect(screen.queryByPlaceholderText("Search model names or IDs...")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sync" })).not.toBeInTheDocument();
@@ -151,38 +144,47 @@ describe("AIModelDefaultsPage", () => {
     const routerSelect = screen.getAllByRole("combobox")[1];
     expect((routerSelect as HTMLSelectElement).value).toBe("chat-model");
 
-    expect(screen.getByRole("option", { name: /cannot do this job/i })).toBeInTheDocument();
-    expect(screen.getByText(/the work falls through to whatever is set below it/i)).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /can't do this job/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "This model is switched off or can't do this job" })).toBeInTheDocument();
   });
 
-  /**
-   * Reassigning every job is a real decision, so it asks.
-   *
-   * This action arrived here from a hover-revealed *Make Default* button on a
-   * Model Catalogue row, where it read as marking a favourite and fired
-   * immediately. It rewrites every row on this screen, so it belongs where those
-   * rows are visible and it must not act on a single click.
-   */
-  it("asks before pointing every job at one model", async () => {
+  it("names a default whose model is switched off, rather than saying there's none", () => {
+    defaults.defaults.push({ useCase: "title", default: { modelId: "gone", model: { displayName: "Gone Model" } } } as never);
+    try {
+      render(<AIModelDefaultsPage />);
+      expect(screen.getByRole("combobox", { name: "Model for Title" })).toHaveDisplayValue("Gone Model (switched off)");
+    } finally {
+      defaults.defaults.pop();
+    }
+  });
+
+  it("opens the swap from its one main button, with no swap to undo", () => {
     render(<AIModelDefaultsPage />);
 
-    const everyJobSelect = screen.getAllByRole("combobox").at(-1)!;
-    fireEvent.change(everyJobSelect, { target: { value: "model_1" } });
-    fireEvent.click(screen.getByRole("button", { name: "Apply" }));
+    expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Swap a model" }));
+    expect(push).toHaveBeenCalledWith("/admin/ai/models/defaults/swap");
+  });
 
-    // Nothing has been written yet — the click opened a confirmation.
-    expect(setDefaultModel).not.toHaveBeenCalled();
-    expect(await screen.findByText(/will take over/i)).toBeInTheDocument();
-    // The fixture model supports chat only, so the dialog must say it takes one
-    // of the two rows and names the one it cannot do — rather than claiming
-    // "every job" and quietly skipping it.
-    expect(screen.getByText(/take over 1 of the 2 jobs/i)).toBeInTheDocument();
-    expect(screen.getByText(/It cannot do Router/i)).toBeInTheDocument();
+  it("offers no Undo while the old model is switched off, and says why", () => {
+    lastSwap = { id: "swap_1", from: "Old Model", to: "New Model", stillThere: { jobs: 1, companies: 0, agents: 0 }, canUndo: false };
+    render(<AIModelDefaultsPage />);
+    expect(screen.getByText("1 job now uses New Model. To undo this, Old Model and its provider both have to be switched on.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Apply to every job" }));
+  it("says what the last swap moved, and puts it back", async () => {
+    lastSwap = { id: "swap_1", from: "Old Model", to: "New Model", stillThere: { jobs: 9, companies: 1, agents: 5 }, canUndo: true };
+    const { rerender } = render(<AIModelDefaultsPage />);
+    expect(screen.getByText("9 jobs, 1 company job and 5 agents now use New Model.")).toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(setDefaultModel).toHaveBeenCalledWith({ modelId: "model_1" });
-    });
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(undoModelSwap).toHaveBeenCalledWith({ id: "swap_1" }));
+
+    // Once it's back there's no swap left to undo, and the page says what came back.
+    lastSwap = null;
+    rerender(<AIModelDefaultsPage />);
+    expect(await screen.findByText("1 job is back on Old Model.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
   });
 });

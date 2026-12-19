@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { useQuery } from "convex/react";
 import dynamic from "next/dynamic";
 import { api } from "@/convex/_generated/api";
@@ -12,6 +13,8 @@ import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import useDebounce from "@/src/hooks/useDebounce";
 import { useNow } from "@/src/hooks/useNow";
 import { TableSearchInput } from "@/src/ui/components/screens/TableControls";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { Select } from "@/src/ui/components/screens/Select";
 
 const AgentLogsResults = dynamic(
   () => import("./AgentLogsResults").then((module) => module.AgentLogsResults),
@@ -68,33 +71,20 @@ export default function AgentLogsDashboard() {
   return (
     <div className="flex flex-col gap-6 w-full pb-12 animate-in fade-in slide-in-from-bottom-2 duration-300">
       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div>
-          <h2 className="text-[18px] font-semibold text-foreground tracking-tight flex items-center gap-2">
-            <FileText className="w-5 h-5 text-brand" />
-            {t("title")}
-          </h2>
-          <p className="text-[13px] text-secondary mt-1 max-w-3xl">
-            {t("description")}
-          </p>
-        </div>
+        <PageHeader icon={<FileText className="w-6 h-6 text-brand" />} title={t("title")} description={t("description")} />
 
-        <div className="flex gap-1 bg-white/[0.02] border border-border-dim rounded-[10px] p-1 self-start">
+        {/* A drop-down that always names what it shows, never a row of buttons that switches the view (AGENTS.md,
+            "No view switches"). One kind at a time, as the logs are asked for one kind. */}
+        <Select
+          value={filter}
+          onChange={(next) => reset(() => setFilter(next as FilterKey))}
+          className="self-start"
+          chip={{ label: t("filters.label"), choice: t(FILTERS.find((option) => option.key === filter)?.labelKey ?? "filters.everything"), changed: false }}
+        >
           {FILTERS.map((option) => (
-            /* Raw: segmented filter — the active option swaps its colours; no kit variant is stateful. */
-            <button
-              key={option.key}
-              type="button"
-              onClick={() => reset(() => setFilter(option.key))}
-              className={`px-3 py-1.5 rounded-[7px] text-[12px] transition-all ${
-                filter === option.key
-                  ? "bg-card text-foreground border border-border-dim"
-                  : "text-secondary hover:text-foreground"
-              }`}
-            >
-              {t(option.labelKey)}
-            </button>
+            <option key={option.key} value={option.key}>{t(option.labelKey)}</option>
           ))}
-        </div>
+        </Select>
       </div>
 
       <div className="flex items-center gap-3">
@@ -107,19 +97,21 @@ export default function AgentLogsDashboard() {
       </div>
 
       {failureKey && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[11px] border border-rose-500/20 bg-rose-500/[0.06] px-4 py-3">
-          <span className="text-[12.5px] text-secondary">
-            {t("failureFocus")}
-          </span>
-          {/* Raw: an inline text link, not a button shape — no kit variant is a bare link. */}
-          <button
-            type="button"
-            onClick={() => reset(() => setFailureKey(null))}
-            className="text-[12px] text-brand hover:underline shrink-0"
-          >
-            {t("showEverything")}
-          </button>
-        </div>
+        <Notice
+          tone="warning"
+          action={(
+            /* Raw: an inline text link, not a button shape — no kit variant is a bare link. */
+            <button
+              type="button"
+              onClick={() => reset(() => setFailureKey(null))}
+              className="text-[12px] text-brand hover:underline shrink-0"
+            >
+              {t("showEverything")}
+            </button>
+          )}
+        >
+          {t("failureFocus")}
+        </Notice>
       )}
 
       {data === undefined ? (
@@ -153,7 +145,7 @@ export default function AgentLogsDashboard() {
               type="button"
               onClick={onClick}
               className={`w-full flex items-center gap-3 px-5 py-2.5 text-left min-w-0 transition-colors ${
-                isOpen ? "bg-rose-500/[0.04]" : "hover:bg-white/[0.02]"
+                isOpen ? "bg-foreground/[0.03]" : "hover:bg-foreground/[0.03]"
               }`}
             >
               {children}

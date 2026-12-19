@@ -101,7 +101,10 @@ export const shareOfVoice = moduleQuery({
     asked: v.number(),
     /** The newest day this engine was asked the site's questions: the "last checked" column. */
     lastDay: v.union(v.string(), v.null()),
-    sites: v.array(v.object({ websiteId: v.id("websites"), host: v.string(), isYou: v.boolean(), named: v.number() })),
+    /** The questions it has answered: the most `latest` can be. Null on a summary not counted again since 17 December 2026. */
+    answered: v.union(v.number(), v.null()),
+    /** `named` every answer kept that named the website; `latest` the questions whose newest answer did, each once. */
+    sites: v.array(v.object({ websiteId: v.id("websites"), host: v.string(), isYou: v.boolean(), named: v.number(), latest: v.number() })),
   })),
   handler: async (ctx, args) => await readShareOfVoice(ctx, args),
 });
@@ -124,12 +127,13 @@ export async function readShareOfVoice(ctx: SiteReader, args: { siteId: Id<"comp
   return AI_ENGINES.flatMap((engine) => {
     const held = summary?.engines.find((entry) => entry.engine === engine);
     if (!held) return [];
-    const named = new Map(held.named.map((entry) => [entry.websiteId, entry.times]));
+    const named = new Map(held.named.map((entry) => [entry.websiteId, entry]));
     return [{
       engine,
       asked: held.asked,
       lastDay: held.lastDay,
-      sites: everyone.map((entry) => ({ ...entry, named: named.get(entry.websiteId) ?? 0 })),
+      answered: held.answered ?? null,
+      sites: everyone.map((entry) => ({ ...entry, named: named.get(entry.websiteId)?.times ?? 0, latest: named.get(entry.websiteId)?.latest ?? 0 })),
     }];
   });
 }

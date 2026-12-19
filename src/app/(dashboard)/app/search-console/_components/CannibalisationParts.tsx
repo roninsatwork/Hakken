@@ -1,5 +1,7 @@
 "use client";
 
+import { together } from "@/src/ui/components/charts/ChartUpdates";
+import { useConsoleLines, useConsoleUpdates } from "./consoleUpdates";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
@@ -28,10 +30,10 @@ export function CannibalisationBoxes({ summary }: { summary: Summary | null }) {
   const figure = (value: number | null | undefined) => (summary && value !== null && value !== undefined ? formatNumber(value) : "…");
   return (
     <FigureRow>
-      <Figure label={t("keywords")} value={figure(summary?.rows)} detail={quiet(t("rule"))} />
+      <Figure label={t("keywordsShort")} about={t("keywords")} value={figure(summary?.rows)} detail={quiet(t("rule"))} />
       <Figure label={t("pages")} value={figure(summary?.pagesInvolved)} detail={quiet(t("ofShown", { count: formatNumber(summary?.pagesShown ?? 0) }))} />
-      <Figure label={t("shown")} value={figure(summary?.impressions)} detail={quiet(t("leftOut"))} />
-      <Figure label={t("clicks")} value={figure(summary?.clicks)} />
+      <Figure label={t("shownShort")} about={t("shown")} value={figure(summary?.impressions)} detail={quiet(t("leftOut"))} />
+      <Figure label={t("clicksShort")} about={t("clicks")} value={figure(summary?.clicks)} />
     </FigureRow>
   );
 }
@@ -65,6 +67,9 @@ export function CannibalisationDaysCard({ keyword, answer, host, when, exportNam
   exportName: string;
 }) {
   const t = useTranslations("searchConsole.competing.chart");
+  const tu = useTranslations("sites.googleUpdates");
+  const sourceOf = useConsoleUpdates();
+  const updateLine = useConsoleLines();
   const status = useSearchConsoleStatus();
   const range = useSearchConsoleRange(status?.connection?.newestDay);
   const [show, setShow] = useState<Show>("impressions");
@@ -89,6 +94,8 @@ export function CannibalisationDaysCard({ keyword, answer, host, when, exportNam
       ...(show === "impressions" ? { points: impressions } : { points: days.map((day) => ({ day: day.day, value: day.position * day.impressions })), per: impressions, perScale: 1 }),
     }];
   });
+  const drawnPages = pages.filter((page) => chosen.includes(page.page)).map((page) => page.page);
+  const updateLines = drawnPages.map((page, at) => updateLine(show, { row: at, ...(drawnPages.length > 1 ? { name: nameOf(page) } : {}) }));
   const waiting = keyword === null ? t("noneTicked") : answer === undefined ? undefined : !answer.ok ? t("failed") : null;
   const hint = [t("hint"), ...(answer?.ok ? [t("swaps", { count: answer.swaps, when })] : []), ...(show === "position" ? [t("positionHint")] : [])].join(" ");
   return (
@@ -96,6 +103,9 @@ export function CannibalisationDaysCard({ keyword, answer, host, when, exportNam
       title={keyword ? t("title", { keyword }) : t("titleNone")}
       hint={hint}
       exportName={exportName}
+      updates={keyword === null ? undefined : {
+        source: sourceOf({ dimension: "page", rows: drawnPages, keyword }), lines: updateLines, ...(updateLines.length > 1 ? { together: together(updateLines, tu("together")) } : {}),
+      }}
       csvDay={t("day")}
       host={host}
       step={range.step}

@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { Edit2, Plus, Trash2, UserPlus } from "lucide-react";
+import { Plus, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
@@ -20,10 +20,7 @@ import { Select } from "@/src/ui/components/screens/Select";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
-import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
-import { ContentDeleteDialog } from "../_components/ContentDialogs";
-import { useContentDelete } from "../_components/useContentDelete";
 import { TopicSelect, topicNameIn, useTopicChoices } from "../_components/TopicSelect";
 import { XConnectionPanel } from "./XConnectionPanel";
 
@@ -53,15 +50,8 @@ export default function WhoToFollowAdminPage() {
   const router = useRouter();
   const picks = useQuery(api.newsFollows.listPicksForAdmin, {});
   const topicChoices = useTopicChoices();
-  const deleteFollow = useMutation(api.newsFollows.deleteFollow);
   const setPick = useMutation(api.newsFollows.setFollowPick);
   const pickAction = useAdminAction({ scope: "admin-news-follow-pick" });
-  const remover = useContentDelete({
-    scope: "admin-news-follows",
-    remove: deleteFollow,
-    argsFor: (follow: Follow) => ({ followId: follow._id }),
-    deleteFailed: t("errors.deleteFailed"),
-  });
 
   const [search, setSearch] = useState("");
   const [channel, setChannel] = useState("");
@@ -226,21 +216,6 @@ export default function WhoToFollowAdminPage() {
               );
             },
           },
-          {
-            key: "actions",
-            header: t("columns.actions"),
-            align: "right",
-            cell: (follow) => (
-              <RowActions>
-                <RowIconButton label={t("edit", { name: follow.name })} navigates onClick={() => router.push(`${BASE}/${follow._id}/edit`)}>
-                  <Edit2 className="h-4 w-4" />
-                </RowIconButton>
-                <RowIconButton label={t("delete", { name: follow.name })} tone="danger" onClick={() => remover.askDelete(follow)}>
-                  <Trash2 className="h-4 w-4" />
-                </RowIconButton>
-              </RowActions>
-            ),
-          },
         ]}
       />
 
@@ -248,21 +223,6 @@ export default function WhoToFollowAdminPage() {
       <Suspense fallback={null}>
         <XConnectionPanel />
       </Suspense>
-
-      <ContentDeleteDialog
-        isOpen={remover.deleting !== null}
-        title={t("deleteTitle")}
-        warning={t("deleteWarning")}
-        error={remover.error}
-        isSubmitting={remover.isBusy}
-        onClose={remover.closeDelete}
-        onConfirm={remover.confirmDelete}
-      >
-        {t.rich("deleteConfirm", {
-          name: remover.deleting?.name ?? "",
-          highlight: (chunks) => <strong className="font-semibold text-foreground">{chunks}</strong>,
-        })}
-      </ContentDeleteDialog>
     </div>
   );
 }

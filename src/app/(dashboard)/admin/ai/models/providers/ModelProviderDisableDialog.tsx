@@ -3,7 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
 import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { formatModelTag } from "../_components/modelAdminUtils";
@@ -83,7 +83,7 @@ export function ModelProviderDisableDialog({
           <Button
             variant="quiet"
             onClick={onClose}
-            className="h-10 px-4 text-[13px] font-normal bg-transparent hover:bg-transparent"
+            className="h-10 px-4 text-[13px] font-normal"
           >
             {t("cancel")}
           </Button>
@@ -91,7 +91,7 @@ export function ModelProviderDisableDialog({
             type="button"
             onClick={onConfirm}
             disabled={isDisabling}
-            className="h-10 px-4 rounded-[8px] bg-red-500 text-white text-[13px] font-medium hover:bg-red-600 disabled:opacity-50 flex items-center gap-2"
+            className={buttonClasses("destructive")}
           >
             {isDisabling && <Loader2 className="h-4 w-4 animate-spin" />}
             {t("switchItOff")}

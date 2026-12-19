@@ -4,10 +4,10 @@
 page-header: Classify pages
   primary-action: Auto Classify
 notice (info)
+section-bar: Pages
+table-controls
+  search: Find a page…
+  filter: Classification
 table: Page | Classified | Set | Clicks | Take off
-  table-bar: Pages
-  table-controls
-    search: Find a page…
-    filter: Classification
   table-footer
     select: Rows per page

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/src/ui/lib/utils";
 import { NoFigure } from "./NoFigure";
+import { useFigureAbout } from "./Figure";
 
 /**
  * A move up or down, as every table writes it: "▲ 12", "▼ 3", "▲ 0.8 places",
@@ -54,14 +55,17 @@ export function Change({ by, kind = "count", isNew = false, same = false, arrow,
 const defaultFormat = (value: number) => value.toLocaleString("en-GB");
 
 /**
- * A figure's change line, under its number: "▲ 12 since 3 Sep", "▼ 6% on the
- * 30 days before". The sentence is the screen's own — what it is compared
- * with differs — and this part keeps the one rule for its colour: up is
- * success, down destructive, no move or nothing to compare muted, and
- * `neutral` for a count where more is neither good nor bad. The sentence
- * starts with its arrow, so colour is never the only sign.
+ * A figure's change line, under its number: "▲ 12", "▼ 6% fewer". The words are the screen's own, and this part keeps
+ * the one rule for its colour: up is success, down destructive, no move or nothing to compare muted, and `neutral` for a
+ * count where more is neither good nor bad. The line starts with its arrow, so colour is never the only sign.
+ *
+ * `against` is what the move is set against, as a sentence: "Compared with the same days last month." In a `Figure` it
+ * goes in the (i) beside the name, so under the number there's only the move (docs/design-system/components/Figure,
+ * Anthony, 17 December 2026). Anywhere else it follows the move.
  */
-export function ChangeLine({ by, neutral = false, children }: { by: number | null; neutral?: boolean; children: ReactNode }) {
+export function ChangeLine({ by, neutral = false, against, children }: { by: number | null; neutral?: boolean; against?: string; children?: ReactNode }) {
+  const inFigure = useFigureAbout(against);
   const tone = by === null || by === 0 ? "text-muted" : neutral ? "text-secondary" : by > 0 ? "text-success" : "text-destructive";
-  return <span className={tone}>{children}</span>;
+  if (inFigure || !against) return children === undefined || children === null ? null : <span className={tone}>{children}</span>;
+  return <span className={tone}>{children} <span className="text-muted">{against}</span></span>;
 }

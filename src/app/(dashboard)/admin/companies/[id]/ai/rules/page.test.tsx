@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { useMutation, useQuery } from "convex/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,14 +24,12 @@ describe("CompanyAiRulesPage", () => {
     deleteRule.mockResolvedValue(undefined);
   });
 
-  it("loads the unchanged delete confirmation from the existing row action", async () => {
+  it("opens a rule from its row, with no buttons beside it: Delete is on the rule's page", () => {
     render(<CompanyAiRulesPage />);
 
-    fireEvent.click(screen.getByRole("button", { name: "admin.companyDetails.rules.delete" }));
-
-    expect(await screen.findByText("admin.companyDetails.rules.deleteWarning")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "admin.companyDetails.rules.deleteConfirm" }));
-
-    expect(deleteRule).toHaveBeenCalledWith({ id: "rule_1" });
+    // A row opens its page or carries buttons, never both (docs/design-system/components/RowActions).
+    expect(screen.queryByRole("button", { name: "admin.companyDetails.rules.delete" })).not.toBeInTheDocument();
+    expect(screen.getByText("admin.companyDetails.rules.on")).toBeInTheDocument();
+    expect(deleteRule).not.toHaveBeenCalled();
   });
 });

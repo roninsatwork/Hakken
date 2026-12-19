@@ -63,10 +63,10 @@ test.describe("Admin route coverage", () => {
     const aiMenu = page.getByRole("menu");
     await expect(aiMenu.getByRole("menuitem", { name: "Knowledge", exact: true })).toBeVisible();
     await expect(aiMenu.getByRole("menuitem", { name: "Prompt", exact: true })).toBeVisible();
-    await expect(aiMenu.getByRole("menuitem", { name: "AI Rules", exact: true })).toBeVisible();
-    await expect(aiMenu.getByRole("menuitem", { name: /AI Models/ })).toBeVisible();
-    await expect(aiMenu.getByRole("menuitem", { name: "Chat Logs", exact: true })).toBeVisible();
-    await expect(page.getByText("Company AI Model Defaults")).toBeVisible();
+    await expect(aiMenu.getByRole("menuitem", { name: "AI rules", exact: true })).toBeVisible();
+    await expect(aiMenu.getByRole("menuitem", { name: /AI models/ })).toBeVisible();
+    await expect(aiMenu.getByRole("menuitem", { name: "Chat logs", exact: true })).toBeVisible();
+    await expect(page.getByText("Default AI models")).toBeVisible();
   });
 
   test("company workspace directory navigation renders grouped directory sections", async ({ page }) => {

@@ -39,7 +39,7 @@ function renderBoard(props: Partial<React.ComponentProps<typeof Leaderboard<Pers
       nameHeader="Top people"
       name={(person) => person.name}
       sub={(person) => person.team}
-      avatar={{ src: (person) => person.image, shape: "circle" }}
+      avatar={{ src: (person) => person.image }}
       stats={STATS}
       empty="Nobody yet."
       {...props}

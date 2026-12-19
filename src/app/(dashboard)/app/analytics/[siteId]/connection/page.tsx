@@ -8,7 +8,6 @@ import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { Button } from "@/src/ui/components/screens/Button";
-import { Checkbox } from "@/src/ui/components/screens/Checkbox";
 import { CompactList } from "@/src/ui/components/screens/CompactList";
 import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
 import { Field } from "@/src/ui/components/screens/Field";
@@ -17,16 +16,16 @@ import { Meter } from "@/src/ui/components/screens/Meter";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { formatDateTime, formatLongDate } from "@/src/lib/dates";
-import { isCopyAddress } from "@/convex/utils/analyticsAddresses";
-import { NEVER_TICKED, PURCHASE_EVENT } from "@/convex/utils/analyticsEvents";
+import { PURCHASE_EVENT } from "@/convex/utils/analyticsEvents";
+import { useEventNote } from "../../_components/useEventNote";
 import { eventsWithAddresses } from "@/convex/utils/analyticsAddresses";
 import { EVENT_KINDS, eventKind, type EventKind } from "@/convex/utils/conversionSteps";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
-import { useSiteParam, useSiteSearch } from "../../../sites/_components/useSiteParam";
+import { useSiteSearch, useTickFilter } from "../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../sites/_components/useSiteSort";
 import { formatDay, formatNumber } from "../../../sites/_components/siteFormat";
 import { ListDownload } from "../../../sites/_components/SiteDownloads";
@@ -34,18 +33,18 @@ import { ConnectionLines, lastUpdate } from "../../../sites/_components/Connecti
 import { AnalyticsConnectCard, useBeginAnalyticsConnect } from "../../_components/AnalyticsNotices";
 import { currencySign, formatMoney } from "../../_components/analyticsFormat";
 import { useEventName } from "../../_components/useEventName";
-import { useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, type AnalyticsStatus } from "../../_components/useAnalytics";
+import { useAnalyticsHref, useFromHere, useAnalyticsSiteId, useAnalyticsStatus, type AnalyticsStatus } from "../../_components/useAnalytics";
+import { TickCell } from "@/src/ui/components/screens/TableTicks";
 
 type Connection = NonNullable<AnalyticsStatus["connection"]>;
 type HeldEvent = NonNullable<Connection["events"]>[number];
-type HeldAddress = Connection["addressesRead"][number];
 
 /**
  * A website's connection to Google Analytics (overview-new-page-plan-2026-11-06.md,
  * step 16; his Way 3): where a sign-in comes back to and says how it went; the
  * property, the website's one shown for a yes when only one records it; then
  * plain sentences saying how the figures get here, and the website's events and
- * addresses with their ticks where they are. Pressing Change looks in Google
+ * their ticks. Pressing Change looks in Google
  * Analytics for new events and turns the ticks on. The company's admins act here;
  * everyone else reads it. A connection page has no What Hakken sees of its own.
  */
@@ -53,7 +52,7 @@ export default function AnalyticsConnectionPage() {
   const t = useTranslations("googleAnalytics.connection");
   const status = useAnalyticsStatus();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Plug className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {status ? <ConnectionBody status={status} /> : null}
     </div>
@@ -140,7 +139,7 @@ function ChooseProperty({ status }: { status: AnalyticsStatus }) {
   return (
     <>
       <Heading title={t("chooseTitle")} description={matching.length === 0 ? t("noneMatching", { account, host: status.host }) : t("chooseDescription", { account, host: status.host })} />
-      <fieldset className="flex flex-col divide-y divide-border-dim/50 overflow-hidden rounded-xl border border-border-dim">
+      <fieldset className="flex flex-col divide-y divide-border-dim/50 overflow-hidden border border-border-dim">
         <legend className="sr-only">{t("chooseTitle")}</legend>
         {choices.map((choice) => (
           <label key={choice.property} className="flex cursor-pointer items-center gap-4 px-4 py-3 hover:bg-hover">
@@ -179,7 +178,7 @@ function Heading({ title, description }: { title: string; description: ReactNode
 
 /**
  * A website with a property chosen: choosing its events the first time, or,
- * once connected, how its figures get here and its events and addresses. The
+ * once connected, how its figures get here and its events. The
  * address's `change=1` is Change pressed, so a check's own screen can open it.
  */
 function ConnectedPage({ status }: { status: AnalyticsStatus }) {
@@ -200,7 +199,7 @@ function ConnectedPage({ status }: { status: AnalyticsStatus }) {
   return (
     <>
       {first ? <Notice>{t("firstNotice")}</Notice> : <HowItWorks status={status} />}
-      <EventsAndAddresses key={changing || first ? "editing" : "reading"} status={status} editing={first || changing} first={first} />
+      <Events key={changing || first ? "editing" : "reading"} status={status} editing={first || changing} first={first} />
       {!first && !changing ? <Disconnect status={status} /> : null}
     </>
   );
@@ -239,7 +238,6 @@ function HowItWorks({ status }: { status: AnalyticsStatus }) {
 
 type Draft = { counted: boolean; value: string };
 type EventRow = { event: HeldEvent; name: string; kind: EventKind; times: number; note: string | null };
-type AddressRow = { host: string; held: HeldAddress | null; own: boolean; why: "OWN" | "SAME_DOMAIN" | "REACHED" | "NOT_REACHED" | "COPY" | "OTHER"; events: number };
 
 const EVENT_SORTS: SiteSortColumns<EventRow, "name" | "kind" | "times"> = {
   name: { value: (row) => row.name, first: "asc" },
@@ -247,23 +245,21 @@ const EVENT_SORTS: SiteSortColumns<EventRow, "name" | "kind" | "times"> = {
   times: { value: (row) => row.times, first: "desc" },
 };
 
-/** Why an address's events count or not, in the words beside it. */
-function whyOf(address: HeldAddress): AddressRow["why"] {
-  if (address.kind === "OTHER_DOMAIN") return address.reached ? "REACHED" : "NOT_REACHED";
-  return address.kind;
-}
-
 /**
- * The website's events and addresses, each with its tick. Reading, the ticks are
- * off and a Change button turns them on. Changing, each event without a value
- * from Google Analytics has a box for one, and Save and Cancel sit under the
- * tables. Saving the first time starts collecting, and it applies to all history.
+ * The website's events, each with its tick. Reading, the ticks are off and a
+ * Change button turns them on. Changing, each event without a value from Google
+ * Analytics has a box for one, and Save and Cancel sit under the table. Saving
+ * the first time starts collecting, and it applies to all history. Its web
+ * addresses are on a page of their own, which a row under the table opens
+ * (Anthony, 18 December 2026; AGENTS.md, "One table a page").
  */
-function EventsAndAddresses({ status, editing, first }: { status: AnalyticsStatus; editing: boolean; first: boolean }) {
+function Events({ status, editing, first }: { status: AnalyticsStatus; editing: boolean; first: boolean }) {
   const t = useTranslations("googleAnalytics.counts");
   const router = useRouter();
   const siteId = useAnalyticsSiteId();
   const hrefFor = useAnalyticsHref(siteId);
+  // An event opened here comes back here (17 December 2026).
+  const fromHere = useFromHere();
   const nameOf = useEventName();
   const save = useMutation(api.googleAnalyticsConnect.saveWhatCounts);
   const { run, isBusy } = useAdminAction({ scope: "google-analytics-counts" });
@@ -271,31 +267,21 @@ function EventsAndAddresses({ status, editing, first }: { status: AnalyticsStatu
   const events = connection.events;
   const sign = currencySign(connection.currency);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
-  const [ticks, setTicks] = useState<Record<string, boolean>>({});
-  const [kind, setKind] = useSiteParam<EventKind | "all">("kind", "all", ["all", ...EVENT_KINDS]);
+  const kinds = useTickFilter<EventKind>("kind", EVENT_KINDS, { fixed: true });
   const [text, setText, term] = useSiteSearch();
-  const [addressText, setAddressText, addressTerm] = useSiteSearch("q", "addresses");
 
+  const changed = Object.keys(drafts).length > 0;
   const held = connection.addressesRead;
-  const tickOf = (address: HeldAddress) => ticks[address.host] ?? address.counted;
   const draftOf = (event: HeldEvent): Draft => drafts[event.eventName] ?? { counted: event.counted, value: event.hakkenValue === null ? "" : String(event.hakkenValue) };
   const set = (event: HeldEvent, change: Partial<Draft>) => setDrafts((before) => ({ ...before, [event.eventName]: { ...draftOf(event), ...change } }));
 
-  // Each event's last 30 days on the website's own address and every other address ticked now.
-  const shown = new Map(eventsWithAddresses(events ?? [], held, tickOf).map((event) => [event.eventName, event.lastThirtyDays]));
+  // Each event's last 30 days on the website's own address and every other address that counts.
+  const shown = new Map(eventsWithAddresses(events ?? [], held, (address) => address.counted).map((event) => [event.eventName, event.lastThirtyDays]));
   const never = connection.health?.checks.find((check) => check.check === "NEVER_HAPPENS" && !check.passing);
   const quiet = new Set(never?.names ?? []);
-  const noteOf = (event: HeldEvent): string | null => {
-    const copy = connection.copies.find((pair) => pair.eventName === event.eventName || pair.of === event.eventName);
-    if (copy) {
-      const other = copy.eventName === event.eventName ? copy.of : copy.eventName;
-      return NEVER_TICKED.has(other) ? t("notes.isReally", { other: nameOf(other) }) : t("notes.same", { other: nameOf(other) });
-    }
-    if (quiet.has(event.eventName)) return never?.count === 365 ? t("notes.quietYear") : t("notes.quiet");
-    if (NEVER_TICKED.has(event.eventName) && !draftOf(event).counted) return t("notes.neverTicked");
-    if (event.keyEvent === false) return t("notes.notKeyEvent");
-    return null;
-  };
+  const eventNote = useEventNote(connection);
+  // What's worth knowing goes in the download, and on the event's own page (Seven tables made lean, 17 December 2026).
+  const noteOf = (event: HeldEvent): string | null => eventNote(event, draftOf(event).counted);
   const allRows: EventRow[] = (events ?? []).map((event) => ({
     event,
     name: nameOf(event.eventName),
@@ -304,22 +290,10 @@ function EventsAndAddresses({ status, editing, first }: { status: AnalyticsStatu
     note: noteOf(event),
   }));
   const search = term.toLowerCase();
-  const chosen = allRows.filter((row) => (kind === "all" || row.kind === kind) && (!search || `${row.name} ${row.event.eventName}`.toLowerCase().includes(search)));
+  const chosen = allRows.filter((row) => kinds.ticked.includes(row.kind) && (!search || `${row.name} ${row.event.eventName}`.toLowerCase().includes(search)));
   const { rows: sorted, tableSort } = useSiteSortedList(chosen, EVENT_SORTS, { opening: "kind", name: (row) => row.name, group: (row) => EVENT_KINDS.indexOf(row.kind) });
   const pager = useSitePager(sorted, { isLoading: false });
   const most = allRows.reduce((sum, row) => sum + row.times, 0);
-
-  // The website's own addresses, always counted; those read for events, each with its tick; the rest, with none to count.
-  const listed = new Set(held.map((address) => address.host));
-  const hostEvents = new Map((connection.hostConversions ?? []).map((one) => [one.host, one.conversions]));
-  const addressRows: AddressRow[] = [
-    ...connection.addresses.map((host): AddressRow => ({ host, held: null, own: true, why: "OWN", events: hostEvents.get(host) ?? 0 })),
-    ...held.map((address): AddressRow => ({ host: address.host, held: address, own: false, why: whyOf(address), events: address.events.reduce((sum, event) => sum + event.month, 0) })),
-    ...connection.otherAddresses.filter((host) => !listed.has(host.toLowerCase())).map((host): AddressRow => ({ host, held: null, own: false, why: isCopyAddress(host, status.host) ? "COPY" : "OTHER", events: 0 })),
-  ];
-  const addressSearch = addressTerm.toLowerCase();
-  const addressShown = addressRows.filter((row) => !addressSearch || row.host.toLowerCase().includes(addressSearch));
-  const addressPager = useSitePager(addressShown, { isLoading: false, table: "addresses" });
 
   if (!events) {
     // Google didn't answer when the events were read: said plainly, with when it's asked again by itself (BR1).
@@ -386,41 +360,43 @@ function EventsAndAddresses({ status, editing, first }: { status: AnalyticsStatu
         description={first ? t("firstDescription") : editing ? t("changing") : t("reading_")}
         rows={pager.pageRows}
         rowKey={(row) => row.event.eventName}
+        // Each event opens its own page, where what's worth knowing about it is said (Seven tables made lean,
+        // 17 December 2026). Not while ticking and typing values, so a press on a tick never leaves the page.
+        onRowClick={editing ? undefined : (row) => router.push(hrefFor("events/event", { key: row.event.eventName, from: fromHere }))}
         actions={<>{!editing && status.canManage && connection.status === "CONNECTED" ? <Button variant="quiet" className="px-3 py-2 text-[12px]" onClick={() => router.push(hrefFor("connection", { change: "1" }))}>{t("change")}</Button> : null}{download}</>}
         search={{ value: text, onChange: setText, placeholder: t("search") }}
         filters={(
-          <Select aria-label={t("kindChip")} value={kind} onChange={(next) => setKind(next as EventKind | "all")} chip={{ label: t("kindChip"), choice: kind === "all" ? null : t(`kinds.${kind}`) }}>
-            <option value="all">{t("everyKind")}</option>
-            {EVENT_KINDS.map((one) => <option key={one} value={one}>{t(`kinds.${one}`)}</option>)}
-          </Select>
+          <TickSelect align="end" label={t("kindChip")} everyWord={t("everyKind")} choices={EVENT_KINDS.map((one) => ({ key: one, label: t(`kinds.${one}`) }))} ticked={kinds.ticked} onChange={kinds.set} />
         )}
         sort={tableSort}
         empty={{ icon: <Plug className="h-8 w-8 text-muted/30" />, label: t("emptyEvents") }}
         footer={pager.footer}
         columns={[
-          { key: "tick", header: t("columns.counts"), cell: (row) => <Checkbox label={row.name} labelHidden checked={draftOf(row.event).counted} disabled={!canTick} onChange={(checked) => set(row.event, { counted: checked })} /> },
-          { key: "name", header: t("columns.event"), sortable: true, cell: (row) => <span title={t("inAnalytics", { name: row.event.eventName })} className="whitespace-nowrap text-[13px] text-foreground">{row.name}</span> },
+          // The event first, then its tick (Seven tables made lean, 17 December 2026).
+          // What's worth knowing stays on the name's hover, for choosing while the rows don't open.
+          { key: "name", header: t("columns.event"), sortable: true, cell: (row) => <span title={[t("inAnalytics", { name: row.event.eventName }), row.note].filter(Boolean).join("\n")} className="whitespace-nowrap text-[13px] text-foreground">{row.name}</span> },
+          { key: "tick", header: t("columns.counts"), className: "relative", cell: (row) => <TickCell label={row.name} checked={draftOf(row.event).counted} disabled={!canTick} onChange={(checked) => set(row.event, { counted: checked })} /> },
           { key: "kind", header: t("columns.kind"), sortable: true, cell: (row) => <TagLabel>{t(`kinds.${row.kind}`)}</TagLabel> },
           { key: "times", header: t("columns.times"), sortable: true, align: "right", cell: (row) => <span className="flex items-center justify-end gap-3"><Meter value={most > 0 ? row.times / most : 0} className="w-24" /><span className="w-12 font-mono text-[13px] text-foreground">{formatNumber(row.times)}</span></span> },
           { key: "value", header: t("columns.value"), align: "right", cell: valueOf },
-          { key: "note", header: t("columns.note"), cell: (row) => (row.note ? <span className="text-[12.5px] text-secondary">{row.note}</span> : null) },
         ]}
       />
-      <ListTable<AddressRow>
-        noun="addresses"
-        title={t("addresses.title")}
-        description={t("addresses.description")}
-        rows={addressPager.pageRows}
-        rowKey={(row) => row.host}
-        search={{ value: addressText, onChange: setAddressText, placeholder: t("addresses.search") }}
-        empty={{ icon: <Plug className="h-8 w-8 text-muted/30" />, label: t("addresses.empty") }}
-        footer={addressPager.footer}
-        columns={[
-          { key: "tick", header: t("columns.counts"), cell: (row) => <Checkbox label={row.host} labelHidden checked={row.own || (row.held ? tickOf(row.held) : false)} disabled={!canTick || row.held === null} onChange={(checked) => setTicks((before) => ({ ...before, [row.host]: checked }))} /> },
-          { key: "host", header: t("addresses.address"), cell: (row) => <span className="break-all text-[13px] text-foreground">{row.host}</span> },
-          { key: "why", header: t("addresses.what"), cell: (row) => <span className="text-[12.5px] text-secondary">{t(`addresses.why.${row.why}`)}</span> },
-          { key: "events", header: t("columns.times"), align: "right", cell: (row) => <span className="font-mono text-[13px] text-foreground">{formatNumber(row.events)}</span> },
-        ]}
+      <CompactList
+        framed
+        rows={["addresses"]}
+        rowKey={(row) => row}
+        empty="–"
+        // Not once an event has been ticked or given a value here, as leaving the page would lose it.
+        rowLink={{ href: () => (changed ? null : hrefFor("connection/addresses")), label: () => t("addresses.title") }}
+        columns={[{
+          key: "addresses",
+          cell: () => (
+            <span className="flex flex-col gap-0.5">
+              <span className="text-[13px] text-foreground">{t("addresses.title")}</span>
+              <span className="text-[12.5px] text-secondary">{t(changed ? "addresses.saveFirst" : "addresses.see")}</span>
+            </span>
+          ),
+        }]}
       />
       {canTick ? (
         <div className="flex flex-col items-start gap-2">
@@ -435,7 +411,6 @@ function EventsAndAddresses({ status, editing, first }: { status: AnalyticsStatu
                     const draft = draftOf(event);
                     return { eventName: event.eventName, counted: draft.counted, hakkenValue: draft.value.trim() === "" ? null : Number(draft.value) };
                   }),
-                  addresses: held.map((address) => ({ host: address.host, counted: tickOf(address) })),
                 }), { fallbackMessage: t("failed") });
                 if (outcome.ok) router.push(first ? hrefFor("") : hrefFor("connection", { change: "0" }));
               }}

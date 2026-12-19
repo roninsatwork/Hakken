@@ -66,8 +66,8 @@ Each is a named constant, with what it would mean for Ronins (ronins.co.uk) on d
   and /custom-web-design-agency/ have 5 of their 109 there in November.
 - `VISIBILITY_KEYWORDS_READ` (500): a pair's keywords looked up in Visibility, the most impressions first. Ronins
   tracks 4 searches in Visibility, so most pairs show "None of these keywords is tracked in Visibility".
-- `LINK_READS_MOST` (300): the map's page reads read to count the links into a pair's pages. Ronins' December map read
-  59 pages, so every one is counted.
+- `LINK_READS_MOST` went on 19 December 2026: a pair's internal links are Site audit's count of every page
+  ([internal-links-build-plan-2026-12-19.md](internal-links-build-plan-2026-12-19.md)).
 - `READS_AT_ONCE` (20): page reads read in one go, so a read of the map's pages stays inside what one query may read.
   It changes only how the 59 are read, never how many.
 - `LINK_WORDS_NAMED` (3): the link words named for a page, the most used first. /web-design-london/ shows "web design,

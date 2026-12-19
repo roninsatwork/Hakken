@@ -80,7 +80,7 @@ describe("ChartTooltip", () => {
     expect(line.className).not.toMatch(/\btruncate\b|text-ellipsis|overflow-hidden|break-words/);
     expect(line.className).toContain("whitespace-nowrap");
     // The panel grows to its longest line rather than wrapping it.
-    expect(line.closest("div.rounded-\\[10px\\]")?.className ?? "").toContain("w-max");
+    expect(line.closest("div.bg-card")?.className ?? "").toContain("w-max");
     // A short label reads whole, beside a figure that never gives way to it.
     expect(screen.getByText("Impressions")).toBeInTheDocument();
     expect(screen.getByText("251,047").className).toContain("shrink-0");

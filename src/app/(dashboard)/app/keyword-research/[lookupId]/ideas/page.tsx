@@ -9,7 +9,6 @@ import { api } from "@/convex/_generated/api";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { ideasSees } from "@/convex/utils/sees/research";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { Checkbox } from "@/src/ui/components/screens/Checkbox";
 import { DataTable, type DataTableColumn } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
@@ -42,6 +41,7 @@ import {
   type IdeaKey,
 } from "../../_components/researchWords";
 import { useLookupId, useLookupIdeas, useLookupOverview, type LookupIdeas } from "../../_components/useLookup";
+import { TICK_COLUMN, TickCell } from "@/src/ui/components/screens/TableTicks";
 
 type Row = LookupIdeas["rows"][number];
 
@@ -150,9 +150,9 @@ export default function LookupIdeasPage() {
     ...(canLookUp
       ? [{
           key: "tick",
-          header: <Checkbox label={t("tickPage")} labelHidden checked={allTicked} disabled={onPage.length === 0} onChange={(next) => tick(onPage.map(keywordOf), next)} />,
-          className: "w-11",
-          cell: (row: Row) => <Checkbox label={t("tick", { keyword: row.keyword })} labelHidden checked={ticked.has(row.keyword)} onChange={(next) => tick([row.keyword], next)} />,
+          header: <TickCell label={t("tickPage")} checked={allTicked} disabled={onPage.length === 0} onChange={(next) => tick(onPage.map(keywordOf), next)} />,
+          ...TICK_COLUMN,
+          cell: (row: Row) => <TickCell label={t("tick", { keyword: row.keyword })} checked={ticked.has(row.keyword)} onChange={(next) => tick([row.keyword], next)} />,
         }]
       : []),
     {

@@ -17,6 +17,7 @@ import { wordsReader } from "@/convex/utils/sees/eyeData/searchConsoleWords";
 import { LiveProblem, SearchConsoleGate } from "../../_components/SearchConsoleNotices";
 import { SearchConsoleSees } from "../../_components/SearchConsoleSees";
 import { useSearchConsoleRange, useSearchConsoleSiteId, useSearchConsoleStatus } from "../../_components/useSearchConsole";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * Search Console → Indexing, as Anthony chose it on 18 November 2026: the canvas's V1, made generic ("we are building a
@@ -43,12 +44,12 @@ export default function SearchConsoleIndexingPage() {
   const seen = rows && answer ? indexingSees(rows.map((row) => ({ name: row.name, slug: row.slug, pages: row.pages })), answer.checks) : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<FileSearch className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {status ? (
         <SearchConsoleGate status={status} siteId={siteId}>
           <SearchConsoleSees screen="indexing" seen={range.period === "custom" ? null : seen} data={seesData} />
-          {boxes ? <IndexingBoxes boxes={boxes} loadingClicks={indexing.waiting} /> : <div className="h-[104px] animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />}
+          {boxes ? <IndexingBoxes boxes={boxes} loadingClicks={indexing.waiting} /> : <LoadingBlock className="h-[104px]" />}
           {answer ? <IndexingProgress checks={answer.checks} on={answer.on} report={answer.report} /> : null}
           {indexing.problem ? <LiveProblem problem={indexing.problem} retry={indexing.retry} /> : null}
           {answer && rows ? <IndexingDaysCard rows={rows} days={answer.days} host={host} checks={answer.checks} /> : null}

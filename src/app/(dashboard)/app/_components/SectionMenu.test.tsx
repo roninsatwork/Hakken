@@ -28,6 +28,15 @@ describe("SectionMenu", () => {
     expect(screen.getAllByRole("combobox")).toHaveLength(1);
   });
 
+  it("draws a thin line under each heading", () => {
+    // Anthony, 17 December 2026: "add an underline to all menu headings".
+    render(<SectionMenu label="Clarity" groups={PAGES} currentId="pages" openAtFirst={["figures", "settings"]} />);
+    const menu = screen.getByRole("navigation", { name: "Clarity" });
+    for (const heading of [within(menu).getByRole("button", { name: "Figures" }), within(menu).getByRole("button", { name: "Settings" })]) {
+      expect(heading).toHaveClass("border-b", "border-line");
+    }
+  });
+
   it("as filters, lights the choice in each group, and gives a phone a drop-down a group", () => {
     render(<SectionMenu label="Choose which agents" groups={FILTERS} currentId="" currentIds={["what:collect", "status:all"]} openAtFirst={["what", "status"]} />);
     const menu = screen.getByRole("navigation", { name: "Choose which agents" });

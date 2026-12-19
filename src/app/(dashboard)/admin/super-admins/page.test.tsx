@@ -103,7 +103,7 @@ describe("ManageSuperAdminsPage", () => {
       },
       sampleRows: mockPaginatedUsers,
       sampleRowText: "John Doe",
-      emptyText: "No users or pending invitations found matching your search.",
+      emptyText: "Nobody matches that search.",
       searchPlaceholder: "Search users by name or email...",
     });
   });
@@ -123,7 +123,7 @@ describe("ManageSuperAdminsPage", () => {
   it("renders the table with users and pending invites", () => {
     render(<ManageSuperAdminsPage />);
     
-    expect(screen.getByText("System Administrators")).toBeInTheDocument();
+    expect(screen.getByText("System admins")).toBeInTheDocument();
     
     // Check if mock users are rendered
     expect(screen.getByText("John Doe")).toBeInTheDocument();
@@ -131,7 +131,7 @@ describe("ManageSuperAdminsPage", () => {
     
     // Check if pending invite is rendered
     expect(screen.getByText("pending@example.com")).toBeInTheDocument();
-    expect(screen.getByText("Pending Invitation")).toBeInTheDocument();
+    expect(screen.getByText("Invite sent")).toBeInTheDocument();
   });
 
   it("filters users and invites via search input", () => {
@@ -157,15 +157,15 @@ describe("ManageSuperAdminsPage", () => {
     render(<ManageSuperAdminsPage />);
 
     fireEvent.click(screen.getAllByLabelText("Edit administrator")[0]);
-    expect(screen.getByRole("heading", { name: "Edit User" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Edit user" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     fireEvent.click(screen.getAllByLabelText("Delete administrator")[0]);
-    expect(screen.getByRole("heading", { name: "Delete User" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Delete user" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
 
     fireEvent.click(screen.getByLabelText("Revoke invitation"));
-    expect(screen.getByRole("heading", { name: "Revoke Access" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Cancel invite" })).toBeInTheDocument();
   });
 
   it("wears the house paginated footer, and fetches when the reader walks past what is loaded", () => {

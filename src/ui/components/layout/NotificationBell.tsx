@@ -96,12 +96,12 @@ export function NotificationBell() {
         aria-expanded={isOpen}
         aria-haspopup="menu"
         aria-label={count > 0 ? t("waiting", { count: countLabel }) : t("open")}
-        className="relative w-9 h-9 p-0 flex items-center justify-center"
+        className={`relative h-[34px] min-w-[34px] gap-2 border border-line text-foreground flex items-center justify-center hover:bg-foreground/[0.04] ${count > 0 ? "px-2.5" : "p-0"}`}
       >
-        <Bell className="w-[18px] h-[18px]" />
-        {/* Absent at zero on purpose. */}
+        <Bell className="w-4 h-4" />
+        {/* Inside the square, in the numbers' face (docs/design-system/components/Header). Absent at zero on purpose. */}
         {count > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-brand text-on-brand text-[10px] font-semibold leading-4 text-center">
+          <span className="font-mono text-[11px] leading-none text-foreground">
             {countLabel}
           </span>
         )}
@@ -117,10 +117,10 @@ export function NotificationBell() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: -6 }}
             transition={{ duration: 0.15 }}
-            className={`absolute right-0 top-full mt-3 w-[340px] max-h-[420px] overflow-y-auto scrollbar-hide bg-card border border-border-dim rounded-[14px] shadow-2xl ${LAYER.HEADER} flex flex-col`}
+            className={`absolute right-0 top-full mt-[15px] w-[340px] max-h-[420px] overflow-y-auto scrollbar-hide bg-sidebar border border-line-control border-t-0 shadow-[0_12px_32px_rgba(0,0,0,0.45)] ${LAYER.HEADER} flex flex-col`}
           >
-            <div className="sticky top-0 bg-card flex items-center justify-between px-4 py-3 border-b border-border-dim">
-              <span className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted">
+            <div className="sticky top-0 bg-sidebar flex items-center justify-between px-4 py-3 border-b border-line">
+              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">
                 {t("title")}
               </span>
               {count > 0 && (
@@ -154,7 +154,7 @@ export function NotificationBell() {
                             a good-or-bad signal. */}
                         <span
                           aria-hidden="true"
-                          className={`mt-1.5 w-1.5 h-1.5 rounded-full flex-shrink-0 ${isUnread ? "bg-brand" : "bg-transparent"}`}
+                          className={`mt-1.5 w-1.5 h-1.5 flex-shrink-0 ${isUnread ? "bg-brand" : "bg-transparent"}`}
                         />
                         <span className="flex flex-col gap-0.5 min-w-0">
                           <span className={`text-[13px] leading-snug ${isUnread ? "text-foreground" : "text-secondary"}`}>

@@ -116,6 +116,22 @@ const MONTHS = {
 };
 const KEYWORDS = { span: { from: "2026-11-01", to: "2026-11-30" }, rows: [{ keyword: "mobile app developers", clicks: 96, impressions: 1840, position: 5.2 }, { keyword: "app developers uk", clicks: 61, impressions: 1320, position: 6.8 }], cut: null };
 
+/** Part 07: a tracked website above the page on one of its keywords, at Visibility's newest check (18 December 2026). */
+const RANKS = {
+  state: "READY", keywords: 20, read: 20, day: "2026-11-27",
+  websites: [{ siteId: "site_2", host: "rival.example", checked: true }],
+  rows: [{ keyword: "app designer uk", volume: 590, position: 16, page: "/mobile-app-developers/", day: "2026-11-27", above: [{ siteId: "site_2", host: "rival.example", position: 1, page: "/apps/", day: "2026-11-27" }], below: [] }],
+};
+
+/** Part 08: how easy the page is to get to, as Site audit counts it (internal-links-build-plan-2026-12-19.md). */
+const REACH = {
+  state: "READY",
+  shown: { day: "2026-12-12", pages: 142, read: 142, leftOut: 0, fromSitemap: true, auditWhole: true, auditDay: "2026-12-02", typicalLinks: 8, typicalDepth: 2 },
+  page: { page: "/mobile-app-developers/", read: true, rank: 12, links: 2, depth: 1, clicks: [2, 1, 0, 0], menuOnly: 3, noLinks: null },
+  near: [{ page: "/app-developers-london/", clicks: 1, words: "app developers" }, { page: "/hub/apps/", clicks: 1, words: "our team" }, { page: "/", clicks: 2, words: null }],
+  nearCut: null,
+};
+
 let asked: Array<{ name: string; args: Record<string, unknown> }> = [];
 /** True while the page compared with the period before is still on its way. */
 let beforeLoading = false;
@@ -135,6 +151,8 @@ function answer(list: unknown = LIST, detail: unknown = DETAIL) {
     // Google Analytics' own chart of the page, read as its page screen reads it.
     if (name.endsWith("googleAnalyticsConnect:googleAnalyticsStatus")) return { connection: { newestDay: "2026-11-30", status: "CONNECTED" } };
     if (name.endsWith("topicScreens:topicWebsites")) return [{ siteId: SITE, host: "ronins.example", built: true }];
+    if (name.endsWith("insightsPageRanks:pageRanks")) return RANKS;
+    if (name.endsWith("insightsCentrality:pageCentrality")) return REACH;
     // An AI answer opened in its row, read as Generative Search's question pages read it.
     if (name.endsWith("generativeSearch:generativeAnswer")) return { text: "Try **Ronins** for apps built in London.", others: ["Northlight"], stance: "RECOMMENDED", linked: ["/mobile-app-developers/", "/contact/"], app: null };
     return undefined;
@@ -223,7 +241,8 @@ describe("A page's own page, as the Page board", () => {
     await screen.findByText("mobile app developers");
     await screen.findByText("Clicks each month");
     // The board Anthony approved on 16 December 2026 ("this is good lets build this"): the months straight under the boxes.
-    await expectApprovedLook(container, "insights-page-month-against-last-year", "Months", "Insights → Pages → a page");
+    // Part 07 from the board of 18 December 2026 ("build part 07 and the keyword page"), Search Console now 08.
+    await expectApprovedLook(container, "insights-page-tracked-ranks", "Page", "Insights → Pages → a page");
     expect(screen.getByText("“Mobile App Developers UK”, a page on ronins.example.")).toBeInTheDocument();
     expect(screen.getByText("Checked with Google on 14 December 2026")).toBeInTheDocument();
     expect(screen.getByText("From 9,860 impressions")).toBeInTheDocument();
@@ -233,7 +252,7 @@ describe("A page's own page, as the Page board", () => {
     // Each box jumps to the part behind its number, on this page.
     expect(screen.getByRole("link", { name: /^Clicks →/ }).getAttribute("href")).toMatch(/\?key=%2Fmobile-app-developers#keywords$/);
     expect(screen.getByRole("link", { name: /^Conversions →/ }).getAttribute("href")).toMatch(/#analytics$/);
-    expect(screen.getByRole("link", { name: /^Average scroll depth →/ }).getAttribute("href")).toMatch(/#clarity$/);
+    expect(screen.getByRole("link", { name: /^Scroll depth →/ }).getAttribute("href")).toMatch(/#clarity$/);
     expect(screen.getByRole("link", { name: /^Cited by AI →/ }).getAttribute("href")).toMatch(/#answers$/);
     expect(container.querySelector("#keywords")).not.toBeNull();
     // The way back is the list.
@@ -250,7 +269,7 @@ describe("A page's own page, as the Page board", () => {
     render(<PagePage />);
     await screen.findByText("mobile app developers");
     expect(screen.getByText("AI answers that cited this page")).toBeInTheDocument();
-    expect(screen.getByText("2 of your tracked questions cited this page in November. AI answered them 40 times. 5 of those answers cited this page. The table shows only the newest of those answers from each assistant to each question.")).toBeInTheDocument();
+    expect(screen.getByText("Each row is the newest answer from one assistant that cited this page in November. An assistant can have a row for each question.")).toBeInTheDocument();
     // Newest first, every row closed.
     const questions = screen.getAllByText(/^(Which agencies|Who are the best)/).map((cell) => cell.textContent);
     expect(questions).toEqual(["Which agencies build iPhone and Android apps?", "Who are the best mobile app developers in the UK?", "Who are the best mobile app developers in the UK?"]);
@@ -297,6 +316,20 @@ describe("A page's own page, as the Page board", () => {
     expect(screen.getByText("Clicks, impressions and visits each day")).toBeInTheDocument();
     // The boxes keep the last dates' figures, dimmed, while the new ones come.
     expect(screen.getByText("From 9,860 impressions").closest("[data-updating]")).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("draws the month still going after the whole months, and its dates run to the newest day", async () => {
+    // Anthony, 18 December 2026, of a page on This month whose bars stopped at November: "if the date range shows this
+    // month then surely we need show this month", then "Add December".
+    actions["insightsPageMonths:pageMonths"] = async () => ({ ...MONTHS, soFar: { month: "2026-12", to: "2026-12-17", clicks: 40, impressions: 5_000, visits: 120, conversions: 4 } });
+    try {
+      atPage("&period=thisMonth");
+      render(<PagePage />);
+      // November 2026 and November 2025 stay the two in colour: half a month is never set against a whole one.
+      expect(await screen.findByText("August 2025 to 17 December 2026. The bars in colour are November 2026 and November 2025.")).toBeInTheDocument();
+    } finally {
+      actions["insightsPageMonths:pageMonths"] = async () => MONTHS;
+    }
   });
 
   it("sets the last whole month against the same month a year back in its bars, and no day chart has Compare with", async () => {

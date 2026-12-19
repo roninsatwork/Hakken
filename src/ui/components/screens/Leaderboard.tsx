@@ -65,8 +65,6 @@ type LeaderboardProps<Row> = {
    */
   avatar?: {
     src: (row: Row) => string | undefined;
-    /** Circle for a person, rounded for a workspace or an agent. */
-    shape: "circle" | "rounded";
   };
   stats: LeaderboardStat<Row>[];
   empty: string;
@@ -88,13 +86,12 @@ const AVATAR_FRAME = "w-8 h-8 bg-foreground/10 border border-border-dim/50 shrin
 function LeaderboardAvatar({
   src,
   name,
-  shape,
 }: {
   src?: string;
   name: string;
-  shape: "circle" | "rounded";
 }) {
-  const frame = `${AVATAR_FRAME} ${shape === "circle" ? "rounded-full" : "rounded-[8px]"}`;
+  // Square for everyone, as every shape in the new look (Anthony, 17 December 2026: "Square them").
+  const frame = AVATAR_FRAME;
 
   if (!src) {
     return (
@@ -147,7 +144,6 @@ export function Leaderboard<Row>({
           <LeaderboardAvatar
             src={avatar.src(entry.row)}
             name={textOf(name(entry.row))}
-            shape={avatar.shape}
           />
         ) : null}
         <span className="flex min-w-0 flex-col">

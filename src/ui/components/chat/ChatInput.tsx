@@ -34,6 +34,7 @@ import {
   resolveThinkingLevelForModel,
   type ThinkingLevelId,
 } from "@/src/lib/composerPreferences";
+import { MENU_PANEL } from "@/src/ui/components/screens/ControlFace";
 
 interface ChatInputProps {
   threadId: Id<"threads">;
@@ -282,7 +283,7 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
                 exit={{ opacity: 0, scale: 0.95 }}
                 className="flex w-full justify-end mb-4"
               >
-                <div className="px-4 py-2 rounded-full bg-brand/10 border border-brand/20 flex items-center gap-2 self-end shadow-sm">
+                <div className="px-4 py-2 bg-brand/10 border border-brand/20 flex items-center gap-2 self-end shadow-sm">
                   <Loader2 className="w-3.5 h-3.5 text-brand animate-spin" />
                   <span className="text-[12px] font-semibold tracking-wide text-brand uppercase">{uploadStatus}</span>
                 </div>
@@ -307,7 +308,7 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
             {pendingFiles.length > 0 && (
               <div className="flex flex-wrap gap-2 px-0.5">
                 {pendingFiles.map((file, i) => (
-                  <div key={i} className="flex items-center gap-2 bg-foreground/5 dark:bg-white/10 px-3 py-1.5 rounded-full relative group">
+                  <div key={i} className="flex items-center gap-2 bg-foreground/[0.08] px-3 py-1.5 relative group">
                     <FileText className="w-3.5 h-3.5 text-muted-foreground" />
                     <span className="text-[13px] font-medium text-foreground max-w-[120px] truncate">{file.name}</span>
                     {/* Raw on purpose: a 16px chip remover — far smaller than
@@ -315,7 +316,7 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
                     <button
                       type="button"
                       onClick={() => removePendingFile(i)}
-                      className="w-4 h-4 rounded-full bg-foreground/10 hover:bg-foreground/20 flex items-center justify-center transition-colors -mr-1"
+                      className="w-4 h-4 bg-foreground/10 hover:bg-foreground/20 flex items-center justify-center transition-colors -mr-1"
                     >
                       <X className="w-3 h-3 text-foreground" />
                     </button>
@@ -336,7 +337,7 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
             {/* Items end-aligned so the send button tracks the last line as
                 the field grows rather than floating mid-box. */}
             <div
-              className={`flex items-end gap-2.5 rounded-[12px] border bg-background/60 dark:bg-black/25 px-3.5 py-3 transition-colors ${
+              className={`flex items-end gap-2.5 border bg-transparent px-3.5 py-3 transition-colors ${
                 isDragging
                   ? "border-brand border-dashed"
                   : isRecording
@@ -377,7 +378,7 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
                 type={isSubmitting ? "button" : "submit"}
                 disabled={!content.trim() && !isSubmitting}
                 aria-label={tControls("send")}
-                className={`w-7 h-7 flex-shrink-0 flex items-center justify-center rounded-[8px] transition-all mb-[1px] ${
+                className={`w-7 h-7 flex-shrink-0 flex items-center justify-center transition-all mb-[1px] ${
                   content.trim() || isSubmitting
                     ? "bg-brand text-on-brand hover:brightness-110 active:scale-95"
                     : "bg-foreground/10 text-muted pointer-events-none"
@@ -395,7 +396,7 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isSubmitting || isRecording}
-                className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-[8px] border border-border-dim text-[12px] text-secondary hover:text-foreground hover:bg-foreground/5 transition-colors disabled:opacity-50"
+                className="h-7 px-2.5 inline-flex items-center gap-1.5 border border-border-dim text-[12px] text-secondary hover:text-foreground hover:bg-foreground/5 transition-colors disabled:opacity-50"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {tControls("attach")}
@@ -405,7 +406,7 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
                 type="button"
                 onClick={toggleRecording}
                 disabled={isTranscribing}
-                className={`h-7 px-2.5 inline-flex items-center gap-1.5 rounded-[8px] border text-[12px] transition-colors ${
+                className={`h-7 px-2.5 inline-flex items-center gap-1.5 border text-[12px] transition-colors ${
                   isRecording
                     ? "border-brand/40 bg-brand/10 text-brand"
                     : "border-border-dim text-secondary hover:text-foreground hover:bg-foreground/5"
@@ -421,7 +422,7 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
                   type="button"
                   onClick={onOpenVoice}
                   disabled={isSubmitting || isRecording}
-                  className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-[8px] border border-border-dim text-[12px] text-secondary hover:text-foreground hover:bg-foreground/5 transition-colors disabled:opacity-50"
+                  className="h-7 px-2.5 inline-flex items-center gap-1.5 border border-border-dim text-[12px] text-secondary hover:text-foreground hover:bg-foreground/5 transition-colors disabled:opacity-50"
                   title={tControls("voice")}
                 >
                   <AudioLines className="w-3.5 h-3.5" />
@@ -438,7 +439,7 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
                     type="button"
                     onClick={() => { setModelDropdownOpen(!modelDropdownOpen); setThinkingDropdownOpen(false); }}
                     disabled={isRecording || activeModels.length === 0}
-                    className={`h-10 px-4 flex items-center gap-2 rounded-full transition-colors disabled:opacity-50 ${modelDropdownOpen ? 'bg-foreground/5 dark:bg-white/10 text-foreground' : 'hover:bg-foreground/5 dark:hover:bg-white/10 text-muted'}`}
+                    className={`h-10 px-4 flex items-center gap-2 transition-colors disabled:opacity-50 ${modelDropdownOpen ? 'bg-foreground/[0.08] text-foreground' : 'hover:bg-hover text-muted'}`}
                   >
                     <span className="text-[14px] font-medium max-w-[140px] truncate">{selectedModelData ? (selectedModelData.friendlyName || selectedModelData.displayName || selectedModelData.modelId) : tComposer("selectModel")}</span>
                     <ChevronDown className="w-4 h-4 flex-shrink-0" />
@@ -451,9 +452,9 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.95, y: 10 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute bottom-full right-0 mb-3 w-[220px] bg-card dark:bg-[#1a1a1c] border border-border-dim dark:border-white/10 rounded-[14px] shadow-2xl p-1.5 z-50 flex flex-col max-h-[300px] overflow-y-auto custom-scrollbar"
+                        className={`absolute bottom-full right-0 mb-3 w-[220px] ${MENU_PANEL} p-1.5 z-50 flex flex-col max-h-[300px] overflow-y-auto custom-scrollbar`}
                       >
-                        <div className="px-3 py-2 border-b border-border-dim dark:border-white/5 mb-1 sticky top-0 bg-card z-10">
+                        <div className="px-3 py-2 border-b border-line mb-1 sticky top-0 bg-sidebar z-10">
                           <span className="text-[11px] font-medium text-muted tracking-widest uppercase">{tComposer("modelMenuTitle")}</span>
                         </div>
                         {activeModels.map((model) => (
@@ -464,7 +465,7 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
                               setSelectedModelId(model.modelId);
                               setModelDropdownOpen(false);
                             }}
-                            className={`flex items-center justify-between w-full px-3 py-2 rounded-[10px] text-left transition-colors ${effectiveSelectedModelId === model.modelId ? 'bg-foreground/5 dark:bg-white/10' : 'hover:bg-foreground/5 dark:hover:bg-white/5'}`}
+                            className={`flex items-center justify-between w-full px-3 py-2 text-left transition-colors ${effectiveSelectedModelId === model.modelId ? 'bg-foreground/[0.08]' : 'hover:bg-hover'}`}
                           >
                             <span className={`text-[14px] font-medium truncate pr-3 ${effectiveSelectedModelId === model.modelId ? 'text-foreground' : 'text-foreground/80'}`}>{model.friendlyName || model.displayName || model.modelId}</span>
                             {effectiveSelectedModelId === model.modelId && (
@@ -484,7 +485,7 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
                     type="button"
                     onClick={() => { setThinkingDropdownOpen(!thinkingDropdownOpen); setModelDropdownOpen(false); }}
                     disabled={isRecording}
-                    className={`h-10 px-4 flex items-center gap-2 rounded-full transition-colors disabled:opacity-50 ${thinkingDropdownOpen ? 'bg-foreground/5 dark:bg-white/10 text-foreground' : 'hover:bg-foreground/5 dark:hover:bg-white/10 text-muted'}`}
+                    className={`h-10 px-4 flex items-center gap-2 transition-colors disabled:opacity-50 ${thinkingDropdownOpen ? 'bg-foreground/[0.08] text-foreground' : 'hover:bg-hover text-muted'}`}
                   >
                     <span className="text-[14px] font-medium">{selectedThinking.name}</span>
                     <ChevronDown className="w-4 h-4" />
@@ -497,9 +498,9 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.95, y: 10 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute bottom-full right-0 mb-3 w-[240px] bg-card dark:bg-[#1a1a1c] border border-border-dim dark:border-white/10 rounded-[14px] shadow-2xl p-1.5 z-50 flex flex-col"
+                        className={`absolute bottom-full right-0 mb-3 w-[240px] ${MENU_PANEL} p-1.5 z-50 flex flex-col`}
                       >
-                        <div className="px-3 py-2 border-b border-border-dim dark:border-white/5 mb-1">
+                        <div className="px-3 py-2 border-b border-line mb-1">
                           <span className="text-[11px] font-medium text-muted tracking-widest uppercase">{tComposer("thinkingMenuTitle")}</span>
                         </div>
                         {thinkingLevels.map((level) => (
@@ -511,7 +512,7 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
                               rememberThinkingLevel(level.id);
                               setThinkingDropdownOpen(false);
                             }}
-                            className={`flex items-center justify-between w-full px-3 py-2 rounded-[10px] text-left transition-colors ${selectedThinkingId === level.id ? 'bg-foreground/5 dark:bg-white/10' : 'hover:bg-foreground/5 dark:hover:bg-white/5'}`}
+                            className={`flex items-center justify-between w-full px-3 py-2 text-left transition-colors ${selectedThinkingId === level.id ? 'bg-foreground/[0.08]' : 'hover:bg-hover'}`}
                           >
                             <div className="flex flex-col min-w-0 pr-3">
                               <span className={`text-[14px] font-medium truncate ${selectedThinkingId === level.id ? 'text-foreground' : 'text-foreground/80'}`}>{level.name}</span>
@@ -547,8 +548,8 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
         title="Microphone Access Blocked"
       >
         <div className="flex flex-col gap-5 pt-2">
-          <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center border border-red-500/20">
-            <AlertTriangle className="w-6 h-6 text-red-500 opacity-80" />
+          <div className="w-12 h-12 bg-destructive/10 flex items-center justify-center border border-destructive/20">
+            <AlertTriangle className="w-6 h-6 text-destructive opacity-80" />
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-[16px] font-semibold tracking-wide">Secure API Blocked</span>
@@ -556,7 +557,7 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
               Your browser has explicitly blocked {settings.platformName} from accessing the native Web Speech API microphone proxy.
             </p>
           </div>
-          <div className="bg-foreground/[0.03] border border-border-dim rounded-[12px] p-4 text-[13px] text-muted font-mono tracking-wide mt-2">
+          <div className="bg-foreground/[0.03] border border-border-dim p-4 text-[13px] text-muted font-mono tracking-wide mt-2">
             Click the `microphone` icon located in your browser&apos;s top URL search bar and select &quot;Allow&quot;.
           </div>
           <div className="w-full flex justify-end mt-2">
@@ -574,8 +575,8 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
         title="File Upload Invalid"
       >
         <div className="flex flex-col gap-5 pt-2">
-          <div className="w-12 h-12 rounded-full bg-red-500/10 flex items-center justify-center border border-red-500/20">
-            <AlertTriangle className="w-6 h-6 text-red-500 opacity-80" />
+          <div className="w-12 h-12 bg-destructive/10 flex items-center justify-center border border-destructive/20">
+            <AlertTriangle className="w-6 h-6 text-destructive opacity-80" />
           </div>
           <div className="flex flex-col gap-2">
             <span className="text-[16px] font-semibold tracking-wide">Unsupported File Format</span>
@@ -583,7 +584,7 @@ export default function ChatInput({ threadId, onUploadStateChange, onOptimisticM
               {uploadError}
             </p>
           </div>
-          <div className="bg-foreground/[0.03] border border-border-dim rounded-[12px] p-4 text-[13px] text-muted font-mono tracking-wide mt-2">
+          <div className="bg-foreground/[0.03] border border-border-dim p-4 text-[13px] text-muted font-mono tracking-wide mt-2">
             Tip: Convert documents to pure text formats (CSV or standard PDF) for stable execution.
           </div>
           <div className="w-full flex justify-end mt-2">

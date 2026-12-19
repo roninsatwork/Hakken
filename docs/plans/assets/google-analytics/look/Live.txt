@@ -4,21 +4,25 @@
 page-header: Live
 live-dot
 figures
-  figure: On the website now
+  figure: Online now
     live-dot
   figure: Busiest page
   figure: Busiest town
-  figure: Newest conversion
-chart-card: People each minute
+  figure: Newest
+chart-card
+  section-bar: People each minute
 minute-bars
-chart-card: The last half hour against usual
+chart-card
+  section-bar: The last half hour against usual
 against-bars
-chart-card: What people are looking at
+chart-card
+  section-bar: What people are looking at
+table-download
+  download: Download CSV
+table-controls
+  search: Find a page…
+  filter: Show
 table: Page | People | Views
   table-bar
-    download: Download CSV
-  table-controls
-    search: Find a page…
-    choice: Showing: Pages | Places | Devices | Events
   table-footer
     select: Rows per page

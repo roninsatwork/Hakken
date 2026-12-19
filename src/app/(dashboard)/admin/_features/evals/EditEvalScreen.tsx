@@ -13,8 +13,9 @@ import {
   ModalFormError,
   ModalFormField,
   ModalTextAreaField,
-  modalInputClassName,
 } from "@/src/ui/components/screens/ModalForm";
+import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { Select } from "@/src/ui/components/screens/Select";
 import { CompanySkillCheckboxPicker } from "@/src/app/(dashboard)/admin/_components/CompanySkillCheckboxPicker";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import {
@@ -192,7 +193,7 @@ export function EvalCaseFormScreen({
         icon={<ClipboardCheck className="h-6 w-6 text-brand" />}
       />
 
-      <form onSubmit={handleSave} className="rounded-[8px] border border-border-dim bg-sidebar/30 p-5">
+      <form onSubmit={handleSave} className="border border-line p-5">
         <div className="flex flex-col gap-5">
           <ModalFormError>{action.error}</ModalFormError>
 
@@ -242,14 +243,14 @@ export function EvalCaseFormScreen({
               {bannedPhrases.length > 0 && (
                 <div className="flex flex-wrap gap-2">
                   {bannedPhrases.map((phrase) => (
-                    <span key={phrase} className="inline-flex items-center gap-1.5 rounded-full border border-border-dim bg-foreground/5 px-3 py-1 text-[12px] text-foreground">
+                    <span key={phrase} className="inline-flex items-center gap-1.5 border border-line px-2.5 py-1 text-[12px] text-foreground">
                       {phrase}
                       {/* Raw: bare dismiss glyph inside a chip — the icon variant's padding and hover fill would reshape it. */}
                       <button
                         type="button"
                         aria-label={t("removePhrase", { phrase })}
                         onClick={() => setBannedPhrases((current) => current.filter((entry) => entry !== phrase))}
-                        className="text-muted transition-colors hover:text-red-400"
+                        className="text-muted transition-colors hover:text-destructive"
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -263,7 +264,8 @@ export function EvalCaseFormScreen({
           <ModalFormField label={t("whereLabel")}>
             <div className="flex flex-col gap-2">
               {WHERE_OPTIONS.map((option) => (
-                <label key={option.value} className="flex cursor-pointer items-start gap-3 rounded-[8px] border border-border-dim px-3 py-2.5 transition-colors hover:bg-foreground/5">
+                <label key={option.value} className="flex cursor-pointer items-start gap-3 border border-line-control px-3 py-2.5 transition-colors hover:bg-foreground/[0.02]">
+                  {/* The browser's own choice of one, which the kit doesn't draw. */}
                   <input
                     type="radio"
                     name="where"
@@ -280,24 +282,21 @@ export function EvalCaseFormScreen({
             </div>
           </ModalFormField>
 
-          <label className="flex cursor-pointer items-start gap-3 rounded-[8px] border border-border-dim px-3 py-2.5 transition-colors hover:bg-foreground/5">
-            <input
-              type="checkbox"
+          <div className="flex flex-col gap-1 border border-line-control px-3 py-2.5">
+            <Checkbox
+              label={t("mustPassLabel")}
               checked={form.mustPass}
-              onChange={(event) => setForm((current) => ({ ...current, mustPass: event.target.checked }))}
-              className="mt-0.5 accent-brand"
+              onChange={(mustPass) => setForm((current) => ({ ...current, mustPass }))}
+              className="font-semibold"
             />
-            <span>
-              <span className="block text-[13px] font-semibold text-foreground">{t("mustPassLabel")}</span>
-              <span className="block text-[12px] text-secondary">{t("mustPassHint")}</span>
-            </span>
-          </label>
+            <span className="block pl-[26px] text-[12px] text-secondary">{t("mustPassHint")}</span>
+          </div>
 
           {/* Collapsed, so the form still reads as five questions. Requiring a skill
               only became meaningful once runs started recording which skills reached
               the model; before that, such an eval could never pass. */}
           {!isEdit && (
-            <details className="rounded-[8px] border border-border-dim px-3 py-2.5">
+            <details className="border border-line px-3 py-2.5">
               <summary className="cursor-pointer text-[13px] font-semibold text-foreground">
                 {t("advanced")}
               </summary>
@@ -307,16 +306,18 @@ export function EvalCaseFormScreen({
                   hint={t("sampleHint")}
                   htmlFor="new-eval-sample-count"
                 >
-                  <select
+                  <Select
                     id="new-eval-sample-count"
-                    className={modalInputClassName}
+                    aria-label={t("sampleLabel")}
+                    className="w-full"
+                    selectClassName="h-[38px]"
                     value={String(form.sampleCount)}
-                    onChange={(event) => setForm((current) => ({ ...current, sampleCount: Number(event.target.value) }))}
+                    onChange={(value) => setForm((current) => ({ ...current, sampleCount: Number(value) }))}
                   >
                     <option value="1">{t("askOnce")}</option>
                     <option value="3">{t("askThree")}</option>
                     <option value="5">{t("askFive")}</option>
-                  </select>
+                  </Select>
                 </ModalFormField>
                 {companyId && (
                 <ModalFormField

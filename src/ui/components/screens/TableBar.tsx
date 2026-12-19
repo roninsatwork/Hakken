@@ -67,15 +67,13 @@ export type TableNoun =
   | "plans";
 
 /**
- * The bar across the top of every Sites table, inside its card (`DataTable`'s
- * `cardHeader`): how many rows the list holds after its search and filters —
- * the footer's own exact total — then anything the list is compared with,
- * and its download on the right. The row above the card holds only the search
- * box and the filters, on one line (Anthony, 2026-09-26, showing Ahrefs'
- * Organic keywords; then "yes please to both" for every Sites table).
+ * The bar across the top of a table, inside its box (`DataTable`'s `cardHeader`): a title on a record's screen and what the
+ * list is compared with. Its download (`actions`) is drawn by `DataTable` above the search and filters, outside the
+ * table's box (Anthony, 17 December 2026: "lets put download CSV above the search and filter bar").
  *
- * A table inside a record's screen keeps its title here, with the count
- * beside it. The page's own header is above the card either way.
+ * It draws no count: "1 website", "11,353 keywords" (Anthony, 17 December 2026: "i dont want the 1 website line on the
+ * table going forward"). The footer's "Showing 1-25 of 11,353" already says it. The count is still read out to a screen
+ * reader when a search or filter changes it. A bar with nothing else in it isn't drawn at all.
  */
 export function TableBar({
   footer,
@@ -95,7 +93,7 @@ export function TableBar({
   description?: ReactNode;
   /** Beside the count: what the list is compared with. */
   children?: ReactNode;
-  /** On the right: the download. */
+  /** The download. Inside a `DataTable` it sits above the search and filters, on the right. */
   actions?: ReactNode;
   /**
    * The whole of what the list is part of, when it shows only some: "50 of 1,981", a linking website's backlinks
@@ -103,30 +101,27 @@ export function TableBar({
    */
   of?: number;
   /**
-   * False leaves the count out, for a short list whose rows are all in plain sight (Anthony, 5 December 2026, of
-   * Settings → Your websites' "Websites 1 website": "we can see on the table there is only 1 website, remove it from
-   * the table header"). Only a table with a title can leave it out, as the title is then all the bar says.
+   * False leaves the count out of what a screen reader hears too, for a short list whose rows are all in plain sight
+   * (Anthony, 5 December 2026, of Settings → Your websites' "Websites 1 website": "we can see on the table there is
+   * only 1 website, remove it from the table header").
    */
   counted?: boolean;
 }) {
   const t = useTranslations("ui.tableBar");
   const count = footer.isLoading ? "…" : of !== undefined ? t("of", { count: footer.totalCount, of }) : t(noun, { count: footer.totalCount });
+  // Read out when a search or filter changes it; never drawn.
+  const spoken = counted ? <span aria-live="polite" className="sr-only">{count}</span> : null;
+  if (!title && !children && !actions) return spoken;
   return (
-    <div data-part="table-bar" className="flex flex-wrap items-center justify-between gap-3 border-b border-border-dim/50 bg-background/50 px-4 py-3">
+    <div data-part="table-bar" className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
+      {spoken}
       {title ? (
         <div className="min-w-0">
-          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            <h3 data-part-title className="text-[14px] font-medium tracking-wide text-foreground">{title}</h3>
-            {/* Read out when a filter changes it. */}
-            {counted ? <span aria-live="polite" className="text-[12px] text-secondary">{count}</span> : null}
-          </div>
+          <h3 data-part-title className="text-[14px] font-medium text-foreground">{title}</h3>
           {description ? <p className="mt-0.5 text-[12px] text-secondary">{description}</p> : null}
         </div>
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <span aria-live="polite" className="text-[13px] font-medium text-foreground">{count}</span>
-          {children}
-        </div>
+        <div className="flex flex-wrap items-center gap-3">{children}</div>
       )}
       {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
     </div>

@@ -2,10 +2,10 @@
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Conversions
-table: Event | Conversions | Visits | Change
-  table-bar
-    download: Download CSV
-  table-controls
-    search: Find an event…
+table-download
+  download: Download CSV
+table-controls
+  search: Find an event…
+table: Event | Visits | Times | Change
   table-footer
     select: Rows per page

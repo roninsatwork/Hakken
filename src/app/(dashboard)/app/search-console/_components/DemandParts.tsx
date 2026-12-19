@@ -21,6 +21,7 @@ import type { DemandPart } from "./demandSees";
 import { formatPosition, formatRate } from "./searchConsoleFormat";
 import { useLiveAsk } from "./searchConsoleRecords";
 import { countryArg, periodArg, useSearchConsoleCountry, useSearchConsoleRange, useSearchConsoleSiteId, useSearchConsoleStatus } from "./useSearchConsole";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * Demand by Classification, as Anthony chose it on 18 November 2026 (the canvas's Way 2: "I want way 2 for demand by
@@ -59,12 +60,16 @@ export function useDemand(held: boolean): DemandRead {
 
 // ── The four boxes ────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** A move as the redone boxes say it: 5% fewer than September, 0.1 points lower, 0.5 places worse, or no change. */
+/**
+ * A move under a box's number: 5% fewer, 0.1 points lower, 0.5 places worse, or no change. What it's set against,
+ * "Compared with September.", goes in the box's (i) (docs/design-system/components/Figure).
+ */
 function Against({ by, write, still = 0 }: { by: number; write: (size: number, up: boolean) => string; still?: number }) {
-  const t = useTranslations("searchConsole.services.boxes");
+  const tc = useTranslations("ui.change");
   const { inBefore } = usePerformanceDates();
-  if (Math.abs(by) <= still) return <ChangeLine by={0}>{t("same", { before: inBefore })}</ChangeLine>;
-  return <ChangeLine by={by}>{write(Math.abs(by), by > 0)}</ChangeLine>;
+  const against = tc("against", { before: inBefore });
+  if (Math.abs(by) <= still) return <ChangeLine by={0} against={against}>{tc("noChange")}</ChangeLine>;
+  return <ChangeLine by={by} against={against}>{write(Math.abs(by), by > 0)}</ChangeLine>;
 }
 
 /**
@@ -74,15 +79,16 @@ function Against({ by, write, still = 0 }: { by: number; write: (size: number, u
  */
 export function DemandBoxes({ figures }: { figures: Pick<SiteFigures, "totals" | "previous"> | undefined }) {
   const t = useTranslations("searchConsole.services.boxes");
+  const tc = useTranslations("ui.change");
   const tf = useTranslations("searchConsole.figures");
   const status = useSearchConsoleStatus();
   const { range, inBefore } = usePerformanceDates();
-  if (!figures) return <div className="h-[104px] animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (!figures) return <LoadingBlock className="h-[104px]" />;
   const { totals, previous } = figures;
   const tooOld = Boolean(status && range.before.from < status.historyFrom);
-  const none = <ChangeLine by={null}>{tooOld ? t("tooOld") : t("nothingBefore", { before: inBefore })}</ChangeLine>;
+  const none = <ChangeLine by={null} against={tooOld ? t("tooOld") : t("nothingBefore", { before: inBefore })} />;
   const counted = (now: number, before: number) => (
-    <Against by={now - before} write={(size, up) => t(up ? "more" : "fewer", { change: before > 0 ? percentOf(size / before) : formatNumber(size), before: inBefore })} />
+    <Against by={now - before} write={(size, up) => tc(up ? "more" : "fewer", { change: before > 0 ? percentOf(size / before) : formatNumber(size) })} />
   );
   const ctr = (value: { ctr: number }) => value.ctr * 100;
   return (
@@ -90,15 +96,15 @@ export function DemandBoxes({ figures }: { figures: Pick<SiteFigures, "totals" |
       <Figure label={tf("clicks")} value={formatNumber(totals?.clicks ?? 0)} detail={totals && previous ? counted(totals.clicks, previous.clicks) : none} />
       <Figure label={tf("impressions")} value={formatNumber(totals?.impressions ?? 0)} detail={totals && previous ? counted(totals.impressions, previous.impressions) : none} />
       <Figure
-        label={tf("ctr")}
+        label={tf("ctrShort")} about={tf("ctr")}
         value={formatRate(totals?.ctr ?? null)}
-        detail={totals && previous ? <Against by={ctr(totals) - ctr(previous)} still={0.05} write={(size, up) => t(up ? "higher" : "lower", { change: formatPosition(size), before: inBefore })} /> : none}
+        detail={totals && previous ? <Against by={ctr(totals) - ctr(previous)} still={0.05} write={(size, up) => tc(up ? "higher" : "lower", { change: formatPosition(size), count: size })} /> : none}
       />
       <Figure
         label={tf("position")}
         value={formatPosition(totals?.position ?? null)}
         // Lower is better: the move is how many places it rose.
-        detail={totals && previous ? <Against by={previous.position - totals.position} still={0.05} write={(size, up) => t(up ? "better" : "worse", { change: formatPosition(size), before: inBefore })} /> : none}
+        detail={totals && previous ? <Against by={previous.position - totals.position} still={0.05} write={(size, up) => tc(up ? "better" : "worse", { change: formatPosition(size), count: size })} /> : none}
       />
     </FigureRow>
   );

@@ -6,13 +6,14 @@ import { MENU_FEATURES } from "./utils/coreModules";
 import { requireMySite, type SiteReader } from "./siteAccess";
 import { slotKey } from "./googleAnalyticsCollect";
 import { keptCountry } from "./googleAnalyticsCountries";
-import { VISITOR_LISTS, type ListRow, type VisitorList } from "./googleAnalyticsLists";
+import { VISITOR_LISTS, emptyRow, type ListRow, type VisitorList } from "./googleAnalyticsLists";
 import { isUnknownValue } from "./utils/analyticsUnknown";
 import { analyticsPeriodValidator, type AnalyticsList, type AnalyticsPeriod } from "./googleAnalyticsSchema";
 import { seenValidator } from "./utils/hakkenSees";
 import { visitorsSees } from "./utils/sees/analyticsVisitors";
 import { connectionOf, readFor, readSlot, type Held } from "./googleAnalyticsRows";
-import { readVisitorMap } from "./googleAnalyticsConversionReads";
+import { readVisitorMap, visitorGroupOf } from "./googleAnalyticsConversionReads";
+import { spansApart, type Apart } from "./googleAnalyticsVisitorShare";
 
 /**
  * What Visits reads above its table (docs/plans/active/visits-redo-plan-2026-11-03.md, step 1; before that Visitors,
@@ -90,15 +91,17 @@ export async function readVisitors(ctx: SiteReader, args: ObjectType<typeof anal
   const typesBefore = heldOf(await readFor(ctx, holdId, "visitorType", args.period, "BEFORE", args.device, undefined, country));
   const total = await readSlot(ctx, holdId, slotKey("total", args.period, "NOW", args.device, country));
   const before = await readSlot(ctx, holdId, slotKey("total", args.period, "BEFORE", args.device, country));
-  const whole = total?.rows[0] ?? null;
-  const was = before?.rows[0] ?? null;
+  // Google sends no row for a device nobody used: no visits, which the boxes say, not figures still to come.
+  const whole = total ? total.rows[0] ?? emptyRow("") : null;
+  const was = before ? before.rows[0] ?? emptyRow("") : null;
   const types = held("visitorType");
   const visitsOf = (list: Held | null, key: string) => list?.rows.find((one) => one.key === key)?.visits ?? null;
-  // Google signals is off when every age and every gender Google gives is unknown (§18.6.6).
-  const known = (list: Held | null) => (list ? list.rows.some((row: ListRow) => row.visits > 0 && !isUnknownValue(row.key)) : null);
+  // Google signals is off when every age and every gender Google gives is unknown (§18.6.6). A list Google sent nobody in
+  // says neither: it leaves small groups out with signals on too.
+  const known = (list: Held | null) => (list?.rows.some((row: ListRow) => row.visits > 0) ? list.rows.some((row: ListRow) => row.visits > 0 && !isUnknownValue(row.key)) : null);
   const ages = known(held("age"));
   const genders = known(held("gender"));
-  const signals: "on" | "off" | null = ages === null || genders === null || !whole?.visits ? null : ages || genders ? "on" : "off";
+  const signals: "on" | "off" | null = !whole?.visits ? null : ages || genders ? "on" : ages === null || genders === null ? null : "off";
   const figures = whole ? {
     visits: whole.visits,
     visitsBefore: was ? was.visits : null,
@@ -168,6 +171,20 @@ export async function readVisitorDays(ctx: SiteReader, args: ObjectType<typeof a
 const visitorBarsArgs = { ...analyticsVisitorsArgs, list: v.union(...VISITOR_LISTS.map((list) => v.literal(list))) };
 
 /**
+ * A list's visits added up by the group each row shows as. Google has several words for not knowing, "(not set)" and a blank
+ * among them, and they're one Unknown, as the table has one row (18 December 2026: two bars said Unknown).
+ */
+export function byVisitorGroup(rows: ReadonlyArray<Pick<ListRow, "key" | "visits" | "engaged">>): Map<string, { visits: number; engaged: number }> {
+  const groups = new Map<string, { visits: number; engaged: number }>();
+  for (const row of rows) {
+    const key = visitorGroupOf(row.key);
+    const group = groups.get(key) ?? { visits: 0, engaged: 0 };
+    groups.set(key, { visits: group.visits + row.visits, engaged: group.engaged + row.engaged });
+  }
+  return groups;
+}
+
+/**
  * "Who visits your website, by …" (visits-redo-plan-2026-11-03.md, step 1; the chart Anthony approved on a page's own
  * screen on 3 November): one of Visits' six lists, each group's visits for the dates chosen and the span before, every
  * group Google gives, the unknown among them — the screen leaves those out where Google places only some (age,
@@ -181,6 +198,8 @@ export const analyticsVisitorBars = moduleQuery({
     waiting: v.boolean(),
     rows: v.array(v.object({ key: v.string(), visits: v.number(), visitsBefore: v.union(v.number(), v.null()), engaged: v.number() })),
     thresholded: v.boolean(),
+    /** The span Google knew far fewer ages, genders or interests in, so the two aren't compared (`googleAnalyticsVisitorShare.ts`). */
+    apart: v.union(v.null(), v.literal("now"), v.literal("before")),
   })),
   handler: async (ctx, args) => await readVisitorBars(ctx, args),
 });
@@ -196,16 +215,20 @@ export async function readVisitorBars(ctx: SiteReader, args: ObjectType<typeof v
 /** One list's groups, the busiest first, each with its visits and the span before's; `waiting` while a device's isn't built. */
 async function barsOf(ctx: SiteReader, holdId: Id<"companyWebsites">, list: VisitorList, period: AnalyticsPeriod, device: string, country: string) {
   const now = await readFor(ctx, holdId, list, period, "NOW", device, undefined, country);
-  if (now === "LIVE") return { waiting: true, rows: [], thresholded: false };
+  if (now === "LIVE") return { waiting: true, rows: [], thresholded: false, apart: null };
   if (!now) return null;
-  const was = heldOf(await readFor(ctx, holdId, list, period, "BEFORE", device, undefined, country));
-  const before = new Map((was?.rows ?? []).map((row) => [row.key, row.visits]));
+  const held = heldOf(await readFor(ctx, holdId, list, period, "BEFORE", device, undefined, country));
+  const apart: Apart | null = await spansApart(ctx, holdId, list, { period, device, country }, now.rows, held?.rows ?? null);
+  const was = apart ? null : held;
+  const before = byVisitorGroup(was?.rows ?? []);
+  const groups = byVisitorGroup(now.rows);
   return {
     waiting: false,
-    rows: now.rows.filter((row) => row.visits > 0).sort((left, right) => right.visits - left.visits).map((row) => ({
-      key: row.key, visits: row.visits, visitsBefore: was ? before.get(row.key) ?? 0 : null, engaged: row.engaged,
+    rows: [...groups.entries()].filter(([, group]) => group.visits > 0).sort((left, right) => right[1].visits - left[1].visits).map(([key, group]) => ({
+      key, visits: group.visits, visitsBefore: was ? before.get(key)?.visits ?? 0 : null, engaged: group.engaged,
     })),
     thresholded: now.thresholded,
+    apart,
   };
 }
 

@@ -42,7 +42,7 @@ export function TeachesAgentsTick({ checked, onChange, state }: { checked: boole
   // The saved state belongs to the saved tick: while it is changed and not yet saved, it says nothing.
   const shown = checked && state !== null ? state : null;
   return (
-    <div data-part="teaches-agents" className="flex flex-col gap-1.5 border-t border-border-dim pt-5">
+    <div data-part="teaches-agents" className="flex flex-col gap-1.5 border-t border-line pt-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
         <Checkbox label={t("label")} checked={checked} onChange={onChange} />
         {shown ? <TeachingStateLabel state={shown} /> : null}

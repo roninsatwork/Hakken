@@ -175,7 +175,7 @@ export default function ClassifyPagesPage() {
             header: t("columns.classified"),
             className: "w-[220px]",
             cell: (row) => (
-              <Select
+              <Select bare
                 aria-label={t("rowSelect", { page: row.page })}
                 value={row.classificationId ?? ""}
                 onChange={(next) => {

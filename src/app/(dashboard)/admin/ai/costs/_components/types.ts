@@ -15,6 +15,9 @@ export type TimeframeOption =
 export type TimelinePoint = {
   cost?: number;
   date: string;
+  /** The first and last day it stands for. */
+  day?: string;
+  lastDay?: string;
   inputTokens?: number;
   outputTokens?: number;
 };

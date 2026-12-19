@@ -5,12 +5,9 @@ import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import type { Doc } from "@/convex/_generated/dataModel";
 import {
   Network,
   Plus,
-  Trash2,
-  Settings,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -18,10 +15,6 @@ import {
   PageHeader,
   PagePrimaryAction,
 } from "@/src/ui/components/screens/PageHeader";
-import {
-  RowActions,
-  RowIconButton,
-} from "@/src/ui/components/screens/Table";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { useServerPagedTable } from "@/src/hooks/useServerPagedTable";
@@ -35,18 +28,15 @@ const WorkflowDialogs = dynamic(() =>
 );
 
 const CREATE_KEY = "create";
-const DELETE_KEY = "delete";
 
 export default function WorkflowsPage() {
   const router = useRouter();
   const t = useTranslations('admin.workflows');
   const createWorkflow = useMutation(api.workflows.createWorkflow);
-  const deleteWorkflow = useMutation(api.workflows.deleteWorkflow);
   const action = useAdminAction({ scope: "admin-workflows" });
 
   const [searchTerm, setSearchTerm] = useState("");
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [deletingWorkflow, setDeletingWorkflow] = useState<Doc<"workflows"> | null>(null);
   const [dialogsRequested, setDialogsRequested] = useState(false);
 
   const [formData, setFormData] = useState({ name: "", description: "" });
@@ -95,21 +85,6 @@ export default function WorkflowsPage() {
     router.push(`/admin/workflows/${outcome.data}`);
   };
 
-  const confirmDelete = async () => {
-    if (!deletingWorkflow) return;
-    const outcome = await action.run(() => deleteWorkflow({ id: deletingWorkflow._id }), {
-      key: DELETE_KEY,
-      suppressErrorToast: true,
-      fallbackMessage: t('errors.delete'),
-    });
-
-    if (!outcome.ok) {
-      setSubmitError(outcome.message);
-      return;
-    }
-
-    setDeletingWorkflow(null);
-  };
 
   return (
     <div className="flex flex-col gap-5 h-full">
@@ -147,7 +122,7 @@ export default function WorkflowsPage() {
             header: t('table.name'),
             cell: (workflow) => (
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-[8px] bg-card border border-border-dim flex items-center justify-center text-foreground">
+                <div className="flex h-8 w-8 items-center justify-center border border-line text-foreground">
                   <Network className="w-4 h-4 text-brand" />
                 </div>
                 <div className="flex flex-col">
@@ -179,28 +154,6 @@ export default function WorkflowsPage() {
               </StatusLabel>
             ),
           },
-          {
-            key: "actions",
-            header: t('table.actions'),
-            align: "right",
-            cell: (workflow) => (
-              <RowActions>
-                <RowIconButton navigates label={t('table.visualBuilder')} onClick={() => router.push(`/admin/workflows/${workflow._id}`)}>
-                  <Settings className="w-4 h-4" />
-                </RowIconButton>
-                <RowIconButton
-                  label={t('buttons.delete')}
-                  tone="danger"
-                  onClick={() => {
-                    prepareWorkflowDialogs();
-                    setDeletingWorkflow(workflow);
-                  }}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </RowIconButton>
-              </RowActions>
-            ),
-          },
         ]}
       />
 
@@ -213,12 +166,6 @@ export default function WorkflowsPage() {
           isSubmitting={action.isBusy()}
           onEditorClose={() => setIsAddModalOpen(false)}
           onSubmit={handleSubmit}
-          deletingWorkflowName={deletingWorkflow?.name ?? null}
-          onDeleteClose={() => {
-            setDeletingWorkflow(null);
-            setSubmitError("");
-          }}
-          onDeleteConfirm={confirmDelete}
         />
       ) : null}
     </div>

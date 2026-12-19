@@ -11,6 +11,7 @@ import useDebounce from "@/src/hooks/useDebounce";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { ControlsBox } from "@/src/ui/components/screens/ControlsBox";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
 import { PaginationFooter, SearchBar } from "@/src/ui/components/screens/Table";
@@ -19,6 +20,7 @@ import { LearnShell } from "../_learn/LearnShell";
 import { ABOVE_PANEL, Dateline, LIST_HEADING, PANEL, PanelLink } from "../_learn/StoryParts";
 import { useSiteListPage } from "../sites/_components/useSitePagedTable";
 import { useCountClick } from "../_learn/useReading";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 type Follow = FunctionReturnType<typeof api.newsFollows.listPicks>[number];
 
@@ -82,10 +84,8 @@ export default function WhoToFollowPage() {
           <OurPicks picks={picks} />
 
           <div className="flex flex-col gap-4 pt-6">
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="min-w-[240px] flex-1">
-                <SearchBar value={search} onChange={narrow(setSearch)} placeholder={t("searchPlaceholder")} />
-              </div>
+            {/* The search and its drop-downs in a box of their own above the list, as every table's (ControlsBox). */}
+            <ControlsBox search={<SearchBar bare value={search} onChange={narrow(setSearch)} placeholder={t("searchPlaceholder")} />}>
               <Select chip={{ label: t("filters.where"), choice: kind ? tKinds(kind) : null }} value={kind} onChange={narrow(setKind)} aria-label={t("filters.where")}>
                 <option value="">{t("filters.allPlaces")}</option>
                 {KINDS.map((entry) => (
@@ -103,10 +103,10 @@ export default function WhoToFollowPage() {
                   <option key={entry.key} value={entry.key}>{entry.name}</option>
                 ))}
               </Select>
-            </div>
+            </ControlsBox>
 
             {pageRows === undefined ? (
-              <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+              <LoadingBlock className="h-40" />
             ) : pageRows.length === 0 ? (
               <p className="py-6 text-[13px] text-secondary">{narrowed ? t("noMatch") : t("empty")}</p>
             ) : (

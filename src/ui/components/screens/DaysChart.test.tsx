@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { daysChartRows, type DaysLine } from "./DaysChart";
+import { daysChartRows, perKey, type DaysLine } from "./DaysChart";
 
 const line = (key: string, points: Array<[string, number, string?]>, extra: Partial<DaysLine> = {}): DaysLine => ({
   key, name: key, colour: "#000", points: points.map(([day, value, lastDay]) => ({ day, value, ...(lastDay ? { lastDay } : {}) })), ...extra,
@@ -64,5 +64,25 @@ describe("a chart's rows", () => {
     expect(week.place).toBe(8);
     const rows = daysChartRows("day", [line("now", [["2026-10-05", 1]]), line("was", [["2026-09-05", 4 * 50]], { under: true, per: per([["2026-09-05", 50]]), perScale: 1 })]);
     expect(rows[0].was).toBe(4);
+  });
+});
+
+describe("a week's hover and its count", () => {
+  test("a week names its days, and a line weighed by another keeps its count for the hover", () => {
+    const per = line("x", [["2026-12-01", 3], ["2026-12-03", 1]]).points;
+    const [row] = daysChartRows("week", [line("read", [["2026-12-01", 220.8], ["2026-12-03", 4]], { per, perScale: 1 })]);
+    expect(row.readout).toBe("1 Dec – 3 Dec");
+    expect(row.read).toBe(56.2);
+    expect(row[perKey("read")]).toBe(4);
+  });
+});
+
+describe("a year's part months (18 December 2026)", () => {
+  test("a line laid under leaves out a month holding other days, and a part month's hover names its days", () => {
+    const now = line("now", [["2025-12-08", 900, "2025-12-31"], ["2026-01-01", 1_200, "2026-01-31"], ["2026-12-01", 400, "2026-12-10"]]);
+    const was = line("was", [["2024-12-01", 1_000, "2024-12-31"], ["2025-01-01", 1_100, "2025-01-31"], ["2025-12-01", 420, "2025-12-07"]], { under: true });
+    const rows = daysChartRows("month", [now, was]);
+    expect(rows.map((row) => row.was)).toEqual([null, 1_100, null]);
+    expect(rows.map((row) => row.readout)).toEqual(["8 Dec – 31 Dec", undefined, "1 Dec – 10 Dec"]);
   });
 });

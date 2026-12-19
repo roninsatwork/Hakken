@@ -347,6 +347,19 @@ describe("connecting a website's Google Analytics", () => {
     expect(purchase).toMatchObject({ lastThirtyDays: 0, analyticsValue: 100, counted: true });
     expect(counting.addressesRead[0].events).toEqual([{ eventName: "purchase", year: 40, month: 40 }]);
 
+    // Connection's addresses page, opened before the events are chosen: the address is held, the website isn't connected by it and
+    // no event is touched, whatever it's sent (18 December 2026). What's written down says which events count, not none.
+    await admin.mutation(api.googleAnalyticsConnect.saveWhatCounts, {
+      siteId, events: [{ eventName: "purchase", counted: false, hakkenValue: null }], addresses: [{ host: "staging.acme-shop.test", counted: true }], addressesOnly: true,
+    });
+    const choosing = (await analyticsOf(t, siteId))!;
+    expect(choosing.status).toBe("COUNTING");
+    expect(choosing.events!.find((event) => event.eventName === "purchase")!.counted).toBe(true);
+    expect(choosing.addressesRead?.find((address) => address.host === "staging.acme-shop.test")?.counted).toBe(true);
+    const written = await t.run(async (ctx) => (await ctx.db.query("auditLogs").collect()).filter((one) => one.actionType === "GOOGLE_ANALYTICS_COUNTED_CHANGED"));
+    expect(written.map((one) => (JSON.parse(one.metadata!) as { counted: string[] }).counted)).toEqual([expect.arrayContaining(["purchase"])]);
+    await admin.mutation(api.googleAnalyticsConnect.saveWhatCounts, { siteId, events: [], addresses: [{ host: "staging.acme-shop.test", counted: false }], addressesOnly: true });
+
     // Saved with the shop unticked: held as the admin's own choice, and nothing else counts.
     await admin.mutation(api.googleAnalyticsConnect.saveWhatCounts, {
       siteId,
@@ -360,8 +373,10 @@ describe("connecting a website's Google Analytics", () => {
       siteId, events: [], addresses: [{ host: "elsewhere.test", counted: true }],
     })).rejects.toThrow("not one of the addresses");
 
-    // Ticked again on the connected website: the figures are collected again, whole, with the shop's.
-    await t.run(async (ctx) => { await ctx.db.patch(saved._id, { countedWith: "EVENT_COUNT", collecting: undefined }); });
+    // Ticked again on the connected website: the figures are collected again, whole, with the shop's. What counts has changed, so
+    // who converted after each event is asked again too, and last month's lists stay as they're recorded.
+    const recorded = (key: string) => ({ key, from: "2026-09-01", settled: true });
+    await t.run(async (ctx) => { await ctx.db.patch(saved._id, { countedWith: "EVENT_COUNT", collecting: undefined, periodsFetched: [recorded("lastMonth"), recorded("lastMonth|funnels")] }); });
     await admin.mutation(api.googleAnalyticsConnect.saveWhatCounts, {
       siteId,
       events: [{ eventName: "purchase", counted: true, hakkenValue: null }],
@@ -369,6 +384,7 @@ describe("connecting a website's Google Analytics", () => {
     });
     const ticked = (await analyticsOf(t, siteId))!;
     expect(ticked.countedWith).toBeUndefined();
+    expect(ticked.periodsFetched?.map((entry) => entry.key)).toEqual(["lastMonth"]);
     expect(ticked.addressesRead?.find((address) => address.host === "store.acme-shop.test")?.counted).toBeUndefined();
   });
 

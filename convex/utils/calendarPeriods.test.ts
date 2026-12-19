@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  openingOn,
   openingPeriod,
   customSpans,
   CALENDAR_PERIODS,
@@ -138,14 +139,27 @@ describe("calendar periods (calendar-periods-plan.md, rules 1–9; sees-header-a
     expect(stepsOf({ from: "2026-09-01", to: "2026-09-30" }, "day")).toHaveLength(30);
   });
 
-  it("opens on Last month, or This month for a website holding nothing of last month yet (agreed 2026-10-20)", () => {
-    expect(openingPeriod("2025-06-01", "2026-10-20")).toBe("lastMonth");
-    // Some of last month held: Last month, even in part.
-    expect(openingPeriod("2026-09-25", "2026-10-20")).toBe("lastMonth");
+  it("opens on This month once the source has sent a day of it, everywhere (Anthony, 2026-12-17)", () => {
+    // 17 December, the source's newest day the 15th.
+    expect(openingPeriod("2026-12-15", "2025-06-11", "2026-12-17")).toBe("thisMonth");
+    // 2 January, the newest day 31 December: none of January yet, so Last month.
+    expect(openingPeriod("2026-12-31", "2025-06-11", "2027-01-02")).toBe("lastMonth");
+    expect(openingPeriod("2027-01-01", "2025-06-11", "2027-01-03")).toBe("thisMonth");
+    // Nothing sent yet: Last month, which says so.
+    expect(openingPeriod(null, null, "2026-12-17")).toBe("lastMonth");
+  });
+
+  it("opens on This month for a website holding nothing of last month yet (agreed 2026-10-20)", () => {
     // First held this month: This month, until the 1st.
-    expect(openingPeriod("2026-10-03", "2026-10-20")).toBe("thisMonth");
-    expect(openingPeriod("2026-10-03", "2026-11-01")).toBe("lastMonth");
-    // Nothing held at all: Last month, which says so.
-    expect(openingPeriod(null, "2026-10-20")).toBe("lastMonth");
+    expect(openingPeriod(null, "2026-10-03", "2026-10-20")).toBe("thisMonth");
+    expect(openingPeriod("2026-10-31", "2026-10-03", "2026-11-01")).toBe("lastMonth");
+    // Some of last month held, none of this month: Last month, even in part.
+    expect(openingPeriod("2026-09-30", "2026-09-25", "2026-10-01")).toBe("lastMonth");
+  });
+
+  it("opens a screen with no one source on This month, except on the 1st", () => {
+    expect(openingOn("2026-12-17")).toBe("thisMonth");
+    expect(openingOn("2026-12-02")).toBe("thisMonth");
+    expect(openingOn("2027-01-01")).toBe("lastMonth");
   });
 });

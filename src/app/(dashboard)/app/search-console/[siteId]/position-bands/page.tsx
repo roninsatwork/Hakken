@@ -1,15 +1,20 @@
 "use client";
 
+import { together, type UpdateLine } from "@/src/ui/components/charts/ChartUpdates";
+import { useConsoleChartUpdates } from "../../_components/consoleUpdates";
 import { useMemo } from "react";
 import { BarChart3 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api";
 import { Change } from "@/src/ui/components/screens/Change";
 
 import { SITE_SERIES_COLOURS, SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
 import { formatNumber, toCsv } from "../../../sites/_components/siteFormat";
-import { SearchConsoleChartCard, useSeriesTicks } from "../../_components/SearchConsoleChartCard";
+import { useSeriesTicks } from "@/src/ui/components/screens/SeriesTicks";
+import { SearchConsoleChartCard } from "../../_components/SearchConsoleChartCard";
 import { SearchConsoleListScreen } from "../../_components/SearchConsoleListTable";
 import { CountryNotReady } from "../../_components/SearchConsoleNotices";
 import { formatPosition } from "../../_components/searchConsoleFormat";
@@ -22,6 +27,7 @@ import { SearchConsoleSees } from "../../_components/SearchConsoleSees";
 import { bandsSees } from "@/convex/utils/sees/searchConsoleScreens";
 import { bandsEyeData } from "@/convex/utils/sees/eyeData/searchConsoleLists";
 import { wordsReader } from "@/convex/utils/sees/eyeData/searchConsoleWords";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 const CHIPS: readonly ChipId[] = ["band", "intent", "device"];
 
@@ -31,8 +37,15 @@ const CHIPS: readonly ChipId[] = ["band", "intent", "device"];
  * bands week by week, and each keyword's band and the places it moved. In the country chosen, as every redone screen. Its
  * chart of each place on Google came off the same day on Anthony's word ("remove the chart"); `MirrorBars` stays shared.
  */
+/** Days the dates may begin before the lines without the note: under a week, so one day short (Last 3 months' 16 September) says nothing. */
+const SHORT_WEEKS_GRACE_DAYS = 7;
+
+/** The day `days` before `day`. */
+const daysBefore = (day: string, days: number) => new Date(Date.parse(`${day}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10);
+
 export default function SearchConsoleBandsPage() {
   const t = useTranslations("searchConsole");
+  const tu = useTranslations("sites.googleUpdates");
   const list = useSearchConsoleList({ dimension: "query", chips: CHIPS });
   const recordHref = useRecordHref(list.siteId);
   const chart = useChartPeriods(list);
@@ -54,12 +67,20 @@ export default function SearchConsoleBandsPage() {
     { key: "top20", name: t("filters.bands.11-20"), colour: SITE_SERIES_COLOURS[2] },
     { key: "rest", name: t("bands.below"), colour: CHART_SERIES_SLATE },
   ];
-  // 21 and below is off at first: weeks older than the days kept hold only some of it (the plan's open question).
-  const ticks = useSeriesTicks(series, ["rest"]);
+  // 21 and below is off at first only where the dates reach weeks before the website's lines begin (`dayLineOf`): those
+  // were kept as month books that left out searches below place 20 with no click (the plan's open question). Anthony, 17
+  // December 2026: "Long periods only", as the lines reach back 90 days, to 17 September on Ronins' website and
+  // morehandles.co.uk, so Last 3 months misses nothing and Last 6 and 12 months still do.
+  const linesFrom = useQuery(api.searchConsoleConnect.searchConsoleLinesFrom, { siteId: list.siteId });
+  const short = typeof linesFrom === "string" && list.range.from < daysBefore(linesFrom, SHORT_WEEKS_GRACE_DAYS);
+  const updatesSource = useConsoleChartUpdates("chart");
+  const ticks = useSeriesTicks(series, { hidden: short ? ["rest"] : [], bars: true });
   const restShown = ticks.shown.some((entry) => entry.key === "rest");
   // The eye's figures: the list's own the page shows, the table's own columns, each band named as its boxes name it, and the
   // chart's days, weeks or months (`bandsEyeData`, which a chat app's question builds them with too).
   const seesData = useMemo(() => bandsEyeData({ page: list.pageData, periods }, wordsReader(t)), [list.pageData, periods, t]);
+  // Keywords ranking on a day can't be added up over several, so each is an average a day.
+  const updateLines: UpdateLine[] = ticks.shown.map((band) => ({ key: band.key, noun: ticks.shown.length === 1 ? tu("nouns.keywords") : band.name, moves: "count", count: (parts: Record<string, number>) => parts[band.key] ?? 0, aDay: true, say: (value: number) => formatNumber(Math.round(value)) }));
   return (
     <SearchConsoleListScreen
       sees={<SearchConsoleSees screen="bands" seen={list.summary ? (list.range.period === "custom" ? null : bandsSees(list.summary, list.range.period)) : null} data={seesData} />}
@@ -97,7 +118,8 @@ export default function SearchConsoleBandsPage() {
           { key: "band", header: t("table.band"), sortable: true, cell: (row) => <span className="text-[12px] text-secondary">{row.impressions > 0 ? t(`filters.bands.${row.band}`) : "–"}</span> },
           // The lean table (AGENTS.md "Tables are lean", 2026-11-17): one line a row, the rest on the row's own screen. The move in position is its own column.
           ...figureColumns(t, ["position"]),
-          { key: "positionChange", header: t("table.change"), align: "right", sortable: true, cell: (row) => <Change by={row.positionChange} kind="places" same format={formatPosition} /> },
+          // One line, as the shared Up or down column: without it the heading wrapped once the keyword column grew (17 December 2026).
+          { key: "positionChange", header: t("table.change"), align: "right", sortable: true, className: "whitespace-nowrap", cell: (row) => <Change by={row.positionChange} kind="places" same format={formatPosition} /> },
           ...figureColumns(t, ["clicks", "impressions"]),
         ],
       }}
@@ -106,7 +128,12 @@ export default function SearchConsoleBandsPage() {
         <SearchConsoleChartCard
           title={t("bands.chartTitle", { step: chart.step })}
           hint={t("bands.chartHint", { step: chart.step })}
-          controls={ticks.controls}
+          controls={ticks.menu}
+          updates={{
+            source: updatesSource,
+            lines: updateLines,
+            ...(updateLines.length > 1 ? { together: together(updateLines, tu("together")) } : {}),
+          }}
           exportName={`${host}-search-console-position-bands-${list.range.from}-to-${list.range.to}`}
           host={host}
           from={chart.from}
@@ -118,7 +145,7 @@ export default function SearchConsoleBandsPage() {
           )}
         >
           {periods === undefined ? (
-            <div className="h-[280px] animate-pulse rounded-xl bg-sidebar/30" aria-busy="true" />
+            <LoadingBlock className="h-[280px]" />
           ) : figures?.preparing || figures?.notBuilt ? (
             <p className="py-10 text-center text-[13px] text-secondary">{t(figures.preparing ? "chart.preparing" : "chart.notBuilt")}</p>
           ) : periods.length === 0 ? (
@@ -127,14 +154,16 @@ export default function SearchConsoleBandsPage() {
             <>
               <p className="mb-3 text-[12px] text-secondary">
                 {chart.note ? <span>{chart.note} </span> : null}
-                <span>{t(restShown ? "bands.restOn" : "bands.restOff")}</span>
+                {short ? <span>{t(restShown ? "bands.restOn" : "bands.restOff")}</span> : null}
               </p>
-              <SiteBarChart
-                stacked
-                height={280}
-                series={ticks.shown}
-                data={chart.rows((period) => ({ top3: period.top3, top10: period.top10, top20: period.top20, rest: period.rest }))}
-              />
+              {ticks.nothing ?? (
+                <SiteBarChart
+                  stacked
+                  height={280}
+                  series={ticks.shown}
+                  data={chart.rows((period) => ({ top3: period.top3, top10: period.top10, top20: period.top20, rest: period.rest }))}
+                />
+              )}
             </>
           )}
         </SearchConsoleChartCard>

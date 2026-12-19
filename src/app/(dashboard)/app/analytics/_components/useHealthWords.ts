@@ -76,13 +76,15 @@ export function useHealthWords(status: AnalyticsStatus): (check: HealthCheckForE
       days: count,
       day: check.check === "TRACKING_STOPPED" && names[0] ? formatDay(names[0]) : "",
       measure: names[0] ?? "",
+      // For Where visitors came from: a channel or a first page, whichever more visits are missing.
+      missing: names[0] ?? "",
       share: formatPercent(check.share ?? 0),
       percent: Math.round((check.share ?? 0) * 100),
     };
     return {
       name: t(`${check.check}.name`),
       found: t(`${check.check}.${check.passing ? "passing" : "found"}`, values),
-      why: t(`${check.check}.why`),
+      why: t(`${check.check}.why`, values),
       about: t(`${check.check}.about`),
       affects: t(`${check.check}.affects`),
     };

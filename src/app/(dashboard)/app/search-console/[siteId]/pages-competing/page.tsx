@@ -114,7 +114,7 @@ export default function SearchConsoleCompetingPage() {
         ],
       }}
     >
-      <CannibalisationDaysCard key={keyword ?? NONE_TICKED} keyword={keyword} answer={answer} host={host} when={dates.now} exportName={`${host}-search-console-keyword-cannibalisation-days`} />
+      <CannibalisationDaysCard key={keyword ?? NONE_TICKED} keyword={keyword} answer={answer} host={host} when={dates.inNow} exportName={`${host}-search-console-keyword-cannibalisation-days`} />
     </SearchConsoleListScreen>
   );
 }

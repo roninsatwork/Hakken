@@ -7,6 +7,8 @@ import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { formatPhoneNumberForDisplay } from "@/convex/telephonyService";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 
 type CompanyPhoneNumber = FunctionReturnType<typeof api.telephony.getCompanyPhoneNumber>;
 type Calls = FunctionReturnType<typeof api.telephony.listCalls>;
@@ -52,13 +54,12 @@ export function PhoneNumberContent({
   );
 }
 
-// Blue/amber, never green-vs-red: the states must survive red-green colour
-// blindness, and each carries its written label regardless.
-const statusStyles: Record<string, string> = {
-  RINGING: "bg-amber-500/15 text-amber-500",
-  IN_PROGRESS: "bg-blue-500/15 text-blue-400",
-  COMPLETED: "bg-foreground/10 text-secondary",
-  FAILED: "bg-foreground/5 text-secondary/70",
+// Amber and blue, never green against red: each state has its own icon and words, so none rests on colour alone.
+const statusTones: Record<string, StatusTone> = {
+  RINGING: "warning",
+  IN_PROGRESS: "info",
+  COMPLETED: "neutral",
+  FAILED: "neutral",
 };
 
 export function RecentCallsContent({ calls }: { calls: Calls }) {
@@ -74,7 +75,7 @@ export function RecentCallsContent({ calls }: { calls: Calls }) {
         <li key={call._id}>
           <Link
             href={`/app/calls/${call._id}`}
-            className="flex items-center justify-between gap-4 rounded-[12px] border border-border-dim px-5 py-4 transition-colors hover:border-border"
+            className="flex items-center justify-between gap-4 border border-border-dim px-5 py-4 transition-colors hover:border-border"
           >
             <div className="min-w-0">
               <p className="font-mono text-[13px] text-foreground">{call.fromMasked}</p>
@@ -84,11 +85,7 @@ export function RecentCallsContent({ calls }: { calls: Calls }) {
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-4">
-              <span
-                className={`rounded-full px-3 py-1 text-[11px] font-medium ${statusStyles[call.status]}`}
-              >
-                {t(`status.${call.status}`)}
-              </span>
+              <StatusLabel tone={statusTones[call.status] ?? "neutral"}>{t(`status.${call.status}`)}</StatusLabel>
               <time className="text-[11px] tabular-nums text-secondary/80">
                 {new Date(call.startedAt).toLocaleTimeString([], {
                   hour: "2-digit",

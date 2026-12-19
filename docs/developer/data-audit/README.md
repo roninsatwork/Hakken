@@ -65,6 +65,27 @@ truth is the supplier's own answer as it came in, never Hakken's working-out fro
 Check 1 for Insights is the section screen showing the same figure, once that screen has passed check 1 itself. "The
 whole app" below says why, and which Insights figures are checked against the source instead.
 
+## Google updates, on every chart over time
+
+Every chart over time has a Google updates drop-down (19 December 2026). It's one shared part, so it's checked here and not
+in each sheet. On each chart a sheet lists, turn it On and check:
+
+1. **It opens on Off**, and turning it On changes nothing about the chart's own line, bars or fill.
+2. **The dates.** The grey runs from the update's start to its finish, as status.search.google.com gives them. One already running when
+   the chart starts begins at its left edge. One still running ends at the newest day, and its card says "so far".
+3. **The two figures.** Add the chart's own days up by hand, by day, for the update's dates. Then do it for the same days of the
+   week before, as few whole weeks back as clear the update: 10 to 24 November is set against 20 October to 3 November. Both
+   match the card. An average position is weighed by impressions. A rate is worked out from its parts.
+4. **The change** is (during − before) ÷ before, or places moved for a position. It follows the chart's Show menu, its ticked lines,
+   the country and the device.
+5. **After its days go.** An update older than the days a section holds reads its saved totals (`googleAnalyticsUpdateSpans`,
+   `searchConsoleUpdateSpans`, `searchConsoleUpdatePages`, Clarity's `UPDATE` records) and shows the same change as before. With
+   none saved, the card says there isn't enough to compare, never 0. Updates from before a website's days were held are asked of
+   Google overnight, two a night (`googleAnalyticsUpdateFill.ts`, `searchConsoleUpdateFill.ts`).
+
+The sum is `convex/utils/updateChanges.ts`. Each section's read is `convex/*UpdateChanges.ts`. A keyword's, a page's or a
+country's chart in Search Console asks Google when it's turned On, up to ten asks.
+
 ## Before you start
 
 - **The app.** Run `npm run dev` and `npm run convex:dev`, and open `http://hakken.localhost:3000` in Anthony's

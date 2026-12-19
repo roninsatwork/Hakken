@@ -28,6 +28,7 @@ import { localTables } from "./localSchema";
 import { aiAppTables } from "./aiAppSchema";
 import { radarTables } from "./radarSchema";
 import { mentionTables } from "./mentionSchema";
+import { modelChoiceTables } from "./modelChoiceSchema";
 import { adviceTables } from "./adviceSchema";
 import { insightsTables } from "./insightsSchema";
 import { topicMapTables } from "./topicMapSchema";
@@ -77,6 +78,7 @@ export default defineSchema({
   ...creditTables,
   ...hakkenTaskTables,
   ...adviceTables,
+  ...modelChoiceTables,
   ...insightsTables,
   ...topicMapTables, ...topicalMapTables,
   ...seoReportTables,
@@ -1054,23 +1056,6 @@ export default defineSchema({
     /** True when the walk hit its ceiling, so the screen never presents a truncated count as a total. */
     isPartial: v.boolean(),
   }).index("by_rollup_key", ["rollupKey"]),
-
-  aiModelDefaults: defineTable({
-    scope: v.union(v.literal("global"), v.literal("company")),
-    companyId: v.optional(v.id("companies")),
-    useCase: v.string(),
-    providerKey: v.string(),
-    modelId: v.string(),
-    fallbackModelId: v.optional(v.string()),
-    updatedAt: v.number(),
-    updatedBy: v.optional(v.id("users")),
-  })
-    .index("by_scope_use_case", ["scope", "useCase"])
-    .index("by_company_use_case", ["companyId", "useCase"])
-    // Answers "what is this provider currently handling?" before someone
-    // switches it off. Without it that question means reading every default row
-    // in the deployment, which grows with the number of companies.
-    .index("by_provider", ["providerKey"]),
 
   /**
    * Pre-computed counts for the Skill Center health panel.

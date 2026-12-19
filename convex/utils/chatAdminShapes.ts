@@ -29,6 +29,8 @@ export const clientAdminThreadShape = v.object({
   _creationTime: v.number(),
   userId: threadFields.userId,
   companyId: threadFields.companyId,
+  // The website Ask Hakken answered for. Left out, every chat log read failed once a thread carried one (17 December 2026).
+  companyWebsiteId: threadFields.companyWebsiteId,
   agentId: threadFields.agentId,
   widgetId: threadFields.widgetId,
   sourceUrl: threadFields.sourceUrl,

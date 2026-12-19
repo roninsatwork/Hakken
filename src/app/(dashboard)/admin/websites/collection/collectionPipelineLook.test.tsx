@@ -103,10 +103,10 @@ describe("Collection pipeline's approved look", () => {
     await screen.findByText("Sending on its own");
 
     expect(screen.getByText("77 of 136 back · 2 out · 57 to send")).toBeInTheDocument();
-    expect(screen.getByText("corston.com — Who links to it")).toBeInTheDocument();
+    expect(screen.getByText("corston.com · Who links to it")).toBeInTheDocument();
     expect(screen.getByText("About 1 min to send")).toBeInTheDocument();
-    expect(screen.getByText("3 out for 16 min: A crawl of its pages — talosintelligence.com, seerist.com, crisis24.com")).toBeInTheDocument();
-    expect(screen.getByText("Search Console — morehandles.co.uk")).toBeInTheDocument();
+    expect(screen.getByText("3 sent 16 min ago and waiting for answers. A crawl of its pages for talosintelligence.com, seerist.com, crisis24.com")).toBeInTheDocument();
+    expect(screen.getByText("Search Console · morehandles.co.uk")).toBeInTheDocument();
     expect(screen.getByText("35 of 90 days · 640,000 rows")).toBeInTheDocument();
     expect(screen.getAllByText("Counted at the end")).toHaveLength(2);
     // A running collection's websites are rebuilt at its end (dataforseo-cost-plan.md, B4); a Search Console download says nothing of it.

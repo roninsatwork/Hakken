@@ -5,18 +5,19 @@ detail-header
   back: Mobile apps
   page-header: ‹the record's name›
 figures
-  figure: Searches a month →
-  figure: Searches Google showed you for →
+  figure: Volume →
+  figure: Shown for →
   figure: Your page →
   figure: Your place →
-chart-card: Links for this page
+chart-card
+  section-bar: Links for this page
 settings-card: Why it's on your map
 settings-card: Is this right?
   select: Your page for it
   save
+section-bar: The searches this page is for
+table-controls
+  search: Find a search…
 table: Search | Searches | Your place
-  table-bar: The searches this page is for
-  table-controls
-    search: Find a search…
   table-footer
     select: Rows per page

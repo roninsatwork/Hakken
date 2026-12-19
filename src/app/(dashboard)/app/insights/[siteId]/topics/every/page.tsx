@@ -60,7 +60,7 @@ function EveryTopicScreen({ model, siteId }: { model: TopicsModel; siteId: strin
     description: [t("everyTableDescription"), offTopics].filter(Boolean).join(" "),
   });
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-9 pb-8">
       <TopicsSees screen="insights.everyTopic" siteId={siteId} data={eyeData} links={eyeLinks} />
       <DetailHeader
         back={{ label: t("back"), href: topicsHref(siteId) }}

@@ -16,7 +16,6 @@ import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { formatDateTime } from "@/src/lib/dates";
 import { wordStartMatcher } from "@/convex/utils/wordStarts";
 import { formatNumber } from "../sites/_components/siteFormat";
-import { ListDownload } from "../sites/_components/SiteDownloads";
 import { useSitePager } from "../sites/_components/useSitePagedTable";
 import { useSiteSearch } from "../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../sites/_components/useSiteSort";
@@ -67,7 +66,7 @@ export default function GoogleAnalyticsPage() {
   return (
     <>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <PageHeader icon={<ChartColumn className="h-6 w-6 text-brand" />} title={t("title")} description={t("description")} divider />
 
         <DataTable
@@ -75,26 +74,9 @@ export default function GoogleAnalyticsPage() {
           rowKey={(row) => row.siteId}
           onRowClick={(row) => router.push(`/app/analytics/${row.siteId}${analyticsQuery(params)}`)}
           search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
-          cardHeader={
-            <TableBar
-              footer={paged.footer}
-              noun="websites"
-              actions={
-                <ListDownload
-                  fileName="google-analytics"
-                  rows={sorted}
-                  columns={[
-                    { header: t("columns.website"), value: (row) => row.host },
-                    { header: t("columns.status"), value: (row) => ts(row.status) },
-                    { header: t("columns.visits"), value: (row) => row.visits },
-                    { header: t("columns.conversions"), value: (row) => row.conversions },
-                  ]}
-                />
-              }
-            >
-              <span className="text-[12px] text-secondary">{t("period")}</span>
-            </TableBar>
-          }
+          // No download and no bar over the list (Anthony, 17 December 2026: "remove the CSV from this table and lose the
+          // row", then "All four"). The count is still said to a screen reader as the list narrows.
+          cardHeader={<TableBar footer={paged.footer} noun="websites" />}
           empty={{ icon: <ChartColumn className="h-8 w-8 text-muted/30" />, label: settled ? t("noMatch") : t("empty") }}
           footer={paged.footer}
           sort={tableSort}

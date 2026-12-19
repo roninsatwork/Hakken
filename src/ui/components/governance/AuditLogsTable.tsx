@@ -13,7 +13,7 @@ export function AuditLogsSection({ logs }: { logs: AuditLogRow[] | undefined }) 
 
   return (
     <section className="flex flex-col gap-6">
-      <h3 className="text-[11px] font-mono tracking-[0.2em] text-muted uppercase ml-2 flex items-center gap-2">
+      <h3 className="text-[11px] font-medium tracking-[0.08em] text-muted uppercase ml-2 flex items-center gap-2">
         <History className="w-3.5 h-3.5" /> {t("audit.title")}
       </h3>
 
@@ -59,7 +59,7 @@ export function AuditLogsTable({ logs }: { logs: AuditLogRow[] | undefined }) {
       key: "action",
       header: t("columns.action"),
       cell: (log) => (
-        <span className="text-[10px] font-mono tracking-widest bg-foreground/5 border border-border-dim text-foreground px-2 py-1 rounded-[4px] font-medium">
+        <span className="text-[10px] font-mono tracking-widest bg-foreground/5 border border-border-dim text-foreground px-2 py-1 font-medium">
           {log.actionType}
         </span>
       ),

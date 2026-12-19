@@ -2,13 +2,15 @@
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Mentions
-chart-card: How often AI assistants name you and your tracked websites
+chart-card
+  section-bar: How often AI assistants name you and your tracked websites
   filter: Tracked websites
   filter: Assistants
+section-bar: Who the assistants named for each question
+  table-download
+table-controls
+  search: Search questions…
+  filter: Show
 table: On the chart | Question | You | Tracked
-  table-bar: Who the assistants named for each question
-  table-controls
-    search: Search questions…
-    filter: Show
   table-footer
     select: Rows per page

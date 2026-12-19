@@ -5,7 +5,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { Layers, Pencil, Plus, Trash2 } from "lucide-react";
+import { Layers, Plus, Trash2 } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -19,7 +19,6 @@ import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
 import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import { Select } from "@/src/ui/components/screens/Select";
-import { SegmentedChoice } from "@/src/ui/components/screens/SettingsCard";
 import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
@@ -30,8 +29,7 @@ import { useToast } from "@/src/context/ToastContext";
 import useDebounce from "@/src/hooks/useDebounce";
 import { SECTION_ICONS } from "../../../_components/websitesSection";
 import { AddBar } from "@/src/ui/components/screens/AddBar";
-import { ADMIN_CLASSIFICATION_WORDS, classificationBase, useClassificationTypes, useClassificationWords } from "./classificationWords";
-import { RemoveClassificationDialog, type RemovingClassification } from "@/src/app/(dashboard)/_features/classification/RemoveClassificationDialog";
+import { classificationBase, useClassificationTypes, useClassificationWords } from "./classificationWords";
 
 type View = "pages" | "classifications";
 type PagesData = NonNullable<FunctionReturnType<typeof api.pageClassifications.pageClassificationPages>>;
@@ -94,7 +92,6 @@ export default function PageClassificationPage() {
   const Icon = SECTION_ICONS.classification;
   const summary = (view === "pages" ? pagesData : listData)?.summary;
   const full = summary !== undefined && summary.classifications >= summary.limits.classifications;
-  const count = (value: number | undefined) => (value === undefined ? "…" : String(value));
 
   const switchView = (next: View) => router.replace(next === "pages" ? base : `${base}?view=classifications`);
   const showNotSorted = () => {
@@ -121,16 +118,16 @@ export default function PageClassificationPage() {
 
       {owned ? (
         <>
-          <SegmentedChoice
-            size="compact"
-            label={t("view")}
+          <Select
+            aria-label={t("view")}
             value={view}
-            onChange={switchView}
-            options={[
-              { value: "pages", label: t("views.pages", { count: count(summary?.pages) }) },
-              { value: "classifications", label: t("views.classifications", { count: count(summary?.classifications) }) },
-            ]}
-          />
+            onChange={(next) => switchView(next as typeof view)}
+            className="w-fit"
+            chip={{ label: t("view"), choice: t(view === "pages" ? "views.pages" : "views.classifications"), changed: false }}
+          >
+            <option value="pages">{t("views.pages")}</option>
+            <option value="classifications">{t("views.classifications")}</option>
+          </Select>
           {view === "pages" ? (
             <ClassificationPages
               companyWebsiteId={companyWebsiteId}
@@ -283,7 +280,7 @@ function ClassificationPages({ companyWebsiteId, data, auto, search, onSearch, f
             value={bulkChoice}
             onChange={setBulkChoice}
             className="w-full sm:w-[260px]"
-            selectClassName="h-[46px] rounded-[12px]"
+            selectClassName="h-[46px]"
           >
             <option value="">{t("bulk.choose")}</option>
             {classifications.map((classification) => (
@@ -424,7 +421,6 @@ function ClassificationList({ companyWebsiteId, base, host, data }: {
   const types = useClassificationTypes();
   const router = useRouter();
   const [pageNumber, setPageNumber] = useState(1);
-  const [removing, setRemoving] = useState<RemovingClassification | null>(null);
   const suggest = useMutation(api.pageClassifications.suggestPageClassifications);
   const { showToast } = useToast();
   const action = useAdminAction({ scope: "admin-page-classification-suggest" });
@@ -503,34 +499,7 @@ function ClassificationList({ companyWebsiteId, base, host, data }: {
             className: "max-w-0",
             cell: (row) => <span title={catches(row)} className="block truncate text-[12px] text-secondary">{catches(row)}</span>,
           },
-          {
-            key: "actions",
-            hiddenHeader: t("list.columns.actions"),
-            align: "right",
-            className: "w-24",
-            cell: (row) => (
-              <RowActions alwaysVisible>
-                <RowIconButton navigates label={t("list.edit", { name: row.name })} onClick={() => open(row)}>
-                  <Pencil className="h-4 w-4" />
-                </RowIconButton>
-                <RowIconButton
-                  tone="danger"
-                  label={t("list.remove", { name: row.name })}
-                  onClick={() => setRemoving({ _id: row._id, name: row.name, lines: row.lines.length, byHand: row.byHand, pages: row.pages })}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </RowIconButton>
-              </RowActions>
-            ),
-          },
         ]}
-      />
-      <RemoveClassificationDialog
-        words={`${ADMIN_CLASSIFICATION_WORDS}.remove`}
-        companyWebsiteId={companyWebsiteId}
-        removing={removing}
-        onClose={() => setRemoving(null)}
-        onRemoved={() => setRemoving(null)}
       />
     </>
   );

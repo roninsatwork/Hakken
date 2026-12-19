@@ -40,7 +40,7 @@ export default function AuditTrailPage() {
   const logs = useQuery(api.auditLogs.getRecentLogs);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<History className="w-6 h-6 text-brand" />}
         title={t("title")}

@@ -295,7 +295,7 @@ export function CompanyQuestions({ companyWebsiteId, host }: { companyWebsiteId?
             header: tq("columns.fanOut"),
             align: "right",
             cell: (row) => (
-              <span className="font-mono text-[12px] text-foreground">
+              <span className="text-[12px] text-foreground">
                 {tq("fanOutCount", { total: row.fanOutSearches, ticked: row.fanOutTicked })}
               </span>
             ),

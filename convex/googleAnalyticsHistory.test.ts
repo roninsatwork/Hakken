@@ -7,6 +7,8 @@ import { useFixedDay } from "@/src/test/realTime";
 import { finishScheduled } from "@/src/test/finishScheduled";
 import { fakeGoogle, NEWEST, dayOf, type Visit } from "@/src/test/googleAnalyticsFake";
 import { FINISHED_ON_9_OCTOBER, collectedWebsite } from "@/src/test/googleAnalyticsCollected";
+import { ASSISTANT_CHART_HANDLERS } from "./assistantChartHandlers";
+import type { ToolHandlerExecutionInput } from "./aiToolExecutionService";
 import { shiftDay } from "./searchConsoleDays";
 import { encryptConnectorToken } from "./connectorTokenCrypto";
 import { fillPieces, readDayPoints } from "./googleAnalyticsHistory";
@@ -145,9 +147,18 @@ describe("channels over time", () => {
     // Last month, September, against August: August's 1st over September's 1st, and on, a day at a time.
     const month = await before("lastMonth");
     expect(month).toMatchObject({ held: true, shift: 31, events: ["generate_lead", "click_tel", "sign_up"] });
-    // August has a day more than September: its 31st falls on 1 October, past the period, where the chart draws no day.
-    expect(month.points.map((point) => point.day)).toEqual(Array.from({ length: 31 }, (_, at) => shiftDay("2026-09-01", at)));
+    // August has a day more than September: its 31st has no day here to be laid over. Drawn, it put a 31st day with no
+    // visits on the end of September's line (18 December 2026).
+    expect(month.points.map((point) => point.day)).toEqual(Array.from({ length: 30 }, (_, at) => shiftDay("2026-09-01", at)));
     expect(month.points.every((point) => point.visits === 16 && point.conversions === 1)).toBe(true);
+    // It comes apart, so August's total is all 31 days of it: Ask Hakken's chart says 496 visits, never 480.
+    expect(month.beyond).toMatchObject([{ day: "2026-10-01", visits: 16 }]);
+    const companyId = await t.run(async (ctx) => (await ctx.db.get(siteId))!.companyId);
+    const said = await ASSISTANT_CHART_HANDLERS["assistant.chart"]({
+      ctx: { runQuery: (reference: unknown, args: unknown) => (t as unknown as { query: (reference: unknown, args: unknown) => Promise<unknown> }).query(reference, args) } as unknown as ToolHandlerExecutionInput["ctx"],
+      handlerMapping: "assistant.chart", companyId, args: { lookup: "google_analytics", website: "acme-shop.test", measure: "visits", period: "lastMonth" },
+    });
+    expect(said).toMatchObject({ ok: true, total: 480, theDaysBefore: { from: "2026-08-01", to: "2026-08-31", total: 496 } });
     // Funnel's daily chart reads who stayed in the dates before, so its September line can say who left.
     expect(month.points.every((point) => typeof point.engaged === "number")).toBe(true);
     // Each kind's own count, for the tick boxes: only the call clicked then.
@@ -163,7 +174,7 @@ describe("channels over time", () => {
     expect(week.points.map((point) => point.day)).toEqual(Array.from({ length: 7 }, (_, at) => shiftDay("2026-09-28", at)));
     expect(week.points.every((point) => point.visits === 16 && point.conversions === 2)).toBe(true);
     // The quarters and the year are set against spans kept only as weeks and months: no line for them.
-    expect(await before("last3Months")).toEqual({ held: false, shift: 0, points: [], events: ["generate_lead", "click_tel", "sign_up"] });
+    expect(await before("last3Months")).toEqual({ held: false, shift: 0, points: [], beyond: [], events: ["generate_lead", "click_tel", "sign_up"] });
     expect(google.calls.length).toBe(asked);
   });
 

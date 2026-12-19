@@ -564,7 +564,11 @@ export const clarityPage = moduleQuery({
     before: v.union(clarityMeasuresValidator, v.null()),
     website: clarityMeasuresValidator,
     group: v.union(clarityMeasuresValidator, v.null()),
-    byDay: v.array(v.object({ day: v.string(), page: nullableNumber, website: nullableNumber, visits: v.number() })),
+    /**
+     * Each day: how far down the page and the whole website were read, and each one's visits. The website's visits came
+     * in on 18 December 2026 so its weeks can be weighted by them, as the page's are (Anthony picked Way 3, "WAY 3").
+     */
+    byDay: v.array(v.object({ day: v.string(), page: nullableNumber, website: nullableNumber, visits: v.number(), websiteVisits: v.number() })),
     errors: v.array(splitLineValidator),
     browsersDays: v.union(v.number(), v.null()),
     devices: v.array(splitLineValidator),
@@ -599,7 +603,7 @@ export async function pageOf(ctx: Reader, holdId: HoldId, args: ScreenRead & { p
   const byDay = [];
   for (const day of websiteDays) {
     const measures = measuresOf(sumTotals(ownOn(await readPageRows(ctx, holdId, "DAY", undefined, day.day, args.page))));
-    byDay.push({ day: day.day, page: measures.scroll, website: day.scroll, visits: measures.visits });
+    byDay.push({ day: day.day, page: measures.scroll, website: day.scroll, visits: measures.visits, websiteVisits: day.visits });
   }
   const browsers = await readClarityPeriod(ctx, holdId, args.period, { kind: "BROWSERS", withPages: false });
   const sources = await readClarityPeriod(ctx, holdId, args.period, { kind: "SOURCES", withPages: false });

@@ -4,7 +4,8 @@ import { useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
 import { Network } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { useFigureAbout } from "@/src/ui/components/screens/Figure";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { ChartReadoutTable } from "@/src/ui/components/charts/ChartReadoutTable";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
@@ -158,8 +159,12 @@ export function RivalLine({ model, count, words }: {
   words: "rankInRival" | "coverBestRival" | "pagesRival" | "keywordsRival";
 }): ReactNode {
   const t = useTranslations("insights.topics.map");
+  const locale = useLocale();
   const rival = bestTracked(model, count);
-  if (rival.hosts.length === 0) return undefined;
+  // In a box it goes in the (i), every tied website named (docs/design-system/components/Figure).
+  const said = rival.hosts.length === 0 ? null : `${new Intl.ListFormat(locale, { type: "conjunction" }).format(rival.hosts)} ${t(words, { tied: rival.hosts.length, value: fmt(rival.value) })}`;
+  const inFigure = useFigureAbout(said);
+  if (rival.hosts.length === 0 || inFigure) return undefined;
   return (
     <>
       <RivalName hosts={rival.hosts} />

@@ -41,7 +41,7 @@ function TopicScreen({ model, groupKey }: { model: MapsModel | null; groupKey: s
   const back = { label: t("title"), href: mapsHref(siteId) };
   if (!model || !topic) {
     return (
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <DetailHeader back={back} icon={mapIcon("detail")} title={t("title")} />
         <Notice>{t("topic.gone")}</Notice>
       </div>
@@ -66,7 +66,7 @@ function TopicScreen({ model, groupKey }: { model: MapsModel | null; groupKey: s
     ...first.map((row) => ({ label: row.name, href: mapPageHref(siteId, groupKey, row.key) })),
   ];
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-9 pb-8">
       {eyeData ? <TopicsSees screen="insights.topicalMap" siteId={siteId} data={eyeData} links={links} /> : null}
       <DetailHeader
         back={back}
@@ -77,10 +77,10 @@ function TopicScreen({ model, groupKey }: { model: MapsModel | null; groupKey: s
       />
       {topic.failed ? <Notice tone="warning">{t("topic.failed", { why: topic.failed })}</Notice> : null}
       <FigureRow columns={4}>
-        <Figure emphasis label={t("figures.cover")} value={cover === null ? "–" : `${cover}%`} href="#cover" detail={cover === null ? t("figures.coverNone") : t("figures.coverDetail")} />
+        <Figure label={t("figures.coverShort")} about={t("figures.cover")} value={cover === null ? "–" : `${cover}%`} href="#cover" detail={cover === null ? t("figures.coverNone") : t("figures.coverDetail")} />
         <Figure label={t("figures.have")} value={t("figures.haveOf", { have: fmt(youHave(rows).length), pages: fmt(rows.length) })} href="#pages" detail={t("figures.needWork", { count: toImprove(rows).length })} />
         <Figure label={t("figures.write")} value={fmt(write.length)} href="#pages" detail={t("figures.searched", { searches: fmt(searchesOf(write)) })} />
-        <Figure label={t("figures.changed")} value={fmt(changed.length)} href={changedHref(siteId, rows)} detail={changed.length === 1 ? changed[0].name : t("figures.changedDetail")} />
+        <Figure label={t("figures.changedShort")} about={t("figures.changed")} value={fmt(changed.length)} href={changedHref(siteId, rows)} detail={changed.length === 1 ? changed[0].name : t("figures.changedDetail")} />
       </FigureRow>
       <div id="cover">
         <MapChartCard title={t("cover.title", { name: topic.name })} hint={t("cover.hint")} exportName={`${model.host}-${groupKey}-cover`} enoughData={covers.length > 0}>

@@ -119,7 +119,7 @@ async function ensurePlatformAiAgent(ctx: MutationCtx): Promise<Id<"agents">> {
 }
 
 /** The agent a call is charged to: its own, else its system agent's, else Platform AI. */
-async function chargedAgent(ctx: MutationCtx, args: Pick<ModelSpend, "agentId" | "systemKey">): Promise<Id<"agents">> {
+export async function chargedAgent(ctx: MutationCtx, args: Pick<ModelSpend, "agentId" | "systemKey">): Promise<Id<"agents">> {
   if (args.agentId && (await ctx.db.get(args.agentId))) return args.agentId;
   if (args.systemKey) {
     const agent = await ctx.db

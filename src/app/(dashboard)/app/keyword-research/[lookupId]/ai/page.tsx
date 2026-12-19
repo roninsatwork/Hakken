@@ -189,7 +189,7 @@ function AnswerFigures({ answers, figures }: { answers: LookupAnswers; figures: 
         }
       />
       <Figure
-        label={t("nameARival")}
+        label={t("nameARivalShort")} about={t("nameARival")}
         value={answers.host ? t("ofAnswered", { count: figures.nameARival, answered: figures.answered }) : <NoFigure />}
         detail={<OneLine>{!answers.host ? t("noWebsite") : namingRival.length > 0 ? joined(namingRival) : t("noRival")}</OneLine>}
       />

@@ -101,6 +101,14 @@ describe("appError conversion holds and spreads", () => {
    */
   const INTERNAL_ERROR_CLASSES = new Map<string, string>([
     [
+      "SitemapEnough",
+      "convex/utils/sitemapFetch.ts throws it inside parsedOf to stop fetching a sitemap file once the reading has the pages it wants, and catches it in the same function. It never leaves it.",
+    ],
+    [
+      "SitemapTooLarge",
+      "convex/utils/sitemapFetch.ts throws it inside parsedOf when a sitemap file passes its cap, and catches it in the same function to answer null, which the reading notes as TOO_LARGE. It never leaves it.",
+    ],
+    [
       "RanLong",
       "convex/searchConsolePeriods.ts and searchConsoleLongLists.ts throw it inside a Search Console settle job when the job's own time budget is spent; convex/searchConsoleSettle.ts settlePart catches it in the same action and writes the reason on the settle. It never leaves the job, and no screen waits on the action.",
     ],

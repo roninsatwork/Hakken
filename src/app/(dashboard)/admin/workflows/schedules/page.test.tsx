@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useMutation, useQuery } from "convex/react";
 import { getFunctionName } from "convex/server";
 import SchedulesPage from "./page";
+import { ScheduleRecordActions } from "./ScheduleRecordActions";
 
 const pushMock = vi.hoisted(() => vi.fn());
 
@@ -126,22 +127,28 @@ describe("SchedulesPage", () => {
     expect(pushMock).toHaveBeenCalledWith("/admin/workflows/schedules/schedule_2");
   });
 
-  it("opens the new route and wires toggle, manual run, and delete actions", async () => {
+  it("opens the new route and wires toggle on the list, run now and delete on the schedule's own page", async () => {
     render(<SchedulesPage />);
 
     fireEvent.click(screen.getByRole("button", { name: /New Schedule/i }));
     expect(pushMock).toHaveBeenCalledWith("/admin/workflows/schedules/new");
 
-    fireEvent.click(screen.getByRole("button", { name: /Armed/i }));
+    fireEvent.click(screen.getByRole("switch", { name: /Armed/i }));
     await waitFor(() => expect(toggleSchedule).toHaveBeenCalledWith({ scheduleId: "schedule_1", isActive: false }));
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Force Run" })[0]);
+    // A row opens its page or carries buttons, never both (docs/design-system/components/RowActions): Run now and Delete
+    // are on the schedule's own page.
+    expect(screen.queryByRole("button", { name: "Force Run" })).not.toBeInTheDocument();
+    render(<ScheduleRecordActions scheduleId={"schedule_1" as never} name="Nightly" target={{ workflowId: "workflow_1" as never, agentId: undefined }} />);
+    fireEvent.click(screen.getByRole("button", { name: "Force Run" }));
     await waitFor(() => expect(manualRunSchedule).toHaveBeenCalledWith({ workflowId: "workflow_1", agentId: undefined }));
     expect(await screen.findByText("Execution queued")).toBeInTheDocument();
 
+    fireEvent.click(screen.getAllByRole("button", { name: /Dismiss|Close/ }).at(-1) as HTMLButtonElement);
     fireEvent.click(screen.getAllByRole("button", { name: "Delete" })[0]);
     expect(await screen.findByText("Delete Schedule")).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole("button", { name: "Delete" }).at(-1) as HTMLButtonElement);
     await waitFor(() => expect(deleteSchedule).toHaveBeenCalledWith({ scheduleId: "schedule_1" }));
+    await waitFor(() => expect(pushMock).toHaveBeenLastCalledWith("/admin/workflows/schedules"));
   });
 });

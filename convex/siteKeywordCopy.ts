@@ -100,6 +100,22 @@ export async function readKeywordCopy(ctx: { db: QueryCtx["db"] }, websiteId: Id
 }
 
 /**
+ * A site's latest keyword check from one place, read from its copy's header alone: one lookup, no rows. Where each
+ * tracked website stood is read at its own latest check, never from an older one (Anthony, 18 December 2026, of
+ * chilliapple.co.uk at 1 for "app building company" from 5 October beside its check of 27 November: "this should be
+ * latest checks only"). Unlike `readKeywordCopy`, it can't hold the day to the newest search the copy has, so it's
+ * only for judging a row as older, never for listing a copy's searches.
+ */
+export async function keywordCheckDay(ctx: { db: QueryCtx["db"] }, websiteId: Id<"websites">, locationCode: number): Promise<string | null> {
+  const header = await ctx.db
+    .query("siteListCopies")
+    .withIndex("by_kind_key", (q) => q.eq("kind", "keywords").eq("key", keywordsCopyKey(websiteId, locationCode)))
+    .unique();
+  if (!header || header.fields.join("\u0000") !== KEYWORD_COPY_FIELDS.join("\u0000")) return null;
+  return typeof header.meta.latestCheckDay === "string" ? header.meta.latestCheckDay : null;
+}
+
+/**
  * Where a keyword stands against the latest check (T9): `lost`, known to
  * rank no longer; `older`, still held from a check before the latest, not
  * seen since — kept, and never called lost, for a list held below the site's

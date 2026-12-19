@@ -2,19 +2,16 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { Edit2, ExternalLink, Plus, Sparkles, Trash2 } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
-import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { matchesSearchTerm, paginateItems } from "@/src/ui/components/screens/pagination";
-import { ContentDeleteDialog } from "../_components/ContentDialogs";
 import { formatContentDay as formatDay, formatContentMonth } from "../_components/contentDays";
 import { TranslationStatus } from "../_components/ContentEditPage";
-import { useContentDelete } from "../_components/useContentDelete";
 
 type GoogleUpdate = FunctionReturnType<typeof api.googleUpdates.listGoogleUpdates>[number];
 
@@ -30,13 +27,6 @@ export default function GoogleUpdatesAdminPage() {
   const t = useTranslations("admin.googleUpdates");
   const router = useRouter();
   const updates = useQuery(api.googleUpdates.listGoogleUpdates, {});
-  const deleteUpdate = useMutation(api.googleUpdates.deleteGoogleUpdate);
-  const remover = useContentDelete({
-    scope: "admin-google-updates",
-    remove: deleteUpdate,
-    argsFor: (update: GoogleUpdate) => ({ updateId: update._id }),
-    deleteFailed: t("errors.deleteFailed"),
-  });
 
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -113,49 +103,8 @@ export default function GoogleUpdatesAdminPage() {
             ),
           },
           { key: "translations", header: t("columns.translations"), cell: (update) => <TranslationStatus progress={update.translations} compact /> },
-          {
-            key: "actions",
-            header: t("columns.actions"),
-            align: "right",
-            cell: (update) => (
-              <RowActions>
-                <a
-                  href={update.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  title={t("open")}
-                  aria-label={t("open")}
-                  onClick={(event) => event.stopPropagation()}
-                  className="rounded-[8px] p-1.5 text-secondary transition-colors hover:bg-foreground/5 hover:text-foreground"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                </a>
-                <RowIconButton label={t("edit")} navigates onClick={() => open(update)}>
-                  <Edit2 className="h-4 w-4" />
-                </RowIconButton>
-                <RowIconButton label={t("delete")} tone="danger" onClick={() => remover.askDelete(update)}>
-                  <Trash2 className="h-4 w-4" />
-                </RowIconButton>
-              </RowActions>
-            ),
-          },
         ]}
       />
-
-      <ContentDeleteDialog
-        isOpen={remover.deleting !== null}
-        title={t("deleteTitle")}
-        warning={t("deleteWarning")}
-        error={remover.error}
-        isSubmitting={remover.isBusy}
-        onClose={remover.closeDelete}
-        onConfirm={remover.confirmDelete}
-      >
-        {t.rich("deleteConfirm", {
-          title: remover.deleting?.titleEn ?? "",
-          highlight: (chunks) => <strong className="font-semibold text-foreground">{chunks}</strong>,
-        })}
-      </ContentDeleteDialog>
     </div>
   );
 }

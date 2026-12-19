@@ -102,3 +102,14 @@ Done so far (uncommitted, on `dev`):
 - Seen in Anthony's Chrome at 1,297 wide. Chrome would not open wider than the screen, so 3,200 wide is held only by the chart-size test (every chart drawn in real pixels at fixed heights).
 
 Not seen in the browser: the Visibility, Microsoft Clarity and Bing Webmaster sections with real figures, as Period House Group has them switched off. Their tests pass.
+
+### 17 December 2026: the AI squares count the newest answers only
+
+Anthony, on the Perplexity square for ronins.co.uk reading 28: "This is garbage as constantsly search the same terms - we need to only follow that latest dates". The squares added up every answer kept. Ronins' 10 tracked AI questions had each been asked 7 times, so 28 was 28 of 70 answers, with the same questions counted again at every check.
+
+- Each square now counts the questions whose newest answer from that assistant named the website, each question once. Ronins' Perplexity square reads 2: 2 of its 10 questions on 2 December.
+- The list's summary keeps it beside the old count (`siteListAiSummary.engines[].named[].latest` and `.answered`, worked out in `addUpList` from the question rows' `newest`). `readShareOfVoice` returns both, `named` and `latest`, so the other readers (Ask Hakken in ChatGPT and Claude, the eye's Visibility reads) are unchanged.
+- Catch-up for every list already held: `dataMigrations:run {"name":"2026-12-17-list-ai-latest"}`, run on dev the same day (58 holds read, 10 lists added up again). A summary not yet added up again shows the chart as not ready rather than zeros.
+- Words: the line under the title, "The newest answer to each question on Tracked AI searches."; the key, "Each square shows how many of that assistant's newest answers named that website."; the hover, "Perplexity named ronins.co.uk in its newest answers to 2 of 10 questions. It last answered on 2 December." (the fresh readers' wording, signed off).
+- Checked against the raw answers on dev: every square for Ronins matched the newest answer to each question, all five assistants. Seen in Anthony's Chrome.
+- Ask Hakken in ChatGPT and Claude too (Anthony: "Newest too"). Its Share of voice read (`visibility.aiShare` in `convex/chatAppEyes/visibility.ts`) now goes through `newestVoice` (`convex/utils/sees/eyeData/visibility.ts`): each website's `latest`, out of the questions answered. Run on dev for Ronins on This month (`chatAppEyeReads:eyePreviewInternal`): ChatGPT 1, Perplexity 2, Gemini 3, Claude 1 and Google AI Mode 1, each of 10, as the Dashboard shows, and "ronins.co.uk: of the mentions in AI answers 42.1%, against 26.3% for plugandplaydesign.co.uk". Ask Hakken in the app and Generative Search's Share of voice already count check by check over the Dates menu, as their page does, so they're unchanged. The eye test holds More Handles' newest counts read on dev that day beside its saved figures of 3 November, which came before they were kept.

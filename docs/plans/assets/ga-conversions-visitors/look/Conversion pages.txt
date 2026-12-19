@@ -4,10 +4,11 @@
 detail-header
   back: Conversions
   page-header: ‹the record's name›
-table: Page | Visits | Converted | Times | Rate
-  table-bar: Pages
+section-bar: Pages
+  table-download
     download: Download CSV
-  table-controls
-    search: Find a page…
+table-controls
+  search: Find a page…
+table: Page | Visits | Converted | Times | Rate
   table-footer
     select: Rows per page

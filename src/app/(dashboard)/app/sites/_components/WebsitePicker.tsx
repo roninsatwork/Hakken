@@ -12,6 +12,7 @@ import { LAYER } from "@/src/ui/lib/layers";
 import { cn } from "@/src/ui/lib/utils";
 import { SiteMark } from "./SiteMark";
 import { groupHolds } from "./siteGroups";
+import { MENU_PANEL } from "@/src/ui/components/screens/ControlFace";
 
 export type PickerHold = {
   siteId: string;
@@ -161,7 +162,7 @@ export function WebsitePicker({
         onClick={close}
         aria-current={isCurrent ? "page" : undefined}
         className={cn(
-          "flex min-h-10 items-center gap-2.5 rounded-[8px] pl-[52px] pr-3 text-[13px] text-foreground/90 transition-colors hover:bg-foreground/5",
+          "flex min-h-10 items-center gap-2.5 pl-[52px] pr-3 text-[13px] text-foreground/90 transition-colors hover:bg-foreground/5",
           isCurrent && "bg-foreground/[0.07]",
         )}
       >
@@ -183,8 +184,9 @@ export function WebsitePicker({
         style={{ "--switcher-top": `${place?.top ?? 0}px`, "--switcher-bottom": `${place?.bottom ?? 0}px`, "--switcher-left": `${place?.left ?? 0}px` } as CSSProperties}
         className={cn(
           LAYER.OVERLAY,
-          "fixed inset-x-0 bottom-0 flex max-h-[85vh] flex-col rounded-t-[20px] border-t border-border-dim bg-card shadow-2xl",
-          "sm:inset-x-auto sm:left-[var(--switcher-left)] sm:w-[420px] sm:rounded-[14px] sm:border",
+          "fixed inset-x-0 bottom-0 flex max-h-[85vh] flex-col",
+          MENU_PANEL,
+          "sm:inset-x-auto sm:left-[var(--switcher-left)] sm:w-[420px]",
           placement === "above"
             ? "sm:top-auto sm:bottom-[var(--switcher-bottom)] sm:max-h-[calc(100vh-var(--switcher-bottom)-16px)]"
             : "sm:bottom-auto sm:top-[var(--switcher-top)] sm:max-h-[calc(100vh-var(--switcher-top)-16px)]",
@@ -213,9 +215,9 @@ export function WebsitePicker({
             href={all.href}
             onClick={close}
             aria-current={currentId === null ? "page" : undefined}
-            className={cn("flex min-h-12 items-center gap-3 rounded-[10px] px-3 transition-colors hover:bg-foreground/5", currentId === null && "bg-foreground/[0.07]")}
+            className={cn("flex min-h-12 items-center gap-3 px-3 transition-colors hover:bg-foreground/5", currentId === null && "bg-foreground/[0.07]")}
           >
-            <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] border border-border-dim text-secondary">
+            <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center border border-border-dim text-secondary">
               <LayoutGrid className="h-4 w-4" />
             </span>
             <span className="flex-1 text-[14px] font-medium text-foreground">{all.label}</span>
@@ -231,12 +233,12 @@ export function WebsitePicker({
             const isCurrent = owner.siteId === currentId;
             return (
               <div key={owner.siteId} className="flex flex-col">
-                <div className={cn("flex items-center rounded-[10px]", isCurrent && "bg-foreground/[0.07]")}>
+                <div className={cn("flex items-center", isCurrent && "bg-foreground/[0.07]")}>
                   <Link
                     href={hrefFor(owner)}
                     onClick={close}
                     aria-current={isCurrent ? "page" : undefined}
-                    className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-[10px] px-3 transition-colors hover:bg-foreground/5"
+                    className="flex min-h-12 min-w-0 flex-1 items-center gap-3 px-3 transition-colors hover:bg-foreground/5"
                   >
                     <SiteMark host={owner.host} iconUrl={owner.iconUrl} owned />
                     <span className="flex min-w-0 flex-1 flex-col">
@@ -251,7 +253,7 @@ export function WebsitePicker({
                       onClick={() => toggle(owner.siteId)}
                       aria-expanded={isUnfolded}
                       aria-label={t(isUnfolded ? "hideCompetitors" : "showCompetitors", { host: owner.host })}
-                      className="mr-1 flex h-10 w-10 items-center justify-center rounded-[8px]"
+                      className="mr-1 flex h-10 w-10 items-center justify-center"
                     >
                       <ChevronDown className={cn("h-4 w-4 transition-transform", isUnfolded && "rotate-180")} aria-hidden="true" />
                     </Button>

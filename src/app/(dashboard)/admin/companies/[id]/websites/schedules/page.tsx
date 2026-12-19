@@ -115,7 +115,7 @@ export default function CompanyDataCollectionPage() {
         />
 
         {/* Each website on its own day, each competitor with the website it is collected with. */}
-        <div className="flex flex-col divide-y divide-border-dim border-t border-border-dim">
+        <div className="flex flex-col divide-y divide-line-faint border-t border-line">
           {(websites?.rows ?? []).map((website) => {
             const day = collectionDayOf(website.refreshIntervalStr ?? schedule?.intervalStr);
             const how = website.againstHost
@@ -141,13 +141,13 @@ export default function CompanyDataCollectionPage() {
           })}
         </div>
 
-        <p className="border-t border-border-dim pt-4 text-[12px] text-muted">
+        <p className="border-t border-line pt-4 text-[12px] text-muted">
           {isActive ? t("websitesNote") : t("notCollecting")}
         </p>
 
         <SaveError>{error}</SaveError>
 
-        <div className="flex justify-end border-t border-border-dim pt-4">
+        <div className="flex justify-end border-t border-line pt-4">
           <SaveAction
             onClick={handleSave}
             isSaving={action.isBusy()}

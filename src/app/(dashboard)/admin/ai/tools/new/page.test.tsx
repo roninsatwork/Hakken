@@ -117,10 +117,13 @@ describe("RegisterToolPage", () => {
     renderWithProviders(<RegisterToolPage />);
 
     fillIn();
-    fireEvent.change(screen.getByRole("combobox"), { target: { value: "DESTRUCTIVE" } });
+    fireEvent.change(screen.getAllByRole("combobox").find((box) => box.querySelector('option[value="DESTRUCTIVE"]')) as HTMLSelectElement, { target: { value: "DESTRUCTIVE" } });
     fireEvent.click(screen.getByLabelText(`${NEW}.fields.gates.requireApproval`));
     fireEvent.click(screen.getByLabelText(`${NEW}.fields.gates.active`));
-    fireEvent.click(screen.getByRole("button", { name: `${NEW}.fields.role.systemAdmin` }));
+    { // A drop-down now, not a row of buttons (AGENTS.md, "No view switches").
+      const option = screen.getByRole("option", { name: `${NEW}.fields.role.systemAdmin` }) as HTMLOptionElement;
+      fireEvent.change(option.closest("select") as HTMLSelectElement, { target: { value: option.value } });
+    }
     fireEvent.change(screen.getByPlaceholderText(OUTPUT_SCHEMA), { target: { value: '{"type":"object"}' } });
     fireEvent.click(screen.getByRole("button", { name: SUBMIT }));
 

@@ -62,13 +62,13 @@ describe("Preferences", () => {
     const { container } = render(<ProfileTabs />);
     await screen.findByText("Same as my device");
     await expectApprovedLook(container.querySelector(".animate-in") ?? container, "outbox-and-preferences", "ProfilePreferences", "Preferences");
-    expect(screen.getByRole("radio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("combobox", { name: "Theme" })).toHaveValue("dark");
     expect(screen.getByRole("combobox", { name: "Language" })).toHaveValue("en");
   });
 
   it("picking a theme applies it at once", async () => {
     render(<ProfileTabs />);
-    fireEvent.click(await screen.findByRole("radio", { name: "Light" }));
+    fireEvent.change(await screen.findByRole("combobox", { name: "Theme" }), { target: { value: "light" } });
     expect(setTheme).toHaveBeenCalledWith("light");
   });
 

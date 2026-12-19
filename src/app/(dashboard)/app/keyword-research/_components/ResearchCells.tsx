@@ -1,5 +1,6 @@
 "use client";
 
+import { useFigureAbout } from "@/src/ui/components/screens/Figure";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
@@ -46,6 +47,9 @@ export function ResearchPositionCell({ position }: { position: number | null }) 
  * line in the hero boxes, nver 2"). A line too long for a narrow box is cut, and reads whole on hover.
  */
 export function OneLine({ children }: { children: string }) {
+  // In a box, what the number means goes in its (i) (docs/design-system/components/Figure).
+  const inFigure = useFigureAbout(children);
+  if (inFigure) return null;
   return <span className="block truncate text-secondary" title={children}>{children}</span>;
 }
 

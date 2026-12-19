@@ -237,6 +237,24 @@ export const VISIBILITY_SCREENS: Readonly<Record<string, Partial<SeesScreen> & {
     ],
     never: [...MARKET_MONEY, "a crawl the website turned away: say only that too little was read to judge"],
   },
+  // A page's own site audit, with how easy it is to get to from the website's other pages (19 December 2026).
+  "visibility.auditPage": {
+    writer: "INSIGHTS_TECHNICAL",
+    about: "Site audit › a page: what the newest site audit found on one page of the website, beside a typical page of it, and how easy the page is to get to from the website's other pages",
+    parts: [
+      "the boxes: page score, page speed, page size and words, each beside a typical page's",
+      "the chart: the page's problems at each visit over the last 12 months",
+      "harmonic centrality: the page's place among the website's pages, its internal links (other pages that link to it in their words, the menu and footer left out), its fewest clicks from the home page, and the pages that only get there through the menu or footer, with the pages 1, 2 and 3 clicks away",
+      "the table: each problem on the page and how serious it is",
+    ],
+    never: [...MARKET_MONEY, "another page's problems, or a figure the page doesn't show", "milliseconds or bytes: the page says seconds and KB"],
+  },
+  "visibility.auditLinkers": {
+    writer: "INSIGHTS_TECHNICAL",
+    about: "Site audit › a page › Pages linking here: every page of the website that links to one page, the menu and footer left out, with the words each links with",
+    parts: ["the table: each page that links to it, its link words, its place for how easy it is to get to, 1st the easiest, and its fewest clicks from the home page"],
+    never: [...MARKET_MONEY, "menu or footer links: they're left out here", "a page that isn't listed, or a figure the page doesn't show"],
+  },
 
   // Backlinks' lists and records, Local, and Brand radar's Sources, a source website and a question (visibility-16-eyes,
   // 22 November 2026): their rules in `own/visibilityLinkLists.ts`, `own/visibilityLocal.ts` and `own/visibilityRadar.ts`.

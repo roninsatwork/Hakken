@@ -1,0 +1,174 @@
+// Boards 2 and 3 of the "a page against your tracked websites" wireframe, built on board 1, today's /ai-agency/ page
+// copied from the app. Board 2 adds part 07 (Visibility), so Search Console becomes 08 by the page's own counter.
+// Board 3 is the new Insights keyword page a row of part 07 opens. ronins.co.uk and /ai-agency/ are real; the
+// tracked websites, keywords and every figure are stand-ins.
+import fs from "node:fs";
+import { createRequire } from "node:module";
+const { JSDOM } = createRequire("/Users/ants/Projects/Kakken/package.json")("jsdom");
+
+const DIR = "/private/tmp/claude-501/s/269106389946/scratchpad/canvas/project";
+const today = fs.readFileSync(`${DIR}/Today.dc.html`, "utf8");
+
+const ORANGE = "#f97316";
+const SITES = {
+  you: { name: "ronins.co.uk", colour: ORANGE },
+  a: { name: "agency-one.co.uk", colour: "#3b82f6" },
+  b: { name: "agency-two.com", colour: "#8b5cf6" },
+  c: { name: "agency-three.co.uk", colour: "#14b8a6" },
+  d: { name: "agency-four.io", colour: "#94a3b8" },
+};
+// Each keyword where a tracked website shows on Google, the most searched first: every tracked website at its place,
+// above the page or below it, and the page Google showed for it (as built, 18 December 2026: "all keywords").
+const ROWS = [
+  { keyword: "ai agency", volume: 1900, you: 9, page: "/ai-agency/", ahead: { a: [2, "/ai-agency/"], b: [4, "/services/ai/"], c: [7, "/ai-agency-uk/"], d: [16, "/london/"] } },
+  { keyword: "ai agency london", volume: 880, you: 12, page: "/ai-agency/", ahead: { a: [3, "/ai-agency-london/"], d: [6, "/london/"], c: [19, "/london-ai/"] } },
+  { keyword: "ai agency uk", volume: 720, you: 2, page: "/ai-agency/", ahead: { b: [8, "/services/ai/"], a: [13, "/ai-agency/"] } },
+  { keyword: "ai automation agency", volume: 590, you: 14, page: "/ai-agency/", ahead: { b: [1, "/ai-automation/"], a: [5, "/automation/"], c: [11, "/services/"] } },
+  { keyword: "generative ai agency", volume: 480, you: 18, page: "/ai-agency/", ahead: { c: [4, "/generative-ai/"], b: [9, "/services/ai/"], a: [24, "/gen-ai/"] } },
+  { keyword: "ai agents for business", volume: 390, you: 4, page: "/ai-agency/", ahead: { d: [17, "/agents/"] } },
+  { keyword: "ai consultancy uk", volume: 260, you: 22, page: "/ai-agency/", ahead: { a: [6, "/ai-consulting/"], d: [15, "/consultancy/"] } },
+  { keyword: "ai development company", volume: 210, you: 27, page: "/ai-agency/", ahead: { b: [3, "/ai-development/"], a: [8, "/development/"], c: [12, "/build/"], d: [20, "/ai/"] } },
+];
+const DEEPEST = 30;
+
+const ARROW = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-right h-[13px] w-[13px] text-muted" aria-hidden="true"><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg>`;
+const INFO = `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-info h-[13px] w-[13px]" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>`;
+
+let ids = 0;
+/** The kit's Figure as the app draws it: name, (i), arrow, number, and the (i)'s words. */
+function figure(name, value, about, href) {
+  const id = `rk_${++ids}`;
+  if (!href) return figure(name, value, about, "@@").replace(/^<a /, "<div ").replace(/<\/a>$/, "</div>").replace(' href="@@"', "").replace(/<svg[^>]*lucide-arrow-right[\s\S]*?<\/svg>/, "");
+  return `<a data-part="figure" class="relative min-w-0 border-b border-r border-line px-5 pt-[18px] pb-4 group/figure transition-colors focus-visible:outline-2 focus-visible:outline-brand hover:bg-foreground/[0.03]" href="${href}"><div data-part-title="true" class="min-w-0 truncate text-[11px] font-medium uppercase tracking-[0.08em] text-secondary pr-5">${name} <span class="sr-only">→</span><button type="button" class="text-[13px] font-medium transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ml-1.5 inline-flex h-auto shrink-0 p-0 align-[-2px] text-muted hover:bg-transparent hover:text-foreground focus-visible:text-foreground" aria-label="About ${name}" aria-describedby="${id}" data-figure-info="true">${INFO}</button></div>${ARROW.replace('class="lucide lucide-arrow-right ', 'class="lucide lucide-arrow-right absolute right-5 top-[20px] ')}<div class="mt-2 text-foreground font-mono text-[32px] font-medium leading-[1.15] tracking-[-0.03em] tabular-nums">${value}</div><div id="${id}" role="tooltip" aria-hidden="true" data-name="${name}" data-figure-about="true" class="pointer-events-none invisible absolute left-5 top-[40px] z-30 w-[280px] border border-line bg-card px-4 py-3.5 text-left text-[13px] font-normal normal-case leading-[1.55] tracking-normal text-foreground opacity-0 shadow-lg transition-opacity group-has-[[data-figure-info]:hover]/figure:visible group-has-[[data-figure-info]:hover]/figure:opacity-100 group-has-[[data-figure-info]:focus-visible]/figure:visible group-has-[[data-figure-info]:focus-visible]/figure:opacity-100 group-last/figure:left-auto group-last/figure:right-5 before:mb-2 before:block before:text-[11px] before:font-medium before:uppercase before:tracking-[0.08em] before:text-secondary before:content-[attr(data-name)]">${about}</div></a>`;
+}
+const figures = (boxes) => `<div data-part="figures" class="grid grid-cols-1 border-l border-t border-line sm:grid-cols-2 xl:grid-cols-4">${boxes.join("")}</div>`;
+
+/** The kit's numbered SectionBar: the page's counter draws its number. */
+const sectionBar = (title, description) => `<div data-part="section-bar" class="[counter-increment:part]"><div class="flex h-11 items-stretch border-y border-line"><span class="flex shrink-0 items-center border-r border-line pr-3.5 font-mono text-[11px] tabular-nums text-muted before:content-[counter(part,decimal-leading-zero)]"></span><h2 data-part-title="true" class="flex min-w-0 flex-1 items-center gap-2.5 pl-3.5 text-[11px] font-medium uppercase tracking-[0.08em] text-foreground"><span class="truncate">${title}</span></h2></div><p class="mt-[22px] text-[13px] text-secondary">${description}</p></div>`;
+
+const at = (place) => `left: calc(7px + (100% - 14px) * ${((Math.min(place, DEEPEST) - 1) / (DEEPEST - 1)).toFixed(4)})`;
+
+/** The chart's readout under the mouse, as ChartTooltipSurface draws it: the website, its place and its page. */
+const readout = (site, place, page, open) => `<span class="rk-tip${open ? " rk-tip-open" : ""}"><span class="block pointer-events-none w-max max-w-none border border-border-dim bg-card shadow-lg min-w-[14rem] px-3.5 py-2.5"><span class="block font-medium text-secondary text-[13px]">${site.name}</span><span class="mt-1.5 flex flex-col gap-1"><span class="flex items-center gap-2"><span class="h-[2px] w-3 shrink-0" style="background: ${site.colour}"></span><span class="shrink-0 text-[13px] font-semibold tabular-nums text-foreground">${place}</span><span class="whitespace-nowrap text-[12px] text-secondary">Position</span></span><span class="flex items-center gap-2"><span class="w-3 shrink-0"></span><span class="whitespace-nowrap text-[12px] text-info">${site.name === SITES.you.name ? page : `${site.name}${page}`}</span><span class="whitespace-nowrap text-[12px] text-secondary">Page</span></span><span class="flex items-center gap-2"><span class="w-3 shrink-0"></span><span class="whitespace-nowrap text-[12px] text-foreground">27 November 2026</span><span class="whitespace-nowrap text-[12px] text-secondary">Checked</span></span></span></span></span>`;
+
+const dot = (key, place, page, open = false) => {
+  const site = SITES[key];
+  return `<span class="rk-dot${key === "you" ? " rk-you" : ""}" style="${at(place)}; background: ${site.colour}" aria-label="${site.name}, position ${place}">${readout(site, place, page, open)}</span>`;
+};
+
+const TICKS = [1, 5, 10, 20, 30];
+const lines = TICKS.map((place) => `<span class="rk-line" style="${at(place)}"></span>`).join("");
+const axis = TICKS.map((place) => `<span class="rk-tick font-mono text-[11px] tabular-nums text-muted" style="${at(place)}">${place}</span>`).join("");
+
+/** A new part, RankRows: a row per keyword, a dot per tracked website at its place on Google, yours orange. */
+function rankRows(rows, { label = "Keyword", opens = true, openTip = null, volume = false } = {}) {
+  // Each keyword's searches a month beside its name (Anthony, 18 December 2026: "Add volume"), as RankRows' `figure` column.
+  const vol = volume ? " rk-vol" : "";
+  const volHead = volume ? `<span data-part="rank-figure-heading" title="How many times a month people search for the keyword on Google." class="whitespace-nowrap text-right text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">Volume</span>` : "";
+  const head = `<div class="rk-row rk-head${vol}"><span class="text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">${label}</span>${volHead}<span class="rk-track">${axis}</span><span></span></div>`;
+  const body = rows.map((row, index) => {
+    const dots = [...Object.entries(row.ahead).map(([key, [place, page]]) => dot(key, place, page, openTip === `${index}:${key}`)), dot("you", row.you, row.page, openTip === `${index}:you`)].join("");
+    const figure = volume ? `<span data-part="rank-figure" class="text-right font-mono text-[13px] tabular-nums text-foreground">${row.volume === undefined ? "–" : row.volume.toLocaleString("en-GB")}</span>` : "";
+    const inner = `<span class="block truncate text-[13px] text-foreground" title="${row.keyword}">${row.keyword}</span>${figure}<span class="rk-track">${lines}${dots}</span>${opens ? ARROW : "<span></span>"}`;
+    return opens ? `<a class="rk-row${vol} border-t border-line-faint transition-colors hover:bg-foreground/[0.02]" href="Keyword.dc.html">${inner}</a>` : `<div class="rk-row${vol} border-t border-line-faint">${inner}</div>`;
+  }).join("");
+  return `<div data-part="rank-rows" class="border border-line">${head}${body}</div>`;
+}
+
+const RANK_CSS = `.rk-row{display:grid;grid-template-columns:220px minmax(0,1fr) 13px;align-items:center;column-gap:24px;padding:0 20px;height:48px;color:inherit;text-decoration:none}
+.rk-row.rk-vol{grid-template-columns:220px 64px minmax(0,1fr) 13px}
+.rk-head{height:40px}
+.rk-track{position:relative;display:block;height:100%}
+.rk-line{position:absolute;top:0;bottom:0;width:1px;background:var(--color-line-faint)}
+.rk-tick{position:absolute;top:50%;transform:translate(-50%,-50%)}
+.rk-dot{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%);cursor:default}
+.rk-you{width:18px;height:18px;box-shadow:0 0 0 2px var(--color-background)}
+.rk-tip{visibility:hidden;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);z-index:30}
+.rk-dot:hover .rk-tip,.rk-tip-open{visibility:visible}`;
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Board 2: part 07 on /ai-agency/'s page.
+
+const part07 = `<section id="ahead" class="flex scroll-mt-6 flex-col gap-3"><h2 data-part="section-label" class="text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Visibility</h2><div class="flex w-full flex-col gap-4">${sectionBar(
+  "Tracked websites on Google",
+  "Where this page and your tracked websites rank on Google for its keywords. Visibility last checked your website on 27 November 2026.",
+)}${figures([
+  // As built on Anthony's "Change the boxes": every row's keywords, those a tracked website is above the page on,
+  // those nobody is above it on, and its best position on any of them, from the rows above.
+  figure("Keywords", "8", "Keywords where a tracked website is on Google too. This page ranks for 18 keywords.", "#ahead"),
+  figure("Outranked on", "6", "Keywords where a tracked website is above this page.", "#ahead"),
+  figure("You lead on", "2", "Keywords where no tracked website is above this page.", "#ahead"),
+  figure("Best position", "2", "This page's highest position on the keywords where a tracked website is on Google too. It's on ai agency uk. Position 1 is the top of Google.", "Keyword.dc.html"),
+])}<div class="flex justify-end"><div data-part="select" data-part-label="Show" class="inline-flex h-[34px] items-center gap-2.5 whitespace-nowrap border border-line-control px-2.5 py-0 text-[13px] font-normal text-foreground transition-colors bg-transparent hover:bg-foreground/[0.04] relative focus-within:border-brand/50"><span aria-hidden="true" class="flex min-w-0 items-center gap-2.5 self-stretch"><span class="shrink-0 text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">Show<span class="sr-only">:</span></span> <span aria-hidden="true" class="w-px self-stretch bg-line"></span><span class="min-w-0 truncate">All keywords</span></span><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-down pointer-events-none h-3.5 w-3.5 text-secondary" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg><select aria-label="Show" class="absolute inset-0 h-full w-full cursor-pointer appearance-none bg-background text-[13px] text-foreground opacity-0"><option value="all" selected>All keywords</option><option value="outranked">Outranked on</option><option value="lead">You lead on</option></select></div></div>${rankRows(ROWS, { openTip: "7:you", volume: true })}</div></section>`;
+
+function board({ name, title, height, edit }) {
+  const a = today.indexOf("</helmet>") + 9, b = today.indexOf("</x-dc>");
+  const dom = new JSDOM(`<body>${today.slice(a, b)}</body>`);
+  edit(dom.window.document);
+  let html = today.slice(0, a) + dom.window.document.body.innerHTML + today.slice(b);
+  html = html
+    .replace("<!-- copied-from-app: today's words, so check:drawing doesn't judge their reading age -->", "<!-- wireframe -->")
+    .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+    .replace("</style>\n</helmet>", `${RANK_CSS}\n</style>\n</helmet>`)
+    .replace(/"height":\d+/, `"height":${height}`);
+  fs.writeFileSync(`${DIR}/${name}.dc.html`, html);
+  console.log(name, Math.round(html.length / 1024), "KB");
+}
+
+board({
+  name: "Page",
+  title: "As built · part 07, tracked websites on Google · /ai-agency/",
+  height: Number(process.env.PAGE_H ?? 5446),
+  edit(d) {
+    const keywords = d.getElementById("keywords");
+    keywords.insertAdjacentHTML("beforebegin", part07);
+    // The page's title and the AI questions are the website's and the client's own words, shown as written.
+    for (const el of d.querySelectorAll("p, td span, td a, span[title]")) {
+      const words = el.textContent;
+      if (/AI Agency \| Agent Automation|i am looking for help|agencies that set up/.test(words) && el.children.length === 0) el.setAttribute("data-words", "source");
+    }
+    const title = [...d.querySelectorAll("p")].find((p) => p.textContent.includes("AI Agency | Agent Automation"));
+    if (title) title.setAttribute("data-words", "source");
+  },
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Board 3: the keyword page a row of part 07 opens, inside Insights. Every tracked website on the keyword, from the
+// same check, and the page Google showed for each.
+
+const ALL = [
+  { key: "a", place: 2, page: "/ai-agency/" },
+  { key: "b", place: 4, page: "/services/ai/" },
+  { key: "c", place: 7, page: "/ai-agency-uk/" },
+  { key: "you", place: 9, page: "/ai-agency/" },
+  { key: "d", place: 16, page: "/london/" },
+];
+const th = (words, right, hover) => `<th aria-sort="none" class="px-3 py-2.5 font-medium whitespace-nowrap ${right ? "text-right w-px whitespace-nowrap" : " w-full max-w-0 min-w-[160px]"}"><button type="button" class="hover:text-foreground transition-colors inline-flex items-center gap-1.5 p-0 text-[length:inherit] font-[number:inherit] [letter-spacing:inherit] [text-transform:inherit] hover:bg-transparent text-inherit">${hover ? `<span title="${hover}">${words}</span>` : words}</button></th>`;
+// Your page opens its Insights page. A tracked website's page stays as the wireframe drew it until Anthony answers
+// question 2 (the app shows it as grey words, which check:drawing refuses).
+const rowsHtml = ALL.map(({ key, place, page }) => {
+  const site = SITES[key];
+  const address = key === "you" ? page : `${site.name}${page}`;
+  const ahead = place < 9 ? String(9 - place) : "–";
+  const cell = key === "you" ? `<a class="block truncate text-[12px] text-info hover:underline" href="Page.dc.html" title="${address}">${address}</a>` : `<a class="block truncate text-[12px] text-info hover:underline" href="#pages" title="${address}">${address}</a>`;
+  return `<tr class="border-b border-line-faint hover:bg-foreground/[0.02] transition-colors group"><td class="px-3 py-3 w-full max-w-0 min-w-[160px]">${cell}</td><td class="px-3 py-3 text-right whitespace-nowrap w-px"><span class="font-mono text-[12px]">${place}</span></td><td class="px-3 py-3 text-right whitespace-nowrap w-px"><span class="font-mono text-[12px]">${ahead}</span></td><td class="px-3 py-3 text-right whitespace-nowrap w-px"><span class="font-mono text-[12px]">27 Nov 2026</span></td></tr>`;
+}).join("");
+const search = `<div data-part="table-controls" class="flex flex-wrap items-stretch border border-line"><div class="min-w-[240px] flex-1"><div data-part="search" class="w-full flex items-center justify-between h-[42px]"><div class="flex items-center gap-2 px-3 flex-1"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search w-4 h-4 text-muted" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg><input placeholder="Search pages…" aria-label="Search pages…" class="w-full bg-transparent border-none outline-none text-[13px] placeholder:text-muted text-foreground" type="text" value=""></div></div></div></div>`;
+const table = `${search}<div data-part="table" class="mt-4 flex flex-col gap-0 border border-line overflow-hidden relative w-full"><div class="w-full"><table class="w-full text-left border-collapse"><thead><tr class="border-b border-line-control text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">${th("Page")}${th("Position", true, "The page's position on Google for ai agency")}${th("Ahead by", true, "How many places this website is above ronins.co.uk")}${th("Checked", true, "The day Visibility last checked where each website ranks")}</tr></thead><tbody>${rowsHtml}</tbody></table></div><div data-part="table-footer" class="w-full px-4 py-3 border-t border-line flex items-center justify-end gap-4"><div class="text-[12px] font-medium text-secondary"><span>Showing 1-5 of 5</span></div></div></div>`;
+
+const keywordContent = `<div data-part="detail-header" class="flex flex-col gap-3"><a data-part="back" data-part-label="/ai-agency/" class="inline-flex items-center gap-2 self-start text-[13px] text-secondary hover:text-foreground transition-colors" href="Page.dc.html"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left w-4 h-4" aria-hidden="true"><path d="m12 19-7-7 7-7"></path><path d="M19 12H5"></path></svg>/ai-agency/</a><div data-part="page-header" class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-line pb-6"><div class="min-w-0"><div class="flex items-center gap-3"><h1 data-part-title="true" class="text-2xl font-semibold tracking-[-0.02em] text-foreground flex items-center gap-3"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search h-6 w-6 text-brand" aria-hidden="true"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>ai agency</h1></div><p class="text-[13px] text-secondary mt-2">Where you and your tracked websites rank on Google for this keyword.</p><div class="flex flex-wrap items-center gap-2 mt-2.5"><span class="text-[12px] text-muted">Checked on 27 November 2026</span></div></div></div></div>${figures([
+  figure("Your position", "9", "Where /ai-agency/ ranks on Google for ai agency.", "#ranks"),
+  figure("Top position", "2", "The best position of any tracked website. That's agency-one.co.uk.", "#pages"),
+  figure("Ahead of you", "3", "Tracked websites above /ai-agency/ for this keyword.", "#pages"),
+  figure("Volume", "1,900", "How many times a month people search for ai agency on Google.", null),
+])}<section id="ranks" class="flex scroll-mt-6 flex-col gap-4">${sectionBar("Where each website ranks", "Every tracked website Google showed for ai agency. Point at a dot to see its page.")}${rankRows([{ keyword: "ai agency", you: 9, page: "/ai-agency/", ahead: { a: [2, "/ai-agency/"], b: [4, "/services/ai/"], c: [7, "/ai-agency-uk/"], d: [16, "/london/"] } }], { label: "Keyword", opens: false })}</section><section id="pages" class="flex scroll-mt-6 flex-col gap-4">${sectionBar("The page Google showed for each website", "Your page beside the tracked websites' pages, best position first.")}${table}</section>`;
+
+board({
+  name: "Keyword",
+  title: "As built · the keyword's own page, ai agency · opened from part 07",
+  height: Number(process.env.KEYWORD_H ?? 1500),
+  edit(d) {
+    const column = d.querySelector('[data-part="detail-header"]').parentElement;
+    column.innerHTML = keywordContent;
+  },
+});

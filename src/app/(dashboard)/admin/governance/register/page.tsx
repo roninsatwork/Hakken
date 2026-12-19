@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
 import { ArrowDown, Bolt, ClipboardList, Globe, UserCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -18,7 +19,8 @@ import { Button } from "@/src/ui/components/screens/Button";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
-import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { TABLE_PAGE_SIZE, paginateItems } from "@/src/ui/components/screens/pagination";
 import { formatDate } from "@/src/lib/dates";
 
@@ -40,7 +42,10 @@ import { formatDate } from "@/src/lib/dates";
  * See docs/plans/active/governance-and-trust-plan.md.
  */
 
-const KINDS: Array<AiSystemKind | "ALL"> = ["ALL", "ASSISTANT", "WIDGET", "WORKFLOW"];
+const KIND_KEYS: string[] = ["ASSISTANT", "WIDGET", "WORKFLOW"] satisfies AiSystemKind[];
+/** What Show can tick: each thing that needs a look, and the systems with none. */
+const FLAG_KEYS = ["incomplete", "unrated", "highRisk", "publicFacing", "unattended"] as const;
+const SHOW_KEYS: string[] = [...FLAG_KEYS, "clear"];
 
 const loadRegisterEntryPanel = () => import("./RegisterEntryPanel");
 const RegisterEntryPanel = dynamic(() =>
@@ -68,8 +73,10 @@ export default function AiRegisterPage() {
   const register = useQuery(api.governanceRegister.getAiRegister);
 
   const [search, setSearch] = useState("");
-  const [chip, setChip] = useState("total");
-  const [kind, setKind] = useState<AiSystemKind | "ALL">("ALL");
+  // Show and Kind are tick lists, every choice ticked to start (AGENTS.md: "Filters are tick lists").
+  const showAsked = useSearchParams()?.get("show") ?? null;
+  const [shown, setShown] = useState<string[]>(SHOW_KEYS);
+  const [kinds, setKinds] = useState<string[]>(KIND_KEYS);
   const [sort, setSort] = useState<RegisterSort>("ATTENTION");
   const [page, setPage] = useState(1);
   const [opened, setOpened] = useState<AiSystemEntry | null>(null);
@@ -97,7 +104,19 @@ export default function AiRegisterPage() {
     { key: "unattended", count: summary?.unattended, narrows: (entry) => !entry.humanApproves },
   ];
 
-  const narrows = chips.find((option) => option.key === chip)?.narrows ?? (() => true);
+  // A figure box opens the list narrowed to its own flag (`?show=unrated`).
+  useEffect(() => {
+    if (showAsked && SHOW_KEYS.includes(showAsked)) {
+      setShown([showAsked]);
+      setPage(1);
+    }
+  }, [showAsked]);
+
+  const flagsOf = (entry: AiSystemEntry) => chips.filter((option) => option.key !== "total" && option.narrows(entry)).map((option) => option.key);
+  const showsEntry = (entry: AiSystemEntry) => {
+    const flags = flagsOf(entry);
+    return flags.length === 0 ? shown.includes("clear") : flags.some((flag) => shown.includes(flag));
+  };
 
   const visible = useMemo(() => {
     if (!entries) return [];
@@ -105,14 +124,14 @@ export default function AiRegisterPage() {
     const matched = filterRegister(entries, {
       search,
       risk: "ALL",
-      kind,
+      kind: "ALL",
       attentionOnly: false,
-    }).filter(narrows);
+    }).filter((entry) => kinds.includes(entry.kind) && showsEntry(entry));
 
     return sortRegisterBy(matched, sort);
-    // `narrows` is derived from `chip`, which is what actually changes.
+    // `showsEntry` reads `shown` and the fixed chips, which is what actually changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entries, search, kind, chip, sort]);
+  }, [entries, search, kinds, shown, sort]);
 
   // Narrowing the list moves the reader back to the front of it. Staying on
   // page four of a list that is now one page long shows an empty table over a
@@ -123,7 +142,7 @@ export default function AiRegisterPage() {
   };
 
   const paged = paginateItems(visible, page, TABLE_PAGE_SIZE);
-  const filtering = search.trim() !== "" || chip !== "total" || kind !== "ALL";
+  const filtering = search.trim() !== "" || shown.length !== SHOW_KEYS.length || kinds.length !== KIND_KEYS.length;
 
   const openEntry = (entry: AiSystemEntry) => {
     void loadRegisterEntryPanel();
@@ -140,7 +159,7 @@ export default function AiRegisterPage() {
         type="button"
         onClick={() => narrow(() => setSort(sort === by ? "ATTENTION" : by))}
         aria-pressed={sort === by}
-        className={`flex items-center gap-1 uppercase tracking-[0.1em] transition-colors hover:text-foreground ${
+        className={`flex items-center gap-1 transition-colors hover:text-foreground ${
           sort === by ? "text-foreground" : ""
         }`}
       >
@@ -158,6 +177,18 @@ export default function AiRegisterPage() {
         description={t("description")}
       />
 
+      {/* The counts, each a figure box that opens the list narrowed to it. They were buttons inside the filter row, and no filter shows a count. */}
+      <FigureRow columns={3}>
+        {chips.map((option) => (
+          <Figure
+            key={option.key}
+            label={t(`summary.${option.key}`)}
+            value={option.count ?? "—"}
+            href={option.key === "total" ? "/admin/governance/register" : `/admin/governance/register?show=${option.key}`}
+          />
+        ))}
+      </FigureRow>
+
       <DataTable
         rows={entries === undefined ? undefined : paged.items}
         rowKey={(entry) => entry.id}
@@ -169,51 +200,20 @@ export default function AiRegisterPage() {
         }}
         filters={
           <>
-            {/*
-              The counts are the filters. Six boxes at the top and a separate
-              filter row underneath were two controls doing one job, and the boxes
-              were the half that could not be pressed.
-            */}
-            {chips.map((option) => {
-              const active = chip === option.key;
-              const flagged = option.needsAttention && (option.count ?? 0) > 0;
-
-              return (
-                // Stays raw: an aria-pressed summary chip with selection and attention colours — matches no variant.
-                <button
-                  key={option.key}
-                  type="button"
-                  onClick={() => narrow(() => setChip(option.key))}
-                  aria-pressed={active}
-                  className={`flex h-[34px] items-center gap-2 rounded-full border px-3.5 text-[12px] transition-colors ${
-                    active
-                      ? "border-foreground/40 text-foreground"
-                      : flagged
-                        ? "border-[#fbbf24]/40 text-[#b45309] hover:border-[#fbbf24]/70 dark:text-[#fbbf24]"
-                        : "border-border-dim text-secondary hover:border-foreground/20"
-                  }`}
-                >
-                  {t(`summary.${option.key}`)}
-                  <span className="tabular-nums font-medium">{option.count ?? "—"}</span>
-                </button>
-              );
-            })}
-
-            <label className="sr-only" htmlFor="register-kind">
-              {t("filters.kindLabel")}
-            </label>
-            <Select
-              id="register-kind"
-              value={kind}
-              onChange={(next) => narrow(() => setKind(next as AiSystemKind | "ALL"))}
-              className="w-[150px]"
-            >
-              {KINDS.map((option) => (
-                <option key={option} value={option}>
-                  {option === "ALL" ? t("filters.allKinds") : t(`kind.${option}`)}
-                </option>
-              ))}
-            </Select>
+            <TickSelect
+              label={t("filters.showLabel")}
+              everyWord={t("filters.everySystem")}
+              choices={SHOW_KEYS.map((key) => ({ key, label: key === "clear" ? t("filters.nothingToLook") : t(`summary.${key}`) }))}
+              ticked={shown}
+              onChange={(next) => narrow(() => setShown(next))}
+            />
+            <TickSelect
+              label={t("filters.kindLabel")}
+              everyWord={t("filters.everyKind")}
+              choices={KIND_KEYS.map((key) => ({ key, label: t(`kind.${key}`) }))}
+              ticked={kinds}
+              onChange={(next) => narrow(() => setKinds(next))}
+            />
 
             {filtering ? (
               <Button
@@ -221,11 +221,11 @@ export default function AiRegisterPage() {
                 onClick={() =>
                   narrow(() => {
                     setSearch("");
-                    setChip("total");
-                    setKind("ALL");
+                    setShown(SHOW_KEYS);
+                    setKinds(KIND_KEYS);
                   })
                 }
-                className="h-[34px] rounded-[10px] px-3 py-0 font-normal hover:bg-transparent"
+                className="px-3 py-1.5 font-normal"
               >
                 {t("filters.clear")}
               </Button>

@@ -5,6 +5,8 @@ import { newestBuild } from "./topicScreens";
 import { auditPagesWithin, buildTopics, ownPageKeywordsWithin, topicsKeywordsWithin, type ReadShare } from "./topicReads";
 import { samePage } from "./utils/topicalAuthority";
 import type { SiteReader } from "./siteAccess";
+import { linkCountOf, linkCounts } from "./sitePageReach";
+import { pathKey } from "./utils/harmonicCentrality";
 
 /**
  * What the Topical Authority screens read beside `topicScreens.ts` (the Topics canvas,
@@ -112,10 +114,12 @@ export const yourTopicPages = tenantQuery({
       ranking.set(key, entry);
     }
     const audit = await newestAudit(ctx, site.website._id);
+    // Each page's internal links, the one number every screen shows: counted from the words of the pages, menus left out.
+    const counted = await linkCounts(ctx, site.website._id);
     const pages = new Map<string, { page: string; words: number | null; depth: number | null; linksIn: number | null }>();
     for (const page of audit?.pages ?? []) {
       const key = samePage(page.page);
-      if (!pages.has(key)) pages.set(key, { page: page.page, words: page.words ?? null, depth: page.clickDepth ?? null, linksIn: page.inboundLinks ?? null });
+      if (!pages.has(key)) pages.set(key, { page: page.page, words: page.words ?? null, depth: page.clickDepth ?? null, linksIn: counted?.get(pathKey(page.page)) ?? null });
     }
     // A page that ranks but the audit didn't reach is listed too, with nothing from the audit.
     for (const [key, entry] of ranking) if (!pages.has(key)) pages.set(key, { page: entry.page, words: null, depth: null, linksIn: null });
@@ -197,7 +201,7 @@ export const yourTopicPage = tenantQuery({
       for (const way of ways) {
         const found = await ctx.db.query("siteCrawlPages").withIndex("by_site_page", (q) => q.eq("websiteId", site.website._id).eq("page", way)).filter((q) => q.eq(q.field("pullId"), crawl.pullId)).first();
         if (found) {
-          audit = { day: crawl.day, words: found.words ?? null, depth: found.clickDepth ?? null, linksIn: found.inboundLinks ?? null };
+          audit = { day: crawl.day, words: found.words ?? null, depth: found.clickDepth ?? null, linksIn: await linkCountOf(ctx, site.website._id, found.page) };
           break;
         }
       }

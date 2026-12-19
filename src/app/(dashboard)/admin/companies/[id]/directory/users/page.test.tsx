@@ -48,7 +48,7 @@ vi.mock("next/navigation", () => ({
 
 // Mock next-intl
 vi.mock("next-intl", () => ({
-  useTranslations: vi.fn(() => (key: string, values?: Record<string, string | number>) => {
+  useTranslations: vi.fn(() => Object.assign((key: string, values?: Record<string, string | number>) => {
     // The shared table footer's own defaults (ui.table), which this screen
     // leans on rather than supplying labels of its own.
     if (key === "pageOf") return `Page ${values?.page} of ${values?.totalPages}`;
@@ -75,7 +75,10 @@ vi.mock("next-intl", () => ({
       "table.showingLoaded": "Showing users",
     };
     return translations[key] || key;
-  }),
+  }, {
+    // The delete and revoke questions bold a name with t.rich; the key stands in for the words here.
+    rich: (key: string) => key,
+  })),
 }));
 
 // Mock framer-motion to bypass animations in JSDOM

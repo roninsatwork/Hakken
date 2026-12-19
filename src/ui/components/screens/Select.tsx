@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Children, createContext, isValidElement, useContext, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 
 import { cn } from "@/src/ui/lib/utils";
+import { ControlWords, controlFrame } from "./ControlFace";
 
 /**
  * A dropdown with its arrow where a designer would put it.
@@ -33,6 +34,9 @@ import { cn } from "@/src/ui/lib/utils";
  * the page's action; a filter only narrows what is on screen. The words say
  * it is on, so nobody needs to tell a colour apart to see it.
  */
+/** Set by a row that names its control beside it (`SettingRow`), so a drop-down in it draws no label of its own. */
+export const NamedBeside = createContext(false);
+
 export function Select({
   id,
   value,
@@ -41,7 +45,8 @@ export function Select({
   disabled = false,
   className = "",
   selectClassName = "",
-  chip,
+  chip: given,
+  bare = false,
   "aria-label": ariaLabel,
 }: {
   id?: string;
@@ -77,28 +82,34 @@ export function Select({
    */
   chip?: { label: string; choice?: string | null; icon?: ReactNode; changed?: boolean };
   "aria-label"?: string;
+  /**
+   * A drop-down inside a table row or a form, which its row or its field already names: no label of its own. Every
+   * other drop-down wears its label, as Dates does (Anthony, 17 December 2026: "these options in the header don't look
+   * like the dashboard standard please align them").
+   */
+  bare?: boolean;
 }) {
+  // A drop-down with a name and no field of its own (`id`) draws its name, a line and the chosen option, as Dates and
+  // every filter do: COUNTRY | United Kingdom.
+  const namedBeside = useContext(NamedBeside);
+  const named = !given && !bare && !namedBeside && !id && ariaLabel ? { label: ariaLabel, choice: optionWords(children, value), changed: false } : undefined;
+  const chip: typeof given = given ?? named;
   if (chip) {
-    const named = Boolean(chip.choice);
-    const chosen = chip.changed ?? named;
+    const picked = Boolean(chip.choice);
+    const chosen = chip.changed ?? picked;
     return (
       <div
-        data-part="filter"
+        data-part={named ? "select" : "filter"}
         data-part-label={chip.label}
-        className={cn(
-          "relative inline-flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-[10px] border px-3 text-[13px] transition-colors focus-within:border-brand/50",
-          chosen ? "border-secondary/40 bg-hover text-foreground" : "border-border-dim bg-background text-foreground hover:bg-hover/40",
-          disabled ? "opacity-60" : "",
-          className,
-        )}
+        className={controlFrame(chosen, cn("relative focus-within:border-brand/50", disabled ? "opacity-60" : "", className))}
       >
         {chip.icon}
         {/* Hidden from a screen reader, which reads the select's own name and value instead. */}
         {/* Cut short with "…" when the chip is given a width to keep to. */}
-        <span aria-hidden="true" className="min-w-0 truncate">
-          {named ? <><span className="text-secondary">{chip.label}:</span> {chip.choice}</> : chip.label}
+        <span aria-hidden="true" className="flex min-w-0 items-center gap-2.5 self-stretch">
+          <ControlWords label={chip.label} value={picked ? chip.choice : undefined} />
         </span>
-        <ChevronDown className={cn("pointer-events-none h-4 w-4", chosen ? "text-foreground" : "text-muted")} aria-hidden="true" />
+        <ChevronDown className="pointer-events-none h-3.5 w-3.5 text-secondary" aria-hidden="true" />
         <select
           id={id}
           value={value}
@@ -125,7 +136,7 @@ export function Select({
         disabled={disabled}
         aria-label={ariaLabel}
         className={cn(
-          "h-[38px] w-full appearance-none rounded-[10px] border border-border-dim bg-background pl-3 pr-10 text-[13px] text-foreground outline-none transition-colors focus:border-brand/50 disabled:opacity-60",
+          "h-[34px] w-full appearance-none border border-line-control bg-transparent pl-2.5 pr-9 text-[13px] text-foreground outline-none transition-colors focus:border-brand/50 disabled:opacity-60",
           selectClassName,
         )}
       >
@@ -133,9 +144,23 @@ export function Select({
       </select>
 
       <ChevronDown
-        className="pointer-events-none absolute right-3 h-4 w-4 text-muted"
+        className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-secondary"
         aria-hidden="true"
       />
     </div>
   );
+}
+
+/** The words of the option a drop-down has chosen, for its face. */
+function optionWords(children: ReactNode, value: string | number): string | null {
+  let found: string | null = null;
+  const look = (nodes: ReactNode) => Children.forEach(nodes, (node) => {
+    if (found !== null || !isValidElement<{ value?: string | number; children?: ReactNode }>(node)) return;
+    if (node.type === "option" && String(node.props.value) === String(value)) {
+      const words = Children.toArray(node.props.children).filter((part) => typeof part === "string" || typeof part === "number").join("");
+      found = words || null;
+    } else if (node.props.children) look(node.props.children);
+  });
+  look(children);
+  return found;
 }

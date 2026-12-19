@@ -7,6 +7,7 @@ import { expectApprovedLook } from "@/src/test/lookOutline";
 import { STATUS } from "@/src/test/searchConsoleFixtures";
 import SearchConsoleIndexingPage from "./[siteId]/indexing/page";
 import SearchConsoleIndexingReasonPage from "./[siteId]/indexing/[reason]/page";
+import { ReasonBoxes } from "./_components/IndexingParts";
 
 /**
  * Search Console → Indexing, V1, as Anthony chose it on 18 November 2026 (search-console-indexing-v1-plan-2026-11-18.md):
@@ -65,7 +66,7 @@ const REASONS: Record<string, unknown> = {
     reason: "Page with redirect", checks: CHECKS, live: false,
     pages: [
       page("http://www.morehandles.co.uk/", { reason: "Page with redirect", address: "http://www.morehandles.co.uk/", crawled: "2026-11-12", googleCanonical: "https://www.morehandles.co.uk/", mainIndexed: true }),
-      page("/kirkpatrick-surface-bolt.html", { reason: "Page with redirect", crawled: "2026-10-30", googleCanonical: "https://www.morehandles.co.uk/kirkpatrick-rustic-surface-bolt.html" }),
+      page("/kirkpatrick-surface-bolt.html", { reason: "Page with redirect", crawled: "2026-10-30", googleCanonical: "https://www.morehandles.co.uk/kirkpatrick-rustic-surface-bolt.html", mainState: "OUTSIDE" }),
     ],
     figures: { from: "2026-10-01", to: "2026-10-31", clicks: 8714, impressions: 1_000_000, byPage: [] },
   },
@@ -135,8 +136,8 @@ describe("Indexing, the summary", () => {
     expect(within(box("Indexed")).getByText("Google can show these in search.")).toBeInTheDocument();
     const biggest = screen.getAllByText("URL is unknown to Google").find((one) => one.closest("[data-part='figure']"))!.closest("[data-part='figure']") as HTMLElement;
     expect(within(biggest).getByText("The biggest reason. That's 189 of the 202 pages not indexed.")).toBeInTheDocument();
-    expect(within(box("Clicks on pages not indexed")).getByText("36")).toBeInTheDocument();
-    expect(within(box("Clicks on pages not indexed")).getByText("About 1 in 240 of the clicks on your pages in October.")).toBeInTheDocument();
+    expect(within(box("Clicks")).getByText("36")).toBeInTheDocument();
+    expect(within(box("Clicks")).getByText("About 1 in 240 of the clicks on your pages in October.")).toBeInTheDocument();
   });
 
   it("one line on how far the checks have got, and Google's own report", async () => {
@@ -156,11 +157,11 @@ describe("Indexing, the summary", () => {
     expect(screen.queryByText("Nothing to show yet.")).not.toBeInTheDocument();
   });
 
-  it("the table is lean: Reason, Source, Pages, Clicks, Shown and Crawled, the most pages first, each opening its reason's page", async () => {
+  it("the table is lean: Reason, Source, Pages, Clicks, Impressions and Crawled, the most pages first, each opening its reason's page", async () => {
     render(<SearchConsoleIndexingPage />);
     await screen.findByText("Why pages aren't indexed");
     const table = screen.getByRole("table");
-    expect(headings(table)).toEqual(["Reason", "Source", "Pages", "Clicks", "Shown", "Crawled"]);
+    expect(headings(table)).toEqual(["Reason", "Source", "Pages", "Clicks", "ImpsImpressions", "Crawled"]);
     const rows = within(table).getAllByRole("row").slice(1);
     expect(rows.map((row) => within(row).getAllByRole("cell")[0].textContent)).toEqual(["URL is unknown to Google", "Page with redirect", "Not found (404)", "Excluded by ‘noindex’ tag"]);
     expect(within(rows[0]).getByText("Google systems")).toBeInTheDocument();
@@ -221,8 +222,8 @@ describe("a reason's own page", () => {
     expect(screen.getByText("Google has no record of these pages.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to Indexing" })).toHaveAttribute("href", expect.stringContaining("/app/search-console/site_1/indexing"));
     expect(within(box("Pages")).getByText("Out of the 1,238 pages checked so far.")).toBeInTheDocument();
-    await waitFor(() => expect(within(box("Still shown in November")).getByText("1")).toBeInTheDocument());
-    expect(within(box("Still shown in November")).getByText("The other 2 were not shown in November.")).toBeInTheDocument();
+    await waitFor(() => expect(within(box("Still shown")).getByText("1")).toBeInTheDocument());
+    expect(within(box("Still shown")).getByText("The other 2 were not shown in November.")).toBeInTheDocument();
     expect(within(box("Clicks")).getByText("5")).toBeInTheDocument();
     expect(within(box("In your sitemap")).getByText(/^Your sitemap (asks Google to show them|doesn't list any of them)\.$/)).toBeInTheDocument();
     expect(await screen.findByText("Impressions each day")).toBeInTheDocument();
@@ -233,7 +234,7 @@ describe("a reason's own page", () => {
     open("unknown-to-google");
     await screen.findByText("Examples");
     const table = screen.getByRole("table");
-    expect(headings(table)).toEqual(["Page", "Last shown", "Days", "Clicks", "Shown"]);
+    expect(headings(table)).toEqual(["Page", "Last shown", "Days", "Clicks", "ImpsImpressions"]);
     await waitFor(() => expect(within(table).getByText("41 of 60")).toBeInTheDocument());
     const first = within(table).getAllByRole("row")[1];
     expect(within(first).getByRole("link")).toHaveTextContent("/eclipse-lever.html");
@@ -246,13 +247,36 @@ describe("a reason's own page", () => {
   it("Page with redirect: a duplicate's boxes, and the page Google shows in each one's place", async () => {
     open("page-with-redirect");
     await screen.findByText("These old links send people on to another page. Google shows that page instead.");
-    expect(within(box("Google picked another page")).getByText("2")).toBeInTheDocument();
-    expect(within(box("Go to a page in Google")).getByText("The other one goes to a page not checked yet.")).toBeInTheDocument();
+    expect(within(box("Google's pick")).getByText("2")).toBeInTheDocument();
+    // Where the other one really goes: an address the website's list of pages doesn't hold (More Handles, 17 December 2026).
+    expect(within(box("In Google")).getByText("The other one goes to an address on your website that isn't one of your pages.")).toBeInTheDocument();
     const table = screen.getByRole("table");
-    expect(headings(table)).toEqual(["Page", "Main page", "Crawled", "Clicks", "Shown"]);
+    expect(headings(table)).toEqual(["Page", "Main page", "Crawled", "Clicks", "ImpsImpressions"]);
     // The page Google shows instead is named by its address too, and opens its own screen.
     expect(within(table).getByRole("link", { name: "/kirkpatrick-rustic-surface-bolt.html" })).toHaveAttribute("href", expect.stringContaining("pages/page"));
     expect(within(table).queryByText("Home page")).toBeNull();
+  });
+
+  it("the redirect box says where the other pages go, each kind in its own words", () => {
+    const line = (over: Partial<{ rest: number; all: boolean; waiting: number; leftOut: number; outside: number; otherWebsites: number }>) => {
+      cleanup();
+      render(<ReasonBoxes boxes={[{ key: "inGoogle", value: 222, rest: 0, all: false, waiting: 0, leftOut: 0, outside: 0, otherWebsites: 0, ...over }]} />);
+      // What the box means sits in its (i) (Anthony, 17 December 2026), after the box's whole name, read from there.
+      const said = box("In Google").querySelector("[data-figure-about]")?.textContent ?? "";
+      expect(said).toMatch(/^Go to a page in Google/);
+      return said.replace(/^Go to a page in Google\.?\s*/, "");
+    };
+    expect(line({ all: true })).toBe("Each of them goes to a page in Google.");
+    expect(line({ rest: 3, waiting: 3 })).toBe("The other 3 go to pages not checked yet.");
+    expect(line({ rest: 2, leftOut: 2 })).toBe("The other 2 go to pages not indexed either.");
+    expect(line({ rest: 13, outside: 13 })).toBe("The other 13 go to addresses on your website that aren't among your pages.");
+    expect(line({ rest: 19, outside: 19, otherWebsites: 6 })).toBe("The other 19 go to addresses outside your website's pages. 6 are on other websites.");
+    expect(line({ rest: 4, outside: 4, otherWebsites: 1 })).toBe("The other 4 go to addresses outside your website's pages. One is on another website.");
+    expect(line({ rest: 6, outside: 6, otherWebsites: 6 })).toBe("The other 6 go to other websites.");
+    expect(line({ rest: 5, waiting: 2, outside: 3 })).toBe("The other 5 go to pages not checked yet or to addresses outside your website's pages.");
+    expect(line({ rest: 6, waiting: 1, leftOut: 2, outside: 3 })).toBe("The other 6 go to pages not checked yet, pages not indexed or addresses outside your website's pages.");
+    // Pages Google chose no other for, and none missing Google: nothing to say.
+    expect(line({})).toBe("");
   });
 
   it("a reason with no pages yet says so in one line, with no boxes or chart", async () => {

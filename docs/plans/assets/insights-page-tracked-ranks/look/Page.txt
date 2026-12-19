@@ -1,0 +1,61 @@
+# Insights → Pages → a page — the approved look (board "Page" of docs/plans/assets/insights-page-tracked-ranks/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: Pages
+  page-header: ‹the record's name›
+    dates-menu: Dates
+figures
+  figure: Clicks →
+  figure: Conversions →
+  figure: Scroll depth →
+  figure: Cited by AI →
+chart-card
+  section-bar: Clicks each month
+  filter: Show
+  filter: Google updates
+chart-card
+  section-bar: Clicks and visits each day
+  filter: Show
+  filter: Google updates
+section-label
+chart-card
+  section-bar: Visitors each day
+section-label
+chart-card
+  section-bar: Where visitors get stuck
+against-bars
+section-label
+section-bar: AI answers that cited this page
+table-controls
+  search: Search questions…
+  filter: Assistants
+table: Question | Assistant | Asked on | Source
+  table-footer
+    select: Rows per page
+section-label
+section-bar: Tracked websites on Google
+figures
+  figure: Keywords →
+  figure: Outranked on →
+  figure: You lead on
+  figure: Best position →
+select: Show
+rank-rows
+  rank-figure-heading
+  rank-row
+    rank-figure
+section-bar: Harmonic centrality
+figures
+  figure: Centrality →
+  figure: Internal links →
+  figure: Click depth →
+  figure: Only by menu
+reach-rings
+section-label
+section-bar: Keywords Google showed this page for in your home country
+table-controls
+  search: Search keywords…
+table: Keyword | Clicks | ImpsImpressions | Click rate | Position
+  table-footer
+    select: Rows per page

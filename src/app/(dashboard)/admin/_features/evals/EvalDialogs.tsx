@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Loader2, Play, Trash2 } from "lucide-react";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
 import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 
@@ -44,14 +44,13 @@ export function EvalDialogs({
           <div className="flex flex-col gap-3 text-[13px] leading-relaxed text-secondary">
             <p>{batch.body}</p>
             <p>{batch.stayMessage}</p>
-            {batch.cappedMessage ? <p className="text-amber-200">{batch.cappedMessage}</p> : null}
+            {batch.cappedMessage ? <p className="text-warning">{batch.cappedMessage}</p> : null}
           </div>
-          <div className="flex justify-end gap-3 border-t border-border-dim pt-5">
+          <div className="flex justify-end gap-3 border-t border-line pt-5">
             <Button
               variant="ghost"
               onClick={onBatchClose}
               disabled={batch.busy}
-              className="px-4 py-2 font-semibold hover:bg-foreground/5"
             >
               {batch.cancelLabel}
             </Button>
@@ -59,7 +58,7 @@ export function EvalDialogs({
               variant="brand"
               onClick={onBatchConfirm}
               disabled={batch.busy}
-              className="inline-flex items-center gap-2 rounded-[8px] py-2 font-semibold disabled:opacity-50"
+              className="disabled:opacity-50"
             >
               {batch.busy ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -80,12 +79,11 @@ export function EvalDialogs({
       >
         <div className="flex flex-col gap-6">
           <p className="text-[13px] leading-relaxed text-secondary">{deletion.body}</p>
-          <div className="flex justify-end gap-3 border-t border-border-dim pt-5">
+          <div className="flex justify-end gap-3 border-t border-line pt-5">
             <Button
               variant="ghost"
               onClick={onDeleteClose}
               disabled={deletion.busy}
-              className="px-4 py-2 font-semibold hover:bg-foreground/5"
             >
               {deletion.cancelLabel}
             </Button>
@@ -93,7 +91,7 @@ export function EvalDialogs({
               type="button"
               onClick={onDeleteConfirm}
               disabled={deletion.busy}
-              className="inline-flex items-center gap-2 rounded-[8px] bg-red-500 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-red-600 disabled:opacity-50"
+              className={buttonClasses("destructive")}
             >
               {deletion.busy ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

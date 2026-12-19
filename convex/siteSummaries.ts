@@ -354,7 +354,7 @@ async function rebuildSiteNow(
 }
 
 /** How long a rebuild may hold its turn before another may take it: past an action's own ten minutes. */
-const REBUILD_TURN_MS = 11 * 60 * 1000;
+export const REBUILD_TURN_MS = 11 * 60 * 1000;
 
 /** How long a rebuild that found another running waits before it tries again. */
 export const REBUILD_WAIT_MS = 60 * 1000;

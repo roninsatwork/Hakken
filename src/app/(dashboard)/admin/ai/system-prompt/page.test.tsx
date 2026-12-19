@@ -37,14 +37,14 @@ describe("SystemPromptPage", () => {
   it("loads the unchanged success feedback after saving", async () => {
     render(<SystemPromptPage />);
 
-    fireEvent.change(screen.getByPlaceholderText("Enter instructions..."), {
+    fireEvent.change(screen.getByPlaceholderText("Write the instructions here"), {
       target: { value: "Use verified primary sources." },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Save Instructions" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(updatePrompt).toHaveBeenCalledWith({
       prompt: "Use verified primary sources.",
     }));
-    expect(await screen.findByText("Instructions Saved")).toBeInTheDocument();
+    expect(await screen.findByText("Instructions saved")).toBeInTheDocument();
   });
 });

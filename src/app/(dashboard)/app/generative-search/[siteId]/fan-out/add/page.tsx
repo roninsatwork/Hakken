@@ -63,7 +63,7 @@ export default function AddFanOutSearchPage() {
         <Field label={t("form.search")} placeholder={t("form.placeholder")} value={text} required onChange={(event) => setText(event.target.value)} />
         <div className="flex flex-col gap-1.5">
           <FieldLabel htmlFor="fan-out-question">{t("form.question")}</FieldLabel>
-          <Select id="fan-out-question" value={question} onChange={setPicked} className="w-full" selectClassName="h-[46px] rounded-[12px] text-[14px]">
+          <Select id="fan-out-question" value={question} onChange={setPicked} className="w-full" selectClassName="h-[46px] text-[14px]">
             {prompts.map((prompt) => <option key={prompt} value={prompt}>{prompt}</option>)}
           </Select>
           <FieldHint>{t("form.questionHint")}</FieldHint>

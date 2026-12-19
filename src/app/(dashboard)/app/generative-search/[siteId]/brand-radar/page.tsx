@@ -84,16 +84,16 @@ export default function BrandRadarOverviewPage() {
   const fileBase = `${site?.host ?? "site"}-brand-radar`;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Radar className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       <SiteSees section="generativeSearch" screen="radarOverview" eye="brandRadar" seen={data?.seen} data={seen} />
 
       {data ? (
         <FigureRow>
-          <Figure emphasis label={t("figures.named")} value={you?.mentions === null || !you ? "–" : formatNumber(you.mentions)} detail={<span className="text-secondary">{month ? t("figures.namedDetail", { month }) : "–"}</span>} />
+          <Figure label={t("figures.named")} value={you?.mentions === null || !you ? "–" : formatNumber(you.mentions)} detail={<span className="text-secondary">{month ? t("figures.namedDetail", { month }) : "–"}</span>} />
           <Figure label={t("figures.share")} value={you && total > 0 ? `${Math.round(((you.mentions ?? 0) / total) * 100)}%` : "–"} detail={<span className="text-secondary">{place ? t("figures.shareDetail", { place, of: ranked.length }) : "–"}</span>} />
-          <Figure label={t("figures.rivalsOnly")} value={formatNumber(rivalsOnly.length)} detail={<span className="text-secondary">{rivalsOnly.length > 0 ? t("figures.rivalsOnlyDetail", { searched: formatNumber(roundAbout(rivalsOnly.reduce((sum, row) => sum + row.volume, 0))) }) : "–"}</span>} />
-          <Figure label={t("figures.pages")} href={links.websites} value={formatNumber(you?.pagesCited ?? 0)} detail={<span className="text-secondary">{t("figures.pagesDetail", { count: data.yourCitedAnswers })}</span>} />
+          <Figure label={t("figures.rivalsOnlyShort")} about={t("figures.rivalsOnly")} value={formatNumber(rivalsOnly.length)} detail={<span className="text-secondary">{rivalsOnly.length > 0 ? t("figures.rivalsOnlyDetail", { searched: formatNumber(roundAbout(rivalsOnly.reduce((sum, row) => sum + row.volume, 0))) }) : "–"}</span>} />
+          <Figure label={t("figures.pagesShort")} about={t("figures.pages")} href={links.websites} value={formatNumber(you?.pagesCited ?? 0)} detail={<span className="text-secondary">{t("figures.pagesDetail", { count: data.yourCitedAnswers })}</span>} />
         </FigureRow>
       ) : null}
 

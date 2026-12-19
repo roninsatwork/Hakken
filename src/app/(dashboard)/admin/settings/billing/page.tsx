@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAction } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -9,15 +10,25 @@ import { ChartNoAxesCombined } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { useServerPagedTable } from "@/src/hooks/useServerPagedTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { Button } from "@/src/ui/components/screens/Button";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
-import { SearchBar } from "@/src/ui/components/screens/Table";
-import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 
 type Overview = FunctionReturnType<typeof api.billingMetrics.overview>;
+/** Every billing status a company can show, "manual" being a company with no billing account. */
+/** The boxes whose names are said short ("Paid users"), each with its whole name in its (i). */
+const SHORT_NAMES = new Set(["paidUsers", "cancelling", "pending", "canceled"]);
+const BILLING_STATUSES = ["active", "trialing", "pending", "incomplete", "incomplete_expired", "past_due", "unpaid", "paused", "unsupported", "canceled", "manual"];
+/** The figure boxes that are a list of statuses open the table narrowed to them (AGENTS.md: "a figure box opens the list behind its number"). */
+const FIGURE_STATUSES: Partial<Record<string, string[]>> = {
+  pending: ["pending", "incomplete", "trialing"],
+  canceled: ["canceled", "incomplete_expired"],
+  totalCompanies: BILLING_STATUSES,
+};
+
 export default function BillingOverviewPage() {
   const t = useTranslations("billingAdmin");
   const state = useTranslations("billing.states");
@@ -27,8 +38,17 @@ export default function BillingOverviewPage() {
   const [failed, setFailed] = useState(false);
   const [request, setRequest] = useState(0);
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const companies = useServerPagedTable(api.billingAdmin.listCompanies, { searchTerm, ...(statusFilter ? { status: statusFilter } : {}) });
+  // A tick list beside the search (AGENTS.md: "Filters are tick lists"); every status ticked asks for none.
+  const params = useSearchParams();
+  // A figure box's link (`?show=pending,incomplete`) ticks its statuses; ticks made since hold until the link changes.
+  const shown = params.get("show");
+  const [picked, setPicked] = useState<{ from: string | null; ticks: string[] } | null>(null);
+  const statuses = picked && picked.from === shown
+    ? picked.ticks
+    : shown === null ? BILLING_STATUSES : BILLING_STATUSES.filter(key => shown.split(",").includes(key));
+  const setStatuses = (ticks: string[]) => setPicked({ from: shown, ticks });
+  const narrowed = statuses.length !== BILLING_STATUSES.length;
+  const companies = useServerPagedTable(api.billingAdmin.listCompanies, { searchTerm, ...(narrowed ? { statuses } : {}) }, TABLE_PAGE_SIZE, { fill: true });
   useEffect(() => {
     let current = true;
     void overview({}).catch(() => { if (current) setFailed(true); return null; }).then(data => { if (current && data) setReport(data); });
@@ -43,23 +63,27 @@ export default function BillingOverviewPage() {
     {!report && !failed && <p role="status">{t("calculating")}</p>}
     {report && <>
       <p className="text-sm text-secondary">{t("reportTime", { date: date(report.completedAt), mode: t(report.mode === "live" ? "live" : "test") })}</p>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {(["paidCompanies", "paidUsers", "paymentIssues", "cancelling", "totalCompanies", "totalUsers", "pending", "canceled"] as const).map(key =>
-          <SettingsCard key={key} title={t(key)}><p className="text-3xl font-semibold tabular-nums text-foreground">{report[key].toLocaleString(locale)}</p></SettingsCard>)}
-      </div>
-      <SettingsCard title={t("monthlyValue")}>
-        <div className="flex flex-wrap gap-6">{report.monthlyValue.length ? report.monthlyValue.map(row => <p key={row.currency} className="text-2xl font-semibold text-foreground">{money(row.amountMinor, row.currency)}</p>) : <p>{t("noPaidSubscriptions")}</p>}</div>
-        <p className="text-sm text-secondary">{t("metricDefinition")}</p>
-        {report.staleAccounts > 0 && <p className="text-sm text-warning">{t("stale", { count: report.staleAccounts })}</p>}
-      </SettingsCard>
+      {/* The kit's figure boxes, not settings cards drawn as figures (the new look). */}
+      <FigureRow>
+        {(["paidCompanies", "paidUsers", "paymentIssues", "cancelling", "totalCompanies", "totalUsers", "pending", "canceled"] as const).map(key => {
+          const opens = FIGURE_STATUSES[key];
+          // A name too long for its box is said short, with the whole name in the (i) (docs/design-system/components/Figure).
+          const short = SHORT_NAMES.has(key);
+          return <Figure key={key} label={t(short ? `${key}Short` : key)} about={short ? t(key) : undefined} value={report[key].toLocaleString(locale)} href={opens ? `/admin/settings/billing?show=${opens.join(",")}` : undefined} />;
+        })}
+      </FigureRow>
+      <FigureRow columns={1}>
+        <Figure
+          label={t("monthlyValue")}
+          value={report.monthlyValue.length ? report.monthlyValue.map(row => money(row.amountMinor, row.currency)).join(" · ") : t("noPaidSubscriptions")}
+          detail={report.staleAccounts > 0 ? `${t("metricDefinition")} ${t("stale", { count: report.staleAccounts })}` : t("metricDefinition")}
+        />
+      </FigureRow>
     </>}
     <PageHeader icon={<ChartNoAxesCombined className="h-5 w-5 text-secondary" />} title={t("companies")} description={t("companiesDescription")} />
-    <Select aria-label={t("filterStatus")} value={statusFilter} className="self-start" onChange={value => { setStatusFilter(value); setSearchTerm(""); }}>
-      <option value="">{t("allCompanies")}</option>
-      {["active", "past_due", "unpaid", "incomplete", "pending", "canceled", "unsupported"].map(status => <option key={status} value={status}>{state(status)}</option>)}
-    </Select>
-    {!statusFilter && <SearchBar value={searchTerm} onChange={setSearchTerm} placeholder={t("search")} />}
-    <DataTable rows={companies.isLoading ? undefined : companies.rows} rowKey={row => row.companyId}
+    <DataTable rows={statuses.length === 0 ? [] : companies.isLoading ? undefined : companies.rows} rowKey={row => row.companyId}
+      search={{ value: searchTerm, onChange: setSearchTerm, placeholder: t("search") }}
+      filters={<TickSelect label={t("filterStatus")} everyWord={t("allCompanies")} choices={BILLING_STATUSES.map(key => ({ key, label: state.has(key) ? state(key) : key }))} ticked={statuses} onChange={setStatuses} />}
       empty={{ icon: <ChartNoAxesCombined className="h-8 w-8 text-muted" />, label: t("empty") }} footer={{ mode: "paged", page: companies.page, totalPages: companies.totalPages, totalCount: companies.loadedCount, pageSize: TABLE_PAGE_SIZE, isLoading: companies.isBusy, onPageChange: companies.goToPage }}
       columns={[
         { key: "company", header: t("company"), cell: row => <Link className="text-foreground underline underline-offset-4" href={`/admin/companies/${row.companyId}/overview`}>{row.companyName}</Link> },

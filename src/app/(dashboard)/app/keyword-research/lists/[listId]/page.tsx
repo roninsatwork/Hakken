@@ -12,7 +12,6 @@ import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { formatDate } from "@/src/lib/dates";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { Button } from "@/src/ui/components/screens/Button";
-import { Checkbox } from "@/src/ui/components/screens/Checkbox";
 import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
 import { DataTable, type DataTableColumn } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
@@ -37,6 +36,8 @@ import { LISTS_HREF, listHref, lookupHref } from "../../_components/useLookup";
 import { ResearchSees, useResearchNames } from "../../_components/ResearchSees";
 import { listEye } from "@/convex/utils/sees/eyeData/keywordResearch";
 import { researchListSees } from "@/convex/utils/sees/research";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
+import { TICK_COLUMN, TickCell } from "@/src/ui/components/screens/TableTicks";
 
 type List = NonNullable<FunctionReturnType<typeof api.keywordResearch.researchList>>;
 type Row = List["rows"][number];
@@ -93,7 +94,7 @@ export default function ResearchListPage() {
   if (list === undefined) {
     return (
       <ResearchFrame current="lists" header={<BackRow label={t("back")} href={LISTS_HREF} />}>
-        <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+        <LoadingBlock className="h-24" />
       </ResearchFrame>
     );
   }
@@ -150,9 +151,9 @@ export default function ResearchListPage() {
     ...(list.canChange
       ? [{
           key: "tick",
-          header: <Checkbox label={t("tickAll")} labelHidden checked={allTicked} disabled={onPage.length === 0} onChange={(next) => tick(onPage, next)} />,
-          className: "w-11",
-          cell: (row: Row) => <Checkbox label={t("tick", { keyword: row.text })} labelHidden checked={ticked.has(rowKey(row))} onChange={(next) => tick([row], next)} />,
+          header: <TickCell label={t("tickAll")} checked={allTicked} disabled={onPage.length === 0} onChange={(next) => tick(onPage, next)} />,
+          ...TICK_COLUMN,
+          cell: (row: Row) => <TickCell label={t("tick", { keyword: row.text })} checked={ticked.has(rowKey(row))} onChange={(next) => tick([row], next)} />,
         }]
       : []),
     {

@@ -132,8 +132,8 @@ describe("Overview's boxes", () => {
     expect(box("Visits")).toContain("1,000");
     expect(box("Bought")).toContain("3.0 for every 100 visits. The same as September, with 3 fewer sales.");
     // Cross-network lost 200, more than any other channel moved.
-    expect(box("Biggest change")).toContain("Cross-network");
-    expect(box("Biggest change")).toContain("200 fewer visits than September");
+    expect(box("Biggest move")).toContain("Cross-network");
+    expect(box("Biggest move")).toContain("200 fewer visits than September");
     // Paid Search: 11 from 110 visits, 10 for every 100; the whole website gets 3.
     expect(box("Sells best")).toContain("Paid Search");
     expect(box("Sells best")).toContain("10.0 bought for every 100 visits. Your website gets 3.0.");
@@ -145,7 +145,7 @@ describe("Overview's boxes", () => {
     render(<AnalyticsOverviewPage />);
     await titled("Who visits, and who gets in touch");
     expect(box("Events")).toContain("1.6 for every 100 visits. It was 4.0 in September, with 24 fewer events.");
-    expect(box("Best for events")).toContain("Paid Search");
+    expect(box("Top for events")).toContain("Paid Search");
     expect(document.body.textContent).not.toMatch(/bought|sale|basket/i);
   });
 });

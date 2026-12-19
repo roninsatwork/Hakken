@@ -6,11 +6,9 @@ import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useRouter } from "next/navigation";
 import {
-  ArrowRight,
   SearchX,
   Wrench,
 } from "lucide-react";
-import { RowIconButton } from "@/src/ui/components/screens/Table";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
@@ -164,19 +162,7 @@ export default function MaintenanceScriptsPage() {
               <span className="text-[12px] text-secondary">{script.lastRun?.actorName ?? t("nobody")}</span>
             ),
           },
-          {
-            key: "open",
-            header: t("columnOpen"),
-            align: "right",
-            cell: (script) => (
-              <RowIconButton
-                label={t("openAria", { name: script.name })}
-                onClick={() => router.push(`/admin/settings/scripts/${script.id}`)}
-              >
-                <ArrowRight className="w-4 h-4" />
-              </RowIconButton>
-            ),
-          },
+            // No arrow button of its own: DataTable ends a row that opens its page in an arrow.
         ]}
       />
     </div>

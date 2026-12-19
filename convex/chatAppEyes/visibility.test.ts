@@ -7,7 +7,7 @@ import { ukDay, type CalendarPeriod } from "../utils/calendarPeriods";
 import en from "@/messages/en.json";
 import {
   aiMentionsSeen, auditCheckNameFrom, auditSeen, marketMapRows, marketSeen, organicCompetitorSeen, overviewSeen, radarSeen, reviewsRivalsSeen,
-  reviewsSeen, rivalSeen, shareSeen, sideBySideSeen,
+  newestVoice, reviewsSeen, rivalSeen, shareSeen, sideBySideSeen,
 } from "../utils/sees/eyeData/visibility";
 import { bandSquareSees, bandsSees, keywordsSees, newLostSees, pageSees, pagesSees, searchSees, structureSees } from "../utils/sees/eyeData/visibilityKeywords";
 import { backlinkSees, brokenLinksSees, linkingWebsiteSees, linkingWebsitesSees } from "../utils/sees/eyeData/visibilityLinkLists";
@@ -32,6 +32,23 @@ type Row = Record<string, unknown>;
 type Range = { from: string; to: string; step: "day" | "week" | "month"; before: { from: string; to: string } };
 const HELD = readFixture<{ periods: Record<string, Row & { range: Range }>; undated: Record<string, never> }>("moreHandlesVisibility");
 const UNDATED = HELD.undated;
+/**
+ * The share read's newest answers: each website's count of the questions whose newest answer named it, and the
+ * questions each assistant answered. The figures of 3 November came before these were kept, so they're More Handles'
+ * on dev on 17 December 2026, beside the older counts.
+ */
+const NEWEST: Record<string, { answered: number; latest: Record<string, number> }> = {
+  chatgpt: { answered: 10, latest: { "morehandles.co.uk": 3, "hiatt-hardware.com": 1, "ironmongerydirect.co.uk": 1 } },
+  perplexity: { answered: 10, latest: { "morehandles.co.uk": 3, "doorhandlecompany.co.uk": 1, "handles4u.co.uk": 2, "ironmongerydirect.co.uk": 1 } },
+  gemini: { answered: 10, latest: { "morehandles.co.uk": 2, "hiatt-hardware.com": 1, "doorhandlecompany.co.uk": 1, "corston.com": 3, "handles4u.co.uk": 1, "ironmongerydirect.co.uk": 5 } },
+  claude: { answered: 10, latest: { "morehandles.co.uk": 5, "hiatt-hardware.com": 1, "doorhandlecompany.co.uk": 2, "handlestore.com": 1, "tradefit.uk": 1, "handles4u.co.uk": 1 } },
+};
+type ShareRow = { engine: string; asked: number; lastDay: string | null; sites: Array<{ host: string; isYou: boolean; named: number }> };
+const SHARE = (UNDATED.share as ShareRow[]).map((engine) => ({
+  ...engine,
+  answered: NEWEST[engine.engine].answered,
+  sites: engine.sites.map((entry) => ({ ...entry, latest: NEWEST[engine.engine].latest[entry.host] ?? 0 })),
+}));
 const PERIODS: readonly CalendarPeriod[] = ["thisWeek", "lastWeek", "last2Weeks", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"];
 /**
  * Last 2 weeks' dated answers were read on dev on 6 December 2026, the rest on 3 November: each period's test runs on the
@@ -94,7 +111,7 @@ function runFor(period: CalendarPeriod, asked: string[] = [], header: Row = HEAD
     "vis.sharedSearches": () => UNDATED.shared,
     "vis.rivalCited": () => UNDATED.cited,
     "vis.mentions": () => UNDATED.aiMentions,
-    "vis.share": () => UNDATED.share,
+    "vis.share": () => SHARE,
     "vis.reviews": () => REVIEWS_ANSWER,
     "vis.reviewsCompetitors": () => THEIRS_ANSWER,
     "vis.reviewsRivals": () => RIVALS_ANSWER,
@@ -139,7 +156,7 @@ function screenData(screen: string, period: CalendarPeriod): unknown {
       return rivalSeen(rival, UNDATED.andRivals, (UNDATED.rivals as Array<{ host: string; verdict: string }>).find((row) => row.host === rival)?.verdict ?? null, UNDATED.sharedAll, "THEM", UNDATED.shared, held.seriesRivals as never, UNDATED.cited, { you: HOST, theyLead: `Keywords where ${rival} ranks above you`, competitorsAverage: "Your tracked websites on average" }, lately);
     }
     case "visibility.aiMentions": return aiMentionsSeen(UNDATED.aiMentions, own, engine, { never: "Questions no assistant names you on", warned: "Answers warning against you", before: "The check before" });
-    case "visibility.aiShare": return shareSeen(UNDATED.share, engine);
+    case "visibility.aiShare": return shareSeen(newestVoice(SHARE), engine);
     case "visibility.reviews": return reviewsSeen(REVIEWS_ANSWER as never, THEIRS_ANSWER as never, { business: REVIEWS_ANSWER.offices[0].name });
     case "visibility.reviewsRivals": return reviewsRivalsSeen(RIVALS_ANSWER as never, (source) => ({ GOOGLE: "Google", TRUSTPILOT: "Trustpilot", TRIPADVISOR: "Tripadvisor" } as Record<string, string>)[source]);
     case "visibility.audit": return auditSeen(UNDATED.audit, own, check, { host: HOST, errors: "Pages with errors" });
@@ -175,6 +192,17 @@ describe("Visibility's screens built on the server, on More Handles' saved figur
       }
     });
   }
+
+  test("Share of voice counts the newest answer to each question once, never every answer kept", async () => {
+    // The saved figures have Perplexity naming morehandles.co.uk in 4 of 20 answers kept; its newest answers named it in 3 of 10 questions.
+    const built = (await build("visibility.aiShare", "thisMonth")) as { voice: { engines: Array<{ name: string; asked: number; websites: Array<{ name: string; named: number }> }> } };
+    const perplexity = built.voice.engines.find((one) => one.name === "Perplexity");
+    expect(perplexity?.asked).toBe(10);
+    expect(perplexity?.websites.find((one) => one.name === "morehandles.co.uk")?.named).toBe(3);
+    // A summary not added up again since the newest answers were kept counts none, rather than every answer.
+    expect(newestVoice([{ engine: "claude", asked: 40, lastDay: "2026-11-26", sites: [{ host: "morehandles.co.uk", isYou: true, named: 17 }] }]))
+      .toEqual([{ engine: "claude", asked: 0, lastDay: "2026-11-26", sites: [{ host: "morehandles.co.uk", isYou: true, named: 0 }] }]);
+  });
 
   test("a screen about one thing is built only for the thing named, and a rival by its address or its Sites id", async () => {
     for (const screen of ["visibility.googleFeature", "visibility.competitorsRival", "visibility.aiAnswer", "visibility.aiPage", "visibility.auditProblem"]) {

@@ -6,8 +6,6 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
-  AlertTriangle,
-  CheckCircle2,
   ClipboardCheck,
   Loader2,
   Pencil,
@@ -25,7 +23,11 @@ import { formatDateTime } from "@/src/lib/dates";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 
 type AgentEvalFixture = Doc<"agentEvalFixtures">;
 
@@ -50,12 +52,12 @@ const DEFAULT_FIXTURE_TYPE = "HAPPY_PATH" as const;
 function describeStatus(
   entry: { status: string; gradingMode: string } | undefined,
   t: (key: string) => string
-) {
-  if (!entry) return { label: t("status.notRunYet"), tone: "text-muted" };
-  if (entry.gradingMode !== "MODEL_GRADED") return { label: t("status.setupOnly"), tone: "text-amber-400" };
-  if (entry.status === "SUCCESS") return { label: t("status.passing"), tone: "text-emerald-400" };
-  if (entry.status === "FAILED") return { label: t("status.failing"), tone: "text-red-400" };
-  return { label: t("status.running"), tone: "text-secondary" };
+): { label: string; tone: StatusTone } {
+  if (!entry) return { label: t("status.notRunYet"), tone: "neutral" };
+  if (entry.gradingMode !== "MODEL_GRADED") return { label: t("status.setupOnly"), tone: "warning" };
+  if (entry.status === "SUCCESS") return { label: t("status.passing"), tone: "success" };
+  if (entry.status === "FAILED") return { label: t("status.failing"), tone: "danger" };
+  return { label: t("status.running"), tone: "info" };
 }
 
 const DEFAULT_FORM = {
@@ -269,26 +271,25 @@ export default function AgentEvalsPage() {
               variant="brand"
               onClick={handleRunUnproven}
               disabled={runAction.isBusy() || rows.length === 0}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[8px] font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              className="shrink-0"
             >
               {runAction.isBusy("run:unproven") ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
               {t("runEvals")}
             </Button>
-            {/* Raw: bordered chip with no fill, foreground text and a foreground/5 hover — quiet matches no pixel of it. */}
-            <button
-              type="button"
+            <Button
+              variant="outline"
               onClick={handleCheckSetup}
               disabled={runAction.isBusy() || rows.length === 0}
               title={t("setupTitle")}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[8px] border border-border-dim px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/5 disabled:opacity-50"
+              className="shrink-0"
             >
               {runAction.isBusy("run:setup") ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wrench className="h-4 w-4" />}
               {t("evalSetup")}
-            </button>
+            </Button>
             <WriteButton
               type="button"
               onClick={openCreate}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[8px] border border-border-dim px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/5"
+              className={buttonClasses("outline", "shrink-0")}
             >
               <Plus className="h-4 w-4" />
               {t("newEval")}
@@ -300,37 +301,18 @@ export default function AgentEvalsPage() {
       {/* One line for the go-live gate, replacing a policy strip, two banners and a
           comparison panel that between them never said what to do about it. */}
       {gate && gate.criticalFixtureCount > 0 && gate.blockedCriticalFixtureCount > 0 && (
-        <section className="rounded-[8px] border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-[13px] text-amber-100">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>
-              {t("gateBlocked", { passed: gate.passedCriticalFixtureCount, total: gate.criticalFixtureCount })}
-            </p>
-          </div>
-        </section>
+        <Notice tone="warning">
+          {t("gateBlocked", { passed: gate.passedCriticalFixtureCount, total: gate.criticalFixtureCount })}
+        </Notice>
       )}
       {gate && gate.criticalFixtureCount === 0 && rows.length > 0 && (
-        <section className="rounded-[8px] border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-[13px] text-amber-100">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>{t("gateNone")}</p>
-          </div>
-        </section>
+        <Notice tone="warning">{t("gateNone")}</Notice>
       )}
 
       {(notice || formAction.error || runAction.error) && (
-        <section className={`rounded-[8px] border px-4 py-3 text-[13px] ${
-          formAction.error || runAction.error
-            ? "border-red-500/20 bg-red-500/10 text-red-200"
-            : "border-emerald-500/20 bg-emerald-500/10 text-emerald-200"
-        }`}>
-          <div className="flex items-start gap-3">
-            {formAction.error || runAction.error
-              ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
-            <p>{formAction.error || runAction.error || notice}</p>
-          </div>
-        </section>
+        <Notice tone={formAction.error || runAction.error ? "problem" : "done"}>
+          {formAction.error || runAction.error || notice}
+        </Notice>
       )}
 
       <SearchBar
@@ -380,7 +362,7 @@ export default function AgentEvalsPage() {
             className: "w-[130px]",
             cell: (fixture) => {
               const status = describeStatus(latestByFixture.get(fixture._id), t);
-              return <span className={`text-[13px] font-semibold ${status.tone}`}>{status.label}</span>;
+              return <StatusLabel tone={status.tone}>{status.label}</StatusLabel>;
             },
           },
           {
@@ -401,7 +383,7 @@ export default function AgentEvalsPage() {
               const latest = latestByFixture.get(fixture._id);
               return (
                 <span className="text-[12px] text-secondary">
-                  {latest?.completedAt ? formatDateTime(latest.completedAt) : "—"}
+                  {latest?.completedAt ? <span className="font-mono">{formatDateTime(latest.completedAt)}</span> : "—"}
                 </span>
               );
             },
@@ -415,12 +397,12 @@ export default function AgentEvalsPage() {
               const isRunning = runAction.isBusy(`run:${fixture._id}`);
               return (
                 <div className="flex items-center justify-end gap-1">
-                  {/* Raw: borderless row action with a foreground/5 hover — quiet's border and fill match no pixel of it. */}
+                  {/* Raw: a borderless row action with words beside its icon; RowIconButton is the icon alone. */}
                   <button
                     type="button"
                     onClick={() => handleRun(fixture._id)}
                     disabled={isRunning}
-                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-[8px] px-2.5 text-[12px] font-semibold text-secondary transition-colors hover:bg-foreground/5 hover:text-foreground disabled:opacity-50"
+                    className="inline-flex h-7 items-center justify-center gap-1.5 border border-transparent px-2.5 text-[12px] font-medium text-secondary transition-colors hover:border-line-control hover:text-foreground disabled:opacity-50"
                   >
                     {isRunning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
                     {t("run")}
@@ -448,18 +430,14 @@ export default function AgentEvalsPage() {
             form={form}
             setForm={setForm}
             mustPassControl={
-              <label className="flex cursor-pointer items-start gap-3 rounded-[8px] border border-border-dim px-3 py-2.5 transition-colors hover:bg-foreground/5">
-                <input
-                  type="checkbox"
+              <div className="flex flex-col gap-1 border border-line px-3 py-2.5">
+                <Checkbox
+                  label={t("form.mustPassLabel")}
                   checked={form.mustPass}
-                  onChange={(event) => setForm((current) => ({ ...current, mustPass: event.target.checked }))}
-                  className="mt-0.5 accent-brand"
+                  onChange={(next) => setForm((current) => ({ ...current, mustPass: next }))}
                 />
-                <span>
-                  <span className="block text-[13px] font-semibold text-foreground">{t("form.mustPassLabel")}</span>
-                  <span className="block text-[12px] text-secondary">{t("form.mustPassHint")}</span>
-                </span>
-              </label>
+                <p className="pl-6 text-[12px] text-secondary">{t("form.mustPassHint")}</p>
+              </div>
             }
             isFormOpen={isFormOpen}
             isEditing={Boolean(editingId)}

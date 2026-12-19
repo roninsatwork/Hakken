@@ -98,7 +98,7 @@ export default function LocalCompetitorsPage() {
   const youKey = lines.find((line) => line.you)?.key ?? "";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<Users className="h-6 w-6 text-brand" />}
         title={t("title")}

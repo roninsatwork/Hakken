@@ -203,4 +203,26 @@ describe("the widget's authentication hash never reaches the chat logs", () => {
     expect(await t.run(async (ctx) => (await ctx.db.get(threadId))?.widgetAccessTokenHash))
       .toBe("hash-of-the-widget-token");
   });
+
+  test("a thread Ask Hakken answered for one website reads through every chat-log door", async () => {
+    // Every chat log read failed once a thread carried its website (17 December 2026): the shape left it out.
+    const t = convexTest(schema, import.meta.glob("./**/*.*s"));
+    const { companyId, superAdminId } = await seed(t);
+    const threadId = await t.run(async (ctx) => {
+      const websiteId = await ctx.db.insert("websites", { host: "ronins.co.uk", displayHost: "ronins.co.uk", firstSeenAt: Date.now() });
+      const companyWebsiteId = await ctx.db.insert("companyWebsites", { companyId, websiteId, relationship: "OWNED", locationCode: 2826, createdAt: Date.now() });
+      return ctx.db.insert("threads", { companyId, companyWebsiteId, title: "November impressions", createdAt: Date.now(), updatedAt: Date.now() + 1 });
+    });
+    const client = t.withIdentity({ subject: superAdminId });
+    const paginationOpts = { numItems: 10, cursor: null };
+
+    const ids = [
+      (await client.query(api.chatAdmin.getPaginatedThreads, { paginationOpts })).page.map((row) => row._id),
+      (await client.query(api.chatAdmin.getPaginatedCompanyThreads, { companyId, paginationOpts })).page.map((row) => row._id),
+      (await client.query(api.chatAdmin.getOffsetPaginatedThreads, { page: 1, pageSize: 10 })).data.map((row) => row._id),
+      [(await client.query(api.chatAdmin.getCompanyThreadById, { companyId, threadId }))?._id],
+    ];
+
+    expect(ids.map((list) => list.includes(threadId))).toEqual([true, true, true, true]);
+  });
 });

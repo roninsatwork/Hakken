@@ -4,10 +4,11 @@ Part of the data audit and test document. [README](README.md) says how to run it
 Written from the code on 16 December 2026, at commit f36115e3 plus work not yet committed. Before trusting a line about a
 screen, read the code behind it again: screens change.
 
-Eighteen screens: GA1 the website list, GA2 Overview, GA3 Live, GA4 Channels, GA5 a channel's own screen, GA6 Campaigns,
+Twenty-two screens: GA1 the website list, GA2 Overview, GA3 Live, GA4 Channels, GA5 a channel's own screen, GA6 Campaigns,
 GA7 Funnel, GA8 All pages, GA9 a page's own screen, GA10 Conversions, GA11 the pages behind a square, GA12 an event's or
-a conversion's own screen, GA13 Products, GA14 Services, GA15 Visits, GA16 Tracking health, GA17 a check's own screen
-and GA18 Connection. Four old addresses only forward (see Forwards).
+a conversion's own screen, GA13 Products, GA14 Services, GA15 Visits, GA16 Tracking health, GA17 a check's own screen,
+GA18 Connection, GA19 a group of visitors, GA20 a campaign, GA21 a page's source and GA22 the website's addresses. Four
+old addresses only forward (see Forwards).
 
 In this sheet `A` stands for `src/app/(dashboard)/app/analytics`. Backend paths start `convex/`.
 
@@ -69,7 +70,7 @@ counted in the sessions it happened in. Several screens head the same sum "Event
 (Trap 9).
 
 **Page classifications.** Hakken's own grouping of a website's pages (`pageKinds.ts:readPageKinds`), never Google's.
-"Not sorted yet" is a page no rule matched. "No page recorded" is Google's `(not set)` landing page. GA14's services
+"Unclassified" is a page no rule matched ("Not sorted yet" on some screens until 18 December 2026). "No page recorded" is Google's `(not set)` landing page. GA14's services
 are the pages whose classification type is `SERVICE`.
 
 **On connecting** (GA18). Sign in, choose the property, tick what counts and Save. "Use this property"
@@ -87,7 +88,10 @@ set on that screen (unconfirmed). It starts one run a website, spaced out (`goog
 
 - asks the newest day and the two days before it again (`REFETCH_DAYS = 3`), each day list by date and device
   (`googleAnalyticsCollect.ts:collectDays`, at most `DAYS_PER_STEP = 7` days a step). A day Google has nothing for is
-  saved as nought, so it reads as held;
+  saved as nought, so it reads as held, and is collected again once Google has it (next point);
+- asks once, only while a day of the 92 is held at nought, which of those days Google has visits for now, and collects
+  those again whole (`googleAnalyticsLateDays.ts`, since 18 December 2026). One shop's 12 November 2026 had been lost that
+  way. A day that really had nobody stays at nought;
 - rebuilds This week, Last 2 weeks and This month, each with its dates before, every night
   (`calendarPeriods.ts:DAILY_PERIODS`, `googleAnalyticsCollect.ts:collectPeriod`);
 - rebuilds Last 3 months, Last 6 months and Last 12 months only when the last weekly build is 6.5 days old
@@ -131,10 +135,11 @@ still change, which is why Hakken asks the newest 3 days again each night.
 - **Shared page lists** (`googleAnalyticsSchema.ts:PAGE_FACT_LISTS`, built in `googleAnalyticsPageLists.ts`): each
   page's top 20 rows and the rest as one "(other)" row (`utils/analyticsSharedLists.ts:PAGE_TOP_ROWS = 20`). They feed
   GA7's route chart, GA9's story and GA12's pages.
-- **Custom dates' lists** (`googleAnalyticsLive`, key `custom_from_to`): asked of Google when chosen, reused for about a
-  day.
-- **Funnel answers** (`googleAnalyticsLive`, key `funnel:<event>|<period>|<device>`): 7 days
-  (`googleAnalyticsCollect.ts:FUNNEL_KEPT_MS`).
+- **Funnel answers** (`googleAnalyticsLive`, key `funnel:<event>|<period>|<device>`): asked by the nightly run since 18
+  December 2026 (`googleAnalyticsActionFunnels.ts:collectEventFunnels`), for every period, device and home country. This
+  week, Last 2 weeks and This month come every night, the long ones with the weekly lists and a finished one as it ends and
+  settles. The 40 busiest events that don't count (`EVENT_FUNNELS`). Kept 40 days (`FUNNEL_KEPT_MS`). Google counts them in
+  an allowance of their own, and a fifth of it is kept back.
 
 **How a chart picks its points** (`googleAnalyticsHistory.ts:readDayPoints`). A point a day inside the 92 days, a week
 inside a year and a month inside two years (`analyticsHistory.ts:pointsBetween`). A point with no record is drawn as
@@ -206,12 +211,8 @@ Each screen's own limits are listed under it.
 - **GA3 Live.** Opening it asks Google's Realtime API at once and every minute after: 6 to 8 asks a minute, up to 4
   rounds a minute for each website. It reads no allowance. It pauses after 30 idle minutes and while the tab is hidden.
   Open it only with Anthony's yes, and close it when done.
-- **Custom dates, on any GA screen.** Choosing custom dates runs `googleAnalyticsLive.prepareAnalyticsCustom` from the
-  layout. It asks Google for each list in `googleAnalyticsJobs.ts:PAGE_LISTS` (18 lists, 19 on a shop) for the dates
-  and the dates before. It runs on any GA screen whose address holds custom dates, Live and the settings screens too.
-  Lists already held are reused for about a day. Only with Anthony's yes.
-- **GA12, an event that isn't counted.** Opening it asks Google for one funnel report (`googleAnalyticsLive.ts:askEventFunnel`)
-  when other events are counted and no answer is saved for those dates. It isn't budgeted. The answer is kept 7 days.
+- **Custom dates and GA12 ask nothing now** (18 December 2026). Custom dates went from the section, and an event's funnel
+  comes with the nightly run. Both can be opened freely in a test.
 - **GA18 Connection.** Opening `?change=1` as an admin asks Google about 5 times (`changeWhatCounts`). "Use this
   property" asks Google several times. Save starts a collection, and on a changed property clears every figure.
   Disconnect stops collecting. Never press Save, Use this property or Disconnect in a test.
@@ -252,16 +253,19 @@ Reading Google Analytics' own reports to check a figure costs Hakken nothing.
 9. **One sum, four headings.** The counted events' sum is headed Conversions, Events, "Conversions from visits" or
    Purchases on different screens. Spot it: read the heading against the code, not the word.
 10. **Conversion rate means two things.** GA10's box is box 2's count ÷ visits, where the count is Sessions for an event
-    counted once a visit or Ecommerce purchases. GA12's is times ÷ visits.
+    counted once a visit or Ecommerce purchases. GA12's is the
+    visits that did it ÷ visits, or orders ÷ visits for a purchase, since 18 December 2026.
 11. **Three "does it sell" rules.** GA2, GA6, GA7 and GA8 call a website a shop when the connection says so or anything
     was bought now or before (`conversionSteps.ts:isShop`). GA4 uses purchases only. GA13 shows only when
     `connection.shop` is true. Spot it: Bought on one screen and Events on another for the same dates.
-12. **Custom dates ask Google and never get the flow.** Custom dates build only the period lists. GA7's Left, Stayed,
-    Most went to and route chart stay "still being collected" for ever. So does GA9's story. A page link from any table
-    drops custom dates (`useAnalytics.ts:usePageHref` writes over `from`).
+12. **An old address with custom dates opens on the website's opening period.** Custom dates went on 18 December 2026
+    (`useAnalytics.ts:useAnalyticsDates`). Spot it: `period=custom` in the address and This month in the menu.
 13. **A device's list not built yet shows Every device.** A missing one-device list answers "LIVE". Most tables show
     Every device's rows with a notice. Some parts show nought or nothing instead: GA5's boxes, GA6's chart and GA13's
-    boxes. Spot it: choose Tablet on a website connected this week.
+    boxes. Spot it: choose Tablet on a website connected this week. Until 18 December 2026 a device nobody used kept
+    the last dates it had, shown as the dates chosen. Its list is now emptied (`collectPeriod`) and read as empty
+    (`googleAnalyticsRows.ts:slotOf`). A device that never had a list reads as nobody once another device's has the same
+    dates. Visits' boxes and Funnel's paths then say 0 and "No visits", not "Still being collected".
 14. **Comparisons offer no last year.** Only GA9's conversion explorer offers the same dates last year. Every other
     Compare with offers the dates before or nothing. A day-by-day "before" line is drawn only for This week, Last week,
     Last 2 weeks, This month and Last month (`calendarPeriods.ts:DAY_BEFORE_PERIODS`).
@@ -270,7 +274,20 @@ Reading Google Analytics' own reports to check a figure costs Hakken nothing.
     Only the eye reads them. Spot it: GA15's age bars against Google's Demographic details with "Data thresholds
     applied".
 16. **Weeks and months drawn as daily averages.** Past 92 days most day charts show a week's or month's total as its
-    average for each step, with a hint. GA12's lines card shows the total as one point among days.
+    average for each step, with a hint. GA12's lines card shows the total as one point among days. Since 18 December 2026 a
+    month the dates hold only part of is headed by its days on hover ("1 Dec – 10 Dec"), never its name, and the dates
+    before are left out of a month that holds other days (`stepScale.ts:monthsMatch`, `datedRows.ts:partMonth`). A week on
+    the edge of two spans is drawn in the one holding most of it (`analyticsHistory.ts:pointsBetween`).
+17. **Google estimates on a busy website.** Past some thousands of visits Google's own rows add up to more than its
+    total: morehandles.co.uk's November channels add up to 30,391 beside 29,960. Days, devices and channels in Hakken do
+    the same, by up to 4%. Compare row with row and total with total, or take one day, where both are exact.
+18. **Google samples the longest reports.** Last 12 months of events on morehandles.co.uk was worked out by Google from
+    80% of its data, and its own screen says so. Google's total and its list of events then differ by up to 2%, and by more
+    added up by device. Since 18 December 2026 GA10's boxes, GA10.7 and GA12's all read the total
+    (`googleAnalyticsEventReads.ts:asTheBoxes`), so they agree with each other. GA10's hours chart still reads a list of its
+    own and can be 2% out on Last 12 months.
+19. **With the feature off, the pages send you to the Dashboard.** The queries still answer a platform administrator who
+    has stepped into the company, so the figures can be checked and the screens can't.
 
 ## Controls
 
@@ -286,15 +303,14 @@ only. GA16, GA17 and GA18 have none.
 - **Device** (`device`, a Select): Every device, Desktop, Mobile, Tablet. Every read moves to that device's slots. A
   device not built yet shows Every device's (Trap 13).
 - **Dates** (`period`, `DatesMenu`): This week, Last week, Last 2 weeks, This month, Last month, Last 3 months, Last 6
-  months, Last 12 months (`calendarPeriods.ts:CALENDAR_PERIODS`), then Custom dates… (`from`, `to`). It opens on Last
+  months, Last 12 months (`calendarPeriods.ts:CALENDAR_PERIODS`), each with the days its figures cover, up to the newest
+  day held. No custom dates since 18 December 2026. It opens on Last
   month (`OPENING_PERIOD`), or This month when the first day held is after last month began (`openingPeriod`). Rolling
   periods run back from the newest day held (`periodSpan`). Choosing dates drops `step`. Hidden on GA3.
 - **Chart step** (`step`, a Select): Daily, Weekly, Monthly. It opens by the dates (`calendarPeriods.ts:stepOf`): Daily
-  for the weeks and months, Weekly for 3 and 6 months, Monthly for 12 months. Custom dates go by length (`stepForDays`:
-  up to 45 days Daily, up to 215 Weekly, then Monthly). It changes only the charts.
+  for the weeks and months, Weekly for 3 and 6 months, Monthly for 12 months. It changes only the charts.
 - **The dates before**, where a screen offers Compare with: the week, fortnight or month before; for a rolling period
-  the same number of months before (`spanBefore`); for custom dates the same number of days just before
-  (`customSpans`). Some screens name it by its dates (`beforeNamed`), others in words such as "the month before"
+  the same number of months before (`spanBefore`). Some screens name it by its dates (`beforeNamed`), others in words such as "the month before"
   (Trap 14). Only GA9 offers the same dates last year (`sameDatesYearBefore`: 364 days back for the weeks).
 - **No days yet**: when the dates hold no day yet (`PeriodDays` in the layout), the notice "Google Analytics hasn't sent
   any of … days yet; its newest is {day}."
@@ -304,6 +320,13 @@ What each must change: Country and Device change every figure on the screen, exc
 (every country), GA10's map when its columns are Device or Country (they ignore the header) and GA14's month chart (one
 device, no fallback). Dates change every figure except on GA3, GA16, GA17 and GA18. A screen's own tick lists and
 menus are under each screen.
+
+**A filter is a tick list** (18 December 2026; `useTickFilter` in `sites/_components/useSiteParam.ts`, the server's
+`utils/picks.ts`). Test each one ticked whole, one tick off, two ticked, and none: none ticked shows no rows and "Nothing
+to show for what's ticked. Tick more above the table.", never every row. A tick that isn't in these dates stays in the
+menu. On GA7 and GA8 the shop's search, basket and account pages are a choice of their own: Unclassified never brings them. Several ticks sit in the address with commas between, `every` is every one
+on a list that opens on some, and an old address with one value still opens on it. The boxes, charts and download that
+followed the old menu follow every tick.
 
 ## Screens
 
@@ -367,7 +390,8 @@ menus are under each screen.
     and Conversions. Any other website adds Events, Events for every 100 visits and its 4 busiest counted events
     (`OverviewParts.tsx:BUSIEST_EVENTS = 4`). Each changes the line drawn.
   - Day chart Compare with (`against`): the dates before (named) or No comparison. Offered only when the dates before
-    are held day by day (`DAY_BEFORE_PERIODS`). No last year.
+    are held day by day (`DAY_BEFORE_PERIODS`). No last year. A longer month's last days are left off the line, and the
+    boxes still count them.
   - Squares, one at a time (choosing one clears the others): Came from (`came`, channels with 100 visits or more,
     `CAME_FROM_FLOOR = 100`), Started on (`started`, a classification), Device (`squaresDevice`, fixed to the header's
     device when one is chosen). A shop adds "Out of every 100" (`start`): Visits, Visits that stayed, Visits that added
@@ -376,13 +400,13 @@ menus are under each screen.
   - Bands: Split by (`split`): Where from, Classification, Device, New or returning. Compare with (`bands`): Bought,
     Added to basket, Started checkout or Conversions on a shop; Events or a busy event on any other; Page views; "Visits
     in {the dates before}" when held. Pressing a band lights it up.
-  - Top pages: search "Find a page" (inside the box), Classification (a one-choice Select), sort headings, 25 to 100
+  - Top pages: search "Find a page" (inside the box), Classification (a tick list since 18 December 2026), sort headings, 25 to 100
     rows, Download.
 - **Automated tests:** `A/overviewPage.test.tsx` (boxes, day chart, squares, bands); `A/googleAnalyticsLook.test.tsx`
   "2 · Overview, a shop" and "2 · Overview, a service business"; `A/googleAnalyticsHeaderLook.test.tsx`;
   `convex/googleAnalyticsReads.test.ts`, `convex/googleAnalyticsOverviewReads.test.ts`,
   `convex/googleAnalyticsHistory.test.ts`
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Pass on its figures, fault 9. Fault 1 was fixed the same day. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -390,7 +414,7 @@ menus are under each screen.
 | GA2.2 | Box: Bought (a shop) or Events (any other website) | What was bought, or the counted events, with "{rate} for every 100 visits", "It was {was} in {before}" and "with N more (or fewer) sales" | Shop: Source: Google Analytics website · Report: Reports → Monetisation → Ecommerce purchases, total · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Ecommerce purchases. Other: Source: Google Analytics website · Report: Explore → Free form, Event name by Event count, the ticked events · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Event count (Sessions for an event counted once a visit), summed | Fetched: `collectPeriod` (list total: ecommercePurchases and each listed event's Event count and Sessions, read wide) · Saved: `googleAnalyticsPeriods.purchases` and event counts (slot `total\|…\|NOW`) · Read: `readOverview` → `figuresOf` → `conversionsOf` · Worked out: purchases, or the sum of counted events' `counts`; rate = done ÷ visits × 100 to one place; shop chosen by `conversionSteps.ts:isShop` | GA1.3, GA10.1, GA10.2 |
 | GA2.3 | Box: Biggest change | The channel whose visits moved most against the dates before | Source: Google Analytics website · Report: Reports → Acquisition → Traffic acquisition, Session default channel group, compare to the preceding period · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions change (AI assistant sources taken out of Referral and Unassigned by hand) | Fetched: `collectPeriod` (list channel: Session default channel group and Session source) · Saved: `googleAnalyticsPeriods.visits` (slots `channel\|…\|NOW` and `BEFORE`) · Read: `googleAnalyticsOverviewSplits.ts:readOverviewSplit` (split channel) · Worked out: rows grouped by `utils/aiAssistants.ts:channelOf`; `utils/channelPicks.ts:biggestChange`, the largest gap, ties by visits then name | GA4.4 |
 | GA2.4 | Box: Sells best (a shop) or Best for events | The channel with the most bought (or events) for every 100 visits, beside the website's rate | Source: none, Hakken's own · Check: from Traffic acquisition's Sessions and Ecommerce purchases (or the ticked events) by channel, keep channels of 100 visits or more, needs two of them, then pick the highest per 100; work three rows by hand | Fetched: as GA2.3 · Saved: as GA2.3 · Read: `readOverviewSplit` (split channel) · Worked out: `channelPicks.ts:bestFor` (`BEST_FOR_FLOOR = 100`) | GA4.3 |
-| GA2.5 | Chart: "{name} each day" (or week, or month) | The chosen measure for each step | Source: Google Analytics website · Report: Explore → Free form, rows Date, values Sessions, Views, Engaged sessions, Event count (and Event name filtered to add_to_cart, begin_checkout or purchase) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: the measure chosen | Fetched: `googleAnalyticsCollect.ts:collectDays` (list total, by date and device) · Saved: `googleAnalyticsDays` (list total), then `googleAnalyticsHistory` · Read: `googleAnalyticsChartReads.ts:readChart` → `googleAnalyticsHistory.ts:readDayPoints` · Worked out: a point a step; ratios from the step's summed parts (`ratioPoints`); Left = (visits − engaged) ÷ visits × 100; shop steps are each event's `eventTimes` | GA7.5, GA10.5 |
+| GA2.5 | Chart: "{name} each day" (or week, or month) | The chosen measure for each step | Source: Google Analytics website · Report: Explore → Free form, rows Date, values Sessions, Views, Engaged sessions, Event count (and Event name filtered to add_to_cart, begin_checkout or purchase) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: the measure chosen | Fetched: `googleAnalyticsCollect.ts:collectDays` (list total, by date and device) · Saved: `googleAnalyticsDays` (list total), then `googleAnalyticsHistory` · Read: `googleAnalyticsChartReads.ts:readChart` → `googleAnalyticsHistory.ts:readDayPoints` · Worked out: a point a step; ratios from the step's summed parts (`ratioPoints`); Left = (visits − engaged) ÷ visits × 100; shop steps are each event's `eventTimes`; on Monthly, `stepScale.ts:splitAtMonths` shares a week that runs into the next month between the two by its days, since 18 December 2026 | GA7.5, GA10.5 |
 | GA2.6 | Chart: the dates before (grey dashed line) | The same measure over the dates before, laid over the dates chosen | Source: Google Analytics website · Report: as GA2.5 · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: the dates before · Figure: as GA2.5 | Fetched: as GA2.5 · Saved: as GA2.5 · Read: `googleAnalyticsChartReads.ts:readPeriodBeforeChart` · Worked out: each day moved forward by the period's length; drawn only when every point is a day | GA7.5, GA10.5 |
 | GA2.7 | Squares: "Out of every 100 visits" | How visits ended. A shop: Left straight away, Looked around then left, Added to basket then left, Started checkout then left, Bought. Any other: Left straight away, Looked around then left, Clicked to get in touch, Sent a form | Source: Google Analytics website · Report: Explore → Free form, rows Session default channel group (or Landing page, or Device category), values Sessions and Engaged sessions, plus a filter on Event name for each step with Sessions · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions with each event | Fetched: `collectPeriod` (lists channel, landing, total and visitorType, with each event's Sessions) · Saved: `googleAnalyticsPeriods` `visits`, `engaged`, `eventVisits` · Read: `readOverviewSplit` · Worked out: `conversionSteps.ts:shopSteps` or `serviceSteps` (events sorted into clicks and forms by name), then `endingsOf` (each step less the next), scaled to 100, or 1,000 when under 2 in 100 visits converted over 12 months (`squaresOutOf`) | none |
 | GA2.8 | Bands: "Who visits, and who buys" (or "who gets in touch") | Where 100 visits came from beside where 100 sales (or events) came from | Source: none, Hakken's own · Check: from Traffic acquisition (or Landing page, Device category, New vs returning), each row's share of all Sessions beside its share of all Ecommerce purchases; work three rows by hand | Fetched: as GA2.7 · Saved: as GA2.7 · Read: `readOverviewSplit` (the split chosen) · Worked out: each row ÷ the rows' sum × 100 (`HundredStrips`) | none |
@@ -508,7 +532,7 @@ menus are under each screen.
 - **Automated tests:** `A/channelsPageLook.test.tsx`; `convex/googleAnalyticsChannelPageReads.test.ts`,
   `convex/googleAnalyticsReads.test.ts`, `convex/googleAnalyticsHistory.test.ts`, `convex/googleAnalyticsCountries.test.ts`,
   `convex/utils/channelPicks.test.ts`
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Pass. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -516,10 +540,10 @@ menus are under each screen.
 | GA4.2 | Box: Most bought (a shop) or Most events | The channel with the most purchases, or the most counted events | Source: Google Analytics website · Report: Traffic acquisition, Session default channel group · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Ecommerce purchases, or Event count of the ticked events | Fetched: as GA4.1 (events and purchases read wide) · Saved: `googleAnalyticsPeriods.purchases` and event counts · Read: as GA4.1 · Worked out: the highest row | GA4.8 |
 | GA4.3 | Box: Sells best or Best for events | Per 100 visits against the website's rate | Source: none, Hakken's own · Check: as GA2.4 | Fetched: as GA4.1 · Saved: as GA4.1 · Read: as GA4.1 · Worked out: `channelPicks.ts:bestFor` | GA2.4 |
 | GA4.4 | Box: Biggest change | The largest change in visits, a channel now gone included; the hover names the dates before | Source: Google Analytics website · Report: Traffic acquisition, compare to the preceding period · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions change | Fetched: as GA4.1 (NOW and BEFORE) · Saved: as GA4.1 · Read: as GA4.1 (`gone` for channels with none now) · Worked out: `channelPicks.ts:biggestChange` | GA2.3 |
-| GA4.5 | Chart: Channels each day | Visits (or the ticked events) a step, a line a channel | Source: Google Analytics website · Report: Explore → Free form, rows Date and Session default channel group, value Sessions · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions | Fetched: `collectDays` (list channel, by date and device) · Saved: `googleAnalyticsDays` (list channel), then `googleAnalyticsHistory` · Read: `googleAnalyticsChannelPageReads.ts:analyticsChannelsEachDay` → `readChannelPoints` · Worked out: rows grouped by channel; events use `eventTimes` (or `counts`) | GA5.5 |
+| GA4.5 | Chart: Channels each day | Visits (or the ticked events) a step, a line a channel | Source: Google Analytics website · Report: Explore → Free form, rows Date and Session default channel group, value Sessions · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions | Fetched: `collectDays` (list channel, by date and device) · Saved: `googleAnalyticsDays` (list channel), then `googleAnalyticsHistory` · Read: `googleAnalyticsChannelPageReads.ts:analyticsChannelsEachDay` → `readChannelPoints` · Worked out: rows grouped by channel; events are counted as each day was kept (`eventUnits`), as GA12.11; a week on Monthly is shared as GA2.5 | GA5.5 |
 | GA4.6 | Squares | Channels by classification or device, shaded by rate (only squares of 30 visits or more, `SHADE_FLOOR`) | Source: Google Analytics website · Report: Explore → Free form, rows Session default channel group and Landing page (or Device category), values Sessions and Ecommerce purchases (or Event count) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions and the count chosen | Fetched: `collectPeriod` (lists landingChannel, landingAssistant, channel by device) · Saved: `googleAnalyticsPeriods` · Read: `analyticsChannelSquares` · Worked out: the 7 busiest classifications apart, the rest as "Other groups" (`SQUARE_KINDS = 7`) | none |
 | GA4.7 | Steps (a shop) | Visits, then visits that added to basket, started checkout and bought, for one channel or all | Source: Google Analytics website · Report: Explore → Free form, rows Session default channel group, value Sessions, filtered on Event name add_to_cart, begin_checkout, then purchase · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Sessions | Fetched: `collectPeriod` (list channel, with the shop's events' Sessions) · Saved: `googleAnalyticsPeriods` `eventVisits` · Read: `analyticsChannelSteps` · Worked out: `googleAnalyticsRows.ts:shopStepsOf`, each step held at or under the one before; untracked steps left out | GA4.8 |
-| GA4.8 | Table | A shop: Came from, Visits, Left straight away, Added to basket, Started checkout, Bought. Any other: Came from, Visits, Left straight away, Events | Source: Google Analytics website · Report: Traffic acquisition, Session default channel group (Explore for the basket and checkout Sessions) · Filters: Country = home country, Hostname = own addresses (and conversion addresses for events and purchases), Device category as chosen · Dates: as chosen · Figure: Sessions, Bounce rate, Sessions with add_to_cart, Sessions with begin_checkout, Ecommerce purchases, or Event count | Fetched: `collectPeriod` (list channel) · Saved: `googleAnalyticsPeriods` (slot `channel\|…\|NOW`) · Read: `readListPage` → `readAnalyticsList` · Worked out: rows grouped by `displayChannel`, AI assistant sources moved out of Referral and Unassigned into "AI assistants" | GA2.3, GA5.1 |
+| GA4.8 | Table | A shop: Came from, Visits, Left at once, Basket, Checkout, Bought. Any other: Came from, Visits, Left at once, Events. Short headings since 18 December 2026, so it fits 1,330 wide; each heading's hover says the whole of it | Source: Google Analytics website · Report: Traffic acquisition, Session default channel group (Explore for the basket and checkout Sessions) · Filters: Country = home country, Hostname = own addresses (and conversion addresses for events and purchases), Device category as chosen · Dates: as chosen · Figure: Sessions, Bounce rate, Sessions with add_to_cart, Sessions with begin_checkout, Ecommerce purchases, or Event count | Fetched: `collectPeriod` (list channel) · Saved: `googleAnalyticsPeriods` (slot `channel\|…\|NOW`) · Read: `readListPage` → `readAnalyticsList` · Worked out: rows grouped by `displayChannel`, AI assistant sources moved out of Referral and Unassigned into "AI assistants" | GA2.3, GA5.1 |
 
 - **The table:** opens on Visits, most first. Every heading sorts on the server; Left straight away sorts fewest first.
   A row opens GA5 for that channel. Empty: "No visits in these dates." The download has the same columns.
@@ -563,20 +587,20 @@ menus are under each screen.
   - Measure (`measure`, a `SiteViewSwitch`): visits, dwell time or conversions on the day chart. Not on AI assistants.
   - Table view (`view`, a `SiteViewSwitch`, "Show:"): Landing pages, Classifications, Key events, Sources (Assistants
     on AI assistants, which opens there). Sources shows only with more than one source or a rest, and always on AI assistants.
-  - Classification (`group`, a one-choice Select, "Every classification"): narrows Landing pages.
-  - Filed as (`filed`, a one-choice Select, "Every channel", AI assistants only): All, AI Assistant, Referral,
-    Unassigned.
-  - Key events (`counted`, a one-choice Select): all, counted, not counted.
+  - Classification (`group`, a tick list since 18 December 2026, "Every classification"): narrows Landing pages.
+  - Filed as (`filed`, a tick list since 18 December 2026, "Every channel", AI assistants only): All, AI Assistant, then each
+    channel Google filed an assistant under in the dates chosen.
+  - Key events (`counted`, a tick list since 18 December 2026): all, counted, not counted.
   - Each table: search inside its box, sort headings, pager, Download.
 - **Automated tests:** `A/channelPagesLook.test.tsx`; `convex/googleAnalyticsChannelReads.test.ts`,
   `convex/googleAnalyticsReads.test.ts`, `convex/googleAnalyticsSecondRoundLoad.test.ts`,
   `convex/googleAnalyticsFigures.test.ts`
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. AI assistants only. Pass on its figures, fault 12; its charts by classification not checked. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
 | GA5.1 | Box: Visits | The channel's visits, with a line against the dates before | Source: Google Analytics website · Report: Traffic acquisition, filter Session default channel group = the channel · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions | Fetched: `collectPeriod` (list channel) · Saved: `googleAnalyticsPeriods.visits` (slot `channel\|…\|NOW\|<device>`) · Read: `googleAnalyticsChannelReads.ts:readChannelTop` · Worked out: the channel's rows summed (assistant sources moved to AI assistants) | GA4.8 |
-| GA5.2 | Box: Conversions | Counted events from the channel and its rate beside the website's | Source: Google Analytics website · Report: Explore → Free form, Session default channel group by Event name, Event count, the ticked events · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Event count (Sessions for once-a-visit events) | Fetched: as GA5.1 (events read wide) · Saved: event counts in the same slot · Read: `readChannelTop` · Worked out: `conversionsOf` summed; rate = ÷ visits | GA4.8 |
+| GA5.2 | Box: Conversions | Counted events from the channel. The (i) says how many that is for every 100 visits, beside the website's. Never a percent, as one visit can make several | Source: Google Analytics website · Report: Explore → Free form, Session default channel group by Event name, Event count, the ticked events · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Event count (Sessions for once-a-visit events) | Fetched: as GA5.1 (events read wide) · Saved: event counts in the same slot · Read: `readChannelTop` · Worked out: `conversionsOf` summed; ÷ visits × 100 (`formatPer100`) | GA4.8 |
 | GA5.3 | Box: Conversions it started | Counted events of people who first came by this channel, every device always | Source: Google Analytics website · Report: Reports → Acquisition → User acquisition, First user default channel group · Filters: Country = home country, Hostname = own addresses · Dates: as chosen · Figure: Event count of the ticked events (Key events column only matches if marked all along) | Fetched: `collectPeriod` (list firstChannel) · Saved: `googleAnalyticsPeriods` (slot `firstChannel\|…\|NOW\|`) · Read: `readChannelTop` · Worked out: `conversionsOf` on the channel's row | none |
 | GA5.4 | Box: Dwell time (Filed elsewhere on AI assistants) | Seconds engaged a visit beside the website's, with the engaged share. On AI assistants, the share Google filed outside "AI Assistant" | Source: Google Analytics website · Report: Traffic acquisition, the channel · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: User engagement duration ÷ Sessions; Engaged sessions ÷ Sessions | Fetched: as GA5.1 · Saved: `googleAnalyticsPeriods.seconds`, `.engaged` · Read: `readChannelTop` · Worked out: seconds ÷ visits; on AI assistants visits filed elsewhere ÷ visits | GA5.9 |
 | GA5.5 | Chart: the day chart (not AI assistants) | The measure a step in orange, the dates before as a grey dashed line, dots on conversion days | Source: Google Analytics website · Report: Explore → Free form, rows Date, filter the channel · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen, and the dates before · Figure: Sessions, User engagement duration ÷ Sessions, or Event count | Fetched: `collectDays` (list channel) · Saved: `googleAnalyticsDays`, then `googleAnalyticsHistory` · Read: `analyticsChannelDays` → `readChannelPoints` · Worked out: a missing day is nought now and a gap before; past 92 days the step's average | GA4.5 |
@@ -584,9 +608,9 @@ menus are under each screen.
 | GA5.7 | Chart: Where it lands, by classification | Bars now (orange) against before (grey); hover gives visits and conversions | Source: Google Analytics website · Report: Reports → Engagement → Landing page, filter the channel · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions by landing page, grouped by Hakken's classification by hand | Fetched: `collectPeriod` (lists landingChannel, landingAssistant) · Saved: `googleAnalyticsPeriods` · Read: `readChannelTop` → `channelLanding` · Worked out: pages grouped by `googleAnalyticsChannelReads.ts:classifierFor`; says when every device was used | GA5.11 |
 | GA5.8 | Chart: Movers (not AI assistants) | Up to 4 pages gained and 4 lost, by address in blue | Source: Google Analytics website · Report: Landing page, filter the channel, compare to the preceding period · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions change | Fetched: as GA5.7 · Saved: as GA5.7 · Read: `readChannelTop` · Worked out: now less before, the biggest each way (`MOVERS_EACH = 4`) | GA5.10 |
 | GA5.9 | Chart: How Google filed each assistant | Stacked bars an assistant, by the channel Google filed it under | Source: Google Analytics website · Report: Traffic acquisition, Session default channel group by Session source, filtered to the assistants · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions | Fetched: `collectPeriod` (lists landingAssistant, channel) · Saved: `googleAnalyticsPeriods` · Read: `readChannelTop` · Worked out: rows split by Google's channel; nothing drawn when no assistant had visits | GA5.13 |
-| GA5.10 | Table: Landing pages | Page, Visits, Left straight away, Pages, Time, Conversions from visits, Change | Source: Google Analytics website · Report: Landing page, filter the channel (or Traffic acquisition with Landing page as a second dimension) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions, Bounce rate, Views ÷ Sessions, User engagement duration ÷ Sessions, Event count | Fetched: `collectPeriod` (lists landingChannel, landingAssistant) · Saved: `googleAnalyticsPeriods` · Read: `readListPage` (list landing, channel) → `channelLanding` · Worked out: `shown`; assistant visits credited to AI assistants once, whatever channel Google gave | GA5.8, GA9.2 |
+| GA5.10 | Table: Landing pages | Page (its title and classification on hover), Visits, Up or down, Bounce, Conversions (those of visits that started there, a count; its rate for every 100 visits on hover). Lean since 18 December 2026: pages a visit, time and the change as a percentage are in the download, and time is charted on the page's own screen | Source: Google Analytics website · Report: Landing page, filter the channel (or Traffic acquisition with Landing page as a second dimension) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions, Bounce rate, Views ÷ Sessions, User engagement duration ÷ Sessions, Event count | Fetched: `collectPeriod` (lists landingChannel, landingAssistant) · Saved: `googleAnalyticsPeriods` · Read: `readListPage` (list landing, channel) → `channelLanding` · Worked out: `shown`; assistant visits credited to AI assistants once, whatever channel Google gave | GA5.8, GA9.2 |
 | GA5.11 | Table: Classifications | Classification (and "N pages" under it), Share of visits, Visits, Left straight away, Time, Conversions from visits, Change | Source: none, Hakken's own · Check: add the Landing pages rows by classification by hand | Fetched: as GA5.10 · Saved: as GA5.10 · Read: `readListPage` (list groups, channel) · Worked out: rows grouped by classification | GA5.7 |
-| GA5.12 | Table: Key events | Key event, Conversion (Counted or Not counted), Times, Change, Landed on (up to 3 pages) | Source: Google Analytics website · Report: Explore → Free form, rows Event name, filter the channel · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Event count | Fetched: `collectPeriod` (list channel, every listed event) · Saved: `googleAnalyticsPeriods` event times · Read: `analyticsChannelEvents` · Worked out: times now and before; Landed on from `channelLanding` (`LANDED_NAMED = 3`) | GA10.7 |
+| GA5.12 | Table: Key events | Key event, Conversion (Counted or Not counted), Times (every time it happened, where GA10.7's Conversions are counted once a visit), Change, Landed on (up to 3 pages) | Source: Google Analytics website · Report: Explore → Free form, rows Event name, filter the channel · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Event count | Fetched: `collectPeriod` (list channel, every listed event) · Saved: `googleAnalyticsPeriods` event times · Read: `analyticsChannelEvents` · Worked out: times now and before; Landed on from `channelLanding` (`LANDED_NAMED = 3`) | GA10.7 |
 | GA5.13 | Table: Sources (Assistants on AI assistants) | Source, Visits, Engaged, Conversions, Change. AI assistants: Assistant, Visits, Filed elsewhere, Engaged, Conversions, Change | Source: Google Analytics website · Report: Traffic acquisition, the channel, Session source as a second dimension · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions, Engaged sessions, Event count | Fetched: `collectPeriod` (list channel) · Saved: `googleAnalyticsPeriods` · Read: `readListPage` (list source, channel, `filed`) · Worked out: rows grouped by `displaySource`; Filed elsewhere = visits Google filed outside "AI Assistant" | GA5.6, GA5.9 |
 
 - **The tables:** Landing pages opens on Visits; a page by its address in blue (`PageLinkCell`) then "· <kind>"; a row
@@ -629,7 +653,7 @@ menus are under each screen.
   - writes: `hakkenAdvice.noteAdvice` once a day on viewing (`keep` on)
 - **Controls:**
   - Showing (`view`, a `SiteViewSwitch`): Campaigns or Ad keywords.
-  - Came from (`cameFrom`, a one-choice Select, "Everywhere"): narrows the table, boxes and charts to one group of
+  - Came from (`cameFrom`, a tick list since 18 December 2026, "Everywhere"): narrows the table, boxes and charts to one group of
     sources (`utils/campaignNames.ts:cameFromOf`). Campaigns only.
   - Day chart Show (`show`): Visits, Bought (a shop), Conversions, Left straight away.
   - Day chart Compare with (no address key, kept only while the page is open): the dates before or No comparison.
@@ -639,7 +663,7 @@ menus are under each screen.
   - Table: search inside the box, sort headings, 25 to 100 rows, Download.
 - **Automated tests:** `A/campaignsPage.test.tsx`; `convex/googleAnalyticsReads.test.ts` (campaign chart and actions),
   `convex/utils/campaignNames.test.ts`, `convex/utils/campaignActions.test.ts`
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Pass, with no campaigns to count. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -649,16 +673,16 @@ menus are under each screen.
 | GA6.4 | Box: Share of everything bought (all your events) | GA6.3 ÷ the website's | Source: none, Hakken's own · Check: GA6.3 ÷ GA2.2 | Fetched: as GA6.3 · Saved: as GA6.3 · Read: `campaignTotals`, `analyticsOverview` · Worked out: the ratio | GA2.2 |
 | GA6.5 | Chart: campaign visits each day | The measure chosen a step, every campaign added up (or one Came from); grey dashed before | Source: Google Analytics website · Report: Explore → Free form, rows Date, filter Session campaign not (not set) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions, Ecommerce purchases, Event count, or Sessions less Engaged sessions | Fetched: `collectDays` (list campaign) · Saved: `googleAnalyticsDays`, then `googleAnalyticsHistory` · Read: `googleAnalyticsChartReads.ts:analyticsCampaignChart` → `readDayPoints` · Worked out: the untagged row and other Came from groups left out; Left = visits − engaged | GA6.1 |
 | GA6.6 | Map | A box a campaign with at least 1 in 500 of campaign visits, up to 40; orange went up, grey went down | Source: Google Analytics website · Report: Traffic acquisition, Session campaign · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen, with the preceding period · Figure: Sessions (or the count chosen) | Fetched: as GA6.1 · Saved: as GA6.1 · Read: the map's `analyticsListPage` · Worked out: `eyeData/googleAnalyticsCampaigns.ts:SMALLEST_BOX = 1/500`, `MAP_CAMPAIGNS = 40`; the line under it says how many are left out | GA6.8 |
-| GA6.7 | Squares | The top 10 campaigns by visits against what visits did | Source: Google Analytics website · Report: Explore → Free form, Session campaign by Event name, values Sessions and Event count · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions with each event, Event count | Fetched: as GA6.1 (with each event's Sessions) · Saved: `googleAnalyticsPeriods` `eventVisits`, `eventTimes` · Read: `googleAnalyticsCampaignReads.ts:analyticsCampaignActions` · Worked out: `CAMPAIGN_ACTION_ROWS = 10`; share needs `eventVisits` | GA6.8 |
-| GA6.8 | Table | Campaigns: Campaign, Came from, {the dates}, {the dates before}, Up or down, Bought, Conversions (Events off a shop; Bought only on a shop). Ad keywords: Ad keyword, {the dates}, {the dates before}, Up or down, Bought, Conversions | Source: Google Analytics website · Report: Traffic acquisition, Session campaign with Session source / medium as a second dimension (Ad keywords: Session manual term) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen, compare to the preceding period · Figure: Sessions, Ecommerce purchases, Event count | Fetched: `collectPeriod` (lists campaign, adKeyword: Session manual term) · Saved: `googleAnalyticsPeriods` · Read: `readListPage` → `readAnalyticsList` · Worked out: a row is one campaign and one source and medium; a name of 6 digits or more shows as "{place} with no name" | GA6.1, GA6.3 |
+| GA6.7 | Squares | The top 10 campaigns by visits against what visits did | Source: Google Analytics website · Report: Explore → Free form, Session campaign by Event name, values Sessions and Event count · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions with each event, Event count | Fetched: as GA6.1 (with each event's Sessions) · Saved: `googleAnalyticsPeriods` `eventVisits`, `eventTimes` · Read: `googleAnalyticsCampaignReads.ts:analyticsCampaignActions` · Worked out: `CAMPAIGN_ACTION_ROWS = 10`; two events are one thing, and one column, only when they match campaign by campaign, or match exactly in both of two campaigns with 20 or more (`campaignActions.ts:chosenActions`); share needs `eventVisits` | GA6.8 |
+| GA6.8 | Table | Campaigns: Campaign, Came from, Visits, Up or down, Bought, Conversions (Events off a shop; Bought only on a shop). Ad keywords: Ad keyword, Visits, Up or down, Bought, Conversions. Lean since 18 December 2026: the dates before's own visits are in the download, and a name is cut to one line, whole on hover | Source: Google Analytics website · Report: Traffic acquisition, Session campaign with Session source / medium as a second dimension (Ad keywords: Session manual term) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen, compare to the preceding period · Figure: Sessions, Ecommerce purchases, Event count | Fetched: `collectPeriod` (lists campaign, adKeyword: Session manual term) · Saved: `googleAnalyticsPeriods` · Read: `readListPage` → `readAnalyticsList` · Worked out: a row is one campaign and one source and medium; a name of 6 digits or more shows as "{place} with no name" | GA6.1, GA6.3 |
 
-- **The table:** opens on the dates' visits, most first. Every heading sorts on the server. Rows open nothing. Download:
+- **The table:** opens on the dates' visits, most first. Every heading sorts on the server. A campaign's row opens GA20; an ad keyword's opens nothing. Download:
   Campaign, Came from, Source, Visits now, before, Up or down, Bought, Conversions. Empty: "No visits came from a
   campaign in {when}." or "No visits had an ad keyword in {when}."
 - **Every chart:** the day chart (240 high) has a hover readout; its before line is drawn only on the 5 short periods;
-  no last year. The map (380 high) has a hover; its boxes open nothing. The squares have a hover and a CSV; rows open
-  nothing.
-- **Links:** only the eye's, to GA4, GA7, GA10 and GA16.
+  no last year. The map (380 high) has a hover; a box opens GA20. The squares have a hover and a CSV; a campaign's name
+  opens GA20.
+- **Links:** rows, boxes and squares → GA20; the eye's to GA4, GA7, GA10 and GA16.
 - **States:** nothing tagged hides the charts and the eye's writer. No overview figures leaves the boxes empty. A chart
   with no `total` slot answers "not live" with no points and reads as "no campaigns", not "being collected". A device
   not built shows the shared notice. A failed read shows the dashboard's error screen.
@@ -687,8 +711,8 @@ menus are under each screen.
   - `analyticsOverview` for the four boxes; `analyticsChart` and `analyticsPeriodBeforeChart`
   - `googleAnalyticsOverviewReads.ts:analyticsOverviewPagePanels` for the eye
 - **Controls:**
-  - Classification (`classification`, a one-choice Select): "All but search and basket" (opening on a shop), "Every
-    classification", each classification, "Not sorted yet". Changes the table, its totals and the route chart's first
+  - Classification (`classification`, a tick list since 18 December 2026): "All but search and basket" (opening on a shop), "Every
+    classification", each classification, "Unclassified". Changes the table, its totals and the route chart's first
     column. Never the four boxes or the day chart.
   - Tick boxes (`plot`, up to 10, `none` for nothing): the route chart's first column. With none in the address, the 10
     busiest are ticked. At 10: "You can show 10 pages at most. Untick one first."
@@ -701,7 +725,7 @@ menus are under each screen.
   `convex/googleAnalyticsOverviewReads.test.ts`, `convex/googleAnalyticsHistory.test.ts`,
   `convex/googleAnalyticsConversionReads.test.ts`, `convex/utils/landingFlow.test.ts`, `convex/pageKinds.test.ts`. No test
   names `landingOnward`, `landingRoutes` or `withOnward`.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Pass on its boxes, faults 7 and 9. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -710,8 +734,8 @@ menus are under each screen.
 | GA7.3 | Box: Pages a visit | Views ÷ visits for the whole website | Source: Google Analytics website · Report: Explore, Views and Sessions totals · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Views ÷ Sessions | Fetched: as GA7.1 · Saved: `.views`, `.visits` · Read: `readOverview` · Worked out: the ratio | GA8.3 |
 | GA7.4 | Box: Conversions (Events off a shop) | Counted events, with a "was" line | Source: Google Analytics website · Report: Explore → Free form, Event name by Event count, the ticked events · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Event count | Fetched: as GA7.1 · Saved: event counts · Read: `readOverview` → `conversionsOf` · Worked out: sum | GA2.2, GA10.1 |
 | GA7.5 | Chart: Left straight away each day | Left (visits − engaged), Stayed (engaged) or conversions a step; grey dashed before | Source: Google Analytics website · Report: Explore → Free form, rows Date, values Sessions and Engaged sessions · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions − Engaged sessions, Engaged sessions, Event count | Fetched: `collectDays` (list total) · Saved: `googleAnalyticsDays`, then `googleAnalyticsHistory` · Read: `analyticsChart`, `analyticsPeriodBeforeChart` · Worked out: a point a step; past 92 days the step's average | GA2.5, GA2.6 |
-| GA7.6 | Chart: Where people went next | Five columns: the ticked pages with their visits, then those that went on, then where they went, fitted from the routes kept | Source: Google Analytics website · Report: Explore → Path exploration starting from each ticked page (or Free form, Landing page by Page referrer, Sessions) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions at each step | Fetched: the page-list steps (`googleAnalyticsPageLists.ts`, lists landingFlow and landingRoutes) · Saved: `googleAnalyticsPeriods` shared page rows · Read: `googleAnalyticsFlowReads.ts:analyticsLandingFlow` · Worked out: `utils/landingFlow.ts:flowChart`; addresses differing only by case, slash or query merged; tenths of routes (`OWN_TENTHS = 10`) | GA7.7 |
-| GA7.7 | Table | On the chart (tick), Page, Visits, Left, Stayed, Most went to, Conversions (Events off a shop) | Source: Google Analytics website · Report: Landing page for Sessions and Key events; Explore, Landing page by Page referrer, for went on · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions, Sessions that saw a second page, the top next page, Event count | Fetched: `collectPeriod` (list landing) and the page-list steps (landingOnward) · Saved: `googleAnalyticsPeriods` (slots `landing\|…` and `landingOnward\|…`) · Read: `readListPage` → `readAnalyticsList` → `onwardOf` → `withOnward` · Worked out: onward = the least of visits, the onward count and visits × engagement rate rounded; Left = visits − onward; Stayed = onward | GA2.9, GA7.6, GA9.2 |
+| GA7.6 | Chart: Where people went next | Five columns: the ticked pages with their visits, then those that went on, then where they went, fitted from the routes kept | Source: Google Analytics website · Report: Explore → Path exploration starting from each ticked page (or Free form, Landing page by Page referrer, Sessions) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions at each step | Fetched: the page-list steps (`googleAnalyticsPageLists.ts`, lists landingFlow and landingRoutes) · Saved: `googleAnalyticsPeriods` shared page rows · Read: `googleAnalyticsFlowReads.ts:analyticsLandingFlow` · Worked out: `utils/landingFlow.ts:flowChart`; addresses differing only by case, slash or query merged; a visit Google gives no landing page at all is "(not set)", never the home page (`landingNamed`, since 18 December 2026); tenths of routes (`OWN_TENTHS = 10`) | GA7.7 |
+| GA7.7 | Table | On the chart (tick), Page, Visits, Left, Stayed, Most went to, Conversions (Events off a shop) | Source: Google Analytics website · Report: Landing page for Sessions and Key events; Explore, Landing page by Page referrer, for went on · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions, Sessions that saw a second page, the top next page, Event count | Fetched: `collectPeriod` (list landing) and the page-list steps (landingOnward) · Saved: `googleAnalyticsPeriods` (slots `landing\|…` and `landingOnward\|…`; the visits that saw any second page are asked for the 100 busiest first pages, `MOST_SAW_ANOTHER`, since 18 December 2026) · Read: `readListPage` → `readAnalyticsList` → `onwardOf` → `withOnward` · Worked out: a visit that reached a page with no link to it is added to that page (`utils/landingFlow.ts:unlinkedSteps`), so past the 100 busiest only visits that followed a link count; onward = the least of visits, the onward count and visits × engagement rate rounded; Left = visits − onward; Stayed = onward | GA2.9, GA7.6, GA9.2 |
 
 - **The table:** opens on Visits, most first. Left and Stayed show a count with a percent under it; Conversions shows a
   count with "per 100 visits" under it, greyed under 100 visits. Most went to is a blue address with "· share%". "(not
@@ -725,7 +749,7 @@ menus are under each screen.
   GA16. Route chart boxes open nothing.
 - **States:** "Reading where people went…" while loading. Empty: "No pages in these dates." and "No visits in these
   dates." Nothing ticked shows a message and a button to tick the top ones. Flow not held: "Still being collected. The
-  next collection keeps where people went on these dates." Custom dates never get past it (Trap 12). A device not built
+  next collection keeps where people went on these dates." A device not built
   shows Every device's rows with a notice. A failed read shows the dashboard's error screen.
 - **Against the source:** Google Analytics → Reports → Engagement → Landing page, standard filters: Sessions is Visits.
   Left and Stayed need Explore (a Path exploration, or Landing page by Page referrer with Sessions). Known gaps: the
@@ -757,8 +781,8 @@ menus are under each screen.
     `googleAnalyticsPageReads.ts:analyticsPagesDaily` (pages ticked) → slot `total`, then `readPageSeries` (list page)
     from `googleAnalyticsPageSeries`, then titles
 - **Controls:**
-  - Classification (`classification`, a one-choice Select): the table, the boxes' page views and the map. Not the lines.
-  - Show (`move`, a one-choice Select): All, Gains, Dropped, Static, No visits, each with a count. The table and its
+  - Classification (`classification`, a tick list since 18 December 2026): the table, the boxes' page views and the map. Not the lines.
+  - Show (`move`, a tick list since 18 December 2026): All, Gains, Dropped, Static, No visits, each with a count. The table and its
     empty words.
   - Tick boxes (`plot`): up to 5 pages with a `~` number and views.
   - Map: Count (`count`: views or visits), Colour shows (`colour`: follow, views, visits, conversions).
@@ -768,18 +792,18 @@ menus are under each screen.
   `convex/googleAnalyticsReads.test.ts`, `convex/googleAnalyticsPageSeries.test.ts`,
   `convex/googleAnalyticsConversionReads.test.ts`, `convex/googleAnalyticsHistory.test.ts`, `convex/utils/pageMoves.test.ts`.
   No test names `withQuietPages`.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Pass on its figures, faults 4 and 5. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
-| GA8.1 | Notice: views counted | A warning that pages a visit jumped, so moves may not be real | Source: none, Hakken's own · Check: pages a visit stepped and stayed on one day (the rule's trigger unconfirmed) | Fetched: `collectDays` (list total) · Saved: `googleAnalyticsDays` · Read: the eye's data (`own/googleAnalytics.ts:allPagesFindings`) · Worked out: unconfirmed | none |
+| GA8.1 | Notice: views counted | A warning that pages a visit jumped, so moves may not be real | Source: none, Hakken's own · Check: pages a visit moved by a quarter or more on the dates before (15% where views and visits went opposite ways), with 200 visits or more in each (`utils/viewsCounted.ts`, `LEAST_VISITS`; 500 until 18 December 2026) | Fetched: `collectDays` (list total) · Saved: `googleAnalyticsDays` · Read: the eye's data (`own/googleAnalytics.ts:allPagesFindings`) · Worked out: `viewsCountedDifferently`, pages a visit now against before | none |
 | GA8.2 | Box: Page views | The website's views (or one classification's), with a line against before | Source: Google Analytics website · Report: Reports → Engagement → Pages and screens, total · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Views | Fetched: `collectPeriod` (list total, or list page for a classification) · Saved: `googleAnalyticsPeriods.views` · Read: `readOverview`, or `readListPage` (`groupTotals.views`) · Worked out: sum; a classification's views ignore the search and Show | GA8.8 |
 | GA8.3 | Box: Pages a visit | Views ÷ visits, whole website | Source: Google Analytics website · Report: Explore, Views and Sessions totals · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Views ÷ Sessions | Fetched: `collectPeriod` (list total) · Saved: `.views`, `.visits` · Read: `readOverview` · Worked out: the ratio | GA7.3 |
-| GA8.4 | Box: Busy pages, fewer views | How many busy pages lost views | Source: none, Hakken's own · Check: from Pages and screens with the preceding period, pages of 50 visits a month or more (scaled to the dates) whose views fell by more than 3 | Fetched: `collectPeriod` (list page) · Saved: `googleAnalyticsPeriods` (slots `page\|…\|NOW` and `BEFORE`) · Read: `readListPage` → `utils/pageMoves.ts:pageBandsOf` · Worked out: `BUSY_VISITS_A_MONTH = 50`, `MOVE_VIEWS = 3` | GA8.8 (Dropped) |
-| GA8.5 | Box: Quiet pages, more views | How many quiet pages gained views | Source: none, Hakken's own · Check: as GA8.4, pages under the busy line whose views rose by more than 3 | Fetched: as GA8.4 · Saved: as GA8.4 · Read: as GA8.4 · Worked out: as GA8.4 | GA8.8 (Gains) |
+| GA8.4 | Box: Busy pages, fewer views | How many busy pages lost views | Source: none, Hakken's own · Check: from Pages and screens with the preceding period, pages of 50 visits a month or more (scaled to the dates) whose views fell by 3 or more | Fetched: `collectPeriod` (list page) · Saved: `googleAnalyticsPeriods` (slots `page\|…\|NOW` and `BEFORE`) · Read: `readListPage` → `utils/pageMoves.ts:pageBandsOf` · Worked out: `BUSY_VISITS_A_MONTH = 50`, `MOVE_VIEWS = 3` | GA8.8 (Dropped) |
+| GA8.5 | Box: Quiet pages, more views | How many quiet pages gained views | Source: none, Hakken's own · Check: as GA8.4, pages under the busy line whose views rose by 3 or more | Fetched: as GA8.4 · Saved: as GA8.4 · Read: as GA8.4 · Worked out: as GA8.4 | GA8.8 (Gains) |
 | GA8.6 | Map | The top 40 pages by views or visits, coloured up or down against before | Source: Google Analytics website · Report: Pages and screens, Page path, compare to the preceding period · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Views (or Sessions, Event count) | Fetched: `collectPeriod` (list page) · Saved: `googleAnalyticsPeriods` · Read: the map's `analyticsListPage` · Worked out: the top 40 (`MAP_PAGES`); shop pages left off | GA8.8 |
 | GA8.7 | Chart: lines | The ticked pages a step, and the website's line (dashed grey) | Source: Google Analytics website · Report: Explore → Free form, rows Date, filter Page path = the page · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Views (or Sessions, Event count) | Fetched: the page series steps (list page) · Saved: `googleAnalyticsPageSeries` (list page) · Read: `googleAnalyticsPageReads.ts:analyticsPagesDaily` → `readPageSeries` · Worked out: days with no views dropped from a page's points; weeks after 92 days, months after a year (550 days by day for a tracked page) | GA9.6 |
-| GA8.8 | Table | On the chart (tick), Page, Visits, Views, Up or down, Time on page, Conversions, Up or down | Source: Google Analytics website · Report: Pages and screens, Page path (Sessions by page only in Explore) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen, compare to the preceding period · Figure: Views, Sessions, User engagement duration ÷ Sessions, Event count on the page | Fetched: `collectPeriod` (list page, with scroll and page events) · Saved: `googleAnalyticsPeriods` (slot `page\|…`) · Read: `readListPage` → `readAnalyticsList` → `withQuietPages` · Worked out: `shown`; the views change shows "The same" within 3 views; a page nobody viewed is keyed by its address | GA8.2, GA9.1 |
+| GA8.8 | Table | On the chart (tick), Page, Visits, Views, Up or down (views, beside them since 18 December 2026), Conversions. Lean since 17 December 2026: Time on page and the conversions move are in the download and on GA9 | Source: Google Analytics website · Report: Pages and screens, Page path (Sessions by page only in Explore) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen, compare to the preceding period · Figure: Views, Sessions, User engagement duration ÷ Sessions, Event count on the page | Fetched: `collectPeriod` (list page, with scroll and page events) · Saved: `googleAnalyticsPeriods` (slot `page\|…`) · Read: `readListPage` → `readAnalyticsList` → `withQuietPages` · Worked out: `shown`; the views change shows "The same" within 3 views; a page nobody viewed is keyed by its address | GA8.2, GA9.1 |
 
 - **The table:** opens on Views, most first. Every heading sorts on the server. A row with a `~` key opens GA9; a page
   nobody viewed is grey and opens nothing. Download: Name, Visits, Views, Change in views, People, Seconds engaged a
@@ -807,7 +831,8 @@ menus are under each screen.
   **Opened from:** rows on GA2, GA5, GA7, GA8, GA11, GA12 and GA14, GA3's page rows, GA8's map, GA13's product rows,
   GA17's named pages. Back goes to where it came from (`analyticsBack.ts:backTarget`), else GA8.
 - **Reads:**
-  - `googleAnalyticsPageReads.ts:analyticsPageKey` (an address key only) → the `page` list
+  - `googleAnalyticsPageReads.ts:analyticsPageKey` → the `page` list: an address key, or a number with no views now or
+    before, which is looked up as the page's other spelling, with or without its last slash (`twinKey`, 18 Dec 2026)
   - `analyticsPage` → slots `page` NOW and BEFORE, `readPageSeries` (list page), `readPageRows` (pageReferrer)
   - `analyticsPageStory` → the page's shared lists (landingSource, landingPagesSeen, pageNext, pageClicks, pageWho,
     landingWho, pageCountry, pageWeekday, pageDevice), the `landing` slots, `total` for each device, visitorType, age
@@ -828,30 +853,30 @@ menus are under each screen.
   `convex/googleAnalyticsPageSeries.test.ts`, `convex/googleAnalyticsPageChannels.test.ts`,
   `convex/googleAnalyticsTrackedDays.test.ts`, `convex/googleAnalyticsProducts.test.ts`,
   `convex/utils/analyticsPageStory.test.ts`
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Passes, after fault 1 was fixed the same day. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
 | GA9.1 | Box: Views | The page's views against before | Source: Google Analytics website · Report: Pages and screens, filter Page path = the page · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Views | Fetched: `collectPeriod` (list page) · Saved: `googleAnalyticsPeriods.views` (slot `page\|…`) · Read: `googleAnalyticsPageReads.ts:analyticsPage` · Worked out: the page's row | GA8.8 |
 | GA9.2 | Box: Started on this page | Visits that landed here | Source: Google Analytics website · Report: Reports → Engagement → Landing page, the page · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions | Fetched: `collectPeriod` (list landing) · Saved: `googleAnalyticsPeriods.visits` (slot `landing\|…`) · Read: `analyticsPageBoxes` · Worked out: the page's row | GA7.7, GA2.9 |
-| GA9.3 | Box: Visitors who converted (or bought) | Visits that started here and converted ÷ visits that started here | Source: Google Analytics website · Report: Landing page, the page · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Session key event rate for the ticked events | Fetched: `collectPeriod` (list landingChannel, with converting visits) · Saved: `googleAnalyticsPeriods` · Read: `googleAnalyticsPageBoxes.ts` · Worked out: `sale.visits ÷ sale.startedVisits`, where started comes from landingChannel, not GA9.2's list | GA9.2 |
-| GA9.4 | Box: Scrolled to the bottom | Scroll events ÷ views, against the page's classification | Source: Google Analytics website · Report: Explore → Free form, Page path by Event name = scroll · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Event count ÷ Views | Fetched: `collectPeriod` (list page, with scroll counted) · Saved: `googleAnalyticsPeriods` · Read: `analyticsPageBoxes` · Worked out: the ratio | none |
+| GA9.3 | Box: Visits that converted (Buying visits for a shop) | Visits that started here and converted ÷ visits that started here | Source: Google Analytics website · Report: Landing page, the page · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Session key event rate for the ticked events | Fetched: `collectPeriod` (list landingChannel, with converting visits) · Saved: `googleAnalyticsPeriods` · Read: `googleAnalyticsPageBoxes.ts` · Worked out: `sale.visits ÷ sale.startedVisits`, where started comes from landingChannel, not GA9.2's list | GA9.2 |
+| GA9.4 | Box: Read to end | Scroll events ÷ the visits that saw the page, against the page's classification | Source: Google Analytics website · Report: Explore → Free form, Page path by Event name = scroll · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Event count ÷ Sessions | Fetched: `collectPeriod` (list page, with scroll counted) · Saved: `googleAnalyticsPeriods` · Read: `analyticsPageBoxes` · Worked out: the ratio | none |
 | GA9.5 | Boxes on a product page | Views, Added to basket, Bought, Started on this page | Source: Google Analytics website · Report: Monetisation → E-commerce purchases, Item name; Landing page · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Items added to cart, Items purchased, Views, Sessions | Fetched: `collectPeriod` (lists product, page, landing) · Saved: `googleAnalyticsPeriods` · Read: `analyticsPageBoxes` · Worked out: Bought now uses `bought`, before uses `purchases` | GA13.6 |
-| GA9.6 | Chart: Views each day | The page's views a step, a dot on days with a conversion | Source: Google Analytics website · Report: Explore → Free form, rows Date, filter Page path · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Views | Fetched: the page series steps · Saved: `googleAnalyticsPageSeries` (list page) · Read: `analyticsPage` → `readPageSeries` · Worked out: weeks after 92 days, months after a year | GA8.7 |
+| GA9.6 | Chart: Views each day | The page's views a step, a dot on days with a conversion. Show (`show`, since 17 December 2026): Views, Time on page (seconds engaged ÷ visits, summed over the step first) or Conversions per 100 visits (those made on this page ÷ visits × 100 over the step; a percent until 18 December 2026) | Source: Google Analytics website · Report: Explore → Free form, rows Date, filter Page path · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Views | Fetched: the page series steps · Saved: `googleAnalyticsPageSeries` (list page) · Read: `analyticsPage` → `readPageSeries` · Worked out: weeks after 92 days, months after a year | GA8.7 |
 | GA9.7 | Chart: Conversion explorer | Visits that started here by channel, or conversions, with the dates before or the same dates last year | Source: Google Analytics website · Report: Explore → Free form, rows Date and Session default channel group, filter Landing page · Filters: Country = home country, Hostname = own addresses · Dates: as chosen, and the same dates last year · Figure: Sessions, Event count | Fetched: the page series steps (lists landingChannel, landingAssistant) · Saved: `googleAnalyticsPageSeries` · Read: `analyticsPageChannelExplorer` · Worked out: summed by channel; last year only when held day by day | GA9.2 |
-| GA9.8 | Chart: Visitors | Bars by source, new or returning, page before or page next | Source: Google Analytics website · Report: Explore → Free form, Landing page by Session source, New vs returning, Page referrer · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions | Fetched: the page-list steps (landingSource, pageReferrer, pageNext) · Saved: shared page rows, top 20 and "(other)" · Read: `analyticsPageStory` · Worked out: as kept | none |
-| GA9.9 | Chart: Who looks | Bars by device, country, age or gender, against the whole website | Source: Google Analytics website · Report: Explore, Page path by Device category, Country, Age, Gender · Filters: Country = home country (none for the Country bars), Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Views | Fetched: the page-list steps (pageDevice, pageCountry, pageWho) · Saved: shared page rows · Read: `analyticsPageStory` · Worked out: shares; countries are every country | none |
+| GA9.8 | Chart: Visitors | Bars by source, new or returning, page before or page next. Visits Google folded together draw as a grey "not known" in New or returning (18 December 2026) | Source: Google Analytics website · Report: Explore → Free form, Landing page by Session source, New vs returning, Page referrer · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions | Fetched: the page-list steps (landingSource, pageReferrer, pageNext) · Saved: shared page rows, top 20 and "(other)" · Read: `analyticsPageStory` · Worked out: where people went next adds up to the page's views (`analyticsPageStory.ts:nextOf`): pages gone to, this page again and Left the website. Where the repeats don't fit in what's left, those two are one bar, "Left, or saw this page again" | none |
+| GA9.9 | Chart: Who looks | Bars by device (Smart TV too), country, age or gender, against the whole website | Source: Google Analytics website · Report: Explore, Page path by Device category, Country, Age, Gender · Filters: Country = home country (none for the Country bars), Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Views | Fetched: the page-list steps (pageDevice, pageCountry, pageWho) · Saved: shared page rows · Read: `analyticsPageStory` · Worked out: shares; countries are every country | none |
 | GA9.10 | Chart: Busiest days of the week | Views each weekday | Source: Google Analytics website · Report: Explore, Page path by Day of week · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Views | Fetched: the page-list steps (pageWeekday) · Saved: shared page rows · Read: `analyticsPageStory` · Worked out: as kept | none |
-| GA9.11 | Table: Sources | Source, Type, Visits, Pages seen, Time spent, Scrolled to bottom, Came back, Conversions | Source: Google Analytics website · Report: Explore → Free form, Landing page = the page, by Session source · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions, Views ÷ Sessions, engagement ÷ Sessions, scroll Event count, returning Sessions, Event count | Fetched: the page-list steps (landingSource, landingPagesSeen) · Saved: shared page rows · Read: `analyticsPageStory` · Worked out: as kept | GA9.8 |
+| GA9.11 | Table: Sources | Source, Type, Visits, Pages seen, Time spent, Conversions. Lean since 18 December 2026. On GA21 and in the download: Read any page (how often any page was read to the end in those visits, at most 100%, so never GA9.4's share) and Came back (a dash where Google folded sources together, as it isn't known) | Source: Google Analytics website · Report: Explore → Free form, Landing page = the page, by Session source · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions, Views ÷ Sessions, engagement ÷ Sessions, scroll Event count, returning Sessions, Event count | Fetched: the page-list steps (landingSource, landingPagesSeen) · Saved: shared page rows · Read: `analyticsPageStory` · Worked out: as kept | GA9.8 |
 
-- **The table:** opens on Visits, most first. Search inside the box. Rows open nothing. The download has the same eight
-  columns.
+- **The table:** opens on Visits, most first. Each row opens GA21. The download has eight columns, Read any page
+  and Came back among them.
 - **Every chart:** each has a hover. The views chart has no comparison. The explorer is the only chart in the section
   that offers last year; when last year is held only as weeks or months, or the page isn't tracked, it says so and
   draws no line. The weekday bars also print their values on the bars.
 - **Links:** back; "Open the page" (the real page, in a new tab); the eye's links to GA13 (a shop), GA4, GA10 and GA8.
 - **States:** "not found" and "no views" notices. While a story list isn't built, the story says "Still being
-  collected…" and the eye gets no `seen`. Custom dates never build the story (Trap 12). A failed read shows the
+  collected…" and the eye gets no `seen`. A failed read shows the
   dashboard's error screen.
 - **Against the source:** Pages and screens filtered to the page path for Views; Landing page for Started; Explore for
   the rest. Known gaps: `scroll` fires at 90% depth; Page referrer is the browser's referrer, not Google's previous page
@@ -891,17 +916,17 @@ menus are under each screen.
   conversion, day by day…", "18 · nothing counted yet"; `convex/googleAnalyticsReads.test.ts`,
   `convex/googleAnalyticsConversionsMap.test.ts`, `src/ui/components/screens/ConversionsMap.test.tsx`,
   `src/analytics-asks-drift.test.ts`
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Pass on its figures, fault 6. Fault 2 was fixed the same day. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
 | GA10.1 | Box: Conversions | Every counted event added up, with "▲ x% on the month before" | Source: Google Analytics website · Report: Explore → Free form, Event name by Event count, the ticked events · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Event count (Sessions for once-a-visit events), summed | Fetched: `collectPeriod` (list total, each listed event, read wide) · Saved: `googleAnalyticsPeriods` event counts (slot `total\|…\|NOW`) · Read: `googleAnalyticsReads.ts:readConversions` · Worked out: sum of `kinds[].count`; "Nothing to compare with yet" when any before is missing or nought | GA1.3, GA2.2, GA7.4 |
 | GA10.2 | Box 2: Purchases (a shop) or the biggest conversion | A shop's Ecommerce purchases, else the busiest counted event | Source: Google Analytics website · Report: Monetisation → Ecommerce purchases (or Explore for the event) · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Ecommerce purchases, or Event count | Fetched: as GA10.1 · Saved: `googleAnalyticsPeriods.purchases` or event counts · Read: `readConversions` · Worked out: `shop.purchases`, or the top kind | GA2.2, GA12.8 |
-| GA10.3 | Box: Conversion rate | Box 2's count ÷ visits, with the change in points | Source: Google Analytics website · Report: Explore, Session key event rate for the event · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions with the event ÷ Sessions (matches only for once-a-visit events) | Fetched: as GA10.1 · Saved: as GA10.1 · Read: `readConversions` · Worked out: count ÷ the `total` slot's visits | GA12.10 (worked out another way) |
+| GA10.3 | Box: Conversion rate | The share of visits that did box 2, with the change in points. A purchase's is its orders ÷ visits | Source: Google Analytics website · Report: Explore, Session key event rate for the event · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions with the event ÷ Sessions (matches only for once-a-visit events) | Fetched: as GA10.1 · Saved: as GA10.1 · Read: `readConversions` · Worked out: visits that did it ÷ the `total` slot's visits, since 18 December 2026 | GA12.10 (worked out another way) |
 | GA10.4 | Box 4 | add_to_cart when counted and not box 2, else the next busiest | Source: Google Analytics website · Report: Explore, Event name by Event count · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Event count | Fetched: as GA10.1 · Saved: as GA10.1 · Read: `readConversions` · Worked out: the kind's count | GA10.7 |
-| GA10.5 | Chart: Visits needed for one conversion | One line: visits ÷ visits that did it, or the reverse; a day with none leaves a gap | Source: Google Analytics website · Report: Explore → Free form, rows Date, values Sessions and Sessions filtered to the event · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions ÷ Sessions with the event | Fetched: `collectDays` (list total, with each event's Sessions) · Saved: `googleAnalyticsDays`, `googleAnalyticsHistory` · Read: `analyticsChart`, `analyticsPeriodBeforeChart` · Worked out: `eventVisits` (or `counts` on older days) | GA2.5, GA12.11 |
-| GA10.6 | Map | Counted conversions (then uncounted key events that fired) by Classification, Channel, Device or Country | Source: Google Analytics website · Report: Explore → Free form, Event name by Landing page, Session default channel group, Device category or Country · Filters: Country = home country, Hostname = own addresses, Device category as chosen (Device category left off for Device columns, Country for Country columns) · Dates: as chosen · Figure: Sessions with the event, or Event count | Fetched: `collectPeriod` (lists landing, channel, total by device and country) · Saved: `googleAnalyticsPeriods` · Read: `googleAnalyticsConversionsMap.ts:analyticsConversionsMap` · Worked out: the 8 busiest classifications apart (`MAP_KINDS = 8`), shaded by share or rate | GA11.1 |
-| GA10.7 | Table: What counts as a conversion | Event (everyday name, then Google's), Conversions (times), Visits (sessions with it), Change | Source: Google Analytics website · Report: Reports → Engagement → Events (Event count); Sessions by event only in Explore · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen, compare to the preceding period · Figure: Event count, Sessions | Fetched: `collectPeriod` (list event: Event count, Total users, Sessions) · Saved: `googleAnalyticsPeriods` (slot `event\|…`) · Read: `googleAnalyticsEventReads.ts:analyticsEvents` · Worked out: times now and before; "–" when before is nought | GA5.12, GA12.8 |
+| GA10.5 | Chart: Visits needed for one conversion | One line: visits ÷ visits that did it, or the reverse; a day with none leaves a gap | Source: Google Analytics website · Report: Explore → Free form, rows Date, values Sessions and Sessions filtered to the event · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions ÷ Sessions with the event | Fetched: `collectDays` (list total, with each event's Sessions) · Saved: `googleAnalyticsDays`, `googleAnalyticsHistory` · Read: `analyticsChart`, `analyticsPeriodBeforeChart` · Worked out: `eventUnits`, as GA12.11. A day, week or month kept before 29 October 2026 holds only `counts`, so an event done twice in a visit reads as two visits, until the website's catch-up has run (`googleAnalyticsUnits.ts`) | GA2.5, GA12.11 |
+| GA10.6 | Map | Counted conversions (then uncounted key events that fired) by Classification, Channel, Device or Country | Source: Google Analytics website · Report: Explore → Free form, Event name by Landing page, Session default channel group, Device category or Country · Filters: Country = home country, Hostname = own addresses, Device category as chosen (Device category left off for Device columns, Country for Country columns) · Dates: as chosen · Figure: Sessions with the event, or Event count | Fetched: `collectPeriod` (lists landing, channel, total by device and country) · Saved: `googleAnalyticsPeriods` · Read: `googleAnalyticsConversionsMap.ts:analyticsConversionsMap` · Worked out: the 8 busiest classifications apart (`MAP_KINDS = 8`), shaded by share or rate; channels named as Channels names them, assistants as AI assistants (`displayOf`, 18 Dec 2026) | GA11.1 |
+| GA10.7 | Table: What counts as a conversion | Event (everyday name, then Google's), Conversions (counted as GA10.1 counts them, since 18 December 2026), Times (every time it happened), Change (of the conversions). Where nothing is counted, Visits in place of Conversions | Source: Google Analytics website · Report: Reports → Engagement → Events (Event count); Sessions by event only in Explore · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen, compare to the preceding period · Figure: Event count, Sessions | Fetched: `collectPeriod` (list event: Event count, Total users, Sessions) · Saved: `googleAnalyticsPeriods` (slot `event\|…`) · Read: `googleAnalyticsEventReads.ts:analyticsEvents` · Worked out: `countingOf`: Sessions for an event Google Analytics counts once a visit (`perVisit`), Event count for one it counts every time. The rows add up to GA10.1. The same two counts for a purchase: Conversions once a visit, Times its orders; "–" when before is nought | GA5.12, GA12.8 |
 
 - **The table:** counted events only (every event when nothing counts). Opens on Conversions, most first; every heading
   sorts. A row opens GA12. Download: Event, Google's name, Conversions, Visits with one, Change (%). Note: GA10.1 sums
@@ -940,7 +965,7 @@ menus are under each screen.
 - **Automated tests:** `A/googleAnalyticsLook.test.tsx` "7 · the pages behind a square…";
   `convex/googleAnalyticsConversionsMap.test.ts:105`; `A/_components/analyticsBack.test.ts`; fixture
   `googleAnalyticsPeriods.test.ts:267`
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Passes, after fault 2 was fixed the same day. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -975,11 +1000,8 @@ menus are under each screen.
     `googleAnalyticsConversionsMap.ts:analyticsConversionsByKindChart` (Classification: `readDayPoints` landingKind,
     days only; Channel: channel; Device and Country: total). It also reads `googleAnalyticsEventReads.ts:analyticsEventHours`
     (slots `eventHour` and `totalHour`, hours in the property's time zone)
-  - the action `googleAnalyticsLive.ts:askEventFunnel` through `useEventFunnel`: an event not counted, when
-    `afterLive` is true (others counted, no saved answer). One `runFunnelReport` (did the event, then indirectly any
-    counted event; active users; one country, the device, the website's and conversion addresses), not budgeted.
-    Saved in `googleAnalyticsLive` as `funnel:<event>|<period>|<device>` for 7 days; a failure is saved as "refused"
-    for 7 days
+  - its funnel, kept by the nightly run, for an event not counted when others are (`afterLive` until it has come: "Still being
+    collected…"). Nobody doing the event in the dates reads 0 of 0, with nothing asked for
 - **Controls:** an event: `show` (About or Pages, a `SiteViewSwitch` inside the table's box, only for events with a
   detail), search, sort, pager, Download. A conversion: the over-time chart's Show (`timeShow`, opening on rate) and
   Compare (`timeCompare`); the lines card's Count (`linesCount`: visits, times, rate) and By (`linesBy`: Channel
@@ -987,9 +1009,9 @@ menus are under each screen.
   (`hourCompare`). No last year anywhere.
 - **Automated tests:** `A/googleAnalyticsLook.test.tsx` "7 · a conversion's own screen…";
   `A/googleAnalyticsSecondRoundLook.test.tsx` (an event's screen, line 235); `convex/googleAnalyticsReads.test.ts`
-  (event figures; `askEventFunnel` makes exactly one funnel report); `convex/googleAnalyticsCollect.test.ts` (hours);
+  (event figures; opening an event asks Google nothing); `convex/googleAnalyticsCollect.test.ts` (hours);
   `src/analytics-asks-drift.test.ts` (only Live and the funnel may ask Google)
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Form sent passes, fault 10. Fault 2 was fixed the same day. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -999,18 +1021,19 @@ menus are under each screen.
 | GA12.4 | Event box: People who converted after it | Of the people who did it, those who then made a counted event | Source: Google Analytics website · Report: Explore → Funnel exploration, step 1 the event, step 2 any ticked event, indirectly followed by, closed · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Active users at step 2 | Fetched: `googleAnalyticsLive.ts:askEventFunnel` (`runFunnelReport`) · Saved: `googleAnalyticsLive` (`funnel:<event>\|<period>\|<device>`) · Read: `analyticsEvent` → `readLive` · Worked out: `after.converted` of `after.did`; "Asking Google…" meanwhile | none |
 | GA12.5 | Event chart: Times | One line, averaged for each step | Source: Google Analytics website · Report: Explore, rows Date, the event · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Event count | Fetched: `collectDays` (list event) · Saved: `googleAnalyticsDays`, `googleAnalyticsHistory` · Read: `analyticsEvent` · Worked out: `perStep` average; no dates in its caption | none |
 | GA12.6 | Event bars and table | The top 10 of what it was about (or its pages), then the table: name, Times, People, Change | Source: Google Analytics website · Report: Explore, Event name by Link URL, File name, Search term, Percent scrolled or Video title (or Page path) · Filters: Country = home country, Hostname = own and conversion addresses (own addresses only for pages), Device category as chosen · Dates: as chosen · Figure: Event count, Total users | Fetched: the page-list steps (`eventDetail`, `eventPage`) · Saved: shared page rows, top 20 plus "(other)" · Read: `analyticsEvent` → `readPageRows` · Worked out: "(other)" shows as "The rest, added up"; bars stay on About even when the table shows Pages | none |
-| GA12.7 | Conversion box: the name (or Purchases) | Times, against before | Source: Google Analytics website · Report: Reports → Engagement → Events, the event · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Event count | Fetched: as GA12.1 · Saved: as GA12.1 · Read: `analyticsEvent` · Worked out: `times` | GA10.7 |
-| GA12.8 | Conversion box: Visits that did it (Visits that bought) | Sessions with the event | Source: Google Analytics website · Report: Explore, Event name by Sessions, the event · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Sessions | Fetched: as GA12.3 · Saved: as GA12.3 · Read: `analyticsEvent` · Worked out: the event's visits | GA10.7 |
-| GA12.9 | Conversion box: Conversion rate | Times ÷ the website's visits | Source: none, Hakken's own · Check: GA12.7 ÷ GA2.1 for the same dates | Fetched: as GA12.7 · Saved: as GA12.7 · Read: `analyticsEvent` · Worked out: `ConversionScreen.tsx:54`, times ÷ visits | GA10.3 (worked out another way) |
-| GA12.10 | Conversion chart: "{event}, day by day" | As GA10.5, fixed to this event | Source: Google Analytics website · Report: Explore → Free form, rows Date, values Sessions and Sessions filtered to this event · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions ÷ Sessions with the event | Fetched: as GA10.5 · Saved: as GA10.5 · Read: `analyticsChart`, `analyticsPeriodBeforeChart` · Worked out: as GA10.5; the title says "day by day" whatever the step | GA10.5 |
-| GA12.11 | Conversion lines card | A line for each channel, classification, device or country: visits, times or rate | Source: Google Analytics website · Report: Explore, rows Date and the column, filter the event · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions with the event, Event count | Fetched: `collectDays` (lists landingKind, channel, total) · Saved: `googleAnalyticsDays`, `googleAnalyticsHistory` · Read: `analyticsConversionsByKindChart` · Worked out: no step average, so past 92 days a week's total sits among days; Classification is empty past 90 days | none |
-| GA12.12 | Conversion hours card | A line each weekday across 24 hours, with "was" when comparing | Source: Google Analytics website · Report: Explore, Day of week by Hour, Event count of the event (or Sessions) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Event count, Sessions | Fetched: `collectPeriod` (lists eventHour, totalHour) · Saved: `googleAnalyticsPeriods` · Read: `googleAnalyticsEventReads.ts:analyticsEventHours` · Worked out: "Visits" here is every visit to the website, not visits that did it | none |
+| GA12.7 | Conversion box: the name (or Purchases) | Its conversions, as its GA10.7 row counts them (a purchase: its orders), against before | Source: Google Analytics website · Report: Reports → Engagement → Events, the event · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Sessions where Google Analytics counts it once a visit, else Event count | Fetched: as GA12.1 · Saved: as GA12.1 · Read: `analyticsEvent` · Worked out: `figures.conversions` | GA10.7 |
+| GA12.8 | Conversion box: Times, for one counted once a visit. Visits that did it (Buying visits), for one counted every time | Every time it happened, or the sessions with it | Source: Google Analytics website · Report: Explore, Event name by Sessions, the event · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Event count, or Sessions | Fetched: as GA12.3 · Saved: as GA12.3 · Read: `analyticsEvent` · Worked out: the event's `times`, or its visits | GA10.7 |
+| GA12.9 | Conversion box: Conversion rate | The share of the website's visits that did it (GA12.8), so it's never over 100%. A purchase's is its orders (GA12.7) ÷ visits | Source: none, Hakken's own · Check: GA12.8 (a purchase: GA12.7) ÷ GA2.1 for the same dates | Fetched: as GA12.7 · Saved: as GA12.7 · Read: `analyticsEvent` · Worked out: `ConversionScreen.tsx`, since 18 December 2026 | GA10.3 (worked out another way) |
+| GA12.10 | Conversion chart: "{event}, day by day" (or week by week, month by month, with Chart step) | As GA10.5, fixed to this event | Source: Google Analytics website · Report: Explore → Free form, rows Date, values Sessions and Sessions filtered to this event · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions ÷ Sessions with the event | Fetched: as GA10.5 · Saved: as GA10.5 · Read: `analyticsChart`, `analyticsPeriodBeforeChart` · Worked out: as GA10.5; the title follows Chart step, and the line under it names the dates drawn | GA10.5 |
+| GA12.11 | Conversion lines card | A line for each channel, classification, device or country: visits, times or rate. A menu ("Channels: Every channel") picks the lines, every one ticked to start; with none it says what to tick | Source: Google Analytics website · Report: Explore, rows Date and the column, filter the event · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions with the event, Event count | Fetched: `collectDays` (lists landingKind, channel, total) · Saved: `googleAnalyticsDays`, `googleAnalyticsHistory` · Read: `analyticsConversionsByKindChart` · Worked out: `eventUnits`, so a week added up partly from days before 29 October 2026 counts every one, its times standing for visits until the catch-up GA10.5 names has run; no step average, so past 92 days a week's total sits among days; a week on Monthly is shared as GA2.5. Classification is kept from 27 October 2026 only: longer dates draw what there is and the hint says the day it starts (`heldFrom`). Each line has a colour of its own, up to 13 | none |
+| GA12.12 | Conversion hours card | A line each weekday across 24 hours, with "was" when comparing. A menu ("Days: Every day") picks the days | Source: Google Analytics website · Report: Explore, Day of week by Hour, Event count of the event (or Sessions) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions with the event where Google Analytics counts it once a visit, else Event count; Sessions | Fetched: `collectPeriod` (lists eventHour, totalHour) · Saved: `googleAnalyticsPeriods` · Read: `googleAnalyticsEventReads.ts:analyticsEventHours` · Worked out: Conversions is counted as GA12.7 counts it, since 18 December 2026; "Visits" here is every visit to the website, not visits that did it | none |
 
 - **The table** (an event only): opens on Times; every heading sorts; search inside the box. Pages show as blue
   addresses, linked when the key starts with `~`; links show as outside links. Download: name, the full address for
   pages, Times, People, Change.
 - **Every chart:** each has a hover readout. No chart offers last year.
-- **Links:** pages → GA9. Back always goes to GA10, even from GA17. The boxes open nothing.
+- **Links:** pages → GA9. Back goes to where it came from (`useBackTo`): GA18 for an event opened from Connection's
+  list since 17 December 2026, else GA10, even from GA17. The boxes open nothing.
 - **States:** while loading, the event's screen flashes even for a conversion. Live shows "collecting" in the bar. The
   funnel: "Asking Google…", then the answer; a saved refusal shows "Google couldn't say this time" for up to a week; a
   failed action shows a warning while the box still says "Asking Google…". "Nothing else counts as a conversion yet"
@@ -1048,8 +1071,8 @@ menus are under each screen.
     recorded. The sale (a Select, opening on purchase).
   - Chart Show (`chartShow`): Left in basket, Products sold, Selling more, Selling less. Chart Category
     (`chartCategory`): Every category, then each named category.
-  - Table view (`table`, a `SiteViewSwitch`): Products or Categories. Show (`show`, a one-choice Select): Every product,
-    Selling, Added but not bought. Category (`category`, a one-choice Select, only when there are categories).
+  - Table view (`table`, a `SiteViewSwitch`): Products or Categories. Show (`show`, a tick list since 18 December 2026): Every product,
+    Selling, Added but not bought. Category (`category`, a tick list since 18 December 2026, only when there are categories).
   - Search (`q`, word starts, on the server), sort, pager, Download. The header's Chart step does nothing here.
 - **Automated tests:** `A/productsClickThrough.test.tsx`; `A/googleAnalyticsSecondRoundLook.test.tsx` "25 · Products";
   `convex/googleAnalyticsProducts.test.ts`, `convex/googleAnalyticsProductPage.test.ts`,
@@ -1062,8 +1085,8 @@ menus are under each screen.
 | GA13.2 | Box: Visits that bought (or Visits with {sale}) | Sessions with the sale event, as a share of the busiest step | Source: Google Analytics website · Report: Explore → Free form, rows Event name, value Sessions, filtered to the sale event · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Sessions with purchase (or the sale chosen) | Fetched: as GA13.1 · Saved: as GA13.1 · Read: `analyticsProducts` · Worked out: the sale's visits. Not GA2.2, which counts Ecommerce purchases | GA12.8 (for purchase) |
 | GA13.3 | Box: Added but not bought | Products added to a basket and never bought, out of those added | Source: Google Analytics website · Report: Reports → Monetisation → E-commerce purchases, Item name with Item category · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: rows with Items added to cart above 0 and Items purchased 0 | Fetched: `collectPeriod` (list product: Item name, Item category, item metrics) · Saved: `googleAnalyticsPeriods` (slot `product\|…`) · Read: `analyticsProducts` · Worked out: a count of rows (name and category) | GA13.6 (Show = Added but not bought) |
 | GA13.4 | Chart: Bought or left behind | A bar for each step: orange ended with the sale, grey left without it | Source: Google Analytics website · Report: Explore → Free form, rows Event name, value Sessions, filtered to each step and the sale · Filters: Country = home country, Hostname = own and conversion addresses, Device category as chosen · Dates: as chosen · Figure: Sessions | Fetched: as GA13.1 · Saved: as GA13.1 · Read: `analyticsProducts` · Worked out: the lesser of sale and step; the greater of 0 and step − sale | GA13.1 |
-| GA13.5 | Chart: products | The top 10 products: Left in basket, Products sold, Selling more or Selling less | Source: Google Analytics website · Report: E-commerce purchases, Item name · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen, compare to the preceding period · Figure: Items purchased, Items added to cart | Fetched: as GA13.3 · Saved: as GA13.3 · Read: `analyticsProductChart` · Worked out: Left = added − bought; a move = bought now − before (`CHART_ROWS = 10`) | GA13.6 |
-| GA13.6 | Table | Product (category under it) or Category, Bought, % of items sold, Added | Source: Google Analytics website · Report: E-commerce purchases, Item name with Item category as a second dimension · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Items purchased, share of all Items purchased, Items added to cart | Fetched: as GA13.3 · Saved: as GA13.3 · Read: `analyticsProductList` · Worked out: share = row ÷ every item sold; categories add products up, blank ones under "(not set)" | GA13.3, GA13.5, GA9.5 |
+| GA13.5 | Chart: products | Up to 10 products, fewer in a small category: Left in basket, Products sold, Selling more or Selling less | Source: Google Analytics website · Report: E-commerce purchases, Item name · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen, compare to the preceding period · Figure: Items purchased, Items added to cart | Fetched: as GA13.3 · Saved: as GA13.3 · Read: `analyticsProductChart` · Worked out: Left = added − bought; a move = bought now − before (`CHART_ROWS = 10`). Names that start the same show the part that differs (`src/lib/tellApart.ts`) | GA13.6 |
+| GA13.6 | Table | Product (category under it) or Category, Bought, % of items sold, Added | Source: Google Analytics website · Report: E-commerce purchases, Item name with Item category as a second dimension · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Items purchased, share of all Items purchased, Items added to cart | Fetched: as GA13.3 · Saved: as GA13.3 · Read: `analyticsProductList` · Worked out: share = row ÷ every item sold; categories add products up, blank ones under "(not set)". Download: the whole list, read a part at a time (`analyticsProductListAll`, `DOWNLOAD_PART`). Names that start the same show the part that differs | GA13.3, GA13.5, GA9.5 |
 
 - **The table:** opens on Bought, most first; every heading sorts the whole list. A product row looks for its page
   (`bestPageFor`: at least 0.75 of the address's words and 3 words) and opens GA9, else GA8 searched for the name. A
@@ -1108,11 +1131,11 @@ menus are under each screen.
     while, Scrolling to the bottom), Channels (`dotChannels`), Visits from (`across`) and Events from (`up`): half, the
     middle, twice. These move the group lines, so the boxes, the table's group, the map and the eye change too.
   - Map: Count (`count`), Colour shows (`colour`), Show (`group`).
-  - Table: search (in the browser), Show (`group`, a one-choice Select), Classification (`classification`, only with
+  - Table: search (in the browser), Show (`group`, a tick list since 18 December 2026), Classification (`classification`, only with
     more than one Service classification, narrows the whole page), sort, pager, Download.
 - **Automated tests:** `A/servicesPage.test.tsx`; `convex/googleAnalyticsServiceReads.test.ts`,
   `convex/utils/serviceGroups.test.ts`; fixture `convex/utils/sees/servicesPeriods.test.ts`
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Pass on its visits; its dots not checked. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -1157,13 +1180,13 @@ menus are under each screen.
   - the table: `analyticsListPage` with the visitor list, plus "Lands most on" (`withVisitorLands` →
     `readVisitorMap`); `analyticsListAll` for the download
   - writes: `hakkenAdvice.noteAdvice` once a day on viewing (`keep` on)
-- **Controls:** View (`view`, a `SiteViewSwitch`): New or returning, Browser, Operating system, Age, Gender, Interest;
+- **Controls:** Show (`view`, a drop-down since 17 December 2026): New or returning, Browser, Operating system, Age, Gender, Interest;
   the bar chart's By menu shares it. Compare with on each chart (kept while open): the dates before or Nothing; no last
   year. Search (`q`, on the server), sort (opens on Visits), pager, Download.
 - **Automated tests:** `A/googleAnalyticsSecondRoundLook.test.tsx` "15 · Visits"; `convex/googleAnalyticsReads.test.ts`,
   `convex/googleAnalyticsHistory.test.ts`, `convex/googleAnalyticsSecondRoundLoad.test.ts`;
   `convex/utils/sees/pageFindingsPeriods.test.ts` (moreHandlesVisits). No test file for `visits/page.tsx` itself.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Pass, fault 8. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -1171,19 +1194,18 @@ menus are under each screen.
 | GA15.2 | Box: New visits | Visits from new people | Source: Google Analytics website · Report: Explore → Free form, New / returning by Sessions · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions, new | Fetched: `collectPeriod` (list visitorType: newVsReturning) · Saved: `googleAnalyticsPeriods` (slot `visitorType\|…`) · Read: `analyticsVisitors` · Worked out: the "new" row | GA15.8 |
 | GA15.3 | Box: Returning visits | Visits from people who came before | Source: Google Analytics website · Report: Explore → Free form, New / returning by Sessions · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions, returning | Fetched: as GA15.2 · Saved: as GA15.2 · Read: as GA15.2 · Worked out: the "returning" row. New plus returning can be a little off GA15.1 ("(not set)") | GA15.8 |
 | GA15.4 | Box: Visits a person | Visits ÷ people | Source: Google Analytics website · Report: Explore, Sessions and Total users · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions ÷ Total users (Google's own card uses active users) | Fetched: `collectPeriod` (list total) · Saved: `.visits`, `.people` · Read: `analyticsVisitors` · Worked out: the ratio | none |
-| GA15.5 | Chart: New and returning visits each day | Two lines, the dates before dashed grey | Source: Google Analytics website · Report: Explore, rows Date and New / returning, Sessions · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions | Fetched: `collectDays` (list visitorType) · Saved: `googleAnalyticsDays`, `googleAnalyticsHistory` · Read: `analyticsVisitorDays` → `readDayPoints` · Worked out: a point a step | GA15.2, GA15.3 |
-| GA15.6 | Map: What people looked at | Views by classification | Source: none, Hakken's own · Check: add All pages' views by classification | Fetched: `collectPeriod` (list page) · Saved: `googleAnalyticsPeriods` · Read: `analyticsPageKindViews` · Worked out: views summed by kind | GA8.8 |
-| GA15.7 | Chart: Who visits, by … | Bars of visits for the list chosen, grey for before; age, gender and interest leave unknowns out | Source: Google Analytics website · Report: Reports → User → Demographic details (Age, Gender, Interests) or Tech details (Browser, Operating system) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions | Fetched: `collectPeriod` (lists browser, system, age, gender, interest) · Saved: `googleAnalyticsPeriods` · Read: `analyticsVisitorBars` · Worked out: rows with visits, most first; interests cut to 8 | GA15.8 |
-| GA15.8 | Table | Visitor (or Browser, Operating system, Age, Gender, Interest), People, Visits, Engaged, Conversions, Change, Lands most on | Source: Google Analytics website · Report: as GA15.7 · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Total users, Sessions, Engagement rate, Event count of the ticked events | Fetched: as GA15.7 · Saved: as GA15.7 · Read: `readListPage` → `readAnalyticsList` → `withVisitorLands` · Worked out: "", "unknown" and "(not set)" folded into one Unknown row, "(other)" kept apart; Lands most on for the top 8 groups only | GA15.7 |
+| GA15.5 | Chart: New and returning visits each day | Two lines, the dates before dashed grey | Source: Google Analytics website · Report: Explore, rows Date and New / returning, Sessions · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions | Fetched: `collectDays` (list visitorType) · Saved: `googleAnalyticsDays`, `googleAnalyticsHistory` · Read: `analyticsVisitorDays` → `readDayPoints` · Worked out: a point a step; a week on Monthly is shared as GA2.5 | GA15.2, GA15.3 |
+| GA15.6 | Map: What people looked at | Views by classification. Each is named once: in its box, or in the line under the map where the box has no room (as GA3.9) | Source: none, Hakken's own · Check: add All pages' views by classification | Fetched: `collectPeriod` (list page) · Saved: `googleAnalyticsPeriods` · Read: `analyticsPageKindViews` · Worked out: views summed by kind | GA8.8 |
+| GA15.7 | Chart: Who visits, by … | Bars of visits for the list chosen, grey for before; age, gender and interest leave unknowns out. With no grey bars, and a line saying so, where Google knew under half as large a share of the visits in one set of dates as in the other (`googleAnalyticsVisitorShare.ts`, since 18 December 2026). Google has sent no interests for any website since 4 December 2026 | Source: Google Analytics website · Report: Reports → User → Demographic details (Age, Gender, Interests) or Tech details (Browser, Operating system) · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Sessions | Fetched: `collectPeriod` (lists browser, system, age, gender, interest) · Saved: `googleAnalyticsPeriods` · Read: `analyticsVisitorBars` · Worked out: rows with visits, most first; "", "unknown" and "(not set)" are one Unknown bar (`byVisitorGroup`), as GA15.8's row; interests cut to 8; where Google names nobody, the chart and the table say so, never "No visits" | GA15.8 |
+| GA15.8 | Table | Visitor (or Browser, Operating system, Age, Gender, Interest), Visits, Engaged, Conversions, Change. Lean since 17 December 2026: People and Lands most on are in the CSV, and Lands most on is on GA19. Change is a dash where GA15.7 draws no grey bars | Source: Google Analytics website · Report: as GA15.7 · Filters: Country = home country, Hostname = own addresses, Device category as chosen · Dates: as chosen · Figure: Total users, Sessions, Engagement rate, Event count of the ticked events | Fetched: as GA15.7 · Saved: as GA15.7 · Read: `readListPage` → `readAnalyticsList` → `withVisitorLands` · Worked out: "", "unknown" and "(not set)" folded into one Unknown row, "(other)" kept apart; on Age, Gender and Interest, a 0 reads "–" with a line above the table where the list holds fewer conversions than the website (`heldBackConversions`, since 18 December 2026); Lands most on as GA19.4 | GA15.7 |
 
-- **The table:** opens on Visits; Lands most on doesn't sort; Conversions shows a count over "{rate} of visits". Rows
-  open nothing. CSV: Name (the raw label), People, Visits, Engagement rate (%), Conversions, Change in visits (%), Lands
+- **The table:** opens on Visits; Lands most on doesn't sort; Conversions shows a count over "{rate} of visits". A row
+  opens GA19 for that group, keeping `view`. CSV: Name (the raw label), People, Visits, Engagement rate (%), Conversions, Change in visits (%), Lands
   most on.
 - **Every chart:** each has a hover. Compare with offers the dates before or Nothing only.
 - **Links:** only the eye's, to GA4, GA7, GA8 and GA10.
 - **States:** the shared gate with no `newestDay`. visitorType not built: the "preparing" notice. A list answering
-  "LIVE": the bars wait. No day points: the chart's empty words. Every age and gender unknown: the "signals off" notice.
-  Custom dates ask Google for these lists (Trap 12). A failed read shows the dashboard's error screen.
+  "LIVE": the bars wait. No day points: the chart's empty words. Every age and gender unknown: the "signals off" notice. A failed read shows the dashboard's error screen.
 - **Against the source:** Google Analytics → Reports → User → Demographic details and Tech details, standard filters,
   Sessions. New and returning need Explore (New / returning). Known gaps: Google withholds groups under its thresholds,
   above all age, gender and interests, and the screen never says so; unknowns are folded; people don't add up across
@@ -1200,32 +1222,33 @@ menus are under each screen.
   menu "Tracking health", the eye's links on other screens, GA17's back
 - **Reads:** `googleAnalyticsConnect.ts:googleAnalyticsStatus` → `googleAnalyticsConnections.health` (`checkedAt`,
   `checks`). Nothing else. The checks are worked out by `googleAnalyticsHealth.ts:runHealthChecks` from saved figures,
-  at the end of a first or weekly run, after a fill first adds the event list or after Save on GA18. They ask Google
+  at the end of a first run and of every whole nightly run, after a fill first adds the event list or after Save on GA18. They ask Google
   nothing and fetch nothing from the website. Only the weekly run's `hostVisits` and `hostConversions` asks
   (`googleAnalyticsAgentRun.ts`) reach Google.
-- **Controls:** Figure (`figure`, a one-choice Select, "Every figure"): visits, came, events, pages. Result (`result`, a
-  one-choice Select, "Every result"): off, none, good. Search (`q`), sort (Check, Result opening by rank, Affects),
+- **Controls:** Figure (`figure`, a tick list since 18 December 2026, "Every figure"): visits, came, events, pages. Result (`result`, a
+  tick list since 18 December 2026, "Every result"): off, none, good. Search (`q`), sort (Check, Result opening by rank, Affects),
   pager in the browser, Download. No header menus.
 - **Automated tests:** `A/googleAnalyticsLook.test.tsx` "9 · Tracking health" (three tests);
   `convex/googleAnalyticsHealth.test.ts`; `convex/googleAnalyticsCollect.test.ts` (other addresses, counted again);
   `convex/googleAnalyticsReads.test.ts`; `convex/utils/sees/googleAnalyticsTrackingHealth.test.ts`. No direct tests of
-  the stopped, sudden fall or unknown share thresholds.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+  the stopped or sudden fall thresholds.
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Fault 3, fixed in code the same day, on screen after the next nightly run. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
 | GA16.1 | Header: "Checked every week, last on {when}" | When the checks last ran | Source: none, Hakken's own · Check: equals the last weekly run's end | Fetched: none · Saved: `googleAnalyticsConnections.health.checkedAt` · Read: `googleAnalyticsStatus` · Worked out: shown as a date | none |
-| GA16.2 | Box: Visits | Stopped, Dropped with a share or All good | Source: Google Analytics website · Report: Explore, rows Date, Sessions · Filters: Country = home country, Hostname = own addresses · Dates: the 14 days before the settled day, and the last 7 days against the 4 weeks before · Figure: Sessions | Fetched: `collectDays` (list total) · Saved: `googleAnalyticsDays` · Read: `googleAnalyticsHealth.ts:runHealthChecks` → `health.checks` · Worked out: TRACKING_STOPPED (the settled day, newest − 2, at nought after 14 steady days); SUDDEN_FALL (a fall of 40% or more on 100 visits a week or more) | GA16.6 |
-| GA16.3 | Box: Where visitors came from | "{known} in 100" | Source: Google Analytics website · Report: Traffic acquisition (Unassigned) and Landing page ((not set)) · Filters: Country = home country, Hostname = own addresses · Dates: last 30 days, and this month or last month · Figure: Sessions | Fetched: `collectDays` (list channel) and `collectPeriod` (list landing) · Saved: `googleAnalyticsDays`, `googleAnalyticsPeriods` · Read: `runHealthChecks` (TOO_MUCH_UNKNOWN) · Worked out: 100 − round(unknown share × 100); the larger of Unassigned and "(not set)" landing visits ÷ 30 days of visits; fails over 5% | GA4.8 |
+| GA16.2 | Box: Visits | Stopped, Dropped with a share or All good | Source: Google Analytics website · Report: Explore, rows Date, Sessions · Filters: Country = home country, Hostname = own addresses · Dates: the 14 days before the settled day, and the last 7 days against the 4 weeks before · Figure: Sessions | Fetched: `collectDays` (list total) · Saved: `googleAnalyticsDays` · Read: `googleAnalyticsHealth.ts:runHealthChecks` → `health.checks` · Worked out: TRACKING_STOPPED (the settled day, newest − 2, at nought, after 14 days with no more than one at nought, counted back from the last day with visits); SUDDEN_FALL (a fall of 40% or more on 100 visits a week or more) | GA16.6 |
+| GA16.3 | Box: Where visitors came from | "{known} in 100" | Source: Google Analytics website · Report: Traffic acquisition (Unassigned) and Landing page ((not set)) · Filters: Country = home country, Hostname = own addresses · Dates: last 30 days · Figure: Sessions | Fetched: `collectDays` (lists channel and landingKind) · Saved: `googleAnalyticsDays` · Read: `runHealthChecks` (TOO_MUCH_UNKNOWN) · Worked out: 100 − round(unknown share × 100); the larger of Unassigned (as Channels shows it, so without the assistants' visits) ÷ the channels' visits and visits with no first page ÷ the first pages' visits, both over the same 30 days (a website holding no first pages by the day: this month's or last month's, out of that month's own visits); fails over 5%. Which of the two it is is kept as the check's only name (`FIRST_PAGE` or `CHANNEL`), and the words under the box, GA17 and the eye say that one | GA4.8 |
 | GA16.4 | Box: Events | "{happened} of {total}" | Source: Google Analytics website · Report: Events · Filters: Country = home country, Hostname = own and conversion addresses · Dates: the last 90 days (12 months on a quiet website) · Figure: Event count | Fetched: `collectDays` (list event) · Saved: `googleAnalyticsDays` · Read: `runHealthChecks` (NEVER_HAPPENS) · Worked out: counted events with any count | GA18.2 |
-| GA16.5 | Box: Pages | Pages counted again, or All good | Source: Google Analytics website · Report: Pages and screens, Last 3 months · Filters: Country = home country, Hostname = own addresses · Dates: last 3 months · Figure: Views ÷ Sessions by page | Fetched: `collectPeriod` (list page, last3Months) · Saved: `googleAnalyticsPeriods` · Read: `runHealthChecks` (COUNTED_AGAIN) · Worked out: pages of 100 views or more at 1.5 views a visit or more; the top 3 named | GA17.4 |
+| GA16.5 | Box: Pages | Pages counted again, or All good | Source: Google Analytics website · Report: Pages and screens, Last 3 months · Filters: Country = home country, Hostname = own addresses · Dates: last 3 months · Figure: Views ÷ Sessions by page | Fetched: `collectPeriod` (list page, last3Months) · Saved: `googleAnalyticsPeriods` · Read: `runHealthChecks` (COUNTED_AGAIN) · Worked out: pages of 100 views or more at 1.5 views a visit or more, where half a view a visit or more isn't people coming back (`countedAgainAVisit`): views straight from the page itself, and views coming in beyond the visits that started there, which is a tag firing twice (lists pageReferrer and landing, Last 3 months). The top 3 named | GA17.4 |
 | GA16.6 | Table: the 15 checks | Check, Result, What it found, What it affects | Source: none, Hakken's own · Check: each rule in `googleAnalyticsHealth.ts` worked by hand on the saved figures (see the list below) | Fetched: as each check · Saved: `googleAnalyticsConnections.health.checks` · Read: `googleAnalyticsStatus` · Worked out: `eyeData/googleAnalyticsTrackingHealth.ts:healthResult`: good when passing, none for STRANGERS and NO_VALUE, off for the rest | GA16.2 to GA16.5 |
 
 - **The 15 checks** (`googleAnalyticsSchema.ts:HEALTH_CHECKS`): NOTHING_COUNTED (no event ticked); NO_VALUE (counted
   events with no value, their times over 35 days); TRACKING_STOPPED; SUDDEN_FALL; SELF_REFERRAL and PAYMENT_REFERRALS
   (from 30 days of channel days); TOO_MUCH_UNKNOWN; STRANGERS (other hosts in `hostVisits`, every country);
   COUNTED_AGAIN; SOMETHING_ELSE (a counted event copying link clicks day for day); ENQUIRY_UNCOUNTED; NEVER_HAPPENS;
-  CONVERSIONS_ELSEWHERE (from `hostConversions`); COUNTED_TWICE (two events counting nearly the same each day);
+  CONVERSIONS_ELSEWHERE (from `hostConversions`); COUNTED_TWICE (two events counting nearly the same each day in any 30 days of the 92 kept, and still within half of
+  each other in the newest 30: `countedTwice`);
   STEP_COUNTED (a basket or checkout step counted as a conversion).
 - **The table:** Check, Result (`StatusLabel`), What it found (wraps, doesn't sort), What it affects (`TagLabel`). A row
   opens GA17. CSV: the same four.
@@ -1241,18 +1264,18 @@ menus are under each screen.
 - **Limits** (`convex/googleAnalyticsHealth.ts`): `FALL_SHARE = 0.4`, `FALL_FLOOR = 100`, `UNKNOWN_SHARE = 0.05`,
   `DAYS_READ = 100`, `STEADY_DAYS = 14`, `COUNTED_AGAIN_FLOOR = 100`, `COUNTED_AGAIN_NAMED = 3`, `SOMETHING_ELSE_DAYS =
   5`, `UNCOUNTED_FLOOR = 10`, `SILENT_VISITS = 300`, `LATEST_DAYS = 7`, `HEALTH_PARTS_READ = 10`, `EVENT_DAYS = 30`,
-  `EVENT_DAY_RECORDS = 90`, `COPY_DAYS = 3`, `NEAR_DAYS = 10`, `NEAR_FLOOR = 30`, `NEAR_SHARE = 0.8`, `ELSEWHERE_FLOOR =
-  3`, `SUPER_ADMINS_READ = 500`, `UNREAD_READ = 200`; `utils/sees/analytics.ts:COUNTED_AGAIN = 1.5`.
+  `EVENT_DAY_RECORDS = 280`, `COPY_DAYS = 3`, `NEAR_DAYS = 10`, `NEAR_FLOOR = 30`, `NEAR_SHARE = 0.8`, `STILL_NEAR = 0.5`,
+  `AGAIN_A_VISIT = 0.5`, `BEFORE_PARTS_READ = 40`, `ELSEWHERE_FLOOR = 3`, `SUPER_ADMINS_READ = 500`, `UNREAD_READ = 200`; `utils/sees/analytics.ts:COUNTED_AGAIN = 1.5`.
 
 ### GA17. Google Analytics → Tracking health → a check
 
 - **Address:** `/app/analytics/<siteId>/tracking-health/check?key=<CHECK>&show` · **Opened from:** a row on GA16, the
   eye's links
 - **Reads:** `googleAnalyticsStatus` → `health.checks`, `events`, `hostVisits`, `hostConversions`
-- **Controls:** Show (`show`, a one-choice Select): the events named, or all. An admin sees "Choose your events" → GA18
+- **Controls:** Show (`show`, a tick list since 18 December 2026): the events named, or all. An admin sees "Choose your events" → GA18
   `?change=1`.
 - **Automated tests:** `A/googleAnalyticsLook.test.tsx` "9 · a tracking health check's own screen…"
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Fault 3, fixed in code the same day, on screen after the next nightly run. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -1269,7 +1292,7 @@ menus are under each screen.
 
 ### GA18. Google Analytics → Connection
 
-- **Address:** `/app/analytics/<siteId>/connection?change&kind&q&sort&dir&page&addresses.page` · **Opened from:** the
+- **Address:** `/app/analytics/<siteId>/connection?change&kind&q&sort&dir&page` · **Opened from:** the
   section menu "Connection", the gate panels ("Go to Connection"), `NothingCounted`'s "Choose what counts", GA16's and
   GA17's links, the reconnect banner
 - **Reads:** `googleAnalyticsConnect.ts:googleAnalyticsStatus` (`canManage`, `configured`, `owned`, `host`, the
@@ -1285,26 +1308,26 @@ menus are under each screen.
     checks.
   - Cancel (admin). Disconnect, then a yes or no (`disconnectGoogleAnalytics`, admin): keeps the figures, stops
     collecting.
-  - Events table: Kind (`kind`, a one-choice Select, "Every kind"), search (`q`), sort, Download. Addresses table:
-    search (also `q`), pager (`addresses.page`).
+  - Events table: Kind (`kind`, a tick list since 18 December 2026, "Every kind"), search (`q`), sort, Download. Its Save leaves
+    the addresses as they are.
   - A failed read tries again by itself at 5 minutes, 30 minutes, 2 hours and 6 hours (`READ_AGAIN_MS`).
 - **Automated tests:** `A/googleAnalyticsLook.test.tsx` "11 · not connected yet…", "12 · choose the property…", "13 ·
   choose what counts" (five tests), "14 · Connection", "17 · the first 92 days coming in";
   `convex/googleAnalyticsConnect.test.ts`
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. Pass, one day behind on its events. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
 | GA18.1 | How it works lines | Status, last update, history held, the account and property, what's counted, what's left out | Source: Google Analytics website · Report: Admin → Property details and Data streams · Filters: none · Dates: fixed (now) · Figure: Property name and ID, stream addresses | Fetched: the sign-in callback and `readWhatCounts` · Saved: `googleAnalyticsConnections` (status, property, addresses, `lastCollectedAt`, `historyFrom`) · Read: `googleAnalyticsStatus` · Worked out: as saved | GA1.1, GA1.4 |
-| GA18.2 | Table: events | Tick, Event, Kind, Last 30 days (with a meter), Value each, Worth knowing | Source: Google Analytics website · Report: Admin → Key events and Reports → Engagement → Events · Filters: Country = the main country, Hostname = the website plus its ticked addresses · Dates: the 30 days before the events were read · Figure: Event count; the key event's counting method | Fetched: `readWhatCounts` / `changeWhatCounts` (Admin API key events, then runReport by address) · Saved: `googleAnalyticsConnections.events[]` (`lastThirtyDays`, `keyEvent`, `perVisit`, `analyticsValue`, `hakkenValue`) · Read: `googleAnalyticsStatus` · Worked out: as saved; values 0 to 1,000,000 | GA17.2, GA16.4 |
-| GA18.3 | Table: addresses | Tick, Address, What it is, Times | Source: Google Analytics website · Report: Explore, Hostname by Event count · Filters: Country = the main country · Dates: last 30 days · Figure: Event count | Fetched: `readWhatCounts` (`googleAnalyticsAddressReads.ts`) · Saved: `googleAnalyticsConnections` addresses and conversion addresses · Read: `googleAnalyticsStatus` · Worked out: as saved | GA17.3 |
+| GA18.2 | Table: events | Event, Tick (Counts), Kind, Last 30 days (with a meter), Value each. Since 17 December 2026 the Worth knowing note is on the name's hover and on the event's own page (`useEventNote`), and in the CSV | Source: Google Analytics website · Report: Admin → Key events and Reports → Engagement → Events · Filters: Country = the main country, Hostname = the website plus its ticked addresses · Dates: the 30 days before the events were read · Figure: Event count; the key event's counting method | Fetched: `readWhatCounts` / `changeWhatCounts` (Admin API key events, then runReport by address) · Saved: `googleAnalyticsConnections.events[]` (`lastThirtyDays`, `keyEvent`, `perVisit`, `analyticsValue`, `hakkenValue`) · Read: `googleAnalyticsStatus` · Worked out: as saved; values 0 to 1,000,000 | GA17.2, GA16.4 |
+| GA18.3 | Row: Your addresses | Opens GA22, where the addresses are since 18 December 2026 | Source: none, Hakken's own | none | GA22.1 |
 
-- **The tables:** events sort on name, kind (opening) and times; rows open nothing; CSV: event, google, kind, times,
-  note. Addresses: rows open nothing. Both search boxes use the key `q`.
+- **The tables:** events sort on name, kind (opening) and times; a row opens the event's own page (not while ticking); CSV: event, google, kind, times,
+  note.
 - **Links:** Connect → Google's sign-in; "Choose your events" opens edit mode.
 - **States:** no connection or connecting: an attempt note (declined, missing scope, no property, failed) and the
   connect card. Choosing: one match ("Use this property", "Not this one? See them all") or a list; disabled for anyone
-  but an admin. Counting: the first notice and both tables to edit. Connected: the lines, both tables read-only and
+  but an admin. Counting: the first notice and the events to edit. Connected: the lines, the events read-only and
   Disconnect. Needs reconnecting and Disconnected: the layout's banner, "kept to {day}".
 - **Against the source:** Google Analytics → Admin → Key events and Data streams; Reports → Engagement → Events for the
   last 30 days, with Country and Hostname set. Known gaps: the 30-day counts are fixed when the events were last read,
@@ -1313,6 +1336,100 @@ menus are under each screen.
 - **Limits:** `googleAnalyticsConnect.ts:MOST_VALUE = 1,000,000`, `READ_AGAIN_MS = 5 minutes, 30 minutes, 2 hours, 6
   hours`; `googleAnalyticsAddressReads.ts:MOST_ENQUIRY_EVENTS = 20`; Google's page sizes 200 accounts, 50 streams, 200
   key events.
+
+### GA19. Google Analytics → Visits → a group
+
+- **Address:** `/app/analytics/<siteId>/visits/group?view&key` · **Opened from:** a GA15 table row. Built on
+  17 December 2026.
+- **Reads:** `analyticsListPage` with the list chosen, `q` = the group's name, A to Z, 100 rows (`GROUP_LOOKUP`), then
+  the row whose label is the key. The same read and row as GA15.8, so its figures match that row. A device whose list
+  isn't built reads every device's, as GA15 does.
+- **Controls:** the header's Dates, Device and Country. Back returns to GA15 as it was (`from`, `useBackTo`): its list,
+  table page, sort and search. Opened another way, Back goes to GA15 on `view`.
+- **Automated tests:** `A/googleAnalyticsSecondRoundLook.test.tsx` "15 · a group of visitors' own page";
+  `convex/utils/sees/own/googleAnalyticsVisitorGroup.test.ts`; `pageFindingsPeriods.test.ts` (groupPage).
+- **Checked against the source:** 18 Dec 2026 on ronins.co.uk, Last month against October. New visits only. Pass. [results/2026-12-18-google-analytics-ronins.md](results/2026-12-18-google-analytics-ronins.md)
+
+| Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
+|---|---|---|---|---|---|
+| GA19.1 | Box: Visits | The group's visits, with its change, none where GA15.7 draws no grey bars. Opens GA15 searched for the group | As GA15.8, Sessions | Read: GA15.8's row · Worked out: before is the row's `visitsBefore` | GA15.8, GA15.2 |
+| GA19.2 | Box: Engaged | Engagement rate | As GA15.8, Engagement rate | Read: GA15.8's row | GA15.8 |
+| GA19.3 | Box: Conversions | Ticked events, the conversion rate as a % in its (i), as GA15.8's Conv. rate. Opens Conversions | As GA15.8, Event count of the ticked events | Read: GA15.8's row; "–" where GA15.8 says "–" | GA15.8 |
+| GA19.4 | Box: Lands most on | The classification most of its visits start on, and its share of the visits whose first page is known. The (i) says how many those are when some aren't. "No page recorded" is never the answer. Opens All pages for that classification | Source: none, Hakken's own | Read: `withVisitorLands` → `readVisitorLands` (every group, since 18 December 2026) | none |
+
+- **The eye:** entry `googleAnalytics.visitorGroup`; data `eyeData/googleAnalyticsVisits.ts:visitorGroupEyeData`; own
+  findings `own/googleAnalyticsVisitorGroup.ts`; chat app `chatAppEyes/googleAnalytics.ts` (key `<list>:<group>`).
+  `keep` is off. Its findings: visits up or down, engaged visits (from 10 visits), where its visits start. Not yet
+  pressed for real.
+- **States:** the shared gate. Loading: the four boxes with dashes. List not built: Visits' "preparing" notice. A
+  device's list not built: the collecting notice, every device's figures. A key not in the list: the "none" words, and
+  the eye is handed the group with no visits.
+
+### GA20. Google Analytics → Campaigns → a campaign
+
+- **Address:** `/app/analytics/<siteId>/campaigns/campaign?key=<campaign, U+001F, source / medium>&from&show&did` ·
+  **Opened from:** a GA6 row, map box or square. Built on 18 December 2026.
+- **Reads:** `googleAnalyticsCampaignReads.ts:analyticsCampaignPage` → slots `campaign|<period>|NOW` and `BEFORE`, the
+  slots GA6 reads; `analyticsCampaignChart` with `campaign`. Nothing asks Google.
+- **Controls:** the header's Dates, Device, Country and Chart step. Day chart: Show (`show`) and Compare with, as GA6.5.
+  What people did: Count (`did`: times, for every 100 visits, or the share of visits that did it) and Compare with (the
+  dates before or No comparison; none for the share, as the visits that did a thing aren't held for the dates before). No
+  last year.
+- **Automated tests:** `A/rowPages.test.tsx`; `convex/googleAnalyticsReads.test.ts` "a campaign's own page reads what its
+  row in the table reads"; `convex/utils/sees/own/googleAnalyticsCampaignPage.test.ts` on eight periods.
+- **Checked against the source:** not yet. Its row on GA6 was, on 18 Dec 2026.
+
+| Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
+|---|---|---|---|---|---|
+| GA20.1 | Box: Visits | The campaign's visits and their move; the (i) has its share of all campaign visits. Opens GA6 searched for it | As GA6.8, Sessions | Read: `figures.visits`, `allVisits` | GA6.8 |
+| GA20.2 | Box: Left at once | Visits not engaged ÷ visits, and what it was before | Source: Google Analytics website · Report: Traffic acquisition, Session campaign · Filters: as GA6.8 · Dates: as chosen · Figure: 1 − Engagement rate | Read: `figures.engaged` | GA6.6's hover |
+| GA20.3 | Boxes: Bought and Conversions (a shop), or Events and Per 100 visits | Counted as GA6.8 counts them | As GA6.8 | Read: `figures.bought`, `figures.conversions` | GA6.8 |
+| GA20.4 | Chart: its visits each day | GA6.5 for this campaign alone | As GA6.5, filter Session campaign = the campaign | Read: `analyticsCampaignChart` with `campaign`. Its days add up to within 1% of GA20.1, as Google estimates each | GA20.1 |
+| GA20.5 | Chart: What people did | A bar for each counted event, now and before, the most done first. One thing counted twice, as a sale sent under two names is, has one bar, as on GA6.7 | As GA6.7, this campaign's row | Read: `did`; a shop's purchases are the list's own count. The times add up to GA20.3's Conversions less any thing counted twice | GA6.7 |
+
+- **The eye:** entry `googleAnalytics.campaign`; data `eyeData/googleAnalyticsCampaignPage.ts`; own findings
+  `own/googleAnalyticsCampaignPage.ts`; chat app key: the campaign's name. `keep` is off. Not yet pressed for real.
+- **States:** loading, four boxes with dashes. No visits now or before: "No visits came from this campaign in these
+  dates." A device's list not built: the collecting notice and every device's figures.
+
+### GA21. Google Analytics → All pages → a page → a source
+
+- **Address:** `/app/analytics/<siteId>/all-pages/page/source?key=<the page's ~number>&source=<channel, U+001F,
+  source>&from&show` · **Opened from:** a GA9.11 row. Built on 18 December 2026.
+- **Reads:** `analyticsPage` for the address, `analyticsPageStory` for the sources: the read GA9.11 reads. Nothing asks
+  Google.
+- **Controls:** the header's Dates, Device and Country. Show (`show`): Visits, Pages seen, Time spent, Read any page, Came
+  back, Conversions. No dates before are kept for a source, so there's no comparison.
+- **Automated tests:** `A/rowPages.test.tsx`; `convex/utils/sees/own/googleAnalyticsPageSource.test.ts` on eight periods.
+- **Checked against the source:** not yet. Its row on GA9.11 was, on 18 Dec 2026.
+
+| Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
+|---|---|---|---|---|---|
+| GA21.1 | Boxes: Visits, Pages seen, Time spent, Conversions | The source's row on GA9.11. The (i) has its share of the page's visits, and what the page's other sources had, each by its visits | As GA9.11 | Read: `story.sources` · Worked out: `eyeData/googleAnalyticsPageSource.ts:othersAverage` | GA9.11 |
+| GA21.2 | Chart: This page's sources | The page's ten busiest sources (`SOURCES_DRAWN`), this one always among them and in orange. A name said twice has its channel beside it | As GA9.11 | Read: `story.sources` · Worked out: `sourcesDrawn` | GA9.11 |
+
+- **The eye:** entry `googleAnalytics.pageSource`; data `eyeData/googleAnalyticsPageSource.ts`; own findings
+  `own/googleAnalyticsPageSource.ts`; chat app key `<page>|<source>`. `keep` is off. Not yet pressed for real.
+- **States:** loading, four boxes with dashes. The story not built: "Still being collected…". A source with no visits: the
+  "none" words.
+
+### GA22. Google Analytics → Connection → Your addresses
+
+- **Address:** `/app/analytics/<siteId>/connection/addresses?change&q&page` · **Opened from:** the row under GA18's events.
+  Split off GA18 on 18 December 2026.
+- **Reads:** `googleAnalyticsStatus`. Opening it with `?change=1` asks Google nothing, unlike GA18.
+- **Controls and who may press them:** search (`q`), pager. Change, Save and Cancel (admin). Save
+  (`saveWhatCounts` with `addressesOnly`) leaves the events as they are and never connects a website still choosing them.
+  On a connected website a moved tick collects every figure again. **Never press Save in a test.**
+- **Automated tests:** `A/googleAnalyticsLook.test.tsx` "13 · choose what counts: a shop on its own address ticked…";
+  `convex/googleAnalyticsConnect.test.ts`.
+- **Checked against the source:** as GA18's addresses, 18 Dec 2026.
+
+| Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
+|---|---|---|---|---|---|
+| GA22.1 | Table: addresses | Tick, Address, What it is, Times | Source: Google Analytics website · Report: Explore, Hostname by Event count · Filters: Country = the main country · Dates: last 30 days · Figure: Event count | Fetched: `readWhatCounts` (`googleAnalyticsAddressReads.ts`) · Saved: `googleAnalyticsConnections` addresses and conversion addresses · Read: `googleAnalyticsStatus` · Worked out: as saved | GA17.3 |
+
+- **The eye:** none, as on GA18.
 
 ## Forwards
 

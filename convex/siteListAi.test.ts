@@ -461,10 +461,29 @@ describe("working a question out", () => {
         row("gone", "chatgpt", 9, "2026-09-25", [[c, 9, true]]),
       ],
     );
+    // `times` adds up every answer kept; `latest` counts a question once, when its newest answer named the website (Anthony,
+    // 17 December 2026: the same questions are asked at every check). a was named three times, but only "two"'s newest
+    // answer named it.
     expect(listed).toEqual([{
       engine: "chatgpt", asked: 5, lastDay: "2026-09-24",
-      named: [{ websiteId: a, times: 3 }, { websiteId: b, times: 1 }],
+      named: [{ websiteId: a, times: 3, latest: 1 }, { websiteId: b, times: 1, latest: 1 }],
       newestNamed: [a, b],
+      answered: 2,
     }]);
+  });
+
+  test("counts each question's newest answer once, however often the question was asked", () => {
+    const listed = addUpList(
+      [{ prompt: "one", engines: ["perplexity"] }, { prompt: "two", engines: ["perplexity"] }, { prompt: "three", engines: ["perplexity"] }],
+      ["one", "two", "three"].map((prompt, index) => ({
+        prompt,
+        engines: [{
+          engine: "perplexity" as const, asked: 7, lastDay: "2026-12-02",
+          // Named at every one of seven checks of "one" and "two"; named before, but not at the newest, for "three".
+          sites: [{ websiteId: a, named: index < 2 ? 7 : 5, recommended: 0, warnedAgainst: 0, ...(index < 2 ? { newest: "NAMED" as const } : {}) }],
+        }],
+      })),
+    );
+    expect(listed[0]).toMatchObject({ asked: 21, answered: 3, named: [{ websiteId: a, times: 19, latest: 2 }] });
   });
 });

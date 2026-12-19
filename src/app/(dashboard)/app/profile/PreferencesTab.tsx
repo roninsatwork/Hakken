@@ -9,7 +9,6 @@ import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Select } from "@/src/ui/components/screens/Select";
-import { SegmentedChoice } from "@/src/ui/components/screens/SettingsCard";
 
 type Theme = "light" | "dark" | "system";
 type Setting = "theme" | "language";
@@ -63,13 +62,9 @@ export function PreferencesTab() {
             className: "w-[340px] whitespace-nowrap",
             cell: (row) => (row.key === "theme"
               ? (
-                <SegmentedChoice
-                  label={t("theme.name")}
-                  value={(theme as Theme | undefined) ?? "system"}
-                  options={THEMES.map((value) => ({ value, label: t(`theme.${value}`) }))}
-                  onChange={setTheme}
-                  size="compact"
-                />
+                <Select aria-label={t("theme.name")} value={(theme as Theme | undefined) ?? "system"} onChange={(next) => setTheme(next as Theme)} className="w-[200px]">
+                  {THEMES.map((value) => <option key={value} value={value}>{t(`theme.${value}`)}</option>)}
+                </Select>
               )
               : (
                 <Select aria-label={t("language.name")} value={locale} onChange={(language) => void changeLanguage(language)} className="w-[200px]">

@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState, type ReactNode } from "react";
+import { ArrowRight, Inbox } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { DataTable } from "./DataTable";
 
 /**
  * A short list that lives inside somebody else's panel.
@@ -77,10 +81,25 @@ type CompactListProps<Row> = {
    * clickable inside a cell needs `relative` and `LAYER.RAISED` to sit above the row's link.
    */
   rowLink?: { href: (row: Row) => string | null; label: (row: Row) => string; external?: boolean };
+  /**
+   * The list stands on its own in one thin line, its rows split by fainter ones, and a row that opens a page ends in an
+   * arrow: Worth doing on the Admin Dashboard, which admin drew as rounded, filled cards
+   * (docs/design-system/components/CompactList, agreed 17 December 2026). Without it the list sits inside a panel that
+   * already has its own frame.
+   */
+  framed?: boolean;
+  /**
+   * A list with headings is a table, and draws as one (`DataTable`): its search box in a box of its own above it, its
+   * outline, headings and footer (Anthony, 17 December 2026: "build lean tables and this is our standard going
+   * forward"). These are the words the search box looks through, a row at a time. Left out, the table has no search.
+   */
+  searchText?: (row: Row) => string;
+  /** What the search box says before anything's typed. */
+  searchPlaceholder?: string;
 };
 
 /** A linked row: the whole row lights on hover, as Reading room's panels do. */
-const LINKED_ROW = "relative transition-colors hover:bg-hover";
+const LINKED_ROW = "relative transition-colors hover:bg-foreground/[0.02]";
 
 const HEADER_ROW = "text-[11px] uppercase tracking-[0.08em] text-muted";
 const HEADER_CELL = "font-medium px-4 py-1.5";
@@ -100,6 +119,87 @@ export function CompactList<Row>({
   minWidthClassName = "",
   className = "",
   rowLink,
+  framed = false,
+  searchText,
+  searchPlaceholder,
+}: CompactListProps<Row>) {
+  // A client page's list with headings is a table, and says what its search looks through. Admin's lists keep their
+  // own look until each is redone (docs/design-system/which-version-where.md).
+  if (searchText && columns.some((column) => column.header !== undefined)) {
+    return <ListTable rows={rows} columns={columns} rowKey={rowKey} empty={empty} rowLink={rowLink} searchText={searchText} searchPlaceholder={searchPlaceholder} className={className} />;
+  }
+  return <PlainList rows={rows} columns={columns} rowKey={rowKey} empty={empty} loading={loading} dividers={dividers} density={density} minWidthClassName={minWidthClassName} className={className} rowLink={rowLink} framed={framed} />;
+}
+
+/** The rows a page of a list holds to start, and the other choices, as every Sites table offers them. */
+const LIST_ROWS = [25, 50, 75, 100] as const;
+
+/** A list with headings, drawn as the app's one table. */
+function ListTable<Row>({ rows, columns, rowKey, empty, rowLink, searchText, searchPlaceholder, className }: Pick<CompactListProps<Row>, "rows" | "columns" | "rowKey" | "empty" | "rowLink" | "searchText" | "searchPlaceholder" | "className">) {
+  const t = useTranslations("ui.table");
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [size, setSize] = useState<number>(LIST_ROWS[0]);
+  const found = useMemo(() => {
+    const words = query.trim().toLowerCase();
+    if (!rows || !searchText || !words) return rows;
+    return rows.filter((row) => searchText(row).toLowerCase().includes(words));
+  }, [rows, searchText, query]);
+  const total = found?.length ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / size));
+  const shown = Math.min(page, totalPages);
+  const open = (row: Row) => {
+    const href = rowLink?.href(row);
+    if (!href) return;
+    if (rowLink?.external) window.open(href, "_blank", "noopener,noreferrer");
+    else router.push(href);
+  };
+  return (
+    <DataTable<Row>
+      rows={found?.slice((shown - 1) * size, shown * size)}
+      columns={columns.map((column, index) => ({
+        key: column.key,
+        header: column.header,
+        align: column.align,
+        className: column.className,
+        // The row is a link too, named for a screen reader, laid over the whole row as before.
+        cell: index === 0 && rowLink ? (row: Row) => <>{rowOverlay(row, rowLink)}{column.cell(row)}</> : column.cell,
+      }))}
+      rowKey={rowKey}
+      empty={{ icon: <Inbox className="h-5 w-5" aria-hidden="true" />, label: empty }}
+      search={searchText ? { value: query, onChange: (next) => { setQuery(next); setPage(1); }, placeholder: searchPlaceholder ?? t("search") } : undefined}
+      footer={{ mode: "paged", page: shown, totalPages, totalCount: total, pageSize: size, isLoading: rows === undefined, onPageChange: setPage, numbered: true, rowsChoice: { choices: LIST_ROWS, value: size, onChange: (next) => { setSize(next); setPage(1); } } }}
+      onRowClick={rowLink ? open : undefined}
+      rowClickable={rowLink ? (row) => Boolean(rowLink.href(row)) : undefined}
+      rowClassName={rowLink ? () => "relative" : undefined}
+      className={className}
+    />
+  );
+}
+
+/** A row's own link, over the whole row, for a list whose rows open a page. */
+function rowOverlay<Row>(row: Row, rowLink: NonNullable<CompactListProps<Row>["rowLink"]>): ReactNode {
+  const href = rowLink.href(row);
+  if (!href) return null;
+  const stop = (event: { stopPropagation: () => void }) => event.stopPropagation();
+  return rowLink.external
+    ? <a href={href} target="_blank" rel="noopener noreferrer" aria-label={rowLink.label(row)} onClick={stop} tabIndex={-1} className="absolute inset-0" />
+    : <Link href={href} aria-label={rowLink.label(row)} onClick={stop} tabIndex={-1} className="absolute inset-0" />;
+}
+
+function PlainList<Row>({
+  rows,
+  columns,
+  rowKey,
+  empty,
+  loading,
+  dividers = "rule",
+  density = "regular",
+  minWidthClassName = "",
+  className = "",
+  rowLink,
+  framed = false,
 }: CompactListProps<Row>) {
   const hasHeadings = columns.some((column) => column.header !== undefined);
   const isLoading = rows === undefined;
@@ -113,7 +213,11 @@ export function CompactList<Row>({
   }
 
   return (
-    <div data-part="compact-list" className={`w-full ${minWidthClassName ? "overflow-x-auto" : ""} ${className}`.trim()}>
+    <div
+      data-part="compact-list"
+      data-part-variant={framed ? "framed" : undefined}
+      className={`w-full ${framed ? "border border-line" : ""} ${minWidthClassName ? "overflow-x-auto" : ""} ${className}`.trim()}
+    >
       <table className={`w-full text-left border-collapse ${minWidthClassName}`.trim()}>
         {hasHeadings && (
           <thead>
@@ -137,7 +241,7 @@ export function CompactList<Row>({
             return (
               <tr
                 key={rowKey(row)}
-                className={[dividers === "rule" ? "border-b border-border-dim last:border-b-0" : "", href ? LINKED_ROW : ""].filter(Boolean).join(" ")}
+                className={[dividers === "rule" || framed ? "border-b border-line-faint last:border-b-0" : "", href ? LINKED_ROW : ""].filter(Boolean).join(" ")}
               >
                 {columns.map((column, index) => (
                   <td
@@ -154,6 +258,11 @@ export function CompactList<Row>({
                     {column.cell(row)}
                   </td>
                 ))}
+                {framed && rowLink ? (
+                  <td className="w-10 pr-4 text-right align-middle">
+                    {href ? <ArrowRight className="ml-auto h-3.5 w-3.5 text-muted" aria-hidden="true" /> : null}
+                  </td>
+                ) : null}
               </tr>
             );
           })}

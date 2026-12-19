@@ -10,6 +10,7 @@ import { DAYS_KEPT, fromGoogle, pack } from "./utils/searchConsolePacks";
 import { encodePagesFromAction } from "./holdPageRefs";
 import { keywordPlaces } from "./searchConsoleKeywordBooks";
 import { SEEN_CHUNK } from "./searchConsoleSync";
+import { listsSettled } from "./searchConsoleRunDays";
 import { planParts, startParts } from "./searchConsoleSettlePlan";
 import { settlingNow } from "./searchConsoleSettling";
 import { refillChartPeriods } from "./searchConsoleChartRefill";
@@ -350,8 +351,9 @@ async function refetchStep(ctx: ActionCtx, args: StepArgs): Promise<void> {
     const lines = fromGoogle(rows, list === "pair");
     if (list === "pair") named.push({ day, type, clicks: lines.reduce((sum, row) => sum + row.clicks, 0) });
     // New and lost is kept for web search, in the country's own search-and-page lines: its searches and their pages.
-    // Never the page list, which is every country's (search-console-new-and-lost-audit-2026-11-19.md).
-    if (type === "web" && list === "pair") {
+    // Never the page list, which is every country's (search-console-new-and-lost-audit-2026-11-19.md). Only a day Google
+    // has finished (`listsSettled`, 17 December 2026).
+    if (type === "web" && list === "pair" && listsSettled(day, Date.now())) {
       const note = (into: Map<string, { first: string; last: string }>, key: string) => {
         const was = into.get(key);
         if (!was) into.set(key, { first: day, last: day });

@@ -1,5 +1,7 @@
 "use client";
 
+import { together, updatesFrom } from "@/src/ui/components/charts/ChartUpdates";
+import { analyticsLine, inSentence, partOf } from "../analytics/_components/analyticsUpdates";
 import { useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
@@ -49,12 +51,20 @@ function DashboardVisitsByChannel({ siteId, period }: { siteId: Id<"companyWebsi
     label: formatShortDay(point.day, locale),
     ...Object.fromEntries(ticked.map((channel) => [channel, figure(point, channels.indexOf(channel))])),
   }));
+  const tu = useTranslations("sites.googleUpdates");
+  const countedNames = counted.map((at) => days!.events[at].eventName);
+  const updateLines = ticked.map((channel, at) => analyticsLine({ key: channel, noun: ticked.length === 1 ? inSentence(tm(show)) : channel, count: show === "visits" ? partOf(at, "visits") : (parts) => countedNames.reduce((sum, _, event) => sum + partOf(at, `e${event}t`)(parts), 0) }));
   const series = ticked.map((channel) => ({ key: channel, name: channel, colour: CHANNEL_LINE_COLOURS[channels.indexOf(channel) % CHANNEL_LINE_COLOURS.length] }));
   return (
     <ChartCard
       title={t("title")}
       hint={t("hint")}
       exportName="dashboard-visits-by-channel"
+      updates={{
+        source: updatesFrom(api.googleAnalyticsUpdateChanges.analyticsUpdates, { siteId, device: "", lines: { of: "channels", lines: ticked, rest: false }, events: countedNames }),
+        lines: updateLines,
+        ...(updateLines.length > 1 ? { together: together(updateLines, tu("together")) } : {}),
+      }}
       enoughData={rows.length > 0}
       controls={(
         <ExplorerToolbar controls={[

@@ -7,8 +7,8 @@ detail-header
 select: Keyword research
 figures
   figure: Page rank
-  figure: Referring domains
+  figure: Ref. domains
   figure: Organic traffic
-  figure: Organic keywords
+  figure: Keywords
 settings-card: About this page
   facts

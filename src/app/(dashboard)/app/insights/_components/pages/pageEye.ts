@@ -2,6 +2,9 @@ import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
 import type { StuckKind } from "@/convex/insightsPagesRead";
 import { pathOfUrl } from "@/convex/utils/urlParts";
+import { pageCentralityEye } from "@/convex/utils/sees/eyeData/centrality";
+import type { PageReachRead } from "../../../sites/_components/CentralityPart";
+import { aheadFigures } from "./pageRanksFigures";
 
 /**
  * The short figures Insights → Pages → one page hands its eye (15 December 2026; findings in
@@ -13,6 +16,10 @@ import { pathOfUrl } from "@/convex/utils/urlParts";
 type Detail = NonNullable<FunctionReturnType<typeof api.insightsPages.pageDetail>>;
 type Keywords = FunctionReturnType<typeof api.insightsPages.pageKeywords>;
 type Months = FunctionReturnType<typeof api.insightsPageMonths.pageMonths>;
+type Ranks = FunctionReturnType<typeof api.insightsPageRanks.pageRanks>;
+
+/** Part 07's keywords the eye is handed, the most searched first, as the part lists them. */
+const MOST_OUTRANKED_KEYWORDS = 15;
 
 /**
  * The searches the eye is handed: the most clicks first, as the table opens, then those shown most of the rest, so a
@@ -38,6 +45,8 @@ export function pageEyeData(
   dates: { now: string; comparedWith: string },
   words: { stuck: (kind: StuckKind) => string; engine: (engine: string) => string; month: (month: string) => string },
   months?: Months,
+  ranks?: Ranks,
+  reach?: PageReachRead | null,
 ) {
   const { figures, then } = detail;
   const pair = (now: number | null, before: number | null | undefined) => ({ now, before: before ?? null });
@@ -67,6 +76,9 @@ export function pageEyeData(
       return measure && row.share !== null && row.siteShare !== null ? [{ name: words.stuck(row.kind), measure, pagePercent: row.share, websitePercent: row.siteShare }] : [];
     }),
     months: monthsOf(months, pair, words.month),
+    tracked: trackedOf(ranks),
+    // Part 08, as the part shows it, whatever the dates.
+    centrality: pageCentralityEye(reach),
     answers: [...engines].map(([name, cited]) => ({ name, cited })),
     questions: detail.citations.questions,
     // Every search's clicks and impressions, so a share or a rate is of them all, not of the few handed.
@@ -102,5 +114,37 @@ function monthsOf(
       conversions: pair(now?.conversions ?? null, year?.conversions),
     },
     each: months.months.map((one) => ({ name: name(one.month), clicks: one.clicks, impressions: one.impressions, visits: one.visits, conversions: one.conversions })),
+  };
+}
+
+/**
+ * Part 07 as the page shows it (insights-page-tracked-ranks-plan-2026-12-18.md): the keywords where a tracked website is
+ * above the page on Google at Visibility's newest check, its four boxes' figures and the websites above it on each.
+ */
+export function trackedOf(ranks: Ranks | undefined) {
+  if (!ranks || ranks.state !== "READY") return null;
+  // The boxes' own figures, worked out once for both (`aheadFigures`).
+  const boxes = aheadFigures(ranks);
+  return {
+    checkedOn: ranks.day,
+    keywords: ranks.keywords,
+    // The boxes as part 07 shows them: its keywords, those a tracked website is above the page on, those the page
+    // leads on, and its best position on any of them.
+    keywordsWithTracked: boxes.keywords,
+    outranked: boxes.outranked,
+    youLeadOn: boxes.lead,
+    bestPosition: boxes.best?.position ?? null,
+    bestKeyword: boxes.best?.keyword ?? null,
+    // Tracked websites Visibility hasn't checked yet: no place known, never "not on Google".
+    notCheckedYet: ranks.websites.filter((website) => !website.checked).map((website) => website.host),
+    rows: ranks.rows.slice(0, MOST_OUTRANKED_KEYWORDS).map((row) => ({
+      name: row.keyword,
+      volume: row.volume,
+      position: row.position,
+      checkedOn: row.day,
+      // Each website's own check day: a tracked website Visibility checked on another day says so.
+      above: row.above.map((standing) => ({ name: standing.host, position: standing.position, checkedOn: standing.day })),
+      below: row.below.map((standing) => ({ name: standing.host, position: standing.position, checkedOn: standing.day })),
+    })),
   };
 }

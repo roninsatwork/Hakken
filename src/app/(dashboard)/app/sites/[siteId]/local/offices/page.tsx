@@ -7,7 +7,7 @@ import { Store } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { Change } from "@/src/ui/components/screens/Change";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
-import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figure";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
@@ -47,16 +47,32 @@ const OFFICE_SORTS: SiteSortColumns<OfficeRow, "office" | "rating" | "reviews" |
   mapBox: { value: (row) => row.mapBox.inBox, first: "desc" },
   check: { value: (row) => row.toFix, first: "asc" },
 };
-const searchSorts = (offices: number): SiteSortColumns<SearchRow, string> => ({
+/**
+ * A search's best place on the map across the offices, the office it's from, and how many offices are in the top 3
+ * (Google's local pack) of those it's checked from. A place of 0 is off the map, and null not checked from that office.
+ */
+type SearchShape = { best: number | null; bestAt: number | null; inTop3: number; checked: number };
+function shapeOf(row: SearchRow): SearchShape {
+  let best: number | null = null;
+  let bestAt: number | null = null;
+  row.places.forEach((place, at) => {
+    if (place !== null && place > 0 && (best === null || place < best)) {
+      best = place;
+      bestAt = at;
+    }
+  });
+  const checked = row.places.filter((place) => place !== null).length;
+  const inTop3 = row.places.filter((place) => place !== null && place > 0 && place <= 3).length;
+  return { best, bestAt, inTop3, checked };
+}
+const SEARCH_SORTS: SiteSortColumns<SearchRow, "search" | "volume" | "best" | "inTop3"> = {
   search: { value: (row) => row.keyword, first: "asc" },
   volume: { value: (row) => row.volume, first: "desc" },
-  ...Object.fromEntries(Array.from({ length: offices }, (_, at) => [`office${at}`, { value: (row: SearchRow) => (row.places[at] ? row.places[at] : null), first: "asc" as const }])),
-});
+  best: { value: (row) => shapeOf(row).best, first: "asc" },
+  inTop3: { value: (row) => shapeOf(row).inTop3, first: "desc" },
+};
 const officeNameOf = (row: OfficeRow) => row.town ?? row.name;
 const keywordOf = (row: SearchRow) => row.keyword;
-
-/** Each office's place a search, ten columns at most: past that the table no longer fits the page. */
-const OFFICE_COLUMNS = 10;
 
 /**
  * Visibility → Local → Business profile, every office side by side
@@ -78,11 +94,12 @@ export default function LocalOfficesPage() {
   const options = useQuery(api.siteLocalProfile.businessProfile, { siteId });
 
   const offices = data?.offices as OfficeRow[] | undefined;
-  const shown = (offices ?? []).slice(0, OFFICE_COLUMNS);
+  // `places` holds a place for each office, in this list's order.
+  const shown = offices ?? [];
   const officesSorted = useSiteSortedList(offices, OFFICE_SORTS, { opening: "office", name: officeNameOf, table: "offices" });
   const officesPager = useSitePager(officesSorted.rows, { isLoading: data === undefined, table: "offices" });
   const searches = data?.searches;
-  const searchesSorted = useSiteSortedList(searches, searchSorts(shown.length), { opening: "volume", name: keywordOf, table: "searches" });
+  const searchesSorted = useSiteSortedList(searches, SEARCH_SORTS, { opening: "volume", name: keywordOf, table: "searches" });
   const searchesPager = useSitePager(searchesSorted.rows, { isLoading: data === undefined, table: "searches" });
 
   const reviews = (offices ?? []).reduce((sum, row) => sum + (row.reviews ?? 0), 0);
@@ -96,7 +113,7 @@ export default function LocalOfficesPage() {
   const placeText = (place: number | null) => (place === null ? "–" : place === 0 ? t("notOnMap") : String(place));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<Store className="h-6 w-6 text-brand" />}
         title={tp("title")}
@@ -109,11 +126,11 @@ export default function LocalOfficesPage() {
       <FigureRow>
         <Figure label={t("figures.offices")} value={offices?.length ?? "–"} detail={<span className="text-secondary">{t("figures.officesDetail")}</span>} />
         <Figure
-          label={t("figures.reviews")}
+          label={t("figures.reviewsShort")} about={t("figures.reviews")}
           value={offices ? reviews : "–"}
-          detail={gained === null ? <span className="text-secondary">{tp("figures.reviewsNoWeeks")}</span> : <><Change by={gained} arrow={gained >= 0 ? "up" : "down"} /> <span className="text-secondary">{tp("figures.inThirtyDays")}</span></>}
+          detail={gained === null ? <span className="text-secondary">{tp("figures.reviewsNoWeeks")}</span> : <><Change by={gained} arrow={gained >= 0 ? "up" : "down"} /><FigureNote>{tp("figures.inThirtyDays")}</FigureNote></>}
         />
-        <Figure label={t("figures.mapBox")} emphasis value={tp("figures.of", { count: inBox, of })} detail={<span className="text-secondary">{t("figures.mapBoxDetail")}</span>} />
+        <Figure label={t("figures.mapBox")} value={tp("figures.of", { count: inBox, of })} detail={<span className="text-secondary">{t("figures.mapBoxDetail")}</span>} />
         <Figure label={t("figures.toFix")} value={offices ? toFix : "–"} detail={<span className="text-secondary">{t("figures.toFixDetail", { count: offices?.length ?? 0 })}</span>} />
       </FigureRow>
 
@@ -129,8 +146,8 @@ export default function LocalOfficesPage() {
             { key: "office", header: t("columns.office"), sortable: true, cell: (row) => <BusinessCell name={officeName(row)} sub={[row.address, row.category].filter(Boolean).join(" · ") || null} href={`/app/sites/${siteId}/local?office=${row.listingId}`} /> },
             { key: "rating", header: t("columns.rating"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.rating} text={ratingText(row.rating)} /> },
             { key: "reviews", header: t("columns.reviews"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.reviews} /> },
-            { key: "answered", header: t("columns.answered"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.answered} text={row.answered === null ? undefined : `${Math.round(row.answered * 100)}%`} /> },
-            { key: "photos", header: t("columns.photos"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.photos} /> },
+            // Answered and Photos came off (Seven tables made lean, 17 December 2026): each office's own page has its photos,
+            // Reviews has what was answered, and the download keeps both.
             { key: "mapBox", header: t("columns.mapBox"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.mapBox.inBox} text={tp("figures.of", { count: row.mapBox.inBox, of: row.mapBox.of })} /> },
             { key: "check", header: t("columns.check"), sortable: true, cell: (row) => <StatusLabel tone={row.toFix > 0 ? "warning" : "success"}>{row.toFix > 0 ? t("toFix", { count: row.toFix }) : t("allGood")}</StatusLabel> },
           ]}
@@ -141,7 +158,12 @@ export default function LocalOfficesPage() {
         <DataTable
           rows={searchesPager.pageRows}
           rowKey={(row) => row.keyword}
-          onRowClick={(row) => router.push(listHref("local/maps/search", { keyword: row.keyword }))}
+          // The search's own page, from its best office (Anthony, 17 December 2026, "ok" to making this table lean).
+          onRowClick={(row) => {
+            const at = shapeOf(row).bestAt;
+            const office = at === null ? undefined : shown[at]?.listingId;
+            router.push(listHref("local/maps/search", { keyword: row.keyword, ...(office ? { office } : {}) }));
+          }}
           cardHeader={<TableBar footer={searchesPager.footer} noun="searches" actions={<ListDownload fileName={`${fileBase}-searches`} rows={searchesSorted.rows ?? []} columns={[{ header: t("columns.search"), value: (row) => row.keyword }, { header: t("columns.volume"), value: (row) => row.volume }, ...shown.map((office, at) => ({ header: office.town ?? office.name, value: (row: SearchRow) => placeText(row.places[at]) })), { header: t("columns.top"), value: (row) => row.top.join(" · ") }]} />} />}
           empty={{ icon: <Store className="h-8 w-8 text-muted/30" />, label: t("searchesEmpty") }}
           footer={searchesPager.footer}
@@ -149,14 +171,40 @@ export default function LocalOfficesPage() {
           columns={[
             { key: "search", header: t("columns.search"), sortable: true, className: CUT_COLUMN.first, cell: (row) => <span className="truncate text-[13px] text-foreground">{row.keyword}</span> },
             { key: "volume", header: t("columns.volume"), align: "right", sortable: true, cell: (row) => <FigureCell value={row.volume} /> },
-            ...shown.map((office, at) => ({
-              key: `office${at}`,
-              header: office.town ?? office.name,
-              align: "right" as const,
+            // Lean (17 December 2026): one column for the best place and one for its office, not one column an office.
+            // Every office's place stays in the download, and the search's own page shows each office's map.
+            {
+              key: "best",
+              header: t("columns.best"),
+              align: "right",
               sortable: true,
-              cell: (row: SearchRow) => <FigureCell value={row.places[at]} text={placeText(row.places[at])} />,
-            })),
-            { key: "top", header: t("columns.top"), cell: (row) => <span className="text-[12px] text-secondary">{row.top.join(" · ") || "–"}</span> },
+              cell: (row) => {
+                const { best, checked } = shapeOf(row);
+                return best === null
+                  ? <span title={checked > 0 ? t("notOnMap") : undefined} className="whitespace-nowrap text-[12px] text-muted">{checked > 0 ? t("offMap") : "–"}</span>
+                  : <FigureCell value={best} />;
+              },
+            },
+            {
+              key: "bestFrom",
+              header: t("columns.bestFrom"),
+              cell: (row) => {
+                const at = shapeOf(row).bestAt;
+                const office = at === null ? null : shown[at] ?? null;
+                return <span className="block truncate text-[12px] text-secondary">{office ? officeName(office) : "–"}</span>;
+              },
+            },
+            {
+              key: "inTop3",
+              header: t("columns.inTop3"),
+              align: "right",
+              sortable: true,
+              cell: (row) => {
+                const { inTop3, checked } = shapeOf(row);
+                return <FigureCell value={checked > 0 ? inTop3 : null} text={checked > 0 ? tp("figures.of", { count: inTop3, of: checked }) : "–"} />;
+              },
+            },
+            { key: "top", header: t("columns.top"), className: "max-w-0 w-[30%]", cell: (row) => <span title={row.top.join(" · ") || undefined} data-words="source" className="block truncate text-[12px] text-secondary">{row.top.join(" · ") || "–"}</span> },
           ]}
         />
       </PageSection>

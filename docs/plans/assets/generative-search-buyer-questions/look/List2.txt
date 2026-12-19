@@ -5,13 +5,13 @@ page-header: Buyer questions
 figures
   figure: Buyer questions
   figure: Credits a check
-  figure: Questions where an assistant named you
+  figure: Named you
 notice (info)
+section-bar: Every buyer question
+table-controls
+  search: Search questions…
+  filter: Assistants
+  filter: Show
 table: Question | Volume | Named you | Not named
-  table-bar: Every buyer question
-  table-controls
-    search: Search questions…
-    filter: Assistants
-    filter: Show
   table-footer
     select: Rows per page

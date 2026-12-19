@@ -33,7 +33,7 @@ const AGENTS = [
 afterEach(cleanup);
 
 describe("Agents' approved look", () => {
-  it("Agents, filters down the left", async () => {
+  it("Agents, tick lists beside the search", async () => {
     vi.mocked(usePaginatedQuery).mockImplementation((() => pagedResult(AGENTS)) as never);
     vi.mocked(useQuery).mockImplementation(answerQueries({
       "agentInventory:getAgentFilterCounts": { total: 4, capped: false, what: { all: 4, collect: 1, insights: 1, tasks: 1, own: 1 }, when: { all: 4, schedule: 2, team: 1, asked: 1 }, status: { all: 4, active: 4 } },

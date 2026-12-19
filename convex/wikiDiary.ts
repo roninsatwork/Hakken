@@ -49,7 +49,8 @@ async function diaryPage(
   ctx: QueryCtx,
   companyId: Id<"companies"> | undefined,
   paginationOpts: { numItems: number; cursor: string | null },
-  action: string | undefined
+  action: string | undefined,
+  actions?: string[],
 ) {
   // Paged where the rows are. The screen used to take four hundred audit
   // rows and cut them down in the browser, which is a bill that grows with
@@ -64,6 +65,8 @@ async function diaryPage(
   for (const row of page.page) {
     if (!DIARY_ACTIONS.has(row.actionType)) continue;
     if (action && row.actionType !== action) continue;
+    // The diary's tick list (17 December 2026): the kinds of entry ticked.
+    if (actions && !actions.includes(row.actionType)) continue;
     let pageId: string | null = null;
     let pageTitle: string | null = null;
     if (row.entityType === "wikiPages" && row.entityId) {
@@ -108,11 +111,12 @@ export const listDiaryForCompany = adminQuery({
     companyId: v.id("companies"),
     paginationOpts: paginationOptsValidator,
     action: v.optional(v.string()),
+    actions: v.optional(v.array(v.string())),
   },
   returns: tailShapes.wikiDiaryPageShape,
   handler: async (ctx, args) => {
     assertAdminCanAccessCompany(ctx.user, args.companyId, "Unauthorized Access");
-    return await diaryPage(ctx, args.companyId, args.paginationOpts, args.action);
+    return await diaryPage(ctx, args.companyId, args.paginationOpts, args.action, args.actions);
   },
 });
 
@@ -120,12 +124,13 @@ export const listDiaryForGlobal = adminQuery({
   args: {
     paginationOpts: paginationOptsValidator,
     action: v.optional(v.string()),
+    actions: v.optional(v.array(v.string())),
   },
   returns: tailShapes.wikiDiaryPageShape,
   handler: async (ctx, args) => {
     if (ctx.user.role !== "SUPER_ADMIN" && ctx.user.role !== "READ_ONLY") {
       throw appError("UNAUTHORIZED", "Unauthorized access to the platform wiki");
     }
-    return await diaryPage(ctx, undefined, args.paginationOpts, args.action);
+    return await diaryPage(ctx, undefined, args.paginationOpts, args.action, args.actions);
   },
 });

@@ -90,8 +90,8 @@ const TONE_ICONS: Record<ToastTone, React.ComponentType<{ className?: string }>>
 
 const TONE_STYLES: Record<ToastTone, string> = {
   error: 'border-destructive/30 text-destructive',
-  success: 'border-emerald-500/30 text-emerald-500',
-  info: 'border-border-dim text-foreground',
+  success: 'border-success/30 text-success',
+  info: 'border-line-control text-foreground',
 };
 
 function ToastViewport({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: string) => void }) {
@@ -111,7 +111,7 @@ function ToastViewport({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id:
               initial={{ opacity: 0, y: 12, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.97 }}
-              className={`pointer-events-auto flex max-w-sm items-start gap-3 rounded-2xl border bg-card/95 px-4 py-3 shadow-lg backdrop-blur-xl ${TONE_STYLES[toast.tone]}`}
+              className={`pointer-events-auto flex max-w-sm items-start gap-3 border bg-sidebar px-4 py-3 shadow-[0_12px_32px_rgba(0,0,0,0.45)] ${TONE_STYLES[toast.tone]}`}
             >
               <Icon className="mt-[2px] h-4 w-4 flex-shrink-0" />
               <p className="flex-1 text-[13px] font-light leading-relaxed text-foreground">

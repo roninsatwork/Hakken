@@ -59,7 +59,7 @@ export default function SiteBandMovePage() {
 
   const title = move.from === "none" ? t("cell.titleNew", { to: tb(move.to) }) : t("cell.title", { from: tb(move.from), to: tb(move.to) });
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={<Layers className="h-6 w-6 text-brand" />}

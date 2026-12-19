@@ -8,15 +8,17 @@ figures
   figure: Average rating
   figure: New reviews
   figure: Review responses
-chart-card: Google reviews over time
+chart-card
+  section-bar: Google reviews over time
   filter: Compare: Competitors
   filter: Show: Reviews
   filter: Businesses
+table-download
+  download: Download CSV
+table-controls
+  search: Find a competitor…
+  filter: Show: Reviews
 table: Business | Rating | Reviews | New | Replied | Newest
   table-bar
-    download: Download CSV
-  table-controls
-    search: Find a competitor…
-    filter: Show: Reviews
   table-footer
     select: Rows per page

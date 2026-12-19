@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import { calculateModelCostUsd } from "@/convex/aiCostService";
-import { formatTokenCost } from "./modelAdminUtils";
+import { formatModelPrices, formatTokenCost } from "./modelAdminUtils";
 
 /**
  * The rate the screen prints and the rate the runtime charges are the same
@@ -52,5 +52,13 @@ describe("formatTokenCost", () => {
   test("says nothing rather than zero when a model has no price", () => {
     expect(formatTokenCost(undefined)).toBe("—");
     expect(formatTokenCost(0)).toBe("—");
+  });
+});
+
+describe("formatModelPrices", () => {
+  test("says $0.00 only for a decision model's answers, and a dash for a price nobody has given", () => {
+    expect(formatModelPrices({ providerKey: "google-decisions", standardInputCostBelow200k: 0.1, outputResponseCost: 0 })).toEqual({ in: "$0.10", out: "$0.00" });
+    expect(formatModelPrices({ providerKey: "google", standardInputCostBelow200k: 1.5, outputResponseCost: 0 })).toEqual({ in: "$1.50", out: "—" });
+    expect(formatModelPrices(undefined)).toEqual({ in: "—", out: "—" });
   });
 });

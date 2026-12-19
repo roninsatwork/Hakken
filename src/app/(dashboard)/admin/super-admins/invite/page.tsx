@@ -2,7 +2,9 @@
 
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { ShieldCheck, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { Select } from "@/src/ui/components/screens/Select";
+import { FieldLabel } from "@/src/ui/components/screens/SettingsCard";
 import { useTranslations } from "next-intl";
 import { lazy, Suspense } from "react";
 
@@ -37,23 +39,23 @@ export default function InviteSuperAdminsPage() {
       <InviteDispatchScreen
         role="SUPER_ADMIN"
         roleSelector={
-          <div className="flex flex-col gap-2">
-            <label htmlFor="invite-system-role" className="mt-1 flex items-center gap-2 text-[12px] font-medium text-secondary">
-              {t("roleQuestion")} <ShieldCheck className="w-3.5 h-3.5 text-brand" />
-            </label>
-            <select
+          <div className="flex flex-col gap-1.5">
+            <FieldLabel htmlFor="invite-system-role">{t("roleQuestion")}</FieldLabel>
+            <Select
               id="invite-system-role"
               value="SUPER_ADMIN"
+              onChange={() => {}}
               disabled
-              className="h-[46px] w-full cursor-not-allowed rounded-[12px] border border-border-dim bg-black/20 px-4 text-[14px] text-foreground opacity-50 outline-none"
+              className="w-full"
+              selectClassName="h-[38px] cursor-not-allowed"
             >
               <option value="SUPER_ADMIN">{t("systemSuperAdmin")}</option>
-            </select>
+            </Select>
           </div>
         }
         previewCta={(label) => (
-          /* Stays raw: an inert white-on-black mock inside the email preview — not a themed control. */
-          <button type="button" className="bg-white text-black font-medium px-5 py-2.5 rounded-[10px] text-[13px] pointer-events-none">
+          /* Stays raw: an inert white-on-black mock inside the email preview, not a themed control. Square, as the app's own. */
+          <button type="button" className="pointer-events-none bg-white px-5 py-2.5 text-[13px] font-medium text-black">
             {label}
           </button>
         )}

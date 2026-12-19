@@ -3,16 +3,16 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
-import { stepEnd, unpackNumbers, unpackedPart } from "./utils/searchConsolePacks";
+import { firstDayKept, stepEnd, unpackNumbers, unpackedPart } from "./utils/searchConsolePacks";
 import { firstMonthKept, pageMonthsWanted } from "./searchConsolePageMonths";
 import { periodPartAsText } from "./searchConsolePeriodReads";
 import { lineKeywordsInQuery } from "./searchConsoleKeywordBooks";
 import { decodePages } from "./holdPageRefs";
 import { decryptConnectorToken } from "./connectorTokenCrypto";
 import { finishScheduled } from "@/src/test/finishScheduled";
-import { recentWindow } from "./searchConsoleRunDays";
+import { listsDue, listsDueFrom, listsSettleAt, recentWindow } from "./searchConsoleRunDays";
 import { newestWholeDay, shiftDay } from "./searchConsoleDays";
-import { useFixedDay } from "@/src/test/realTime";
+import { aboutMs, useFixedDay } from "@/src/test/realTime";
 import { ALL_SCOPES, fakeGoogle, row, type Figures, type Google } from "@/src/test/searchConsoleFake";
 
 /**
@@ -34,6 +34,11 @@ const KEY = Buffer.from(new Uint8Array(32).fill(7)).toString("base64");
 const NOW = Date.parse("2026-09-27T09:30:00Z");
 const NEWEST = "2026-09-26";
 const OLDEST = "2025-05-26";
+/**
+ * Four days on, once Google has finished NEWEST's lists: New and lost notes a day's searches and pages only then
+ * (`listsSettled`, Anthony's "A", 17 December 2026), so a test of its register collects at this time.
+ */
+const FINISHED = NOW + 4 * 24 * 60 * 60 * 1000;
 
 const harness = () => convexTest(schema, import.meta.glob("./**/*.*s"));
 type Harness = ReturnType<typeof harness>;
@@ -551,7 +556,14 @@ describe("collecting", () => {
     fakeGoogle({ figures: figures() });
     await signIn(t, admin, siteId);
     await collect(t);
-    const seen = await t.run(async (ctx) => await ctx.db.query("searchConsoleSeen").withIndex("by_hold_country_type_kind_key", (q) => q.eq("companyWebsiteId", siteId).eq("country", undefined)).collect());
+    const register = () => t.run(async (ctx) => await ctx.db.query("searchConsoleSeen").withIndex("by_hold_country_type_kind_key", (q) => q.eq("companyWebsiteId", siteId).eq("country", undefined)).collect());
+    // Collected the morning after: Google hasn't finished 25 and 26 September, so nothing is noted yet ("knop door" on
+    // More Handles, new and then lost, was a search Google dropped once its day was finished).
+    expect(await register()).toEqual([]);
+    // Once it has, the next run fetches those days' lists again and notes them.
+    vi.setSystemTime(FINISHED);
+    await collect(t);
+    const seen = await register();
     // Web results carry no kind of result, as every row held before the others were kept (drift fixes, 2026-10-03).
     // A page from the country's own search-and-page lines (2026-11-19): the home page with "plumber leeds" on 25 September too.
     expect(seen.map((entry) => `${entry.searchType ?? "web"} ${entry.kind} ${entry.key} ${entry.firstDay} ${entry.lastDay}`).sort()).toEqual([
@@ -572,6 +584,7 @@ describe("collecting", () => {
       page: [row(page("/"), 5, 200), row(page("/abroad/"), 0, 100)],
     } } } } });
     await signIn(t, admin, siteId);
+    vi.setSystemTime(FINISHED);
     await collect(t);
     const pages = await t.run(async (ctx) => await ctx.db.query("searchConsoleSeen").withIndex("by_hold_country_type_kind_key", (q) => q.eq("companyWebsiteId", siteId).eq("country", undefined).eq("searchType", undefined).eq("kind", "page")).collect());
     expect(pages.map((entry) => entry.key)).toEqual([page("/")]);
@@ -592,6 +605,7 @@ describe("collecting", () => {
       page: [row(page("/"), 5, 350), row(page("/boilers/"), 0, 50)],
     } } } } });
     await signIn(t, admin, siteId);
+    vi.setSystemTime(FINISHED);
     await collect(t);
     const kept = await t.run(async (ctx) => {
       const lines = (await ctx.db.query("searchConsoleLists").collect())
@@ -910,6 +924,111 @@ describe("collecting", () => {
     expect(await connectionOf(t, siteId)).toMatchObject({ newestDay: "2026-09-27", oldestDay: "2026-06-29" });
     const runs = await t.run(async (ctx) => await ctx.db.query("searchConsoleRuns").collect());
     expect(runs.at(-1)).toMatchObject({ kind: "DAILY", fromDay: "2026-09-23", toDay: "2026-09-27" });
+  });
+
+  test("a day's lists fetched before Google finished them are fetched again once it has, though its totals never changed (data audit, 16 December 2026)", async () => {
+    // ronins.co.uk's searches for 22 to 26 November were fetched the next morning, about four fifths of each day, and
+    // kept: Google's totals for those days were already final, so no night fetched them again.
+    const { t, siteId, admin } = await setup();
+    const google = fakeGoogle({ figures: figures() });
+    await signIn(t, admin, siteId);
+    await collect(t);
+    const listsAt = (day: string) => t.run(async (ctx) => (await ctx.db
+      .query("searchConsoleDays")
+      .withIndex("by_hold_country_type_day", (q) => q.eq("companyWebsiteId", siteId).eq("country", undefined).eq("searchType", "web").eq("day", day))
+      .unique())?.listsAt);
+    // 25 September's lists came in at NOW, before Google finished them: three days after the day ends at UTC−8.
+    expect(await listsAt("2026-09-25")).toEqual(aboutMs(NOW));
+    expect(listsSettleAt("2026-09-25")).toBe(Date.parse("2026-09-29T08:00:00Z"));
+
+    // Google finishes the day: a search it hadn't listed yet, the totals unchanged.
+    google.figures[property].web["2026-09-25"] = { total: row("", 4, 150), query: [row("plumber leeds", 4), row("boiler repair", 0, 20)] };
+    const askedFor25 = (from: number) => google.calls.slice(from).some((call) => {
+      if (!call.url.endsWith("/searchAnalytics/query")) return false;
+      const ask = JSON.parse(call.body) as { startDate: string; endDate: string; dimensions: string[] };
+      return ask.startDate === "2026-09-25" && ask.endDate === "2026-09-25" && ask.dimensions[0] !== "date";
+    });
+
+    // The next night it hasn't finished yet: the day is passed over, as before.
+    vi.setSystemTime(NOW + 24 * 60 * 60 * 1000);
+    let before = google.calls.length;
+    await collect(t);
+    expect(askedFor25(before)).toBe(false);
+    expect(await rowsOf(t, siteId, "query", "2026-09-25")).toEqual([["plumber leeds", 4]]);
+
+    // The night after, it has: the day's lists are fetched again, and noted whole.
+    vi.setSystemTime(NOW + 2 * 24 * 60 * 60 * 1000);
+    before = google.calls.length;
+    await collect(t);
+    expect(askedFor25(before)).toBe(true);
+    expect(await rowsOf(t, siteId, "query", "2026-09-25")).toEqual([["boiler repair", 0], ["plumber leeds", 4]]);
+    expect(await listsAt("2026-09-25")).toEqual(aboutMs(NOW + 2 * 24 * 60 * 60 * 1000));
+
+    // And never again.
+    vi.setSystemTime(NOW + 3 * 24 * 60 * 60 * 1000);
+    before = google.calls.length;
+    await collect(t);
+    expect(askedFor25(before)).toBe(false);
+  });
+
+  test("a day past the last four whose lists came in early is reached back to by the nightly run (data audit, 16 December 2026)", async () => {
+    const { t, siteId, admin } = await setup();
+    fakeGoogle({ figures: figures() });
+    await signIn(t, admin, siteId);
+    await collect(t);
+    const later = Date.parse("2026-10-20T09:30:00Z");
+    const dueFrom = () => t.run(async (ctx) => await listsDueFrom(ctx.db, siteId, undefined, "2026-10-19", later));
+    // 25 and 26 September came in the morning after, before Google finished them: 25 September is the oldest.
+    expect(await dueFrom()).toBe("2026-09-25");
+    // Noted whole, it's left.
+    await t.run(async (ctx) => {
+      for (const day of await ctx.db.query("searchConsoleDays").collect()) await ctx.db.patch(day._id, { listsAt: later });
+    });
+    expect(await dueFrom()).toBeNull();
+    expect(listsDue("2026-09-25", undefined, Date.parse("2026-09-29T07:59:00Z"))).toBe(false);
+    expect(listsDue("2026-09-25", undefined, Date.parse("2026-09-29T08:00:00Z"))).toBe(true);
+  });
+
+  test("the days held before the nightly run noted it are noted from their lines: the earliest of their lists' fetches (data audit, 16 December 2026)", async () => {
+    const { t, siteId, admin } = await setup();
+    fakeGoogle({ figures: figures() });
+    await signIn(t, admin, siteId);
+    await collect(t);
+    await t.run(async (ctx) => {
+      for (const day of await ctx.db.query("searchConsoleDays").collect()) await ctx.db.patch(day._id, { listsAt: undefined });
+      // The searches' own lines fetched again later, on their own (as on 21 November 2026): the day's pairs are still early.
+      for (const line of await ctx.db.query("searchConsoleLists").collect()) {
+        if (line.start === "2026-09-25" && line.list === "query") await ctx.db.patch(line._id, { fetchedAt: NOW + 5 * 24 * 60 * 60 * 1000 });
+        if (line.start === NEWEST) await ctx.db.delete(line._id);
+      }
+    });
+
+    expect(await t.action(internal.searchConsoleListsAt.noteEverywhere, {})).toMatchObject({ scopes: 1 });
+
+    const noted = new Map(await t.run(async (ctx) => (await ctx.db.query("searchConsoleDays").collect())
+      .filter((day) => day.searchType === "web").map((day) => [day.day, day.listsAt ?? null] as const)));
+    expect(noted.get("2026-09-25")).toEqual(aboutMs(NOW));
+    // A day with no lines is left: fetched as a day whose lines are missing.
+    expect(noted.get(NEWEST)).toBeNull();
+  });
+
+  test("Connection reads where the lines begin, never the oldest day collected, which never moves (data audit, 16 December 2026)", async () => {
+    // ronins.co.uk's Connection said each search and page went back to 8 Jul 2026, its oldest day; its lines began on 17 Sep.
+    const { t, companyId, siteId, admin } = await setup();
+    fakeGoogle({ figures: figures() });
+    await signIn(t, admin, siteId);
+    // No line held yet: nothing to say.
+    expect(await admin.query(api.searchConsoleConnect.searchConsoleLinesFrom, { siteId })).toBeNull();
+    await collect(t);
+    await t.run(async (ctx) => {
+      const connection = (await ctx.db.query("searchConsoleConnections").collect())[0];
+      await ctx.db.patch(connection._id, { oldestDay: "2026-05-01" });
+    });
+    // Google showed the website nothing before its first lines, so they reach back to the 90 days kept.
+    expect(await admin.query(api.searchConsoleConnect.searchConsoleLinesFrom, { siteId })).toBe(firstDayKept(NEWEST));
+    expect(await (await person(t, companyId, "USER")).query(api.searchConsoleConnect.searchConsoleLinesFrom, { siteId })).toBe(firstDayKept(NEWEST));
+    const otherAdmin = await person(t, await company(t, "Rival"), "ADMIN");
+    expect(await otherAdmin.query(api.searchConsoleConnect.searchConsoleLinesFrom, { siteId })).toBeNull();
   });
 
   test("a website's kept records are read a page at a time, so a busy one never reads too much at once (2026-10-05)", async () => {

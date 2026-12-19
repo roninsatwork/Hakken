@@ -292,10 +292,14 @@ type GapListRow = {
  * most first) sort too, by `rivalId`; a search it does not rank for is a
  * blank, last whichever way.
  */
-const GAP_SORTS: ListSorts<GapListRow, "keyword" | "volume" | "kd"> = {
+const GAP_SORTS: ListSorts<GapListRow, "keyword" | "volume" | "kd" | "websites" | "best"> = {
   keyword: { value: (row) => row.keyword, first: "asc" },
   volume: { value: (row) => row.volume, first: "desc" },
   kd: { value: (row) => row.difficulty, first: "asc" },
+  // The lean table's two (Anthony, 17 December 2026: "build lean tables and this is our standard going forward"): how
+  // many tracked websites rank for it, the most first, and the best place any of them holds, the top first.
+  websites: { value: (row) => row.rivals.length, first: "desc" },
+  best: { value: (row) => (row.rivals.length > 0 ? Math.min(...row.rivals.map((rival) => rival.position)) : null), first: "asc" },
 };
 
 /** One competitor's column, for the searches it ranks for; blank for the rest. */
@@ -317,7 +321,7 @@ const listContentGapArgs = {
   intent: v.optional(rankIntentValidator),
   /** Only searches at least this many rivals rank for. */
   minRivals: v.optional(v.number()),
-  sort: v.optional(v.union(v.literal("keyword"), v.literal("volume"), v.literal("kd"), v.literal("position"), v.literal("traffic"))),
+  sort: v.optional(v.union(v.literal("keyword"), v.literal("volume"), v.literal("kd"), v.literal("websites"), v.literal("best"), v.literal("position"), v.literal("traffic"))),
   /** The competitor a Position or Traffic order is of, by its Sites page. */
   rivalId: v.optional(v.id("companyWebsites")),
   direction: sortDirectionArg,

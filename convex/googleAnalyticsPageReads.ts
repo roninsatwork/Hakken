@@ -1,8 +1,10 @@
 import { v, type Infer, type ObjectType } from "convex/values";
+import type { Id } from "./_generated/dataModel";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { requireMySite, type SiteReader } from "./siteAccess";
-import { decodePages, isPageRef } from "./holdPageRefs";
+import { decodePages, isPageRef, refsWhere } from "./holdPageRefs";
+import { twinOf } from "./googleAnalyticsPageNumbers";
 import { normalisePage } from "./utils/pageClassification";
 import { MOST_PLOTTED } from "./utils/pageMoves";
 import { readPageKinds } from "./pageKinds";
@@ -218,7 +220,7 @@ const pageMainValidator = v.object({
   viewsBefore: v.union(v.number(), v.null()),
   live: v.boolean(),
   /** A day; or, past 90 days, a week or a month to its `lastDay` (ga-stored-figures-plan.md SF2b). */
-  points: v.array(v.object({ day: v.string(), lastDay: v.optional(v.string()), visits: v.number(), engaged: v.number(), views: v.number(), conversions: v.number(), value: v.number() })),
+  points: v.array(v.object({ day: v.string(), lastDay: v.optional(v.string()), visits: v.number(), engaged: v.number(), views: v.number(), conversions: v.number(), value: v.number(), seconds: v.number() })),
   before: v.array(beforeRowValidator),
 });
 
@@ -252,8 +254,12 @@ export const analyticsPageStory = moduleQuery({
 /**
  * A page's number from its address, for a screen that only has the address: Live's table, whose pages come from Google by title and
  * from the saved pages list by address (live-new-page-plan-2026-11-06.md). A page's own screen reads by number, and an address it
- * doesn't know reads as a page with no views. Only the exact page, and null with none in these dates, which is true of it. The whole
- * list is read to find it, once, when the screen opens, so Live doesn't read it each minute for links nobody may press.
+ * doesn't know reads as a page with no views. Only that page, with or without its last slash, and null with none in these dates,
+ * which is true of it. The whole list is read to find it, once, when the screen opens, so Live doesn't read it each minute for
+ * links nobody may press.
+ *
+ * Given a number instead, the number of the same page's other spelling, when that one has more of its views (`twinKey`): what the
+ * screen asks when the number it was opened by can't be where the page's views are kept (`viewsElsewhere`).
  */
 export const analyticsPageKey = moduleQuery({
   module: MENU_FEATURES.googleAnalytics,
@@ -267,12 +273,46 @@ export async function readPageKey(ctx: SiteReader, args: ObjectType<typeof analy
   const site = await requireMySite(ctx, args.siteId);
   const holdId = site.hold._id;
   const country = await keptCountry(ctx, site.hold, args.country);
+  if (isPageRef(args.page)) return await twinKey(ctx, holdId, args, country);
   const list = await readFor(ctx, holdId, "page", args.period, "NOW", args.device, undefined, country, PAGE_READING);
   if (!list || list === "LIVE") return null;
-  const wanted = normalisePage(args.page);
   const addresses = await decodePages(ctx, holdId, list.rows.map((row) => row.key));
-  const at = addresses.findIndex((address) => normalisePage(address) === wanted);
+  const at = busiestSpelling(list.rows, addresses.map(normalisePage), normalisePage(args.page));
   return at >= 0 ? list.rows[at].key : null;
+}
+
+/** Where a page's path is in a list, with or without its last slash: the spelling with the most views when both are there; -1 for neither. */
+function busiestSpelling(rows: readonly ListRow[], paths: readonly string[], wanted: string): number {
+  const bare = (path: string) => (path.length > 1 ? path.replace(/\/$/, "") : path);
+  const page = bare(wanted);
+  let best = -1;
+  paths.forEach((path, at) => {
+    if (bare(path) === page && (best < 0 || rows[at].views > rows[best].views)) best = at;
+  });
+  return best;
+}
+
+/**
+ * The number most of a page's views are kept under, when that's its other spelling (18 December 2026). Analytics names a
+ * landing page without its last slash, and once a website has numbered both spellings (`numberPages`) its visits are
+ * kept under `/ai-agency` and its views under `/ai-agency/`, with now and then a view or two under the first: every
+ * landing page's link opened a screen with none of them. The dates chosen decide, then the span before; null when the
+ * other spelling has no more views than this one, so a page with no views still says so.
+ */
+async function twinKey(ctx: SiteReader, holdId: Id<"companyWebsites">, args: ObjectType<typeof analyticsPageArgs>, country: string): Promise<string | null> {
+  const [address] = await decodePages(ctx, holdId, [args.page]);
+  const twin = twinOf(address);
+  const [found] = await refsWhere(ctx, holdId, (one) => one === twin);
+  if (!found) return null;
+  const both: PartOnly = { events: new Set(), keep: (key) => key === args.page || key === found.ref };
+  for (const which of ["NOW", "BEFORE"] as const) {
+    const list = await readFor(ctx, holdId, "page", args.period, which, args.device, undefined, country, both);
+    if (!list || list === "LIVE") continue;
+    const viewsOf = (key: string) => list.rows.find((row) => row.key === key)?.views ?? 0;
+    const [own, other] = [viewsOf(args.page), viewsOf(found.ref)];
+    if (own !== other) return other > own ? found.ref : null;
+  }
+  return null;
 }
 
 export async function findPage(ctx: SiteReader, args: Omit<ObjectType<typeof analyticsPageArgs>, "page"> & { page: string }) {
@@ -290,7 +330,7 @@ export async function findPage(ctx: SiteReader, args: Omit<ObjectType<typeof ana
   }
   const path = pathOfAddress(asked);
   const addresses = await decodePages(ctx, holdId, now.rows.map((row) => row.key));
-  const exact = addresses.findIndex((address) => pathOfAddress(address) === path);
+  const exact = busiestSpelling(now.rows, addresses.map(pathOfAddress), path);
   const matches = wordStartMatcher(path.replace(/^\//, "") || "/");
   let best = exact;
   if (best < 0) {
@@ -345,7 +385,7 @@ export async function readPageMain(ctx: SiteReader, args: ObjectType<typeof anal
     live: !stored || !came,
     points: (stored ?? []).map((point) => {
       const { conversions, value } = conversionsOf(point.row, counted);
-      return { day: point.start, ...(point.end !== point.start ? { lastDay: point.end } : {}), visits: point.row.visits, engaged: point.row.engaged, views: point.row.views, conversions, value };
+      return { day: point.start, ...(point.end !== point.start ? { lastDay: point.end } : {}), visits: point.row.visits, engaged: point.row.engaged, views: point.row.views, conversions, value, seconds: point.row.seconds };
     }),
     before: rows,
   };

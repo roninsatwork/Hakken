@@ -1,0 +1,468 @@
+{
+ "bands": {
+  "busy": 1,
+  "busyFewer": 0,
+  "busyVisits": 27,
+  "quiet": 39,
+  "quietMore": 8
+ },
+ "classifications": [
+  {
+   "name": "Brand",
+   "pages": 2,
+   "shop": false,
+   "sorted": true,
+   "views": 50,
+   "viewsBefore": 53
+  },
+  {
+   "name": "AI",
+   "pages": 5,
+   "shop": false,
+   "sorted": true,
+   "views": 27,
+   "viewsBefore": 26
+  },
+  {
+   "name": "Service",
+   "pages": 11,
+   "shop": false,
+   "sorted": true,
+   "views": 25,
+   "viewsBefore": 25
+  },
+  {
+   "name": "Case studies",
+   "pages": 7,
+   "shop": false,
+   "sorted": true,
+   "views": 16,
+   "viewsBefore": 7
+  },
+  {
+   "name": "Content hub",
+   "pages": 4,
+   "shop": false,
+   "sorted": true,
+   "views": 6,
+   "viewsBefore": 53
+  },
+  {
+   "name": "Case study categories",
+   "pages": 5,
+   "shop": false,
+   "sorted": true,
+   "views": 6,
+   "viewsBefore": 2
+  },
+  {
+   "name": "Authors",
+   "pages": 2,
+   "shop": false,
+   "sorted": true,
+   "views": 2,
+   "viewsBefore": 3
+  },
+  {
+   "name": "Insights",
+   "pages": 2,
+   "shop": false,
+   "sorted": true,
+   "views": 2,
+   "viewsBefore": 0
+  },
+  {
+   "name": "Journal",
+   "pages": 1,
+   "shop": false,
+   "sorted": true,
+   "views": 1,
+   "viewsBefore": 0
+  },
+  {
+   "name": "Not sorted yet",
+   "pages": 1,
+   "shop": false,
+   "sorted": false,
+   "views": 1,
+   "viewsBefore": 0
+  },
+  {
+   "name": "Product",
+   "pages": 0,
+   "shop": false,
+   "sorted": true,
+   "views": 0,
+   "viewsBefore": 1
+  }
+ ],
+ "concentration": {
+  "noViews": 129,
+  "noViewsBefore": 135,
+  "pagesForHalf": 4,
+  "pagesForHalfBefore": 3
+ },
+ "from": "2026-12-01",
+ "names": {
+  "allServices": "All your services",
+  "averageMinute": "An average minute",
+  "bought": "Bought",
+  "busiestMinute": "The busiest minute",
+  "conversions": "Conversions",
+  "elsewhere": "Pages that aren't services",
+  "events": "Events",
+  "homePage": "The home page",
+  "landing": "All landing pages",
+  "noEvents": "Services with no events",
+  "noPageRecorded": "No page recorded",
+  "otherChannels": "All the other channels",
+  "peopleShare": "Its share of people last month",
+  "rightNow": "Right now",
+  "serviceVisitsShare": "its share of all service visits",
+  "shareOfChannelVisits": "its share of this channel's visits",
+  "shopPages": "Search, basket and account pages",
+  "square": "Every page in this square",
+  "startedOnAService": "Every visit that started on a service",
+  "tagged": "All campaign visits",
+  "theirVisits": "their share of all visits",
+  "thisPage": "This page",
+  "usualHalfHour": "A usual half hour last month",
+  "usualThisTime": "A usual half hour at this time of the week",
+  "views": "Views",
+  "viewsShare": "Its share of views last month",
+  "visits": "Visits",
+  "website": "The whole website"
+ },
+ "shop": {
+  "pages": 0,
+  "views": 0,
+  "viewsBefore": 0
+ },
+ "spanBefore": {
+  "from": "2026-11-01",
+  "to": "2026-11-16"
+ },
+ "to": "2026-12-16",
+ "website": {
+  "conversions": 5,
+  "conversionsBefore": 6,
+  "engaged": 43,
+  "engagedBefore": 84,
+  "views": 136,
+  "viewsBefore": 170,
+  "visits": 94,
+  "visitsBefore": 160
+ },
+ "pagesGained": {
+  "rows": [
+   {
+    "key": "~nr",
+    "label": "https://www.ronins.example/ai-services/",
+    "views": 4,
+    "viewsBefore": 0,
+    "visits": 4,
+    "visitsBefore": 0,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~q",
+    "label": "https://www.ronins.example/shopify-development-agency/",
+    "views": 4,
+    "viewsBefore": 0,
+    "visits": 3,
+    "visitsBefore": 0,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~nu",
+    "label": "https://www.ronins.example/ai-services/ai-strategy/",
+    "views": 3,
+    "viewsBefore": 0,
+    "visits": 3,
+    "visitsBefore": 0,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~4s",
+    "label": "https://www.ronins.example/case-study/",
+    "views": 6,
+    "viewsBefore": 3,
+    "visits": 5,
+    "visitsBefore": 3,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~1z",
+    "label": "https://www.ronins.example/case-study/pure-hydration/",
+    "views": 3,
+    "viewsBefore": 0,
+    "visits": 4,
+    "visitsBefore": 0,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~11",
+    "label": "https://www.ronins.example/ios-app-development/",
+    "views": 3,
+    "viewsBefore": 0,
+    "visits": 1,
+    "visitsBefore": 0,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~g",
+    "label": "https://www.ronins.example/mobile-app-developers/",
+    "views": 3,
+    "viewsBefore": 0,
+    "visits": 2,
+    "visitsBefore": 0,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~16",
+    "label": "https://www.ronins.example/web3-agency/",
+    "views": 3,
+    "viewsBefore": 0,
+    "visits": 2,
+    "visitsBefore": 0,
+    "conversions": 1,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~j8",
+    "label": "https://www.ronins.example/case-study-category/ecommerce/",
+    "views": 2,
+    "viewsBefore": 0,
+    "visits": 2,
+    "visitsBefore": 0,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~6",
+    "label": "https://www.ronins.example/ux-design-agency/",
+    "views": 2,
+    "viewsBefore": 0,
+    "visits": 2,
+    "visitsBefore": 0,
+    "conversions": 0,
+    "conversionsBefore": 0
+   }
+  ]
+ },
+ "pagesLost": {
+  "rows": [
+   {
+    "key": "~1",
+    "label": "https://www.ronins.example/hub/kapferer-brand-identity-prism/",
+    "views": 3,
+    "viewsBefore": 42,
+    "visits": 4,
+    "visitsBefore": 53,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~0",
+    "label": "https://www.ronins.example/ai-agency/",
+    "views": 14,
+    "viewsBefore": 21,
+    "visits": 14,
+    "visitsBefore": 23,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~t",
+    "label": "https://www.ronins.example/blockchain-development-company/",
+    "views": 0,
+    "viewsBefore": 3,
+    "visits": 0,
+    "visitsBefore": 5,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~3n",
+    "label": "https://www.ronins.example/hub/accessible-design-for-neurodiversity/",
+    "views": 1,
+    "viewsBefore": 4,
+    "visits": 1,
+    "visitsBefore": 6,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~i",
+    "label": "https://www.ronins.example/web-application-development/",
+    "views": 0,
+    "viewsBefore": 3,
+    "visits": 0,
+    "visitsBefore": 3,
+    "conversions": 0,
+    "conversionsBefore": 2
+   },
+   {
+    "key": "~p",
+    "label": "https://www.ronins.example/about-us/",
+    "views": 9,
+    "viewsBefore": 11,
+    "visits": 9,
+    "visitsBefore": 11,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~2a",
+    "label": "https://www.ronins.example/author/anthony/",
+    "views": 1,
+    "viewsBefore": 3,
+    "visits": 1,
+    "visitsBefore": 2,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~10",
+    "label": "https://www.ronins.example/ecommerce-web-development/",
+    "views": 0,
+    "viewsBefore": 2,
+    "visits": 0,
+    "visitsBefore": 2,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~1y",
+    "label": "https://www.ronins.example/hub/how-to-design-an-app/",
+    "views": 0,
+    "viewsBefore": 2,
+    "visits": 0,
+    "visitsBefore": 1,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~2u",
+    "label": "https://www.ronins.example/hub/is-web-development-dying/",
+    "views": 0,
+    "viewsBefore": 2,
+    "visits": 0,
+    "visitsBefore": 2,
+    "conversions": 0,
+    "conversionsBefore": 0
+   }
+  ]
+ },
+ "pagesConversionsLost": {
+  "rows": [
+   {
+    "key": "~j",
+    "label": "https://www.ronins.example/",
+    "views": 41,
+    "viewsBefore": 42,
+    "visits": 39,
+    "visitsBefore": 45,
+    "conversions": 2,
+    "conversionsBefore": 4
+   },
+   {
+    "key": "~i",
+    "label": "https://www.ronins.example/web-application-development/",
+    "views": 0,
+    "viewsBefore": 3,
+    "visits": 0,
+    "visitsBefore": 3,
+    "conversions": 0,
+    "conversionsBefore": 2
+   },
+   {
+    "key": "~p",
+    "label": "https://www.ronins.example/about-us/",
+    "views": 9,
+    "viewsBefore": 11,
+    "visits": 9,
+    "visitsBefore": 11,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "https://www.ronins.example/accessibility/",
+    "label": "https://www.ronins.example/accessibility/",
+    "views": 0,
+    "viewsBefore": 0,
+    "visits": 0,
+    "visitsBefore": 0,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "https://www.ronins.example/ai-agency",
+    "label": "https://www.ronins.example/ai-agency",
+    "views": 0,
+    "viewsBefore": 0,
+    "visits": 0,
+    "visitsBefore": 0,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~0",
+    "label": "https://www.ronins.example/ai-agency/",
+    "views": 14,
+    "viewsBefore": 21,
+    "visits": 14,
+    "visitsBefore": 23,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~nr",
+    "label": "https://www.ronins.example/ai-services/",
+    "views": 4,
+    "viewsBefore": 0,
+    "visits": 4,
+    "visitsBefore": 0,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~nu",
+    "label": "https://www.ronins.example/ai-services/ai-strategy/",
+    "views": 3,
+    "viewsBefore": 0,
+    "visits": 3,
+    "visitsBefore": 0,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "~17",
+    "label": "https://www.ronins.example/ai-software-development-company/",
+    "views": 1,
+    "viewsBefore": 1,
+    "visits": 1,
+    "visitsBefore": 1,
+    "conversions": 0,
+    "conversionsBefore": 0
+   },
+   {
+    "key": "https://www.ronins.example/android-app-development/",
+    "label": "https://www.ronins.example/android-app-development/",
+    "views": 0,
+    "viewsBefore": 0,
+    "visits": 0,
+    "visitsBefore": 0,
+    "conversions": 0,
+    "conversionsBefore": 0
+   }
+  ]
+ }
+}

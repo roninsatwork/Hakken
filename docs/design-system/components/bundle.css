@@ -1,0 +1,5 @@
+/* Static drawings of Hakken's new parts. Each preview carries its own inline values, copied from the Way 4 board;
+   this file only sets the ground and the fonts. Values follow tokens.json. */
+.hk-root { font-family: var(--font-sans, Inter, ui-sans-serif, system-ui, sans-serif); color: var(--text-primary, #ffffff); background: var(--bg-main, #222224); box-sizing: border-box; font-size: 14px; line-height: 1.5; }
+.hk-root *, .hk-root *::before, .hk-root *::after { box-sizing: border-box; }
+.hk-root button { font-family: inherit; }

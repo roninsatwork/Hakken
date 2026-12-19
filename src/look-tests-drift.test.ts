@@ -46,7 +46,8 @@ describe("approved looks", () => {
       "Table.tsx": ['data-part="table"', 'data-part="search"'],
       "TableBar.tsx": ['data-part="table-bar"'],
       "TableControls.tsx": ['data-part="search"', 'data-part="filter"'],
-      "Select.tsx": ['data-part="filter"', 'data-part="select"'],
+      // A chip names its choice as a labelled drop-down ("select") or a filter, by whether it says what it shows (17 December 2026).
+      "Select.tsx": ['data-part={named ? "select" : "filter"}', 'data-part="select"'],
       "TitleSwitch.tsx": ['data-part="title-switch"'],
       "SettingsCard.tsx": ['data-part="settings-card"'],
       "HakkenSeesEye.tsx": ['data-part="sees-eye"'],

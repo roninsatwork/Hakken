@@ -16,7 +16,13 @@
   --color-secondary: var(--text-secondary);
   --color-muted: var(--text-muted);
   --color-hover: var(--bg-hover);
-  
+  /* The new look's thin lines (docs/design-system/README.md, Colour). Thin lines split the page, never boxes:
+     `line-faint` between table rows and in the side menu, `line` round figures, sections and tables, `line-control` the
+     edge of a drop-down, field or open menu. */
+  --color-line-faint: var(--line-faint);
+  --color-line: var(--line);
+  --color-line-control: var(--line-control);
+
   /* Hakken Brand.
      The source variables (--brand, --success-src, --destructive-src, --ring)
      are written by SystemSettingsContext, and :root and .dark below paint
@@ -75,6 +81,10 @@
   --warning-src: #F59E0B;
   --info-src: #38BDF8;
   --ring: #2C2C2E;
+  /* The new look's lines, worked out from the dark look's for a light page. Not drawn yet. */
+  --line-faint: rgba(0, 0, 0, 0.06);
+  --line: rgba(0, 0, 0, 0.1);
+  --line-control: rgba(0, 0, 0, 0.18);
 }
 
 .dark {
@@ -98,13 +108,15 @@
   --warning-src: #F59E0B;
   --info-src: #38BDF8;
   --ring: #E8E4DC;
+  /* The new look's lines (the Way 4 board, 17 December 2026). */
+  --line-faint: rgba(255, 255, 255, 0.08);
+  --line: rgba(255, 255, 255, 0.14);
+  --line-control: rgba(255, 255, 255, 0.22);
 }
 
+/* A flat page, the new look's (docs/design-system/README.md): no glow behind it. */
 body {
-  background: 
-    linear-gradient(rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.02)),
-    radial-gradient(circle at center, var(--radial-inner) 0%, var(--radial-outer) 100%);
-  background-attachment: fixed;
+  background: var(--bg-main);
   color: var(--color-foreground);
   font-family: var(--font-sans);
   scroll-behavior: smooth;
@@ -156,12 +168,6 @@ select {
 /* Ensure buttons within components inherit this if reset */
 button * {
   cursor: inherit;
-}
-
-.dark body {
-  background: 
-    linear-gradient(rgba(10, 10, 10, 0.1), rgba(10, 10, 10, 0.1)),
-    radial-gradient(circle at center, var(--radial-inner) 0%, var(--radial-outer) 100%);
 }
 
 /*

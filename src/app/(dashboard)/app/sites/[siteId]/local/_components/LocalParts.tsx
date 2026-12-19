@@ -10,6 +10,7 @@ import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { formatNumber } from "../../../_components/siteFormat";
 import { sharedSiteQuery } from "../../../_components/useSiteParam";
 import { useSiteId } from "../../../_components/useSite";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 
 /**
  * What Visibility's Local pages share (docs/plans/active/discovery-local-
@@ -92,7 +93,7 @@ export function CitationsLink() {
   return (
     <Link
       href={`/app/sites/${siteId}/local/listings${sharedSiteQuery(params)}`}
-      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[8px] border border-border-dim bg-white/[0.03] px-3 py-1.5 text-[12px] font-medium text-secondary transition-all hover:bg-white/[0.06] hover:text-foreground"
+      className={buttonClasses("quiet", "inline-flex items-center gap-1.5 whitespace-nowrap")}
     >
       {t("citations")}
     </Link>
@@ -103,15 +104,13 @@ export function CitationsLink() {
 export function BusinessCell({ name, sub, href, you }: { name: string; sub: string | null; href?: string; you?: boolean }) {
   const t = useTranslations("sites.local");
   const title = you ? t("you", { name }) : name;
-  return (
-    <span className="flex min-w-0 flex-col">
-      {href ? (
-        <Link href={href} onClick={(event) => event.stopPropagation()} className="text-[13px] text-foreground hover:underline">{title}</Link>
-      ) : (
-        <span className="text-[13px] text-foreground">{title}</span>
-      )}
-      {sub ? <span className="truncate text-[12px] text-secondary">{sub}</span> : null}
-    </span>
+  // One line a row (Anthony, 17 December 2026, of the office's address under its name: "same rule about one line per
+  // row"): the name alone, cut with "…", its address and kind on hover.
+  const hover = [title, sub].filter(Boolean).join(" · ");
+  return href ? (
+    <Link href={href} title={hover} onClick={(event) => event.stopPropagation()} className="block min-w-0 truncate text-[13px] text-foreground hover:underline">{title}</Link>
+  ) : (
+    <span title={hover} className="block min-w-0 truncate text-[13px] text-foreground">{title}</span>
   );
 }
 

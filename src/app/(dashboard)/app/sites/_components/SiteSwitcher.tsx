@@ -30,11 +30,11 @@ export function SiteSwitcher({ siteId, host, holds }: { siteId: string; host: st
       footer={t("keepsPage", { page: tm(`pages.${page.id}`) })}
       triggerLabel={t("open", { host })}
       // The heading's own size and weight rather than a button's.
-      triggerClassName="-mx-2 inline-flex min-w-0 items-center gap-2 rounded-[10px] px-2 py-0.5 text-[length:inherit] font-[inherit] tracking-[inherit] text-foreground hover:bg-foreground/5 hover:text-foreground aria-expanded:bg-foreground/5"
+      triggerClassName="-mx-2 inline-flex min-w-0 items-center gap-2 px-2 py-0.5 text-[length:inherit] font-[inherit] tracking-[inherit] text-foreground hover:bg-foreground/5 hover:text-foreground aria-expanded:bg-foreground/5"
       renderTrigger={(isOpen) => (
         <>
           <span className="truncate">{host}</span>
-          <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-foreground/10">
+          <span aria-hidden="true" className="flex h-6 w-6 shrink-0 items-center justify-center bg-foreground/10">
             <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", isOpen && "rotate-180")} />
           </span>
         </>

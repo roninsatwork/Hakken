@@ -149,12 +149,13 @@ export function SectionMenu({
           const panelId = `section-menu-${group.id}`;
           return (
             <div key={group.id} className="flex flex-col gap-0.5">
+              {/* A thin line under each heading (Anthony, 17 December 2026: "add an underline to all menu headings"). */}
               <Button
                 variant="ghost"
                 aria-expanded={isOpen}
                 aria-controls={panelId}
                 onClick={() => toggle(group.id)}
-                className="flex w-full items-center justify-between rounded-lg px-3 pt-4 pb-1.5 text-[10.5px] font-medium uppercase tracking-[0.12em] text-muted hover:bg-transparent hover:text-foreground"
+                className="mb-1.5 flex w-full items-center justify-between border-b border-line px-3 pt-4 pb-2 text-[11px] font-medium uppercase tracking-[0.08em] text-muted hover:bg-transparent hover:text-foreground"
               >
                 <span>{group.label}</span>
                 <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", isOpen && "rotate-180")} aria-hidden="true" />
@@ -167,7 +168,7 @@ export function SectionMenu({
                         <span
                           key={item.id}
                           aria-disabled="true"
-                          className="flex items-center justify-between gap-2 rounded-[8px] border border-transparent px-3 py-1.5 tracking-wide text-muted/70"
+                          className="flex items-center justify-between gap-2 px-3 py-1.5 text-muted/70"
                         >
                           <span>{item.label}</span>
                           {item.note ? <span className="text-[10px] uppercase tracking-wider">{item.note}</span> : null}
@@ -182,10 +183,10 @@ export function SectionMenu({
                         href={item.href}
                         aria-current={isCurrent ? (currentIds ? "true" : "page") : undefined}
                         className={cn(
-                          // The page being read wears the sidebar's own pill (`navStyles.ts`);
-                          // the rest keep a clear border so nothing shifts when it moves.
-                          "flex items-center justify-between gap-2 rounded-[8px] border px-3 py-1.5 tracking-wide transition-colors",
-                          isCurrent ? cn(NAV_ACTIVE_PILL, NAV_ACTIVE_TEXT) : cn("border-transparent", NAV_IDLE_TEXT),
+                          // The page being read wears the main menu's own mark (`navStyles.ts`): a faint wash and a thin
+                          // cream bar on its left, with no box.
+                          "flex items-center justify-between gap-2 px-3 py-1.5 transition-colors",
+                          isCurrent ? cn(NAV_ACTIVE_PILL, NAV_ACTIVE_TEXT) : cn("hover:bg-foreground/[0.03]", NAV_IDLE_TEXT),
                         )}
                       >
                         <span className="flex items-center gap-2.5">
