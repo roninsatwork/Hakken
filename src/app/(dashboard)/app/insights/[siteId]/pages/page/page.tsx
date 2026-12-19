@@ -78,7 +78,7 @@ export default function InsightsPagePage() {
   const back = usePagesBack(siteId);
   const tCannibalisation = useTranslations("insights.cannibalisation");
   const tCentrality = useTranslations("sites.centrality");
-  const backLabel = back.from === "cannibalisation" ? tCannibalisation("title") : back.from === "centrality" ? menu("insightsCentrality") : t("back");
+  const backLabel = back.from === "cannibalisation" ? tCannibalisation("title") : back.from === "centrality" ? menu("insightsCentrality") : back.from === "freshness" ? menu("insightsFreshness") : t("back");
   const partHref = usePartHref();
   const nameOf = useSpanName();
   const dayWithYear = useDayWithYear();

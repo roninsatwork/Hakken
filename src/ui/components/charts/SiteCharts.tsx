@@ -615,7 +615,7 @@ export function SiteBarChart({
             <Tooltip
               active={google.open ? false : undefined}
               cursor={CHART_CURSOR}
-              content={readout ? <ChartReadoutTooltip title={google.readoutTitle} render={readout} /> : <ChartTooltip title={google.readoutTitle} formatValue={formatValue} seriesLabel={seriesLabel} />}
+              content={readout ? <ChartReadoutTooltip title={google.readoutTitle} render={readout} /> : <ChartTooltip title={google.readoutTitle} formatValue={formatValue} seriesLabel={seriesLabel} colourOf={highlight ? (row) => (highlight.rows(row) ? highlight.colour : undefined) : undefined} />}
             />
             {!keyless && (series.length > 1 || (google.shown && updateKey)) ? (
               <Legend wrapperStyle={{ fontSize: 12 }} itemSorter={inSeriesOrder(series)} content={updateKey ? googleLegend(google, { seriesShown: series.length > 1 }) : undefined} />

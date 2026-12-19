@@ -113,6 +113,25 @@ export const INSIGHTS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { a
     parts: CENTRALITY_PARTS,
     never: CENTRALITY_NEVER,
   },
+  // Insights → Freshness (sitemap-and-freshness-plan-2026-12-18.md, 19 December 2026): written by the specialist whose
+  // discipline is what to do with each page. On a press the words of the old pages shown most are read too (`seesOldPages.ts`).
+  "insights.freshness": {
+    writer: "INSIGHTS_PAGE_DECISIONS",
+    about: "when each page of a website last changed, by the dates in its sitemap, and which old pages people still find on Google",
+    parts: [
+      "the four boxes: the pages over a year old, the clicks Google sent them, their clicks from searches of 5 words or more, and the pages changed in the last 3 months",
+      "the chart: the pages, their clicks or their impressions by how long since each page changed",
+      "the table: each page with the day it last changed, its clicks, how they moved, its impressions and its long-tail clicks",
+    ],
+    never: [
+      "money: what a page or a click is worth",
+      "that changing a page's date moves it up Google: only changing what it says helps a reader",
+      "that a page is out of date because of its age alone: an old page can still be right, so say it only of words the page itself shows",
+      "what a Google update did to the website",
+      "a page that isn't on the website, or a figure the page doesn't show",
+      "changing the pages for them: the eye says which page to look at and what's out of date on it, and the client changes it",
+    ],
+  },
   "insights.seoReport": {
     writer: "INSIGHTS_SEO_REPORT",
     about: "a website's monthly SEO Report: its last 30 days set against the 30 before, from every section's saved figures, written once a month and kept as written",

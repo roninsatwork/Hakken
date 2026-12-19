@@ -39,6 +39,7 @@ import {
   type Row,
 } from "./utils/searchConsolePacks";
 import { pageWithoutSection } from "./utils/searchConsoleViews";
+import { longTailClicks } from "./utils/freshness";
 import { VOLATILITY_IMPRESSIONS, completeDays } from "./utils/searchConsoleVolatility";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
@@ -423,6 +424,7 @@ export type PartToWrite = Packed & {
   tops?: string[];
   kinds?: string[];
   volumes?: number[];
+  longTail?: number[];
   firstKey?: string;
   shown?: number;
 };
@@ -564,7 +566,7 @@ export async function buildSitePeriods(
     }
     while (await ctx.runMutation(internal.searchConsolePeriods.clearPeriodSlot, { ...where, before: builtAt })) { /* until none is left */ }
   };
-  const write = async (searchType: SearchType, list: SearchConsolePeriodList, slot: Slot, rows: Row[] | null, counts?: Counts, facts?: Facts) => {
+  const write = async (searchType: SearchType, list: SearchConsolePeriodList, slot: Slot, rows: Row[] | null, counts?: Counts, facts?: Facts, longTail?: ReadonlyMap<string, number>) => {
     if (rows === null) return await writeParts(searchType, list, slot, null);
     await writeParts(searchType, list, slot, pack(rows, list === "pair" || list === "competing").map((packed) => ({
       ...packed,
@@ -572,6 +574,7 @@ export async function buildSitePeriods(
         counts: packed.keys.map((key) => counts.get(key)?.count ?? 0),
         tops: packed.keys.map((key) => counts.get(key)?.top ?? ""),
       } : {}),
+      ...(longTail ? { longTail: packed.keys.map((key) => longTail.get(key) ?? 0) } : {}),
       // Sites' facts, on the periods the screens list (the ones before are read for the change alone). The home country's
       // own pages carry their page type both sides, as Demand by Classification adds each side up by it without classifications.
       ...(facts && list === "countryPage" ? { kinds: packed.keys.map((key) => facts.get(key)?.kind ?? "UNJUDGED") } : facts && slot.which === "NOW" ? {
@@ -638,6 +641,8 @@ export async function buildSitePeriods(
     const lists = LISTS_OF[searchType];
     settled = await settledOf(searchType);
     const pageCounts = new Map<string, Counts>();
+    // Each page's clicks from long-tail searches, both sides of a period, where its searches were added up (Insights, Freshness).
+    const pageLongTail = new Map<string, Map<string, number>>();
     // Each search's own figures from its own lines where they cover the pairs' days; else from its pairs (`searchLinesCover`).
     const fromSearches = !onlyLong && await searchLinesCover(ctx, companyWebsiteId, country, searchType, newest);
     const fanOutSpans = searchType === "web" && country === undefined ? FAN_OUT_PERIODS.map((period) => daysSpan(period, newest, oldest)) : [];
@@ -730,6 +735,8 @@ export async function buildSitePeriods(
         queryFacts,
       );
       pageCounts.set(slotKey(slot), pagesCounted);
+      // A long span before has no searches asked of Google for it (`nowOnly`), so nothing to add up: none rather than 0.
+      if (searchType === "web" && country === undefined && !(isLong(slot) && slot.which === "BEFORE" && searchesAsked !== null)) pageLongTail.set(slotKey(slot), longTailClicks(pairs));
     }
     // Fan-out's 14 and 28 days (§15, decision 4): web keywords for all countries, no period before.
     if (searchType === "web" && country === undefined && !onlyLong) {
@@ -818,7 +825,7 @@ export async function buildSitePeriods(
         if (rows === undefined) continue;
         // Each page's keywords and top one, from this build's pairs (the country's), for Pages' download (18 November 2026). A
         // settled period asked again here has no pairs added up in this build: its download leaves the two columns empty.
-        await write(searchType, "countryPage", slot, rows, slot.which === "NOW" ? pageCounts.get(slotKey(slot)) : undefined, facts);
+        await write(searchType, "countryPage", slot, rows, slot.which === "NOW" ? pageCounts.get(slotKey(slot)) : undefined, facts, pageLongTail.get(slotKey(slot)));
       }
     }
     // Click rate by position on mobile and on desktop (20 November 2026, search-console-breakdowns-plan-2026-11-20.md):
@@ -904,6 +911,7 @@ export const writePeriodPart = internalMutation({
     tops: v.optional(v.union(v.array(v.string()), v.string())),
     kinds: v.optional(v.array(v.string())),
     volumes: v.optional(v.array(v.number())),
+    longTail: v.optional(v.array(v.number())),
     firstKey: v.optional(v.string()),
     shown: v.optional(v.number()),
     builtAt: v.number(),

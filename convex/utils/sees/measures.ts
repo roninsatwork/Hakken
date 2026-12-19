@@ -238,6 +238,10 @@ const COUNTS: Record<string, Measure> = {
   // words of the website's other pages, its menu and footer left out, and pages counted as one part of a website.
   internalLinks: { words: "internal links", kind: "count" },
   pageCount: { words: "pages", kind: "count" },
+  // Insights → Freshness (own/insightsFreshness.ts; sitemap-and-freshness-plan-2026-12-18.md).
+  longTailClicks: { words: "long-tail clicks", kind: "count" },
+  oldPageClicks: { words: "clicks to pages over a year old", kind: "count" },
+  oldLongTailClicks: { words: "long-tail clicks to pages over a year old", kind: "count" },
   // Site audit → a page's own (own/insightsCentrality.ts), by its boxes' names.
   pageScore: { words: "page score, out of 100", kind: "score" },
   loadSeconds: { words: "seconds to load", kind: "score", lessIsBetter: true },

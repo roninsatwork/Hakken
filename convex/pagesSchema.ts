@@ -39,12 +39,23 @@ export const classificationLineKindValidator = v.union(
   v.literal("SITEMAP_FILE"),
 );
 
+/** Where a website's sitemap was found (`utils/sitemapReading.ts`). */
+export const sitemapSourceValidator = v.union(v.literal("GIVEN"), v.literal("ROBOTS"), v.literal("USUAL_ADDRESS"), v.literal("NONE"));
+
 export const pagesTables = {
   /** The newest reading of a website's sitemap: which files, how many pages each, and what went wrong. */
   siteSitemaps: defineTable({
     websiteId: v.id("websites"),
-    /** Where it was found: robots.txt's Sitemap line, or the usual addresses tried in turn. */
-    source: v.union(v.literal("ROBOTS"), v.literal("USUAL_ADDRESS"), v.literal("NONE")),
+    /** Where it was found: the address a person gave, robots.txt's Sitemap line, or the usual addresses tried in turn. */
+    source: sitemapSourceValidator,
+    /** The sitemap's own address (sitemap-and-freshness-plan-2026-12-18.md, step 1): absent on a reading before 19 December 2026, or when none was found. */
+    address: v.optional(v.string()),
+    /** The address a person gave in Settings, tried before anywhere else from then on. */
+    given: v.optional(v.string()),
+    /** A person said the website has no sitemap. The next collection still looks, and finding one takes this off. */
+    none: v.optional(v.boolean()),
+    /** The last try that reached nothing, and what the website answered (`SitemapReading.why`): gone once one is read. */
+    failed: v.optional(v.object({ at: v.number(), why: v.optional(v.string()) })),
     files: v.array(v.object({ url: v.string(), pages: v.number(), problem: v.optional(v.string()) })),
     pages: v.number(),
     /** True when the `sitemapPagesRead` limit stopped the reading. */

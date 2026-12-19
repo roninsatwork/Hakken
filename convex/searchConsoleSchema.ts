@@ -459,6 +459,12 @@ export const searchConsoleTables = {
     kinds: v.optional(v.union(v.array(v.string()), v.string())),
     kindBook: v.optional(v.array(v.string())),
     volumes: v.optional(storedNumbersValidator),
+    /**
+     * The main home country's own pages (`countryPage`): each page's clicks from searches of five words or more that
+     * Google names (`utils/freshness.ts`), added up from the build's own searches (sitemap-and-freshness-plan-2026-12-18.md,
+     * step 6). Absent where the span's searches weren't added up, and on a build before 19 December 2026.
+     */
+    longTail: v.optional(storedNumbersValidator),
     estimates: v.optional(v.array(v.number())),
     /**
      * A list kept in key order (`pair` by keyword, `pairByPage` by page): the

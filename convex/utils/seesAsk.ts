@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { quoteFault, quoteFinder, withoutQuotes, type PageWords } from "./sees/pageQuotes";
 import type { InsightsRole } from "./agentRoles";
 import { ANALYTICS_READ } from "./agentTools";
 import { fillFacts, namedFacts, type Fact } from "./insightFacts";
@@ -615,9 +616,16 @@ export function seesFrom(answer: unknown, facts: ReadonlyMap<string, Fact>, link
   namesWithNumbers?: readonly string[];
   /** The dates before by their name, where they have one ("September"): a sentence ending "…from 9,393 earlier" says it. */
   beforeName?: string;
+  /**
+   * The pages whose words the writer was handed (Insights → Freshness, `seesOldPages.ts`): a quote must be on one of them,
+   * and words called out of date must be quoted. A number inside a quote is the page's own, never a typed figure.
+   */
+  pagesRead?: readonly PageWords[];
 } = {}): SeesVerdict {
   const namedKept: string[] = [];
-  const typed = (text: string) => typedNumbers(withoutNames(text, options.namesWithNumbers ?? []));
+  const onPage = options.pagesRead?.length ? quoteFinder(options.pagesRead) : null;
+  const misquoted = (text: string) => (onPage ? quoteFault(text, onPage) : null);
+  const typed = (text: string) => typedNumbers(withoutNames(onPage ? withoutQuotes(text) : text, options.namesWithNumbers ?? []));
   const faults: string[] = [];
   const left: string[] = [];
   // Crowded sentences after the first, left off before the rewrite: said to the writer only when the words go back
@@ -653,6 +661,11 @@ export function seesFrom(answer: unknown, facts: ReadonlyMap<string, Fact>, link
       continue;
     }
     lastLeftOff = true;
+    const quoted = misquoted(trimmed);
+    if (quoted) {
+      fault(`A sentence ${quoted}.`);
+      continue;
+    }
     if (typed(trimmed).length > 0) {
       fault(`A sentence typed a number: "${trimmed}".`);
       continue;
@@ -732,6 +745,11 @@ export function seesFrom(answer: unknown, facts: ReadonlyMap<string, Fact>, link
       continue;
     }
     const words = step.words.trim();
+    const quoted = misquoted(words);
+    if (quoted) {
+      fault(`A step ${quoted}.`);
+      continue;
+    }
     if (typed(words).length > 0) {
       fault(`A step typed a number: "${words}".`);
       continue;

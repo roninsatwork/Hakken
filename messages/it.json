@@ -327,6 +327,7 @@
     "insightsPages": "Pagine",
     "insightsCentrality": "Centralità armonica",
     "insightsCannibalisation": "Cannibalizzazione",
+    "insightsFreshness": "Aggiornamento",
     "hakkenTasks": "Attività di {platformName}",
     "tasks": "Attività",
     "calls": "Chiamate",
@@ -11144,6 +11145,9 @@
         "localRank": "ranking locale su Google Maps",
         "internalLinks": "link interni",
         "pageCount": "pagine",
+        "longTailClicks": "clic da ricerche lunghe",
+        "oldPageClicks": "clic verso pagine con più di un anno",
+        "oldLongTailClicks": "clic da ricerche lunghe verso pagine con più di un anno",
         "pageScore": "punteggio pagina",
         "loadSeconds": "secondi per caricarsi",
         "sizeKb": "KB di peso",
@@ -16801,6 +16805,7 @@
       "title": "Pagine",
       "description": "Ogni pagina che Google ha mostrato in queste date. Spunta le pagine per disegnarle nel grafico. Cliccane una per vedere tutto su di lei.",
       "searchPlaceholder": "Cerca pagine…",
+      "longTailColumn": "Clic dalle ricerche lunghe",
       "chart": {
         "tickLabel": "Disegna {name} nel grafico",
         "tickHeading": "Nel grafico",
@@ -24382,6 +24387,75 @@
         "these": "in queste date"
       }
     },
+    "freshness": {
+      "title": "Aggiornamento delle pagine",
+      "description": "Quando è cambiata l'ultima volta ogni pagina di {host}, e quali pagine vecchie le persone trovano ancora su Google.",
+      "descriptionNoGoogle": "Quando è cambiata l'ultima volta ogni pagina di {host}.",
+      "ages": {
+        "under3": "Meno di 3 mesi",
+        "to6": "Da 3 a 6 mesi",
+        "to12": "Da 6 a 12 mesi",
+        "to24": "Da 1 a 2 anni",
+        "over24": "Oltre 2 anni",
+        "bulk": "Tutte insieme",
+        "none": "Nessuna data"
+      },
+      "notices": {
+        "noSitemap": "Nessuna sitemap trovata per {host}, quindi le sue pagine non hanno date. Un amministratore può aggiungere l'indirizzo della sitemap in Impostazioni, sotto I tuoi siti web.",
+        "notRead": "Nessuno ha ancora cercato la sitemap di {host}, quindi le sue pagine non hanno date. Un amministratore può aggiungere l'indirizzo della sitemap in Impostazioni, sotto I tuoi siti web.",
+        "notOpened": "La sitemap di {host} non si è aperta, quindi le sue pagine non hanno date. Un amministratore può aggiungere l'indirizzo della sitemap in Impostazioni, sotto I tuoi siti web.",
+        "noFigures": "Search Console non ha ancora inviato i dati di queste date.",
+        "noDates": "La sitemap di {host} non dice quando le pagine sono cambiate, quindi non ci sono date da mostrare."
+      },
+      "boxes": {
+        "old": "Pagine vecchie",
+        "oldAbout": "Pagine cambiate l'ultima volta più di un anno fa, su {dated, number} con una data.",
+        "oldAboutBulk": "Pagine cambiate l'ultima volta più di un anno fa, su {dated, number} con una data. Quelle sotto Tutte insieme non sono contate.",
+        "clicks": "I loro clic",
+        "clicksAbout": "Clic da Google verso pagine con più di un anno, su {clicks, plural, one {# clic} other {# clic}} a tutte le pagine della tabella.",
+        "longTail": "Lunghe",
+        "longTailAbout": "Clic verso pagine con più di un anno, da ricerche di {words} parole o più che Google nomina.",
+        "lately": "Pagine fresche",
+        "latelyAbout": "Pagine cambiate negli ultimi 3 mesi.",
+        "latelyAboutBulk": "Pagine cambiate negli ultimi 3 mesi, senza quelle sotto Tutte insieme.",
+        "noBefore": "Niente da confrontare con {before}",
+        "notYet": "Il dato di queste date non è ancora pronto."
+      },
+      "chart": {
+        "show": "Mostra",
+        "pages": "Pagine",
+        "clicks": "Clic",
+        "impressions": "Impressioni",
+        "titlePages": "Pagine per ultima modifica",
+        "titleClicks": "Clic per ultima modifica della pagina",
+        "titleImpressions": "Impressioni per ultima modifica della pagina",
+        "hint": "Le barre arancioni sono le pagine con più di un anno.",
+        "hintBulk": "Le barre arancioni sono le pagine con più di un anno. Tutte insieme {pages, plural, one {è # pagina} other {sono # pagine}} con appena {days, plural, one {# data} other {# date}} in comune.",
+        "age": "Ultima modifica"
+      },
+      "table": {
+        "title": "Pagine",
+        "search": "Cerca pagine…",
+        "anyTime": "Qualsiasi data",
+        "noMatch": "Nessuna pagina corrisponde.",
+        "download": "Scarica",
+        "downloading": "Download in corso…",
+        "downloadFailed": "Non è stato possibile scaricare le pagine. Riprova tra poco.",
+        "page": "Pagina",
+        "changed": "Modificata",
+        "changedHover": "La data nella tua sitemap, letta il {day}",
+        "changedHoverNone": "La data nella tua sitemap",
+        "clicks": "Clic",
+        "clicksHover": "Clic da Google nel tuo paese principale, da Search Console",
+        "move": "Su o giù",
+        "moveHover": "Clic in più o in meno rispetto a {before}",
+        "longTail": "Lunghe",
+        "longTailHover": "Clic da ricerche di {words} parole o più che Google nomina",
+        "impressions": "Impressioni",
+        "noDate": "Nessuna data"
+      },
+      "eyePage": "Apri {page}"
+    },
     "centrality": {
       "title": "Centralità armonica",
       "description": "Quanto è facile arrivare a ogni pagina di {host}.",
@@ -25241,7 +25315,55 @@
       "pages": {
         "title": "Le sue pagine",
         "classifications": "Classificazioni",
-        "classify": "Classifica le pagine"
+        "classify": "Classifica le pagine",
+        "sitemap": "Sitemap",
+        "sitemapNotFound": "Non trovata",
+        "sitemapNone": "Nessuna"
+      },
+      "sitemap": {
+        "title": "Sitemap",
+        "description": "Il file che elenca le pagine del tuo sito e quando ognuna è cambiata l'ultima volta.",
+        "notFound": "Nessuna sitemap trovata per {host}. Aggiungi il suo indirizzo, oppure indica che non ne hai una.",
+        "notRead": "Nessuno ha ancora cercato la sitemap di {host}. Aggiungi l'indirizzo della sitemap per leggerla ora.",
+        "unreachable": "La sitemap di {host} non si è aperta. Aggiungi l'indirizzo della sitemap per riprovare.",
+        "notFoundReader": "Nessuna sitemap trovata per {host}. Un amministratore della tua azienda può aggiungere l'indirizzo della sitemap.",
+        "notReadReader": "Nessuno ha ancora cercato la sitemap di {host}. Un amministratore della tua azienda può aggiungere l'indirizzo della sitemap.",
+        "unreachableReader": "La sitemap di {host} non si è aperta. Un amministratore della tua azienda può aggiungere l'indirizzo della sitemap.",
+        "reading": "La sitemap è in lettura. I suoi file compaiono qui appena finito.",
+        "failedSince": "La sitemap di {host} non si è aperta il {date}. Questi file sono stati letti prima di allora.",
+        "card": "La tua sitemap",
+        "found": "Trovata",
+        "foundLine": "{pages, plural, one {# pagina} other {# pagine}}, letta il {date}",
+        "noneStatus": "Nessuna sitemap",
+        "noneHint": "Senza una sitemap, le tue pagine non hanno date.",
+        "noneHintCollecting": "Senza una sitemap, le tue pagine non hanno date. La prossima raccolta ne cerca di nuovo una.",
+        "addAddress": "Aggiungi un indirizzo",
+        "label": "Indirizzo della sitemap",
+        "hint": "È su {host} e spesso finisce con sitemap.xml.",
+        "hintFound": "Cambialo se le tue pagine sono elencate altrove. Controllalo di nuovo per leggere le date nuove.",
+        "none": "Non ne abbiamo una",
+        "check": "Controlla questo indirizzo",
+        "checking": "Controllo in corso…",
+        "files": "File della sitemap",
+        "file": {
+          "read": "Letto",
+          "cut": "Lette solo {pages, number} pagine",
+          "tooBig": "Troppo grande da leggere",
+          "missing": "File non trovato",
+          "notSitemap": "Non è una sitemap",
+          "otherWebsite": "Su un altro sito",
+          "notReached": "Non si è aperto",
+          "outOfTime": "Non letto questa volta",
+          "tooDeep": "I suoi file non sono stati aperti"
+        },
+        "errors": {
+          "notSitemap": "A quell'indirizzo non c'è una sitemap. Controllalo e riprova.",
+          "otherWebsite": "Quell'indirizzo è su un altro sito. Usane uno su {host}.",
+          "notOpened": "Quell'indirizzo non si è aperto. Controllalo e riprova.",
+          "tooLarge": "Quel file supera i 50 MB, quindi non può essere letto.",
+          "checkFailed": "L'indirizzo non è stato controllato. Riprova.",
+          "noneFailed": "Non è stato salvato. Riprova."
+        }
       },
       "collection": {
         "title": "Raccolta",

@@ -16,13 +16,13 @@ import { SiteMark } from "../../../sites/_components/SiteMark";
 import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** A page of a website's Settings, as its side menu names it. */
-type SettingsPage = "names" | "topics" | "countries" | "collection" | "classifications" | "classify" | "searches" | "websites" | "questions";
+type SettingsPage = "names" | "topics" | "countries" | "collection" | "sitemap" | "classifications" | "classify" | "searches" | "websites" | "questions";
 
 /**
  * Settings → Your websites → a website: its header, with the switch between the company's own websites, then its side
  * menu beside the page (Anthony, 5 December 2026: "why are you not using the secondary nav menu for these", then "we need
  * a secondary nav and now"), as a website's Visibility pages and every source's pages are laid out. One page each for
- * its names and business, key topics, countries, Classifications, Classify pages and collection, and what's tracked for it: copies of
+ * its names and business, key topics, countries, sitemap, Classifications, Classify pages and collection, and what's tracked for it: copies of
  * Visibility's and Generative Search's own tracked pages, which stay there too ("copy them, don't move them … ensure
  * people can also have it where you put it"), so nobody leaves Settings ("we need to stay inside the section").
  */
@@ -34,6 +34,7 @@ export default function YourWebsiteLayout({ children }: { children: React.ReactN
   const siteId = useParams<{ siteId: string }>().siteId as Id<"companyWebsites">;
   const settings = useQuery(api.websiteSettings.mySiteSettings, { siteId });
   const websites = useQuery(api.websiteSettings.myWebsites, {});
+  const sitemap = useQuery(api.websiteSitemaps.mySitemap, { siteId });
   const workspace = useQuery(api.companies.getMyWorkspaceModules);
   const back = { label: t("back"), href: "/app/settings/websites" };
 
@@ -54,6 +55,7 @@ export default function YourWebsiteLayout({ children }: { children: React.ReactN
   const current: SettingsPage = rest.startsWith("/topics") ? "topics"
     : rest.startsWith("/countries") ? "countries"
     : rest.startsWith("/collection") ? "collection"
+      : rest.startsWith("/sitemap") ? "sitemap"
       : rest.startsWith("/classifications") ? "classifications"
         : rest.startsWith("/classify") ? "classify"
           : rest.startsWith("/tracked-searches") ? "searches"
@@ -62,6 +64,10 @@ export default function YourWebsiteLayout({ children }: { children: React.ReactN
                 : "names";
   const own = websites?.find((row) => row.siteId === siteId);
   const number = (value: number | undefined) => (value === undefined ? null : format.number(value));
+  // The pages its sitemap lists, or that there isn't one; nothing until it's been looked for.
+  const sitemapCount = !sitemap || sitemap.state === "NOT_READ" ? null
+    : sitemap.state === "FOUND" ? number(sitemap.pages)
+      : sitemap.state === "NONE" ? t("pages.sitemapNone") : t("pages.sitemapNotFound");
   // Each tracked page is in the menu only while its section is on, as its copy here closes with it (`TrackedSectionGate.tsx`).
   const on = (section: string) => workspace?.enabledModules.includes(section) === true;
   const tracked = [
@@ -88,6 +94,7 @@ export default function YourWebsiteLayout({ children }: { children: React.ReactN
       id: "pages",
       label: t("pages.title"),
       items: [
+        { id: "sitemap", label: t("pages.sitemap"), href: `${base}/sitemap`, count: sitemapCount },
         { id: "classifications", label: t("pages.classifications"), href: `${base}/classifications`, count: number(settings.classifications) },
         { id: "classify", label: t("pages.classify"), href: `${base}/classify`, count: number(settings.pages) },
       ],

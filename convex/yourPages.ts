@@ -3,6 +3,7 @@ import type { Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { YOUR_PAGES_COPY, YOUR_PAGES_FIELDS } from "./holdPages";
 import { readPageKinds } from "./pageKinds";
+import { sitemapSourceValidator } from "./pagesSchema";
 import { requireMySite, type SiteReader } from "./siteAccess";
 import { readListCopy } from "./siteListCopies";
 import { listOrder, listPageArgs, listPageResult, pageOfList, preparingPage, sortDirectionArg, type ListSorts } from "./siteListPages";
@@ -69,7 +70,7 @@ export const summaryValidator = v.object({
   notCrawled: v.number(),
   /** Whether the sitemap has been read yet, where it was found, and what came of it. */
   sitemapRead: v.boolean(),
-  sitemapSource: v.union(v.literal("ROBOTS"), v.literal("USUAL_ADDRESS"), v.literal("NONE"), v.null()),
+  sitemapSource: v.union(sitemapSourceValidator, v.null()),
   sitemapFiles: v.number(),
   sitemapFailed: v.number(),
   /** True when this company's `sitemapPagesRead` stopped the list short. */
@@ -128,7 +129,7 @@ function summaryOf(meta: Record<string, string | number | null>, builtAt: number
     crawledNotInSitemap: num(meta.crawledNotInSitemap),
     notCrawled: num(meta.notCrawled),
     sitemapRead: num(meta.sitemapRead) === 1,
-    sitemapSource: source === "ROBOTS" || source === "USUAL_ADDRESS" || source === "NONE" ? source : null,
+    sitemapSource: source === "GIVEN" || source === "ROBOTS" || source === "USUAL_ADDRESS" || source === "NONE" ? source : null,
     sitemapFiles: num(meta.sitemapFiles),
     sitemapFailed: num(meta.sitemapFailed),
     sitemapCut: num(meta.sitemapCut) === 1,
@@ -192,6 +193,15 @@ export async function yourPagePaths(ctx: { db: QueryCtx["db"] }, holdId: Id<"com
   const page = YOUR_PAGES_FIELDS.indexOf("page");
   const clicks = YOUR_PAGES_FIELDS.indexOf("clicks");
   return copy.rows.map((row) => ({ page: row[page] as string, clicks: (row[clicks] as number | null) ?? 0 }));
+}
+
+/** Every page of a hold's list with the sitemap file that lists it, read from the copy alone (Insights → Freshness). Null before the list is built. */
+export async function yourPageFiles(ctx: { db: QueryCtx["db"] }, holdId: Id<"companyWebsites">): Promise<Array<{ page: string; file: string | null }> | null> {
+  const copy = await readListCopy(ctx, YOUR_PAGES_COPY, `${holdId}`, YOUR_PAGES_FIELDS);
+  if (!copy) return null;
+  const page = YOUR_PAGES_FIELDS.indexOf("page");
+  const file = YOUR_PAGES_FIELDS.indexOf("file");
+  return copy.rows.map((row) => ({ page: row[page] as string, file: (row[file] as string | null) ?? null }));
 }
 
 /** The pages of a hold's list for the menu's count beside Your pages, or null before the list is built. Reads the copy's header only. */

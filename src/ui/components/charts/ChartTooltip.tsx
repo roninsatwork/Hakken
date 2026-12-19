@@ -43,6 +43,8 @@ type ChartTooltipProps = {
   formatValue?: (value: number, entry: ChartTooltipEntry) => ReactNode;
   /** Drop rows sitting at nought, so a stacked column lists only what it holds. */
   hideEmptyRows?: boolean;
+  /** A row drawn in a colour of its own, as `SiteBarChart`'s `highlight` is: its mark in the readout is that colour too. */
+  colourOf?: (row: Record<string, unknown>) => string | undefined;
 };
 
 /** The band that follows the pointer across bars. Reads in both themes. */
@@ -140,6 +142,7 @@ export function ChartTooltip({
   seriesLabel,
   formatValue,
   hideEmptyRows = false,
+  colourOf,
 }: ChartTooltipProps) {
   if (!active || !payload?.length) return null;
 
@@ -156,7 +159,7 @@ export function ChartTooltip({
     <ChartTooltipSurface heading={heading}>
       {rows.map((entry, index) => {
         const swatch =
-          entry.color ?? (typeof entry.payload?.fill === "string" ? entry.payload.fill : undefined);
+          (entry.payload && colourOf?.(entry.payload as Record<string, unknown>)) ?? entry.color ?? (typeof entry.payload?.fill === "string" ? entry.payload.fill : undefined);
         const value = Number(entry.value ?? 0);
 
         return (

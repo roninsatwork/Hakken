@@ -557,7 +557,7 @@ findings of its own). Ask Anthony first, as the README says.
   Download of a live list: `searchConsoleLiveAsks.ts:searchConsoleLivePageKeywords`.
 - **Controls:** Dates, step, Country, Kind of result. Table: search; Tracked, Position and Page type or Classification
   filters (one-choice); tick boxes (up to 5; opens with the 3 busiest with a click); pager; Download all (Page, Clicks,
-  Impressions, CTR (%), Position, Keywords, Top keyword, Track). Chart: Show (Clicks, Impressions or Position); Compare
+  Impressions, CTR (%), Position, Keywords, Top keyword, Long-tail clicks (since 19 December 2026, IN26.3), Track). Chart: Show (Clicks, Impressions or Position); Compare
   with (No comparison, which it opens on, or the dates before).
 - **Automated tests:** `searchConsoleLookRecords.test.tsx`, `searchConsoleBoxesFirst.test.tsx`,
   `searchConsoleCountry.test.tsx`; `convex/searchConsoleLiveCuts.test.ts`, `convex/insightsPages.test.ts`; eye fixture

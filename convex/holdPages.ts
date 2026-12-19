@@ -11,6 +11,7 @@ import { claimSchedule, holdPagesKey, noteDataChanged } from "./siteRankings";
 import { REBUILD_WAIT_MS } from "./siteSummaries";
 import { ownedHoldsOf, pagesStampOf, sitemapReadingOf } from "./sitemaps";
 import { loadSite } from "./websiteSiteRows";
+import { sitemapSourceValidator } from "./pagesSchema";
 import { joinHoldPages, type JoinedPage } from "./utils/holdPagesJoin";
 import { normalisePage } from "./utils/pageClassification";
 import { onWebsite } from "./utils/sitemapReading";
@@ -124,7 +125,7 @@ const headValidator = v.object({
   limit: v.number(),
   sitemap: v.union(v.null(), v.object({
     readAt: v.number(),
-    source: v.union(v.literal("ROBOTS"), v.literal("USUAL_ADDRESS"), v.literal("NONE")),
+    source: sitemapSourceValidator,
     files: v.number(),
     failed: v.number(),
     cut: v.boolean(),

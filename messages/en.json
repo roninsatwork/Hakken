@@ -327,6 +327,7 @@
     "insightsPages": "Pages",
     "insightsCentrality": "Harmonic Centrality",
     "insightsCannibalisation": "Cannibalisation",
+    "insightsFreshness": "Freshness",
     "hakkenTasks": "{platformName} tasks",
     "tasks": "Tasks",
     "calls": "Calls",
@@ -11144,6 +11145,9 @@
         "localRank": "local rank on Google Maps",
         "internalLinks": "internal links",
         "pageCount": "pages",
+        "longTailClicks": "long-tail clicks",
+        "oldPageClicks": "clicks to pages over a year old",
+        "oldLongTailClicks": "long-tail clicks to pages over a year old",
         "pageScore": "page score",
         "loadSeconds": "seconds to load",
         "sizeKb": "KB in size",
@@ -16801,6 +16805,7 @@
       "title": "Pages",
       "description": "Every page Google showed for these dates. Tick pages to draw them on the chart. Click one to see everything about it.",
       "searchPlaceholder": "Search pages…",
+      "longTailColumn": "Long-tail clicks",
       "chart": {
         "tickLabel": "Draw {name} on the chart",
         "tickHeading": "On the chart",
@@ -24382,6 +24387,75 @@
         "these": "in these dates"
       }
     },
+    "freshness": {
+      "title": "Freshness",
+      "description": "When each page on {host} last changed, and which old ones people still find on Google.",
+      "descriptionNoGoogle": "When each page on {host} last changed.",
+      "ages": {
+        "under3": "Under 3 months",
+        "to6": "3 to 6 months",
+        "to12": "6 to 12 months",
+        "to24": "1 to 2 years",
+        "over24": "Over 2 years",
+        "bulk": "All at once",
+        "none": "No date"
+      },
+      "notices": {
+        "noSitemap": "No sitemap was found for {host}, so its pages have no dates. An admin can add the sitemap's address in Settings, under Your websites.",
+        "notRead": "Nobody has looked for the sitemap on {host} yet, so its pages have no dates. An admin can add the sitemap's address in Settings, under Your websites.",
+        "notOpened": "The sitemap on {host} couldn't be opened, so its pages have no dates. An admin can add the sitemap's address in Settings, under Your websites.",
+        "noFigures": "Search Console hasn't sent its figures for these dates yet.",
+        "noDates": "The sitemap for {host} doesn't say when its pages last changed, so there are no dates to show."
+      },
+      "boxes": {
+        "old": "Old pages",
+        "oldAbout": "Pages that last changed over a year ago, out of the {dated, number} with a date.",
+        "oldAboutBulk": "Pages that last changed over a year ago, out of the {dated, number} with a date. Any under All at once are left out.",
+        "clicks": "Their clicks",
+        "clicksAbout": "Clicks from Google to pages over a year old, out of {clicks, plural, one {# click} other {# clicks}} to all the pages in the table.",
+        "longTail": "Long-tail",
+        "longTailAbout": "Clicks to pages over a year old, from searches of {words} words or more that Google names.",
+        "lately": "Fresh pages",
+        "latelyAbout": "Pages that changed in the last 3 months.",
+        "latelyAboutBulk": "Pages that changed in the last 3 months, leaving out any under All at once.",
+        "noBefore": "Nothing to compare with {before}",
+        "notYet": "The figure for these dates isn't ready yet."
+      },
+      "chart": {
+        "show": "Show",
+        "pages": "Pages",
+        "clicks": "Clicks",
+        "impressions": "Impressions",
+        "titlePages": "Pages by when they last changed",
+        "titleClicks": "Clicks by when the page last changed",
+        "titleImpressions": "Impressions by when the page last changed",
+        "hint": "Orange bars are pages over a year old.",
+        "hintBulk": "Orange bars are pages over a year old. All at once is {pages, plural, one {# page} other {# pages}} that share just {days, plural, one {# date} other {# dates}}.",
+        "age": "Last changed"
+      },
+      "table": {
+        "title": "Pages",
+        "search": "Search pages…",
+        "anyTime": "Any time",
+        "noMatch": "No page matches that.",
+        "download": "Download",
+        "downloading": "Downloading…",
+        "downloadFailed": "The pages couldn't be downloaded just now. Try again in a moment.",
+        "page": "Page",
+        "changed": "Last changed",
+        "changedHover": "The date in your sitemap, read on {day}",
+        "changedHoverNone": "The date in your sitemap",
+        "clicks": "Clicks",
+        "clicksHover": "Clicks from Google in your home country, from Search Console",
+        "move": "Up or down",
+        "moveHover": "More or fewer clicks than {before}",
+        "longTail": "Long-tail",
+        "longTailHover": "Clicks from searches of {words} words or more that Google names",
+        "impressions": "Impressions",
+        "noDate": "No date"
+      },
+      "eyePage": "Open {page}"
+    },
     "centrality": {
       "title": "Harmonic Centrality",
       "description": "How easy it is to get to each page on {host}.",
@@ -25241,7 +25315,55 @@
       "pages": {
         "title": "Its pages",
         "classifications": "Classifications",
-        "classify": "Classify pages"
+        "classify": "Classify pages",
+        "sitemap": "Sitemap",
+        "sitemapNotFound": "Not found",
+        "sitemapNone": "None"
+      },
+      "sitemap": {
+        "title": "Sitemap",
+        "description": "The file that lists your website's pages, and when each one last changed.",
+        "notFound": "No sitemap was found for {host}. Add the sitemap's address, or say you don't have one.",
+        "notRead": "Nobody has looked for the sitemap on {host} yet. Add the sitemap's address to read it now.",
+        "unreachable": "The sitemap on {host} couldn't be opened. Add the sitemap's address to try again.",
+        "notFoundReader": "No sitemap was found for {host}. An admin in your company can add the sitemap's address.",
+        "notReadReader": "Nobody has looked for the sitemap on {host} yet. An admin in your company can add the sitemap's address.",
+        "unreachableReader": "The sitemap on {host} couldn't be opened. An admin in your company can add the sitemap's address.",
+        "reading": "The sitemap is being read. Its files show here once that's done.",
+        "failedSince": "The sitemap on {host} couldn't be opened on {date}. These files were read before then.",
+        "card": "Your sitemap",
+        "found": "Found",
+        "foundLine": "{pages, plural, one {# page} other {# pages}}, read on {date}",
+        "noneStatus": "No sitemap",
+        "noneHint": "Without a sitemap, your pages have no dates.",
+        "noneHintCollecting": "Without a sitemap, your pages have no dates. Your next collection looks for one again.",
+        "addAddress": "Add an address",
+        "label": "Sitemap address",
+        "hint": "It's on {host}, and often ends in sitemap.xml.",
+        "hintFound": "Change it if your pages are listed somewhere else. Check it again to read any new dates.",
+        "none": "We don't have one",
+        "check": "Check this address",
+        "checking": "Checking…",
+        "files": "Sitemap files",
+        "file": {
+          "read": "Read",
+          "cut": "Only {pages, number} pages read",
+          "tooBig": "Too big to read",
+          "missing": "File not found",
+          "notSitemap": "Not a sitemap",
+          "otherWebsite": "On another website",
+          "notReached": "Couldn't be opened",
+          "outOfTime": "Not read this time",
+          "tooDeep": "Its files weren't opened"
+        },
+        "errors": {
+          "notSitemap": "There's no sitemap at that address. Check it and try again.",
+          "otherWebsite": "That address is on another website. Use one that's on {host}.",
+          "notOpened": "That address couldn't be opened. Check it and try again.",
+          "tooLarge": "That file is bigger than 50 MB, so it can't be read.",
+          "checkFailed": "The address wasn't checked. Try again.",
+          "noneFailed": "That didn't save. Try again."
+        }
       },
       "collection": {
         "title": "Collection",

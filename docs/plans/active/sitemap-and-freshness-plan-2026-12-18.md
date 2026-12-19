@@ -1,7 +1,7 @@
 # Sitemap in Settings and Freshness in Insights, 18 December 2026
 
-Status: **drawn in full, build steps written, nothing built, not approved to build.**
-Progress: 0% built. **About 17 man-days**: 6 for the sitemap, 5.5 for Freshness, 4 for its eye and 1.5 for the checks.
+Status: **built on dev on 19 December 2026** (Anthony: "ok you can start now please go and built it all"), and committed there. Not pushed.
+Progress: steps 1 to 8 done. Step 9's real press is below. Step 10's checks are done.
 Canvas: https://claude.ai/artifact/MigettUCZrABGf6eLm5UED (7 boards). The board source is in
 `docs/plans/assets/sitemap-and-freshness/` (`figures.ts.txt` is how the figures were worked out; the figures themselves
 aren't kept in the repo).
@@ -20,6 +20,49 @@ aren't kept in the repo).
   and a scheule in teh admin seciton". Then, of a new agent for it: "can i come down with teh visability tstuff thats
   already on a n agent and a schuedlue". Of whether a company's sitemap is read while its Visibility collection is off:
   "Only when it's on".
+
+## What was built, and where it differs from the drawing
+
+- **Freshness sits straight below Pages in the Insights menu**, not last as drawn (Anthony, 19 December 2026: "can we move
+  freshness to under pages in eh imsiges meny").
+- **The dates aren't copied onto each page** (step 5). Freshness reads them from the website's saved sitemap, through its one
+  page list. So they're never older than the sitemap's last read, and no website's page list had to be built again.
+- **"No date" has more pages than the board drew**: 21 on ronins.co.uk, not 3. Freshness lists the website's one page
+  list, which includes pages found by the site audit or on Google and not in the sitemap. Insights, Pages adds a few more that
+  only Google Analytics or Clarity saw.
+- **The four boxes have shorter names.** The board's names didn't fit a box at 1,330 wide, which the tests now refuse. They
+  say Old pages, Their clicks, Long-tail and Fresh pages. The (i) beside each says the rest.
+- **Check this address works on a sitemap already found.** It was greyed out on the board. Pressing it reads the new dates,
+  which is how they come in while a company's collection is off.
+- **A sitemap found, then not reached, keeps its pages** and the page says when it couldn't be reached. It's also kept when
+  robots.txt answers and the sitemap itself doesn't.
+- **A page's impressions include its section links**, as a page's own screen in Insights counts them. Search Console's Pages
+  lists a link such as /guide/#prices as its own row, so it shows fewer for about 11 of ronins.co.uk's pages this month.
+  Clicks are the same on all three.
+- **A fresh audit on 19 December 2026 found 20 things.** The main one: sorting or ticking the table took the boxes and chart
+  off the page, which jumped to the top. They have a read of their own now. Left as they are: the bars open nothing, a
+  website with no dates has no findings of its own from the eye, and the notices name Settings without a link, as a click in
+  Insights stays in Insights.
+- **A step that quotes a page is checked by code.** The quote must be on the page, letter for letter. Jev isn't asked about
+  it, as Jev is only handed figures.
+
+### The eye's first real press (ronins.co.uk, This month, 19 December 2026)
+
+- Anthony said yes to it, told about 5 cents. **It cost 12 cents** ($0.1206) and took 30 seconds: 20,128 tokens went in, most
+  of them the three pages' words. The addresses behind their links are left out since, about a sixth of the pages' text.
+- It wrote 5 sentences and 3 steps, and every figure matched the page. No page was paid for: Harmonic Centrality had read all
+  three that month.
+- **It quoted nothing as out of date.** Read by hand, the three pages hold no old year, price or offer, so that was right. A
+  real quote hasn't been seen yet, only tested.
+
+### Real figures after the build (dev, 19 December 2026)
+
+- **morehandles.co.uk:** its sitemap was read whole in about 5 seconds: 13,436 pages, up from 5,000. Pages with no date now
+  get 92 of 706 clicks for 1 to 17 December. They got 625 of 667 before. 7,267 pages share one date, 13 December 2026.
+- **hurtwoodhouse.com:** found, 341 pages.
+- **conterraops.com:** still no sitemap (404 at the usual addresses).
+- **ronins.co.uk:** 91 of 142 pages are over a year old, as drawn. Their long-tail clicks went from 5 to 0.
+- Freshness answers in under 2 seconds for every period on all three. More Handles and Conterra were read without Insights on.
 
 ## What's there today
 
@@ -97,7 +140,7 @@ company on its day each month, on their own schedules in Admin, and its websites
 - **Old page long-tail has no move on the longest periods.** A long period's span before has no searches for each page,
   and asking Google for them would cost more asks. The box shows its figure alone there. To confirm in step 6.
 - **Reading the pages on a press costs about $0.003**, at $0.001 a page (`pageReadCostUsd`), plus the writer's own cost.
-  The whole cost is measured on the first press.
+  The first press cost 12 cents in all.
 - **Another session was changing Settings' side menu on 19 December** (`settings/websites/[siteId]/layout.tsx`). Step 2
   touches the same file, so check it's landed first.
 
@@ -106,7 +149,7 @@ company on its day each month, on their own schedules in Admin, and its websites
 1. The new limits in the table below.
 2. Switching Insights on for More Handles and Conterra. Without it neither sees Freshness.
 
-## Every limit (the writer's numbers, not yet agreed by Anthony)
+## Every limit (the writer's numbers, told to Anthony on 18 and 19 December 2026)
 
 | Limit | Name in the code | Number | What it means |
 |---|---|---|---|
@@ -118,12 +161,26 @@ company on its day each month, on their own schedules in Admin, and its websites
 | One sitemap file | `SITEMAP_FILE_BYTES` | 10 MB today, 50 MB new | 50 MB is the most the sitemap standard allows |
 | Pages read from a sitemap | `sitemapPagesRead` | 5,000 today, up to 25,000 in Admin | 25,000 for More Handles only. Others stay as they are |
 | Tries when a website can't be reached | `SITEMAP_RETRIES` | 3 | After 1 hour, 6 hours and a day. Then the next monthly collection |
-| Old pages the eye reads on a press | `OLD_PAGES_READ` | 3 | The 3 old pages with the most impressions, at about $0.001 a page |
+| Old pages the eye reads on a press | `OLD_PAGES_READ` | 3 | The 3 old pages with the most impressions, at about $0.001 a page. None is paid for twice in a month |
+| Wait for those pages | `OLD_PAGES_WAIT_MS` | 1 minute | Past it the press writes from the pages read so far |
+| One page's words handed over | `OLD_PAGE_CHARACTERS` | 60,000 | About 10,000 words. The run's log names a page cut short |
+| Old pages the eye is handed figures for | `OLD_MOST_HANDED` | 10 | Those with the most impressions |
+| Old pages that lost clicks, handed over | `OLD_FELL_HANDED` | 3 | Those that lost the most |
+| Sitemap records read for the dates | `DATE_PARTS_READ` | 25 | 1,000 pages each, so 25,000 pages, the most a sitemap is read to |
+| A sitemap file that isn't one | `MOST_UNREAD_CHARACTERS` | 2 million | Characters read with no page found before a file is given up |
+| Old pages a finding names | `OLD_NAMED` | 3 | /app-developers-london/ and the next two |
+| Clicks before a move is worth saying | `OLD_CLICKS_LEAST` | 5 | 4 clicks from 13 is said, 1 from 2 isn't |
+| The least a move is | `OLD_MOVE_LEAST` | 5% | 100 clicks to 96 isn't said |
+| Impressions before click rates are compared | `RATE_SHOWN_LEAST` | 500 | On each side, old pages and the rest |
+| How far apart two click rates are | `RATE_APART` | 20% | 0.02 against 0.04 is said |
+| Clicks one page must lose to be named | `LOST_LEAST` | 3 | /hub/bad-websites/, 7 to 1, is named |
 
 ## Still open
 
-- The order the Freshness table opens in: oldest first, as drawn, or pages over a year old by impressions. Asked on 18
-  December, not answered.
+- The order the Freshness table opens in: oldest first, as drawn and built. Asked on 18 December, not answered.
+- A press that finds something out of date to quote. None has yet.
+- Insights went on for Period House Group (More Handles) and Conterra Ops on 19 December, on Anthony's yes. Each now gets a
+  monthly SEO Report, about 3 to 5 cents. Topics' builds only follow a Visibility collection, which is off for both.
 - The December 2026 core update is saved as starting on 16 December. Google's note says it was released on 2 December and finished on
   18 December (`convex/utils/googleUpdatesFeed.ts` reads the note's own date). A small fix, waiting on his go.
 - After the January update: compare long-tail clicks before and after it, old pages against changed ones. Not drawn.

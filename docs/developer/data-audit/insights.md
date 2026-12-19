@@ -796,10 +796,39 @@ or Search Console's 30 days ending on its newest day (`searchConsoleDates`).
 
 - **The eye:** the group's is `insights.centralityGroup`. The list has the stand-in only.
 
+### IN26. Insights → Freshness
+
+- **Address:** `/app/insights/<siteId>/freshness` (`?age=` the ages ticked, `?show=` the chart's figure) · **Opened from:** the menu, straight after Pages
+- **Reads:** `insightsFreshness.ts:freshnessFigures` (boxes, chart, eye), `freshnessList` (the table), `freshnessFile` (its download)
+- **Controls:** Dates (no custom dates). The chart's Show (Pages, Clicks or Impressions). The table's search, Last changed tick
+  list, sorts (oldest first; most clicks first with no dates), pager and Download. Limits: `OLD_AFTER_MONTHS` 12,
+  `LATELY_MONTHS` 3, `LONG_TAIL_WORDS` 5, `BULK_PAGES` 50 and `BULK_SHARE` a tenth (`convex/utils/freshness.ts`).
+- **Automated tests:** `freshnessLook.test.tsx` (every period, two websites), `convex/insightsFreshness.test.ts`,
+  `convex/utils/freshness.test.ts`, long-tail clicks in `convex/searchConsoleCountriesKept.test.ts`, the eye's
+  `convex/utils/sees/insightsFreshnessFindings.test.ts` (every period) and `convex/seesOldPages.test.ts`
+- **Checked against the source:** never. On 19 December 2026 its ages on ronins.co.uk added up to the 142 dates in the
+  website's sitemap, and its long-tail clicks matched the saved daily searches for five periods and their dates before.
+
+| Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
+|---|---|---|---|---|---|
+| IN26.1 | Boxes: Old pages, Fresh pages | Pages unchanged for a year or more; pages changed in 3 months, All at once left out | Source: the website's sitemap · Check: count its `lastmod` dates before the same day last year, and since the same day 3 months back | Fetched: `sitemapRead.ts:readWebsiteSitemap` · Saved: `siteSitemapParts.lastmods` · Read: `sitemapParts.ts:sitemapDates` · Worked out: `utils/freshness.ts:ageReader`, on the UK day | IN26.4 |
+| IN26.2 | Box: Their clicks | Clicks to pages over a year old, against the dates before | as IN26.5, the old pages added up | as IN26.5 | IN26.5 |
+| IN26.3 | Box: Long-tail | Clicks to those pages from searches of 5 words or more. No move on Last 3, 6 and 12 months: the dates before have no searches for each page | Source: Search Console website · Report: Performance → Pages → the page → Queries · Filters: Country home country · Dates: the period · Figure: Clicks of queries of 5 words or more, added up | Fetched: `runStep` (pair) or `longListRows` · Worked out: `searchConsolePeriods.ts` via `longTailClicks` · Saved: `searchConsolePeriods` list `countryPage`, `longTail` | SC8's download |
+| IN26.4 | Chart | Pages, clicks or impressions by age; the old in orange; a nought written | as IN26.1 and IN26.5 | Worked out: `insightsFreshness.ts:addUpAges` | IN26.1, IN26.2 |
+| IN26.5 | Table: Last changed, Clicks, Up or down, IMPS, Long-tail | Each page, a page's two forms as one, its date as its sitemap gives it | Last changed: the sitemap. Clicks and IMPS: Source: Search Console website · Report: Performance → Pages · Filters: Country home country · Dates: the period | Read: `readFreshness`, the page list `yourPages` as IN18, `countryPage` NOW and BEFORE | Clicks: IN18, IN19.1, SC8.6. IMPS: IN19.1. A page's section links count with it, where SC8 lists each as its own row, so SC8.6 shows fewer for a page with any |
+
+- **Recompute:** the ages' pages add up to the table's total. Each age's clicks are its rows' added up.
+- **Links:** a row opens IN19, whose back row returns here. Each box narrows the table to the pages behind its number.
+- **States:** no sitemap found; not looked for yet; a sitemap with no dates (no boxes or chart, opens on clicks); many pages
+  sharing a date (All at once); a sitemap that couldn't be opened; Search Console off (its boxes, columns, Dates and the chart's
+  Show go) or with no figures for the dates yet; nothing before to compare with (Up or down goes); the page list still being made.
+- **The eye:** `insights.freshness`, own findings `insightsFreshness.ts:freshnessFindings`. A press reads the words of the 3 old
+  pages shown most (`seesOldPages.ts`), and a quote that isn't on one of them never shows.
+
 ## Forwards
 
 - `/app/insights` → `/app/insights/reports`.
-- `/app/insights/reports`, `/topical-maps`, `/topics`, `/pages`, `/centrality` and `/cannibalisation` → the first of the company's own
+- `/app/insights/reports`, `/topical-maps`, `/topics`, `/pages`, `/centrality`, `/cannibalisation` and `/freshness` → the first of the company's own
   websites with Insights on (built first, then by name), at the same screen. With none: "No websites yet".
 - Any other `/app/insights/<anything>` not matched → `/app` (the Dashboard), from the Insights section taken out on
   4 December 2026.

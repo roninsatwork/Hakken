@@ -39,6 +39,8 @@ const INSIGHTS_CANNIBALISATION = /^\/app\/insights(\/[^/]+)?\/cannibalisation(\/
  * easy it is to get to each page of a website from its others.
  */
 const INSIGHTS_CENTRALITY = /^\/app\/insights(\/[^/]+)?\/centrality(\/|$)/;
+/** Freshness, at `/app/insights/freshness` and each website's own (sitemap-and-freshness-plan-2026-12-18.md): when each page last changed. */
+const INSIGHTS_FRESHNESS = /^\/app\/insights(\/[^/]+)?\/freshness(\/|$)/;
 
 export function AdminNavTree({
   activeItem,
@@ -354,6 +356,7 @@ export function UserNavTree({
         address opens Reports. */}
     <SubNavItem label={t('reports')} href="/app/insights/reports" isActive={INSIGHTS_REPORTS.test(pathname)} onClick={() => setActiveItem('Insights')} />
     <SubNavItem label={t('insightsPages')} href="/app/insights/pages" isActive={INSIGHTS_PAGES.test(pathname)} onClick={() => setActiveItem('Insights')} />
+    <SubNavItem label={t('insightsFreshness')} href="/app/insights/freshness" isActive={INSIGHTS_FRESHNESS.test(pathname)} onClick={() => setActiveItem('Insights')} />
     <SubNavItem label={t('insightsCentrality')} href="/app/insights/centrality" isActive={INSIGHTS_CENTRALITY.test(pathname)} onClick={() => setActiveItem('Insights')} />
     <SubNavItem label={t('topicalMaps')} href="/app/insights/topical-maps" isActive={INSIGHTS_MAPS.test(pathname)} onClick={() => setActiveItem('Insights')} />
     <SubNavItem label={t('topicalAuthority')} href="/app/insights/topics" isActive={INSIGHTS_TOPICS.test(pathname)} onClick={() => setActiveItem('Insights')} />

@@ -5,6 +5,7 @@ import { mapLinksFindings, mapPageFindings, mapPlanFindings, mapsFindings } from
 import { insightsPageFindings, insightsPageKeywordFindings } from "./insightsPages";
 import { insightsCannibalisationPairFindings } from "./insightsCannibalisation";
 import { centralityFindings } from "./insightsCentrality";
+import { freshnessFindings } from "./insightsFreshness";
 import { fairHealth, fairNamedInAi } from "../../seoReportFair";
 import type { SeoReportBody } from "../../seoReportShape";
 
@@ -88,4 +89,6 @@ export const INSIGHTS_OWN: Readonly<Record<string, { general: boolean; find: (da
   // Harmonic Centrality (19 December 2026): how easy each page of a website is to get to, and one group of a big one's.
   "insights.centrality": { general: false, find: centralityFindings },
   "insights.centralityGroup": { general: false, find: centralityFindings },
+  // Freshness (19 December 2026): which pages nobody has changed in a year, and what Google still sends them.
+  "insights.freshness": { general: false, find: freshnessFindings },
 };

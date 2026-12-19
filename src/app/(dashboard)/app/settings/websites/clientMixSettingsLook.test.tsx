@@ -212,6 +212,7 @@ describe("Settings → a website, as picked on 5 December 2026", () => {
       "/app/settings/websites/site_1/topics",
       "/app/settings/websites/site_1/countries",
       "/app/settings/websites/site_1/collection",
+      "/app/settings/websites/site_1/sitemap",
       "/app/settings/websites/site_1/classifications",
       "/app/settings/websites/site_1/classify",
       "/app/settings/websites/site_1/tracked-searches",

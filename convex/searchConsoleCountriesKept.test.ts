@@ -629,6 +629,38 @@ describe("Pages: the home country's own pages (2026-11-18)", () => {
   });
 });
 
+/**
+ * Each page's clicks from long-tail searches (sitemap-and-freshness-plan-2026-12-18.md, step 6): added up with the build's
+ * own searches, so Google is asked nothing more, for every period its searches were.
+ */
+describe("a page's long-tail clicks (2026-12-19)", () => {
+  test("are added up for each period and its dates before from searches of five words or more; a long period's dates before have none", async () => {
+    const { t, siteId, connectionId, reader } = await setup(["gbr"]);
+    await t.run(async (ctx) => await ctx.db.patch(connectionId, { newestDay: undefined, oldestDay: undefined }));
+    const home = "https://acme-shop.test/";
+    const held = figures();
+    held.gbr.web[NEWEST].pair = [pair("plumber leeds", home, 5), pair("how much does a plumber cost", home, 2), pair("who is the best plumber in leeds", home, 1)];
+    held.gbr.web["2026-08-20"] = { total: row("", 5, 120), pair: [pair("how much does a boiler cost", home, 3), pair("boiler repair", home, 1)], page: [row(home, 4)] };
+    const asks = fakeGoogle(held);
+    await collect(t);
+    const listed = (await keptOf(t, siteId, undefined)).periods.filter((part) => part.list === "countryPage" && part.keys.length > 0);
+    const longTail = (period: string, which: string) => {
+      const part = listed.find((one) => one.period === period && one.which === which);
+      return part?.longTail?.[part.keys.indexOf(home)];
+    };
+    expect([longTail("thisMonth", "NOW"), longTail("thisMonth", "BEFORE")]).toEqual([3, 3]);
+    // A long period's own searches are asked of Google already; its dates before are asked for no searches, so say nothing.
+    expect([longTail("last12Months", "NOW"), longTail("last12Months", "BEFORE")]).toEqual([6, undefined]);
+    // Not one pair asked for the dates before a long period alone.
+    expect(asks.filter((ask) => ask.dimensions.join("+") === "query+page" && ask.endDate < "2025-09-01")).toEqual([]);
+
+    const file = await reader.action(api.searchConsoleLists.exportSearchConsoleList, {
+      siteId, searchType: "web", dimension: "page", from: "2026-09-01", to: NEWEST, period: "thisMonth", inCountry: true, headers: ["Page", "Long-tail clicks"], fields: ["key", "longTail"],
+    });
+    expect(file.csv.split("\n")).toEqual(["Page,Long-tail clicks", `${home},3`]);
+  });
+});
+
 describe("switching to the main home country (2026-10-06)", () => {
   test("a website whose figures were all countries' is cleared at its next run, and its main country's 90 days collected straight after", async () => {
     const { t, siteId } = await setup(["gbr"], false);

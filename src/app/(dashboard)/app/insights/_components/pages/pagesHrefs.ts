@@ -44,10 +44,10 @@ export function useListLinks(siteId: string): { page: (key: string) => string } 
 
 /**
  * Where a page's back row leads: the list it was opened from, as it was, or a pair of pages or a keyword on Insights →
- * Cannibalisation, or Insights → Harmonic Centrality, it was opened from (`from` names which, for the row's words); else
+ * Cannibalisation, or Insights → Harmonic Centrality or Freshness, it was opened from (`from` names which, for the row's words); else
  * the list with the dates.
  */
-export function usePagesBack(siteId: string): { href: string; from: "pages" | "cannibalisation" | "centrality" } {
+export function usePagesBack(siteId: string): { href: string; from: "pages" | "cannibalisation" | "centrality" | "freshness" } {
   const params = useSearchParams();
   const list = pagesHref(siteId);
   const pairs = `/app/insights/${siteId}/cannibalisation`;
@@ -56,6 +56,8 @@ export function usePagesBack(siteId: string): { href: string; from: "pages" | "c
   if (back && (back === pairs || back.startsWith(`${pairs}?`) || back.startsWith(`${pairs}/`))) return { href: back, from: "cannibalisation" };
   const map = `/app/insights/${siteId}/centrality`;
   if (back && (back === map || back.startsWith(`${map}?`) || back.startsWith(`${map}/`))) return { href: back, from: "centrality" };
+  const ages = `/app/insights/${siteId}/freshness`;
+  if (back && (back === ages || back.startsWith(`${ages}?`))) return { href: back, from: "freshness" };
   return { href: `${list}${sharedSiteQuery(params)}`, from: "pages" };
 }
 

@@ -1,4 +1,7 @@
 import { normalisePage } from "./pageClassification";
+import { decodeXml, parseSitemap, type ParsedSitemap, type TakeEntry } from "./sitemapParser";
+
+export { parseSitemap, type ParsedSitemap, type TakeEntry } from "./sitemapParser";
 
 /**
  * Reading a website's sitemap (docs/plans/active/page-groups-plan.md, "the
@@ -11,9 +14,10 @@ import { normalisePage } from "./pageClassification";
  * which addresses may be read, how deep to follow, where to stop — are plain
  * code a test can drive with a faked web.
  *
- * - **Where it is found.** robots.txt's `Sitemap:` lines first. With none
- *   there, the usual addresses in turn: `/sitemap_index.xml`, `/sitemap.xml`,
- *   `/wp-sitemap.xml`.
+ * - **Where it is found.** The address a person gave in Settings first, when
+ *   there is one (sitemap-and-freshness-plan-2026-12-18.md, step 1). Then
+ *   robots.txt's `Sitemap:` lines. With none there, the usual addresses in
+ *   turn: `/sitemap_index.xml`, `/sitemap.xml`, `/wp-sitemap.xml`.
  * - **What may be read.** Only the website's own host and its www or bare
  *   twin, over https: a robots.txt pointing at a file on another website is
  *   noted, never fetched. An http address on the website itself is read over
@@ -52,19 +56,28 @@ export const MAX_FILES_LISTED = 200;
  */
 export type SitemapProblem = string;
 
-/** What fetching one address brought back: its text, or why not. `missing` is a plain "not here" (404 or 410). */
+/**
+ * What fetching one address brought back: its text, or what a sitemap file read as it arrived was (`parsed`, its pages
+ * handed to `take` already), or why not. `missing` is a plain "not here" (404 or 410).
+ */
 export type FetchedText =
   | { ok: true; url: string; text: string }
+  | { ok: true; url: string; parsed: ParsedSitemap }
   | { ok: false; problem: SitemapProblem; missing: boolean };
 
-/** Fetch one address as text, for robots.txt or a sitemap file (which may arrive gzipped). */
-export type FetchText = (url: string, purpose: "robots" | "sitemap") => Promise<FetchedText>;
+/**
+ * Fetch one address, for robots.txt or a sitemap file (which may arrive gzipped). A sitemap file's pages may be handed
+ * to `take` as they arrive, so a big one is never held whole, nor read past the pages wanted.
+ */
+export type FetchText = (url: string, purpose: "robots" | "sitemap", take?: TakeEntry) => Promise<FetchedText>;
 
 export type SitemapFile = { url: string; pages: number; problem?: SitemapProblem };
 export type SitemapPage = { page: string; file: string; lastmod?: string };
 
 export type SitemapReading = {
-  source: "ROBOTS" | "USUAL_ADDRESS" | "NONE";
+  source: "GIVEN" | "ROBOTS" | "USUAL_ADDRESS" | "NONE";
+  /** The sitemap's own address: the first one read, before any files it lists. None when none was. */
+  address?: string;
   /** The page files read, with their pages, and every file that could not be. Indexes read fine are not listed. */
   files: SitemapFile[];
   /** Every page once, in the order read, each with the file that first listed it. */
@@ -72,7 +85,12 @@ export type SitemapReading = {
   cut: boolean;
   /** For a reading that found nothing: `NONE_FOUND`, or `UNREACHABLE` when nothing answered at all. */
   problem?: SitemapProblem;
+  /** For one that reached nothing: what the website answered first, such as `ANSWERED:403` or `TIMEOUT`. */
+  why?: SitemapProblem;
 };
+
+/** Whether a file wasn't read because the website didn't answer for it, rather than for what it is. */
+const notAnswered = (problem: SitemapProblem) => problem === "TIMEOUT" || problem === "FAILED" || problem.startsWith("ANSWERED:");
 
 /** A website's own hosts: itself and its www or bare twin. Hosts are kept without `www.` (`websiteIdentity.ts`). */
 export function siteHosts(host: string): string[] {
@@ -123,79 +141,6 @@ export function robotsSitemaps(text: string): string[] {
   return found;
 }
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'" };
-
-/** Text inside an XML element: its CDATA unwrapped and its entities read. */
-function decodeXml(text: string): string {
-  const unwrapped = text.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
-  return unwrapped.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, name: string) => {
-    if (name[0] === "#") {
-      const code = name[1] === "x" || name[1] === "X" ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
-      return Number.isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
-    }
-    return ENTITIES[name.toLowerCase()] ?? whole;
-  }).trim();
-}
-
-/** Namespaces whose `loc` is not the page's own: an image's, a video's, a news item's. */
-const OTHER_LOCS = new Set(["image", "video", "news", "xhtml"]);
-
-/** The first `loc` of a block that is the entry's own, not an image's or a video's. */
-function ownLoc(block: string): string | null {
-  for (const match of block.matchAll(/<(?:([\w-]+):)?loc\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?loc\s*>/gi)) {
-    if (match[1] && OTHER_LOCS.has(match[1].toLowerCase())) continue;
-    const loc = decodeXml(match[2]);
-    if (loc) return loc;
-  }
-  return null;
-}
-
-function ownLastmod(block: string): string | undefined {
-  const match = /<(?:[\w-]+:)?lastmod\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?lastmod\s*>/i.exec(block);
-  const value = match ? decodeXml(match[1]) : "";
-  return value ? value.slice(0, 40) : undefined;
-}
-
-export type ParsedSitemap =
-  | { kind: "index"; locs: string[] }
-  | { kind: "urlset"; entries: Array<{ loc: string; lastmod?: string }> }
-  | { kind: "other" };
-
-/**
- * A sitemap file read: an index of other sitemaps, a list of pages (XML, or
- * the plain-text form of one address a line), or something else — an HTML
- * page a missing address answered with, most often. Read with patterns
- * rather than an XML library: the format is a handful of elements, and a
- * file cut short still gives every entry it holds whole.
- */
-export function parseSitemap(text: string): ParsedSitemap {
-  const body = text.replace(/<!--[\s\S]*?-->/g, "");
-  if (/<(?:[\w-]+:)?sitemapindex\b/i.test(body)) {
-    const locs: string[] = [];
-    for (const match of body.matchAll(/<(?:[\w-]+:)?sitemap\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?sitemap\s*>/gi)) {
-      const loc = ownLoc(match[1]);
-      if (loc) locs.push(loc);
-    }
-    return { kind: "index", locs };
-  }
-  if (/<(?:[\w-]+:)?urlset\b/i.test(body)) {
-    const entries: Array<{ loc: string; lastmod?: string }> = [];
-    for (const match of body.matchAll(/<(?:[\w-]+:)?url\b[^>]*>([\s\S]*?)<\/(?:[\w-]+:)?url\s*>/gi)) {
-      const loc = ownLoc(match[1]);
-      if (!loc) continue;
-      const lastmod = ownLastmod(match[1]);
-      entries.push(lastmod ? { loc, lastmod } : { loc });
-    }
-    return { kind: "urlset", entries };
-  }
-  // The plain-text form: one address a line, and nothing else.
-  const lines = body.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
-  if (lines.length > 0 && !body.includes("<") && lines.every((line) => /^https?:\/\/\S+$/i.test(line))) {
-    return { kind: "urlset", entries: lines.map((loc) => ({ loc })) };
-  }
-  return { kind: "other" };
-}
-
 /** A file's own name as a person reads it — `post-sitemap.xml`, `sitemap.xml?page=2` — from its address. */
 export function fileNameOf(url: string): string {
   try {
@@ -207,16 +152,19 @@ export function fileNameOf(url: string): string {
   }
 }
 
-type Queued = { url: string; depth: number; read?: { url: string; parsed: ParsedSitemap } };
+/** A file waiting to be read; one found by trying an address has been read already (`read`), its pages kept. */
+type Queued = { url: string; depth: number; read?: { parsed: ParsedSitemap; kept: number } };
 
 /**
  * Read a website's sitemap, up to `limit` pages: find it, follow its indexes,
- * read its page files, and keep each page once.
+ * read its page files, and keep each page once. `given` is the address a
+ * person gave for it, tried before anywhere else.
  */
 export async function readSitemap(options: {
   host: string;
   limit: number;
   fetchText: FetchText;
+  given?: string | null;
   now?: () => number;
   budgetMs?: number;
   maxFiles?: number;
@@ -234,45 +182,85 @@ export async function readSitemap(options: {
   const queue: Queued[] = [];
   let answered = false;
   let cut = false;
+  let address: string | undefined;
+  let why: SitemapProblem | undefined;
 
   const note = (file: SitemapFile) => {
     if (files.length < MAX_FILES_LISTED) files.push(file);
   };
-  const enqueue = (address: string, depth: number) => {
-    const url = sitemapAddress(address, host);
+  const enqueue = (listed: string, depth: number) => {
+    const url = sitemapAddress(listed, host);
     if (!url) {
-      note({ url: address.trim(), pages: 0, problem: "OTHER_WEBSITE" });
+      note({ url: listed.trim(), pages: 0, problem: "OTHER_WEBSITE" });
       return;
     }
     if (queued.has(url)) return;
     queued.add(url);
     queue.push({ url, depth });
   };
+  /** One file fetched, its pages kept as they arrive: what it was and how many, or why not. */
+  const readFile = async (url: string): Promise<{ ok: true; parsed: ParsedSitemap; kept: number } | { ok: false; problem: SitemapProblem; missing: boolean; kept: number }> => {
+    const file = fileNameOf(url);
+    let kept = 0;
+    const take: TakeEntry = (entry) => {
+      if (!onWebsite(entry.loc, host)) return true;
+      const page = normalisePage(entry.loc);
+      if (seen.has(page)) return true;
+      if (pages.length >= limit) {
+        cut = true;
+        return false;
+      }
+      seen.add(page);
+      pages.push(entry.lastmod ? { page, file, lastmod: entry.lastmod } : { page, file });
+      kept += 1;
+      return true;
+    };
+    const got = await fetchText(url, "sitemap", take);
+    if (!got.ok) {
+      if (!got.missing) why ??= got.problem;
+      return { ...got, kept };
+    }
+    answered = true;
+    if ("parsed" in got) return { ok: true, parsed: got.parsed, kept };
+    const parsed = parseSitemap(got.text);
+    if (parsed.kind === "urlset") for (const entry of parsed.entries) if (!take(entry)) break;
+    return { ok: true, parsed, kept };
+  };
+  /** An address tried for the sitemap: queued, read already, when there's one there. */
+  const tried = async (url: string): Promise<"FOUND" | SitemapProblem> => {
+    const got = await readFile(url);
+    if (!got.ok) {
+      if (got.missing) answered = true;
+      return got.problem;
+    }
+    if (got.parsed.kind === "other") return "NOT_A_SITEMAP";
+    queued.add(url);
+    queue.push({ url, depth: 0, read: got });
+    return "FOUND";
+  };
 
-  const robots = await fetchText(`https://${siteHosts(host)[0]}/robots.txt`, "robots");
-  answered = robots.ok || robots.missing;
-  for (const address of robots.ok ? robotsSitemaps(robots.text) : []) enqueue(address, 0);
-
-  let source: SitemapReading["source"] = "ROBOTS";
+  let source: SitemapReading["source"] = "GIVEN";
+  const given = options.given ? sitemapAddress(options.given, host) : null;
+  if (given) {
+    const found = await tried(given);
+    if (found !== "FOUND") note({ url: given, pages: 0, problem: found });
+  }
+  if (queue.length === 0) {
+    source = "ROBOTS";
+    const robots = await fetchText(`https://${siteHosts(host)[0]}/robots.txt`, "robots");
+    if (robots.ok || robots.missing) answered = true;
+    else why ??= robots.problem;
+    for (const listed of robots.ok && "text" in robots ? robotsSitemaps(robots.text) : []) enqueue(listed, 0);
+  }
   if (queue.length === 0) {
     source = "USUAL_ADDRESS";
-    for (const path of USUAL_SITEMAP_PATHS) {
-      const url = `https://${siteHosts(host)[0]}${path}`;
-      const got = await fetchText(url, "sitemap");
-      if (got.ok || got.missing) answered = true;
-      if (!got.ok) continue;
-      const parsed = parseSitemap(got.text);
-      if (parsed.kind === "other") continue;
-      queued.add(url);
-      queue.push({ url, depth: 0, read: { url: got.url, parsed } });
-      break;
-    }
-    if (queue.length === 0) return { source: "NONE", files, pages: [], cut: false, problem: answered ? "NONE_FOUND" : "UNREACHABLE" };
+    for (const path of USUAL_SITEMAP_PATHS) if ((await tried(`https://${siteHosts(host)[0]}${path}`)) === "FOUND") break;
+    if (queue.length === 0) return { source: "NONE", files, pages: [], cut: false, ...(answered ? { problem: "NONE_FOUND" } : { problem: "UNREACHABLE", ...(why ? { why } : {}) }) };
   }
 
   let read = 0;
   while (queue.length > 0) {
-    if (pages.length >= limit) {
+    if (pages.length >= limit && !queue[0].read) {
       cut = true;
       break;
     }
@@ -283,43 +271,30 @@ export async function readSitemap(options: {
     }
     const next = queue.shift()!;
     read += 1;
-    let parsed = next.read?.parsed;
-    if (!parsed) {
-      const got = await fetchText(next.url, "sitemap");
-      if (!got.ok) {
-        note({ url: next.url, pages: 0, problem: got.problem });
-        continue;
-      }
-      parsed = parseSitemap(got.text);
+    const got = next.read ? { ok: true as const, ...next.read } : await readFile(next.url);
+    if (!got.ok) {
+      note({ url: next.url, pages: got.kept, problem: got.problem });
+      continue;
     }
-    if (parsed.kind === "other") {
+    if (got.parsed.kind === "other") {
       note({ url: next.url, pages: 0, problem: "NOT_A_SITEMAP" });
       continue;
     }
-    if (parsed.kind === "index") {
+    address ??= next.url;
+    if (got.parsed.kind === "index") {
       if (next.depth >= MAX_INDEX_DEPTH) {
         note({ url: next.url, pages: 0, problem: "TOO_DEEP" });
         continue;
       }
-      for (const loc of parsed.locs) enqueue(loc, next.depth + 1);
+      for (const loc of got.parsed.locs) enqueue(loc, next.depth + 1);
       continue;
     }
-    const file = fileNameOf(next.url);
-    let kept = 0;
-    for (const entry of parsed.entries) {
-      if (!onWebsite(entry.loc, host)) continue;
-      const page = normalisePage(entry.loc);
-      if (seen.has(page)) continue;
-      if (pages.length >= limit) {
-        cut = true;
-        break;
-      }
-      seen.add(page);
-      pages.push(entry.lastmod ? { page, file, lastmod: entry.lastmod } : { page, file });
-      kept += 1;
-    }
-    note({ url: next.url, pages: kept });
+    note({ url: next.url, pages: got.kept });
     if (cut) break;
   }
-  return { source, files, pages, cut };
+  // Its addresses are known, and the website answered for none of them: not a sitemap with no pages, one not reached.
+  if (pages.length === 0 && files.length > 0 && files.every((file) => file.problem !== undefined && notAnswered(file.problem))) {
+    return { source: "NONE", ...(address ? { address } : {}), files, pages: [], cut: false, problem: "UNREACHABLE", ...(why ? { why } : {}) };
+  }
+  return { source, ...(address ? { address } : {}), files, pages, cut };
 }
