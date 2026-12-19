@@ -85,7 +85,8 @@ export default function YourWebsiteLayout({ children }: { children: React.ReactN
       label: t("menu.website"),
       items: [
         { id: "names", label: t("menu.names"), href: base },
-        { id: "topics", label: t("menu.topics"), href: `${base}/topics`, count: number(settings.keyTopics) },
+        // Only Insights uses key topics, so they close with it (`topics/layout.tsx`).
+        ...(on(MENU_FEATURES.insights) ? [{ id: "topics", label: t("menu.topics"), href: `${base}/topics`, count: number(settings.keyTopics) }] : []),
         { id: "countries", label: t("menu.countries"), href: `${base}/countries`, count: number(settings.countries.length) },
         { id: "collection", label: t("menu.collection"), href: `${base}/collection` },
       ],

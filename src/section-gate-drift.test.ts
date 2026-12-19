@@ -49,11 +49,19 @@ const SETTINGS_COPIES: Record<string, MenuFeature> = {
   "tracked-questions": "generativeSearch",
 };
 
-/** The section a page or layout is in: its route's, or a Settings copy's. */
+/**
+ * A website's Settings pages that only one section uses, closed with it by their layout's `CapabilityGate`: Key topics are
+ * Insights' (docs/plans/active/key-topics-hidden-without-insights-plan-2026-12-19.md).
+ */
+const SETTINGS_SITE = "src/app/(dashboard)/app/settings/websites/[siteId]/";
+const SETTINGS_PAGES: Record<string, MenuFeature> = { topics: "insights" };
+
+/** The section a page or layout is in: its route's, a Settings copy's, or the one a Settings page is for. */
 function sectionOfPage(page: string): MenuFeature | undefined {
   const route = ROUTE_SECTIONS[page.match(/^src\/app\/\(dashboard\)\/app\/([^/]+)\//)?.[1] ?? ""];
   if (route) return route;
-  return page.startsWith(SETTINGS_TRACKED) ? SETTINGS_COPIES[page.slice(SETTINGS_TRACKED.length).split("/")[0] ?? ""] : undefined;
+  if (page.startsWith(SETTINGS_TRACKED)) return SETTINGS_COPIES[page.slice(SETTINGS_TRACKED.length).split("/")[0] ?? ""];
+  return page.startsWith(SETTINGS_SITE) ? SETTINGS_PAGES[page.slice(SETTINGS_SITE.length).split("/")[0] ?? ""] : undefined;
 }
 
 /** A section's own files, by name, for the functions no page shows yet. */
@@ -241,6 +249,17 @@ describe("a switched-off section is refused on the server", () => {
     // Every tracked folder in Settings is one the check knows, so a new copy can't sit outside a section's gate.
     const folders = new Set(files.filter((file) => file.startsWith(SETTINGS_TRACKED)).map((file) => file.slice(SETTINGS_TRACKED.length).split("/")).filter((parts) => parts.length > 1).map((parts) => parts[0]));
     for (const folder of folders) if (!(folder in SETTINGS_COPIES)) faults.push(`${SETTINGS_TRACKED}${folder} isn't in SETTINGS_COPIES: name its section`);
+    expect(faults, faults.join("\n")).toEqual([]);
+  });
+
+  test("a Settings page only one section uses closes with that section, and its menu leaves it out", () => {
+    const menu = readRepoFile(`${SETTINGS_SITE}layout.tsx`);
+    const faults = Object.entries(SETTINGS_PAGES).flatMap(([folder, section]) => {
+      const layout = `${SETTINGS_SITE}${folder}/layout.tsx`;
+      const gated = known.has(layout) && readRepoFile(layout).includes(`<CapabilityGate moduleKey={MENU_FEATURES.${section}}>`);
+      const hidden = menu.includes(`...(on(MENU_FEATURES.${section}) ? [{ id: "${folder}"`);
+      return [...(gated ? [] : [`${layout} doesn't close with MENU_FEATURES.${section}`]), ...(hidden ? [] : [`the side menu shows ${folder} with ${section} off`])];
+    });
     expect(faults, faults.join("\n")).toEqual([]);
   });
 
