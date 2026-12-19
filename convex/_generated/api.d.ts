@@ -806,6 +806,7 @@ import type * as utils_answerBusinesses from "../utils/answerBusinesses.js";
 import type * as utils_answerRules from "../utils/answerRules.js";
 import type * as utils_answerTiming from "../utils/answerTiming.js";
 import type * as utils_appError from "../utils/appError.js";
+import type * as utils_articleSummary from "../utils/articleSummary.js";
 import type * as utils_assistantCharts from "../utils/assistantCharts.js";
 import type * as utils_assistantGroupCharts from "../utils/assistantGroupCharts.js";
 import type * as utils_assistantLookups from "../utils/assistantLookups.js";
@@ -2054,6 +2055,7 @@ declare const fullApi: ApiFromModules<{
   "utils/answerRules": typeof utils_answerRules;
   "utils/answerTiming": typeof utils_answerTiming;
   "utils/appError": typeof utils_appError;
+  "utils/articleSummary": typeof utils_articleSummary;
   "utils/assistantCharts": typeof utils_assistantCharts;
   "utils/assistantGroupCharts": typeof utils_assistantGroupCharts;
   "utils/assistantLookups": typeof utils_assistantLookups;

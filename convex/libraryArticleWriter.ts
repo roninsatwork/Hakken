@@ -6,8 +6,8 @@ import type { ActionCtx } from "./_generated/server";
 import { internalAction } from "./_generated/server";
 import { generateTextWithResolvedModel } from "./aiProviderRegistry";
 import { superAdminAction } from "./tenantFunctions";
-import { parseTranslation } from "./utils/contentTranslator";
-import { countWords, keptArticleLines, LIBRARY_MAX_SUMMARY_LENGTH, numberedLines } from "./utils/libraryPage";
+import { ARTICLE_SUMMARY_INSTRUCTIONS, writeArticleSummary } from "./utils/articleSummary";
+import { countWords, keptArticleLines, numberedLines } from "./utils/libraryPage";
 
 /**
  * What readers see of a Helpful content article (docs/plans/active/insights-
@@ -21,21 +21,15 @@ import { countWords, keptArticleLines, LIBRARY_MAX_SUMMARY_LENGTH, numberedLines
  * article itself. On Node, because the model's provider signs in only there.
  *
  * The model is the News Collector agent's (`writerModelInternal`), and each
- * call's cost goes on that agent, as its News summaries' do.
+ * call's cost goes on that agent, as its News summaries' do. The summary is
+ * held to Hakken's house style, a reading age of 12 among it, and goes back to
+ * the writer when it breaks a rule (`utils/articleSummary.ts`, 17 December 2026).
  */
 
 /** The article's opening the model reads: enough for any article to be summed up, with a ceiling on cost. */
 const WORDS_READ = 30_000;
 /** The agent whose model and cost ledger the writer shares. */
 const COLLECTOR_ROLE = "NEWS_COLLECTOR";
-
-const WRITER_INSTRUCTIONS = [
-  "You write for the readers of an SEO and AI search platform for people who run websites.",
-  "You are given an article from another website: its title, its publication and its words.",
-  `Write, in your own words and plain English, "summary": two or three sentences on what the article says, at most ${LIBRARY_MAX_SUMMARY_LENGTH} characters.`,
-  "Never copy or quote the article's sentences: it is someone else's writing, shown in full below yours.",
-  'Reply with only a JSON object with the one string key "summary", and nothing else.',
-].join(" ");
 
 const writtenValidator = v.union(
   v.object({ status: v.literal("written"), summary: v.string() }),
@@ -66,15 +60,16 @@ async function askWriterModel(ctx: ActionCtx, instructions: string, prompt: stri
   return response?.text ?? "";
 }
 
+/** The summary in the house style, each ask's cost on the News Collector; a send-back is named as one in its ledger. */
 async function write(ctx: ActionCtx, article: { title: string; publication: string; body: string }): Promise<Written> {
   const body = article.body.trim();
   if (!body) return { status: "failed", why: "no_words" };
-  const prompt = JSON.stringify({ title: article.title, publication: article.publication, words: body.slice(0, WORDS_READ) });
-  const reply = await askWriterModel(ctx, WRITER_INSTRUCTIONS, prompt, `Writing what readers see of "${article.title.slice(0, 80)}" (Helpful content)`);
-  const written = parseTranslation(reply, ["summary"]);
-  const summary = written?.summary.trim().slice(0, LIBRARY_MAX_SUMMARY_LENGTH) ?? "";
-  if (!summary) return { status: "failed", why: "model" };
-  return { status: "written", summary };
+  const context = `Writing what readers see of "${article.title.slice(0, 80)}" (Helpful content)`;
+  const written = await writeArticleSummary(
+    async (prompt, again) => await askWriterModel(ctx, ARTICLE_SUMMARY_INSTRUCTIONS, prompt, again ? `${context}, asked again` : context),
+    { title: article.title, publication: article.publication, words: body.slice(0, WORDS_READ) },
+  );
+  return written.status === "written" ? written : { status: "failed", why: "model" };
 }
 
 const KEEP_INSTRUCTIONS = [
@@ -155,6 +150,29 @@ export const writeForReaders = superAdminAction({
   args: { title: v.string(), publication: v.string(), body: v.string() },
   returns: writtenValidator,
   handler: async (ctx, args): Promise<Written> => await write(ctx, args),
+});
+
+/**
+ * The saved summaries that break the house style (17 December 2026: all 8 shown on dev, at age 17.7 to 23.5), each
+ * written again and kept once it passes. The old one stays when the writer fails or an admin changed it meanwhile.
+ * Run by hand, and only on Anthony's go: each ask costs a model call.
+ */
+export const rewriteSavedSummariesInternal = internalAction({
+  args: { limit: v.optional(v.number()) },
+  returns: v.object({ rewritten: v.number(), failed: v.number(), changedMeanwhile: v.number() }),
+  handler: async (ctx, args) => {
+    const saved = await ctx.runQuery(internal.libraryArticles.summariesToRewriteInternal, { limit: args.limit ?? 20 });
+    let rewritten = 0;
+    let failed = 0;
+    let changedMeanwhile = 0;
+    for (const article of saved) {
+      const result = await write(ctx, article);
+      if (result.status !== "written") failed += 1;
+      else if (await ctx.runMutation(internal.libraryArticles.replaceReaderWordsInternal, { articleId: article.articleId, was: article.summaryEn, summaryEn: result.summary })) rewritten += 1;
+      else changedMeanwhile += 1;
+    }
+    return { rewritten, failed, changedMeanwhile };
+  },
 });
 
 /** Catches up published articles that have no summary yet — the one already on dev when this arrived. Run by hand. */

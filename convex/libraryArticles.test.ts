@@ -476,4 +476,41 @@ describe("Helpful content for readers", () => {
     generate.mockResolvedValue({ text: "Sorry, I cannot help with that." });
     expect(await superAdmin.action(api.libraryArticleWriter.writeForReaders, { title: ARTICLE.title, publication: ARTICLE.publication, body: BODY })).toEqual({ status: "failed", why: "model" });
   });
+
+  test("saved summaries that break the house style are written again; one that keeps it, or one an admin changed meanwhile, is left", async () => {
+    const t = harness();
+    const { superAdmin } = await people(t);
+    await t.run(async (ctx) => await ctx.db.insert("agents", {
+      name: "News Collector", modelId: "model-test", modelSelectionMode: "inherit", thinkingMode: false, isActive: true, systemKey: "NEWS_COLLECTOR", createdAt: 1, updatedAt: 1,
+    }));
+    // A colon joining two ideas, a comma before the list's last "and", and well over a reading age of 12 (17 December 2026).
+    const saved = "Search engines now weigh four compounding elements: reliable technology, genuinely useful resources, a trusted brand, and a great experience.";
+    const plain = "Google now checks how useful each page is to the people who read it. Pages that repeat what other websites say can pull a whole website down.";
+    const failingId = await superAdmin.mutation(api.libraryArticles.createArticle, { ...ARTICLE, summaryEn: saved });
+    const plainId = await superAdmin.mutation(api.libraryArticles.createArticle, { ...ARTICLE, url: "https://example.com/plain", summaryEn: plain });
+
+    expect(await t.query(internal.libraryArticles.summariesToRewriteInternal, { limit: 10 })).toEqual([
+      expect.objectContaining({ articleId: failingId, summaryEn: saved, body: BODY, age: expect.any(Number) }),
+    ]);
+    // The writer's first go still breaks the rules, so it goes back once.
+    generate.mockReset()
+      .mockResolvedValueOnce({ text: JSON.stringify({ summary: saved }), inputTokens: 900, outputTokens: 60 })
+      .mockResolvedValueOnce({ text: JSON.stringify({ summary: plain }), inputTokens: 950, outputTokens: 50 });
+    expect(await t.action(internal.libraryArticleWriter.rewriteSavedSummariesInternal, {})).toEqual({ rewritten: 1, failed: 0, changedMeanwhile: 0 });
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(generate.mock.calls[0][0].systemInstruction).toContain("reading age of 12");
+    expect(generate.mock.calls[1][0].contents[0].text).toContain("Your last summary broke these rules:");
+    const costs = await t.run(async (ctx) => ctx.db.query("agentTransactions").collect());
+    expect(costs.map((cost) => cost.actionContext)).toEqual([
+      `Writing what readers see of "${ARTICLE.title}" (Helpful content)`,
+      `Writing what readers see of "${ARTICLE.title}" (Helpful content), asked again`,
+    ]);
+    expect((await superAdmin.query(api.libraryArticles.getArticle, { articleId: failingId }))?.summaryEn).toBe(plain);
+    expect((await superAdmin.query(api.libraryArticles.getArticle, { articleId: plainId }))?.summaryEn).toBe(plain);
+    expect(await t.query(internal.libraryArticles.summariesToRewriteInternal, { limit: 10 })).toEqual([]);
+
+    // An admin's change while the writer was busy stays.
+    expect(await t.mutation(internal.libraryArticles.replaceReaderWordsInternal, { articleId: failingId, was: saved, summaryEn: "Written over." })).toBe(false);
+    expect((await superAdmin.query(api.libraryArticles.getArticle, { articleId: failingId }))?.summaryEn).toBe(plain);
+  });
 });

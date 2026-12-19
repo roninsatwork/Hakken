@@ -11,6 +11,7 @@ import { checkedTopicKey } from "./topics";
 import { readInsightsCounts, refreshInsightsCounts } from "./insightsCounts";
 import { liveLeadUntil } from "./leadStory";
 import { libraryStatusValidator, type LibraryStatus } from "./libraryArticlesSchema";
+import { checkArticleSummary } from "./utils/articleSummary";
 import {
   countWords,
   LIBRARY_MAX_BODY_LENGTH,
@@ -673,6 +674,56 @@ export const saveReaderWordsInternal = internalMutation({
     await ctx.db.patch(args.articleId, { summaryEn, shown: article.status === "IN_KNOWLEDGE", updatedAt: Date.now() });
     await requestTranslation(ctx, "libraryArticles", args.articleId);
     await refreshInsightsCounts(ctx);
+    return true;
+  },
+});
+
+/**
+ * Published articles whose saved summary breaks the house style (`utils/articleSummary.ts`, 17 December 2026), with
+ * their words and the summary as it stands, for the writer to write again. Whoever wrote it: an admin can still change
+ * the new one by hand.
+ */
+export const summariesToRewriteInternal = internalQuery({
+  args: { limit: v.number() },
+  returns: v.array(v.object({
+    articleId: v.id("libraryArticles"),
+    title: v.string(),
+    publication: v.string(),
+    body: v.string(),
+    summaryEn: v.string(),
+    age: v.union(v.number(), v.null()),
+  })),
+  handler: async (ctx, args) => {
+    const rows = await ctx.db
+      .query("libraryArticles")
+      .withIndex("by_status_created", (q) => q.eq("status", "IN_KNOWLEDGE"))
+      .take(MAX_LISTED_ARTICLES);
+    const failing = rows
+      .flatMap((article) => {
+        const summaryEn = article.summaryEn?.trim() ?? "";
+        if (!summaryEn) return [];
+        const checked = checkArticleSummary(summaryEn);
+        return checked.faults.length ? [{ article, summaryEn: article.summaryEn ?? "", age: checked.age }] : [];
+      })
+      .slice(0, args.limit);
+    return await Promise.all(failing.map(async ({ article, summaryEn, age }) => {
+      const text = await ctx.db.query("libraryArticleTexts").withIndex("by_article", (q) => q.eq("articleId", article._id)).first();
+      return { articleId: article._id, title: article.title, publication: article.publication, body: text?.body ?? "", summaryEn, age };
+    }));
+  },
+});
+
+/** A summary written again in the house style, kept only when nobody changed it since it was read; asks for its translation again. */
+export const replaceReaderWordsInternal = internalMutation({
+  args: { articleId: v.id("libraryArticles"), was: v.string(), summaryEn: v.string() },
+  returns: v.boolean(),
+  handler: async (ctx, args) => {
+    const article = await ctx.db.get(args.articleId);
+    if (!article || (article.summaryEn ?? "") !== args.was) return false;
+    const summaryEn = args.summaryEn.trim().slice(0, LIBRARY_MAX_SUMMARY_LENGTH);
+    if (!summaryEn) return false;
+    await ctx.db.patch(args.articleId, { summaryEn, updatedAt: Date.now() });
+    await requestTranslation(ctx, "libraryArticles", args.articleId);
     return true;
   },
 });
