@@ -25,6 +25,18 @@ const MAPS_PARTS = [
   "the map: the key topics, their groups and their pages, each opening the level under it, with the pages that sell on one side and the guides and case studies on the other",
   "the pages to improve and to write that are searched most, the first in the plan, and the guides and case studies still to write",
 ];
+const CENTRALITY_PARTS = [
+  "the four boxes: the pages counted, those 1 click from the home page, those 2 or 3 clicks, and those nothing links to or 4 or more clicks away",
+  "the map: the home page in the middle and every page further out the more clicks it takes to get there, or a dot for each classification on a big website",
+  "the table: each page's place, 1st the easiest to get to, its fewest clicks from the home page, its internal links and its clicks from Google",
+];
+const CENTRALITY_NEVER = [
+  "money: what a page or a click is worth",
+  "that a link will move the page up Google by itself: it makes the page easier to get to, for people and for Google",
+  "menu or footer links as internal links: they're left out here",
+  "a page that isn't on the website, or a figure the page doesn't show",
+  "changing the pages for them: the eye says which page should link to which, and the client adds it",
+] as const;
 export const INSIGHTS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { about: string }>> = {
   // Insights → Pages → one page (insights-pages-plan-2026-12-15.md): what every section saved about one page, written
   // by the Page decisions specialist, whose discipline is what to do with each page.
@@ -39,6 +51,7 @@ export const INSIGHTS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { a
       "Microsoft Clarity's view of where visitors get stuck, beside the whole website, and how far down they scroll each week, as bars weighted by visits",
       "the newest AI answer from each assistant to each question that cited the page, with how many answers cited it in all",
       "the tracked websites on Google for the page's keywords, from each website's newest check in Visibility whatever the dates chosen: how many of the page's keywords a tracked website is on Google for, how many a tracked website is above the page on, how many the page leads every tracked website on, the page's best position on any of them, and a row for each keyword with the page and the websites above and below it",
+      "harmonic centrality, whatever the dates chosen: the page's place among the website's pages for how easy it is to get to, its internal links (other pages that link to it in their words, the menu and footer left out) beside a typical page's, its fewest clicks from the home page and the pages that only get there through the menu or footer",
       "the searches Google showed the page for: clicks, impressions, share clicked and average place",
     ],
     never: [
@@ -85,6 +98,20 @@ export const INSIGHTS_SCREENS: Readonly<Record<string, Partial<SeesScreen> & { a
       "the word showings: always say impressions, as the page does",
       "writing the pages for them: the eye says which page should own the keywords, what to change and where, and the client changes it",
     ],
+  },
+  // Insights → Harmonic Centrality (internal-links-build-plan-2026-12-19.md, 19 December 2026): how easy each page of a
+  // website is to get to from its other pages, and one group of a big website's pages.
+  "insights.centrality": {
+    writer: "INSIGHTS_TECHNICAL",
+    about: "how easy it is to get to each page of a website from its other pages, its menu and footer left out, beside the clicks Google sent each page in the last whole month",
+    parts: CENTRALITY_PARTS,
+    never: CENTRALITY_NEVER,
+  },
+  "insights.centralityGroup": {
+    writer: "INSIGHTS_TECHNICAL",
+    about: "how easy it is to get to each page in one group of a big website's pages from the website's other pages, its menu and footer left out, beside the clicks Google sent each in the last whole month",
+    parts: CENTRALITY_PARTS,
+    never: CENTRALITY_NEVER,
   },
   "insights.seoReport": {
     writer: "INSIGHTS_SEO_REPORT",

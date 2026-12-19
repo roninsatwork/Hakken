@@ -28,7 +28,7 @@ const NOT_CHARTS: Record<string, string> = {
   'src/ui/components/chat/SpeakingCharacter.tsx': "Ask Hakken's character",
   'src/app/(dashboard)/app/arcade/ronins-run-3d/RouteMap.tsx': "the Arcade game's route",
   'src/app/(dashboard)/admin/_features/wiki/WikiLocalGraph.tsx': "the wiki's links around a page, each a named link",
-  'src/app/(dashboard)/admin/_features/wiki/WikiConstellation.tsx': "the wiki's map, which names the page under the pointer itself",
+  'src/ui/components/charts/ConstellationMap.tsx': "the map of pages in 3D, which names the page under the pointer itself",
 };
 
 const RECHARTS_CHARTS = new Set(['LineChart', 'BarChart', 'AreaChart', 'ComposedChart', 'ScatterChart', 'PieChart', 'RadarChart', 'RadialBarChart', 'FunnelChart', 'Sankey', 'Treemap']);

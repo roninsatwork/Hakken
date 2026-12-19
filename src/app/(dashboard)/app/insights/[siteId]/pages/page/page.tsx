@@ -33,7 +33,9 @@ import { ClarityScrollDaysCard } from "../../../../clarity/_components/ClaritySc
 import { ConversionExplorerCard } from "../../../../analytics/_components/ConversionExplorer";
 import { PagePart, StuckCard } from "../../../_components/pages/PageParts";
 import { AnswerInRow } from "../../../_components/pages/PageCitations";
-import { useKeywordHref, usePagesBack, usePartHref } from "../../../_components/pages/pagesHrefs";
+import { useKeywordHref, useOtherPageHref, usePagesBack, usePartHref } from "../../../_components/pages/pagesHrefs";
+import { CentralityPart } from "../../../../sites/_components/CentralityPart";
+import { centralityHref } from "../../../_components/centrality/centralityHrefs";
 import { TrackedAbove } from "../../../_components/pages/PageRanks";
 import { useQueryOrFailed } from "@/src/hooks/useQueryOrFailed";
 import { PageMonthsChart } from "../../../_components/pages/PageMonthsChart";
@@ -75,6 +77,8 @@ export default function InsightsPagePage() {
   const host = useInsightsHost(siteId);
   const back = usePagesBack(siteId);
   const tCannibalisation = useTranslations("insights.cannibalisation");
+  const tCentrality = useTranslations("sites.centrality");
+  const backLabel = back.from === "cannibalisation" ? tCannibalisation("title") : back.from === "centrality" ? menu("insightsCentrality") : t("back");
   const partHref = usePartHref();
   const nameOf = useSpanName();
   const dayWithYear = useDayWithYear();
@@ -103,6 +107,10 @@ export default function InsightsPagePage() {
   const ranksRead = useQueryOrFailed(api.insightsPageRanks.pageRanks, { siteId: id, key });
   const ranks = ranksRead === "FAILED" ? undefined : ranksRead;
   const keywordHref = useKeywordHref(siteId);
+  // Part 08, how easy the page is to get to: Site audit's figures, whatever the dates. Its read fails in its part alone too.
+  const reach = useQueryOrFailed(api.insightsCentrality.pageCentrality, detail ? { siteId: id, page: pathOfUrl(detail.address) } : "skip");
+  const reachRead = reach === "FAILED" ? undefined : reach;
+  const otherPage = useOtherPageHref();
   const names = useComparedNames(shown.period, detail?.span ?? null);
   const stuckWords = useTranslations("insights.pages.page.stuck");
   const engineName = useEngineLabel();
@@ -113,8 +121,8 @@ export default function InsightsPagePage() {
   const nowName = names.now;
   const comparedName = names.before;
   const eyeData = useMemo(
-    () => (detail ? pageEyeData(detail, keywordsRead, { now: nowName, comparedWith: comparedName }, { stuck: (kind) => stuckWords(kind), engine: engineName, month: formatMonth }, monthsRead, ranks) : null),
-    [detail, keywordsRead, nowName, comparedName, stuckWords, engineName, monthsRead, ranks],
+    () => (detail ? pageEyeData(detail, keywordsRead, { now: nowName, comparedWith: comparedName }, { stuck: (kind) => stuckWords(kind), engine: engineName, month: formatMonth }, monthsRead, ranks, reachRead) : null),
+    [detail, keywordsRead, nowName, comparedName, stuckWords, engineName, monthsRead, ranks, reachRead],
   );
 
   const path = detail ? pathOfUrl(detail.address) : key;
@@ -122,7 +130,7 @@ export default function InsightsPagePage() {
   // The menu's dates are the page's: they reach the newest day any section holds, as the chart does.
   const dates = <DatesMenu value={{ period }} newest={detail?.newest ?? null} custom={false} onChange={(choice) => setPeriod(choice.period)} />;
   const header = (pills?: ReactNode, description?: string) => (
-    <DetailHeader back={{ label: back.from === "cannibalisation" ? tCannibalisation("title") : t("back"), href: back.href }} icon={<FileText className="h-6 w-6 text-brand" />} title={path} description={description} pills={pills} action={dates} />
+    <DetailHeader back={{ label: backLabel, href: back.href }} icon={<FileText className="h-6 w-6 text-brand" />} title={path} description={description} pills={pills} action={dates} />
   );
   // The website's name loads on its own: wait for it too, so "not found" never names a blank website.
   if (detail === undefined || (detail === null && !host)) return <div className={SCREEN}>{header()}<LoadingBlock className="h-40" /></div>;
@@ -153,7 +161,8 @@ export default function InsightsPagePage() {
     ...(sections.clarity ? [{ label: t("stuck.title"), href: partHref("clarity") }] : []),
     ...(sections.generative ? [{ label: t("answers.title"), href: partHref("answers") }] : []),
     ...(ranks?.state === "READY" ? [{ label: t("ahead.title"), href: partHref("ahead") }] : []),
-    { label: back.from === "cannibalisation" ? tCannibalisation("title") : t("back"), href: back.href },
+    ...(reach && reach !== "FAILED" && reach.page ? [{ label: tCentrality("title"), href: partHref("reach") }] : []),
+    { label: backLabel, href: back.href },
   ];
 
   return (
@@ -244,6 +253,11 @@ export default function InsightsPagePage() {
         <PagePart name={menu("sites")} id="ahead">
           <TrackedAbove read={ranksRead} host={host} keywordHref={keywordHref} />
         </PagePart>
+      ) : null}
+      {reach !== null ? (
+        <section id="reach" className="scroll-mt-20">
+          <CentralityPart read={reach} page={path} hrefs={{ links: `${centralityHref(siteId, path)}#map`, all: centralityHref(siteId), dot: otherPage }} />
+        </section>
       ) : null}
       {sections.searchConsole ? (
         <PagePart name={menu("searchConsole")} id="keywords">

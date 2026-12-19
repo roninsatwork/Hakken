@@ -2,6 +2,8 @@ import type { FunctionReturnType } from "convex/server";
 import type { api } from "@/convex/_generated/api";
 import type { StuckKind } from "@/convex/insightsPagesRead";
 import { pathOfUrl } from "@/convex/utils/urlParts";
+import { pageCentralityEye } from "@/convex/utils/sees/eyeData/centrality";
+import type { PageReachRead } from "../../../sites/_components/CentralityPart";
 import { aheadFigures } from "./pageRanksFigures";
 
 /**
@@ -44,6 +46,7 @@ export function pageEyeData(
   words: { stuck: (kind: StuckKind) => string; engine: (engine: string) => string; month: (month: string) => string },
   months?: Months,
   ranks?: Ranks,
+  reach?: PageReachRead | null,
 ) {
   const { figures, then } = detail;
   const pair = (now: number | null, before: number | null | undefined) => ({ now, before: before ?? null });
@@ -74,6 +77,8 @@ export function pageEyeData(
     }),
     months: monthsOf(months, pair, words.month),
     tracked: trackedOf(ranks),
+    // Part 08, as the part shows it, whatever the dates.
+    centrality: pageCentralityEye(reach),
     answers: [...engines].map(([name, cited]) => ({ name, cited })),
     questions: detail.citations.questions,
     // Every search's clicks and impressions, so a share or a rate is of them all, not of the few handed.

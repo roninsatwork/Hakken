@@ -42,6 +42,7 @@ import { Meter } from "@/src/ui/components/screens/Meter";
 import { Ring } from "@/src/ui/components/screens/Ring";
 import { FromToGrid } from "@/src/ui/components/screens/FromToGrid";
 import { RankRows } from "@/src/ui/components/screens/RankRows";
+import { ReachRings } from "@/src/ui/components/screens/ReachRings";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { DetailHeader, PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
@@ -432,6 +433,21 @@ const PARTS: Part[] = [
           { key: "ai agency", label: "ai agency", href: "#", dots: [{ key: "a", name: "agency-one.co.uk", position: 2, colour: CHART_SERIES_BLUE, page: "agency-one.co.uk/ai-agency/" }, { key: "b", name: "agency-two.com", position: 4, colour: CHART_SERIES_VIOLET }, { key: "you", name: "example.co.uk", position: 9, colour: CHART_SERIES_ORANGE, page: "/ai-agency/", yours: true }] },
           { key: "ai agency london", label: "ai agency london", href: "#", dots: [{ key: "a", name: "agency-one.co.uk", position: 3, colour: CHART_SERIES_BLUE }, { key: "you", name: "example.co.uk", position: 12, colour: CHART_SERIES_ORANGE, yours: true }] },
         ]}
+      />
+    ),
+  },
+  {
+    id: "reach-rings",
+    name: "Reach rings — how many clicks away a page's other pages are",
+    source: "src/ui/components/screens/ReachRings.tsx",
+    use: "The page in the middle, orange, with a ring for 1, 2 and 3 clicks. A dot a page: blue for the pages that link to it, grey for the rest. Pointing at a dot shows its clicks and the words it links with. A dot opens its page.",
+    render: () => (
+      <ReachRings
+        centre={{ name: "/ai-agency/", figures: [{ value: "19th of 142", label: "Centrality" }] }}
+        dots={[{ key: "a", name: "/ai-consultancy/", ring: 1, href: "#", words: "Automations" }, { key: "b", name: "/seo-agency/", ring: 1, href: "#", words: "AI tools" }, { key: "c", name: "/", ring: 2, href: "#" }, { key: "d", name: "/hub/ai-tools/", ring: 3, href: "#" }]}
+        ringName={(ring) => (ring === 1 ? "1 click" : `${ring} clicks`)}
+        label="The pages 1, 2 and 3 clicks away from /ai-agency/"
+        hover={{ clicks: (ring) => (ring === 1 ? "Click to /ai-agency/" : "Clicks to /ai-agency/"), words: "The words it links with" }}
       />
     ),
   },

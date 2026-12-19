@@ -1,9 +1,13 @@
 # How easy a page is to reach (harmonic centrality), 18 December 2026
 
-Status: **chosen, drawn as a wireframe, nothing built.** Three ways to draw the new part are on the canvas
-"Insights, how easy a page is to reach, wireframe" (https://claude.ai/artifact/Y4fxZM3Z9Fwd7uunJmqLYD), drawn
-18 December 2026 on his "How would we visualise this, on the canvas". Waits on him to pick a way. A whole-website
-map like the wiki map (Admin → AI → Wiki map) was offered as a fourth way and turned down ("keep the three ways").
+Status: **built on dev, 19 December 2026.** This page records what Anthony asked for and decided. How it would be
+built is in [internal-links-build-plan-2026-12-19.md](internal-links-build-plan-2026-12-19.md), written on his "Write it".
+Where the two differ, the build plan is right. It keeps the links, and takes them from each page's own words.
+**`crawlLinks` below is the wrong source:** DataForSEO drops a page's own link when the menu links the same two pages.
+
+On 19 December he settled the choices: "1) way 3", "3) Harmonic Centrality", "4) c", "5) yes", "6) yes".
+
+The canvas is "Insights, how easy a page is to reach, wireframe" (https://claude.ai/artifact/Y4fxZM3Z9Fwd7uunJmqLYD).
 
 ## What he asked for
 

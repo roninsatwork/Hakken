@@ -85,7 +85,7 @@ function answer(list: unknown = LIST, detail: unknown = DETAIL, oneKeyword: unkn
 }
 const actions: Record<string, () => Promise<unknown>> = {
   "insightsCannibalisation:pairDays": async () => DAYS,
-  "insightsCannibalisationReads:pairSays": async () => ({ mapped: false, read: 0, a: null, b: null }),
+  "insightsCannibalisationReads:pairSays": async () => ({ mapped: false, a: null, b: null }),
 };
 const idle = () => new Promise(() => undefined);
 function at(path: string, search = "") {

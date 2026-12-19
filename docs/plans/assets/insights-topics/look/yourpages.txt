@@ -15,7 +15,7 @@ section-bar: Pages
 table-controls
   search: Search pages…
   filter: Show
-  filter: From home
-table: Page | Topic | Keywords | Words | From home | Links in
+  filter: Click depth
+table: Page | Topic | Keywords | Words | Click depth | Internal links
   table-footer
     select: Rows per page

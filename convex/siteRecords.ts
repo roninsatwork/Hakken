@@ -32,6 +32,7 @@ import {
 } from "./utils/siteShapes";
 import { featuresOf, trendOf } from "./utils/rankFacts";
 import { addressOf } from "./utils/pageAddresses";
+import { linkCountOf, ownWebsiteOf } from "./sitePageReach";
 
 /**
  * One record's own screen on the client's Sites pages: everything stored about
@@ -581,7 +582,8 @@ export async function readPageRecord(ctx: SiteReader, args: ObjectType<typeof pa
         words: crawl.words ?? null,
         internalLinks: crawl.internalLinks ?? null,
         externalLinks: crawl.externalLinks ?? null,
-        inboundLinks: crawl.inboundLinks ?? null,
+        // The one number every screen shows, or the audit's own count where the company's pages aren't read for it.
+        inboundLinks: (await ownWebsiteOf(ctx, args.siteId)) ? await linkCountOf(ctx, websiteId, crawl.page) : crawl.inboundLinks ?? null,
         clickDepth: crawl.clickDepth ?? null,
         redirectTo: crawl.redirectTo ?? null,
         canonical: crawl.canonical ?? null,

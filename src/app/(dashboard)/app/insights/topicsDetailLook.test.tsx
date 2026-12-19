@@ -203,7 +203,7 @@ describe("Your page, as drawn on 6 December 2026", () => {
     expect(screen.getByText("In the top three for 1")).toBeInTheDocument();
     expect(figure("Words")).toHaveTextContent("1,800");
     expect(screen.getByText("Your home page links to it")).toBeInTheDocument();
-    expect(figure("Links in")).toHaveTextContent("25");
+    expect(figure("Internal links")).toHaveTextContent("25");
     const table = screen.getByRole("table");
     // A keyword is plain words, and the tracked website in the best place opens its page inside the topic's group.
     expect(within(table).getByText("web app development")).toBeInTheDocument();

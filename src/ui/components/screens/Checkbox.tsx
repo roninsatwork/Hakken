@@ -28,6 +28,8 @@ import { cn } from "@/src/ui/lib/utils";
 
 type CheckboxProps = {
   label: string;
+  /** A colour drawn as a dot before the label, as the chart or map beside it draws it. */
+  colour?: string;
   checked: boolean;
   onChange: (next: boolean) => void;
   disabled?: boolean;
@@ -57,6 +59,7 @@ type CheckboxProps = {
 
 export function Checkbox({
   label,
+  colour,
   checked,
   onChange,
   disabled,
@@ -134,6 +137,7 @@ export function Checkbox({
       )}
     >
       {box}
+      {colour ? <svg aria-hidden="true" width={8} height={8} className="shrink-0"><circle cx={4} cy={4} r={4} fill={colour} /></svg> : null}
       {label as ReactNode}
     </label>
   );

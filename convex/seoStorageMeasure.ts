@@ -21,7 +21,7 @@ const TABLES = [
   "seoDataPulls", "seoPullAnswers", "seoCycleLines", "seoWebsiteMetrics", "keywordPositionMonths",
   "siteKeywordRanks", "siteKeywordFeatures", "sitePageRanks", "siteSections", "siteDaySummaries", "sitePaidKeywords",
   "siteBacklinks", "siteReferringDomainParts", "siteAnchorParts", "siteReferringIpParts", "siteLinkWeeks",
-  "siteCrawls", "siteCrawlPages", "siteCrawlLinks", "siteCrawlPageHistory", "siteSitemapParts", "siteCitedPages",
+  "siteCrawls", "siteCrawlPages", "siteCrawlLinks", "siteCrawlPageHistory", "siteLinkRuns", "sitePageLinks", "sitePageLinkers", "siteSitemapParts", "siteCitedPages",
   "siteListCopies", "siteListCopyParts", "holdPages", "siteListAiDays",
   "aiAnswers", "aiCitations", "aiAnswerTexts", "aiAnswerIndex", "promptFanOutQueries", "promptFanOutDays", "siteSerpPages",
   "discoveredCompetitors", "websiteSearchStats", "websiteQuestionStats", "siteSummaryRequests",
@@ -40,6 +40,7 @@ const PAGE: Partial<Record<(typeof TABLES)[number], number>> = {
   siteSerpPages: 100,
   localMarketParts: 20,
   listingReviewParts: 10,
+  sitePageLinkers: 100,
 };
 const DEFAULT_PAGE = 500;
 

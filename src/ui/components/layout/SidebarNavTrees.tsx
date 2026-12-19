@@ -34,6 +34,11 @@ const INSIGHTS_PAGES = /^\/app\/insights(\/(?!topical-maps|topics|reports)[^/]+)
  * pairs of pages Google showed for the same keywords, a pair's page and a keyword they share.
  */
 const INSIGHTS_CANNIBALISATION = /^\/app\/insights(\/[^/]+)?\/cannibalisation(\/|$)/;
+/**
+ * Harmonic Centrality, at `/app/insights/centrality` and each website's own (internal-links-build-plan-2026-12-19.md): how
+ * easy it is to get to each page of a website from its others.
+ */
+const INSIGHTS_CENTRALITY = /^\/app\/insights(\/[^/]+)?\/centrality(\/|$)/;
 
 export function AdminNavTree({
   activeItem,
@@ -345,16 +350,13 @@ export function UserNavTree({
     isOpen={openSections.insights}
     onToggle={() => toggleSection('insights')}
   >
-    {/* Reports first (insights-seo-report-plan-2026-12-07.md, R9; Anthony, 7 December 2026: "Call this Reports - and
-        make it the first option inside insights"). Insights' own address opens it. */}
+    {/* His order and names (Anthony, 19 December 2026: "Can we change SEO Reports to Reports", then the list). Insights' own
+        address opens Reports. */}
     <SubNavItem label={t('reports')} href="/app/insights/reports" isActive={INSIGHTS_REPORTS.test(pathname)} onClick={() => setActiveItem('Insights')} />
-    {/* Topical Maps second (Anthony, 10 December 2026, on the Topical Maps canvas: "make this the second menu option"). */}
+    <SubNavItem label={t('insightsPages')} href="/app/insights/pages" isActive={INSIGHTS_PAGES.test(pathname)} onClick={() => setActiveItem('Insights')} />
+    <SubNavItem label={t('insightsCentrality')} href="/app/insights/centrality" isActive={INSIGHTS_CENTRALITY.test(pathname)} onClick={() => setActiveItem('Insights')} />
     <SubNavItem label={t('topicalMaps')} href="/app/insights/topical-maps" isActive={INSIGHTS_MAPS.test(pathname)} onClick={() => setActiveItem('Insights')} />
     <SubNavItem label={t('topicalAuthority')} href="/app/insights/topics" isActive={INSIGHTS_TOPICS.test(pathname)} onClick={() => setActiveItem('Insights')} />
-    {/* Every page of a website, starting with those tracked in Search Console (Anthony, 15 December 2026: "lets make it
-        every page - with the options on the table to auto filter by tracked"). */}
-    <SubNavItem label={t('insightsPages')} href="/app/insights/pages" isActive={INSIGHTS_PAGES.test(pathname)} onClick={() => setActiveItem('Insights')} />
-    {/* After Pages, as the wireframe draws it (Anthony, 16 December 2026: "build the cannabalisation"). */}
     <SubNavItem label={t('insightsCannibalisation')} href="/app/insights/cannibalisation" isActive={INSIGHTS_CANNIBALISATION.test(pathname)} onClick={() => setActiveItem('Insights')} />
   </NavItem>
   )}

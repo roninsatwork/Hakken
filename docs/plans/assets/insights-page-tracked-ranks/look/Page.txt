@@ -43,6 +43,13 @@ rank-rows
   rank-figure-heading
   rank-row
     rank-figure
+section-bar: Harmonic centrality
+figures
+  figure: Centrality →
+  figure: Internal links →
+  figure: Click depth →
+  figure: Only by menu
+reach-rings
 section-label
 section-bar: Keywords Google showed this page for in your home country
 table-controls

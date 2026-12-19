@@ -321,10 +321,11 @@
     "widget": "Widget",
     "askPlatform": "Ask {platformName}",
     "insights": "Insights",
-    "reports": "SEO Reports",
+    "reports": "Reports",
     "topicalMaps": "Topical Maps",
     "topicalAuthority": "Topics Compared",
     "insightsPages": "Pages",
+    "insightsCentrality": "Harmonic Centrality",
     "insightsCannibalisation": "Cannibalisation",
     "hakkenTasks": "{platformName} tasks",
     "tasks": "Tasks",
@@ -9699,7 +9700,7 @@
       "grow": "Watch the wiki grow",
       "growLine": "{shown} of {total} pages, in the order the wiki learned them",
       "growing": "Growing…",
-      "hint": "Each ringed dot is a page. Point at one to see its name. Click one to see more about it. Drag to turn the map. To zoom in and out, hold Ctrl (⌘ on a Mac) and scroll. You can also pinch on a trackpad or use the + and − buttons at the top right.",
+      "hint": "Each ringed dot is a page. Point at one to see its name. Click one to see more about it, or double-click to fly to it. Drag to move the map. Hold Shift and drag to turn it. To zoom, click the map and scroll. You can also pinch on a trackpad or use the + and − buttons at the top right.",
       "joinedHeading": "Linked to these pages",
       "joinedTo": "{count, plural, =0 {not linked to other pages yet} one {linked to # page} other {linked to # pages}}",
       "legend": "What the colours mean",
@@ -9707,11 +9708,12 @@
       "openPage": "Open the page",
       "pagesList": "Every page on the map",
       "scopePlatform": "This map shows the Platform Wiki. Its pages can turn up in any company's answers. Each company's own wiki and map are under Companies.",
-      "scrollNudge": "Hold Ctrl (⌘ on a Mac) and scroll to zoom in and out",
+      "scrollNudge": "Click the map, then scroll to zoom in and out",
       "showEverything": "Show every page",
       "summary": "A map of the wiki with {pages, plural, one {# page} other {# pages}} and {links, plural, one {# link} other {# links}}.",
       "turnStart": "Turn slowly",
-      "turnStop": "Stop turning"
+      "turnStop": "Stop turning",
+      "noMatch": "No page matches."
     },
     "import": {
       "tabs": {
@@ -11139,7 +11141,14 @@
         "pageRank": "page rank",
         "postsLast12Months": "{count, plural, one {post} other {posts}} in the last 12 months",
         "searchesInLocalPackLastMonth": "{count, plural, one {search} other {searches}} in the local pack last month",
-        "localRank": "local rank on Google Maps"
+        "localRank": "local rank on Google Maps",
+        "internalLinks": "internal links",
+        "pageCount": "pages",
+        "pageScore": "page score",
+        "loadSeconds": "seconds to load",
+        "sizeKb": "KB in size",
+        "wordCount": "words",
+        "pageProblems": "problems"
       }
     },
     "sidePanel": {
@@ -12386,7 +12395,7 @@
         "words": "Words",
         "internalLinks": "Links to other pages of this website",
         "externalLinks": "Links to other websites",
-        "inboundLinks": "Links to it from this website's other pages",
+        "inboundLinks": "Internal links",
         "depth": "Clicks from the home page",
         "redirect": "Sends visitors on to",
         "canonical": "Says the main copy is",
@@ -12694,6 +12703,7 @@
       "description": "What the site audit found on this page, worst first. Open a problem to see what it means.",
       "missingTitle": "No page chosen",
       "missingBody": "The newest site audit didn't reach this page, so there's nothing to show for it yet.",
+      "missingAudit": "The newest site audit didn't reach this page, so its score and problems aren't known.",
       "chooseBody": "Open a problem on the Site audit, then open one of its pages.",
       "errors": "{count, plural, =0 {No errors} one {# error} other {# errors}}",
       "openPage": "Open the page",
@@ -12721,6 +12731,64 @@
         "goesTo": "Goes to {to}",
         "alsoOn": "Also on {count, plural, one {# other page} other {# other pages}}",
         "onlyHere": "Only on this page"
+      }
+    },
+    "centrality": {
+      "title": "Harmonic centrality",
+      "description": "How easy it is to get to this page from your other pages, counted in clicks.",
+      "readOn": "These figures are from {day}.",
+      "place": "{place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+      "placeOf": "{place, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} of {pages}",
+      "clicks": "{count, plural, one {# click} other {# clicks}}",
+      "clicksTo": "{count, plural, one {Click} other {Clicks}} to {page}",
+      "linkWords": "Link words",
+      "chart": "The pages 1, 2 and 3 clicks away from {page}",
+      "beyond": "{count, plural, one {# other page is} other {# other pages are}} 4 clicks away or more.",
+      "cut": "The chart draws from the {shown} nearest of the {count} pages that lead to this one.",
+      "loadFailed": "This part couldn't load. Try again in a moment.",
+      "partRead": "{read} of your {pages} pages could be read, so some links may be missing.",
+      "leftOut": "Only the first {pages} of your {total} pages are counted.",
+      "notCounted": "{page} isn't one of the pages counted, so there's nothing to show for it.",
+      "states": {
+        "NONE": "Nothing to show yet. Your pages are read after your next Site audit.",
+        "READING": "Your pages are being read now, so there's nothing to show yet.",
+        "FAILED": "Your pages couldn't be read, so there's nothing to show. They're tried again after your next Site audit."
+      },
+      "noLinks": {
+        "MENU": "Only your menu or footer links to {page}.",
+        "OTHER": "No link to {page} was found on the pages that were counted. Another page on your website links to it.",
+        "NONE": "Site audit found no link to {page} on your website.",
+        "UNKNOWN": "No link to {page} was found on the pages that could be read, leaving out your menu and footer. Some of your website wasn't checked, so there may be one."
+      },
+      "boxes": {
+        "centrality": "Centrality",
+        "centralityAbout": "Harmonic centrality. Out of your {pages} pages, this one is the {place, selectordinal, =1 {easiest} one {#st easiest} two {#nd easiest} few {#rd easiest} other {#th easiest}} to get to. It counts the clicks from your other pages, leaving out your menu and footer.",
+        "links": "Internal links",
+        "linksAbout": "Your pages that link to this one, leaving out your menu and footer.",
+        "linksTypical": "Your pages that link to this one, leaving out your menu and footer. A typical page has {typical}.",
+        "depth": "Click depth",
+        "depthAbout": "The fewest clicks from your home page to this page.",
+        "depthTypical": "The fewest clicks from your home page to this page. A typical page is {typical, plural, one {# click} other {# clicks}} away.",
+        "depthHome": "This is your home page.",
+        "menu": "Only by menu",
+        "menuAbout": "Your pages that can only get here through your menu or footer.",
+        "menuNone": "No link in your menu or footer leads to this page.",
+        "menuUnknown": "It isn't known if your menu or footer links to this page."
+      },
+      "linkers": {
+        "title": "Pages linking here",
+        "description": "{count, plural, =0 {No link to {page} was found on the pages that could be read} one {The # page that links to {page}} other {The # pages that link to {page}}}, leaving out your menu and footer.",
+        "descriptionLoading": "The pages that link to {page}, leaving out your menu and footer.",
+        "choose": "Open a page from Site audit first.",
+        "search": "Search pages or link words…",
+        "page": "Page",
+        "words": "Link words",
+        "wordsHover": "The words people click",
+        "noWords": "A picture",
+        "centralityHover": "Harmonic centrality. How easy that page is to get to. 1st is the easiest.",
+        "depthHover": "The fewest clicks from your home page to that page",
+        "none": "No page links here.",
+        "noMatch": "No page matches."
       }
     },
     "problemRecord": {
@@ -15344,6 +15412,12 @@
         "errors": "{count, plural, one {# of them is an error} other {# of them are errors}}.",
         "score": "Its page score is {a} of 100. A typical page on this website scores {b}.",
         "fix": "Fix {text} first."
+      },
+      "auditLinkers": {
+        "none": "No link to {text} was found on the pages that could be read, leaving out your menu and footer.",
+        "links": "{count, plural, one {# page links} other {# pages link}} to {text}, leaving out your menu and footer.",
+        "typical": "A typical page of yours has {count, plural, one {# page} other {# pages}} linking to it.",
+        "easiest": "Of the pages that link to it, the easiest to get to is {text}."
       },
       "websites": {
         "none": "No website is held yet.",
@@ -22946,7 +23020,7 @@
         "week": "This week",
         "month": "Your month",
         "strategy": "Strategy",
-        "reports": "SEO Reports",
+        "reports": "Reports",
         "findings": "Overview",
         "track": "Track record",
         "leagues": "All leagues",
@@ -22986,7 +23060,7 @@
         "SEO": "SEO Report"
       },
       "list": {
-        "title": "SEO Reports",
+        "title": "Reports",
         "description": "Your monthly SEO Reports for {host}, newest first. Open one to read it.",
         "website": "Website",
         "search": "Search reports…",
@@ -23002,10 +23076,10 @@
       "when": "{day, selectordinal, one {#st} two {#nd} few {#rd} other {#th}} {month} {year} at {time}",
       "span": "{from} to {to}",
       "report": {
-        "back": "SEO Reports",
+        "back": "Reports",
         "writtenBy": "Written by Ask {platformName} on {when}",
         "notFoundTitle": "This report isn't here",
-        "notFound": "It may be for another company, not finished or replaced by a newer one. Every report for your websites is on SEO Reports."
+        "notFound": "It may be for another company, not finished or replaced by a newer one. Every report for your websites is on Reports."
       },
       "change": {
         "more": "▲ {change} more than {before}",
@@ -23567,10 +23641,10 @@
           "keywordsHover": "Keywords it ranks for, in every topic",
           "words": "Words",
           "wordsHover": "Words on the page at the site audit on {day}",
-          "depth": "From home",
+          "depth": "Click depth",
           "depthHover": "The fewest clicks it takes to reach it from your home page",
-          "linksIn": "Links in",
-          "linksInHover": "Links to it from your other pages, menus too",
+          "linksIn": "Internal links",
+          "linksInHover": "Your pages that link to the page, leaving out your menu and footer",
           "noTopic": "It ranks in no topic",
           "notAudited": "Not in the site audit",
           "rankingDetail": "{count, plural, one {In # topic} other {In # topics}}",
@@ -23594,8 +23668,8 @@
           "depthShort": "Click depth",
           "depthOne": "Your home page links to it",
           "depthFewest": "The fewest it takes",
-          "linksIn": "Links in",
-          "linksInDetail": "From your other pages, menus too",
+          "linksIn": "Internal links",
+          "linksInDetail": "Your pages that link to this one, leaving out your menu and footer.",
           "chartTitle": "Its places and the tracked websites' best",
           "chartHint": "Where this page's keywords sit on Google, beside the best place a tracked website has for each.",
           "bestTracked": "Best tracked website",
@@ -24220,8 +24294,8 @@
         },
         "says": {
           "title": "Each page's words and links",
-          "hint": "From each page as it was read for your topical map. The links are from your other pages on the map.",
-          "noMap": "Each page's words and links come from your topical map. {host} doesn't have one yet.",
+          "hint": "The title, main heading and word count are from when each page was read for your topical map. Internal links leave out your menu and footer.",
+          "noMap": "This part needs your topical map, and {host} doesn't have one yet.",
           "notRead": "This page wasn't read for your topical map.",
           "pageTitle": "Title",
           "heading": "Main heading",
@@ -24230,8 +24304,8 @@
           "topicMain": "The main page for {topic}",
           "topicPage": "A page under {topic}",
           "notOnMap": "Not on the map",
-          "linksIn": "Links from your other pages",
-          "linkWords": "Anchor text",
+          "linksIn": "Internal links",
+          "linkWords": "Link words",
           "none": "None"
         },
         "table": {
@@ -24306,6 +24380,154 @@
         "on": "on {day}",
         "between": "from {from} to {to}",
         "these": "in these dates"
+      }
+    },
+    "centrality": {
+      "title": "Harmonic Centrality",
+      "description": "How easy it is to get to each page on {host}.",
+      "home": "Home page",
+      "group": "Group",
+      "every": "All",
+      "groupOn": "the {group} part of {host}",
+      "groupDescription": "How easy it is to get to the {count, plural, one {# page} other {{pages} pages}} in this group on {host}.",
+      "boxes": {
+        "every": "Pages",
+        "everyAbout": "Your working pages that were counted.",
+        "everyGroup": "Every page in {group}.",
+        "one": "1 click",
+        "oneAbout": "Your pages that are 1 click from your home page.",
+        "oneGroup": "Pages in {group} that are 1 click from your home page.",
+        "some": "2 or 3 clicks",
+        "someAbout": "Your pages that are 2 or 3 clicks from your home page.",
+        "someGroup": "Pages in {group} that are 2 or 3 clicks from your home page.",
+        "many": "4 or more",
+        "manyAbout": "Your pages that are 4 or more clicks from your home page.",
+        "manyGroup": "Pages in {group} that are 4 or more clicks from your home page.",
+        "none": "No links found",
+        "noneAbout": "Your pages that Site audit found no link to."
+      },
+      "parts": {
+        "map": "A map of your pages",
+        "mapAbout": "Your home page is in the middle. The further out a page is, the more clicks it takes to get there. A bigger dot has more internal links.",
+        "mapCut": "Your home page is in the middle. The map shows the {shown} pages that are easiest to get to. The table has all {total}.",
+        "table": "Your pages",
+        "tableAbout": "The pages that are easiest to get to come first.",
+        "groupMap": "A map of this group",
+        "groupTable": "The group's pages",
+        "groupsMap": "Your pages in groups",
+        "groupsMapAbout": "Your home page is in the middle. Each dot is a group of your pages, and a bigger dot has more pages.",
+        "groupsTable": "Your groups",
+        "groupsTableAbout": "The groups with the most pages come first."
+      },
+      "columns": {
+        "page": "Page",
+        "kind": "Classification",
+        "pages": "Page count",
+        "clicks": "Google clicks",
+        "depthMiddle": "Usual click depth",
+        "centralityHover": "Harmonic centrality. How easy the page is to get to from your other pages. 1st is the easiest.",
+        "depthHover": "The fewest clicks from your home page to the page",
+        "linksHover": "Your pages that link to the page, leaving out your menu and footer",
+        "clicksHover": "Times people clicked the page in Google in {month}, from Search Console",
+        "pagesHover": "How many pages are in the group",
+        "depthGroupHover": "The fewest clicks from your home page to a typical page in the group",
+        "linksGroupHover": "Links to the group's pages from any of your pages, leaving out your menu and footer",
+        "clicksGroupHover": "Times people clicked the group's pages in Google in {month}, from Search Console"
+      },
+      "depths": {
+        "0": "Home page",
+        "1": "1 click",
+        "2": "2 clicks",
+        "3": "3 clicks",
+        "4": "4 clicks or more",
+        "unknown": "Not known"
+      },
+      "linked": {
+        "LINKED": "Has internal links",
+        "MENU": "Only in your menu or footer",
+        "OTHER": "Only on pages that weren't counted",
+        "NONE": "No links found",
+        "UNKNOWN": "Not known"
+      },
+      "table": {
+        "search": "Search pages…",
+        "searchGroups": "Search groups…",
+        "noMatch": "No page matches.",
+        "noGroup": "No group matches."
+      },
+      "lists": {
+        "every": "Every page",
+        "one": "1 click from home",
+        "some": "2 or 3 clicks from home",
+        "many": "4 or more clicks from home"
+      },
+      "listsAbout": {
+        "every": "The {count, plural, one {# page} other {{pages} pages}} counted on {host}.",
+        "one": "{count, plural, =0 {No page} one {The # page} other {The {pages} pages}} on {host} {count, plural, one {that is} =0 {is} other {that are}} 1 click from your home page.",
+        "some": "{count, plural, =0 {No page} one {The # page} other {The {pages} pages}} on {host} {count, plural, one {that is} =0 {is} other {that are}} 2 or 3 clicks from your home page.",
+        "many": "{count, plural, =0 {No page} one {The # page} other {The {pages} pages}} on {host} {count, plural, one {that is} =0 {is} other {that are}} 4 or more clicks from your home page."
+      },
+      "noGroup": {
+        "title": "This group is empty",
+        "description": "No page on {host} is in this group now. Go back to see your groups."
+      },
+      "missing": {
+        "title": "No map yet",
+        "failedRead": "The map couldn't load. Try again in a moment.",
+        "off": "The map needs Site audit. That's part of Visibility, which is switched off for this company.",
+        "reading": "The pages on {host} are being read now. The map shows here once they're in.",
+        "noAudit": "Site audit hasn't been to {host} yet. The map shows here once it has.",
+        "notOpened": "Site audit couldn't open the pages on {host} on {day}. The map shows here once it can.",
+        "notRead": "The pages on {host} couldn't be read. They're tried again after the next Site audit.",
+        "nextAudit": "The pages on {host} are read after the next Site audit. The map shows here then.",
+        "noSitemap": "No sitemap was found for your website, so these are the pages Site audit opened."
+      },
+      "map": {
+        "growing": "Growing…",
+        "turnStop": "Stop turning",
+        "turnStart": "Turn slowly",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out",
+        "zoomReset": "Reset the view",
+        "fillWindow": "Fill the window",
+        "fillLeave": "Shrink the map (Esc)",
+        "scrollNudge": "Click the map, then scroll to zoom in and out",
+        "close": "Close",
+        "noWay": "No way found from home",
+        "fromHome": "{count, plural, one {# click} other {# clicks}} from home",
+        "usually": "usually {count, plural, one {# click} other {# clicks}} from home",
+        "pages": {
+          "find": "Find a page on the map…",
+          "grow": "Watch it grow",
+          "growLine": "{shown} of {total} pages, nearest home first",
+          "summary": "A map of {pages, plural, one {# page} other {# pages}} on {host}, with the home page in the middle.",
+          "hint": "Each line is the way to a page from home. Drag to move the map. Hold Shift and drag to turn it. To zoom, click the map and scroll, or pinch on a trackpad. Click a page to see the pages that link to it, or double-click to fly to it.",
+          "cardLabel": "The page you picked",
+          "open": "Open the page",
+          "joined": "Pages linking here",
+          "only": "Show only these pages",
+          "everything": "Show every page",
+          "list": "Every page on the map",
+          "line": "{away}. {links, plural, =0 {No link to it was found on the pages that could be read} one {# page links to it} other {# pages link to it}}, leaving out your menu and footer. Out of your {total} pages, it's the {rank, selectordinal, =1 {easiest} one {#st easiest} two {#nd easiest} few {#rd easiest} other {#th easiest}} to get to.",
+          "onMap": "{count, plural, =0 {None of the pages that link to it is} one {# of the pages that link to it is} other {# of the pages that link to it are}} on this map."
+        },
+        "groups": {
+          "find": "Find a group on the map…",
+          "grow": "Watch it grow",
+          "growLine": "{shown} of {total} groups, the biggest first",
+          "summary": "A map of the {groups, plural, one {# group} other {# groups}} of pages on {host}, with the home page in the middle.",
+          "hint": "Each line is a way to a group, from home or from another group. Drag to move the map. Hold Shift and drag to turn it. To zoom, click the map and scroll, or pinch on a trackpad. Click a group, then open it to see its pages.",
+          "cardLabel": "The group you picked",
+          "open": "Open the group",
+          "joined": "Groups on the way from home",
+          "only": "Show only these groups",
+          "everything": "Show every group",
+          "list": "Every group on the map",
+          "line": "{pages, plural, one {# page} other {# pages}}, {away}.",
+          "lineNoWay": "{pages, plural, one {# page} other {# pages}}. No way found from home."
+        },
+        "loading": "Finding the pages that link here…",
+        "loadFailed": "The pages that link here couldn't load."
       }
     }
   },

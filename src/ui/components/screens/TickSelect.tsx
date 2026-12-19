@@ -30,7 +30,8 @@ import { Checkbox } from "./Checkbox";
  */
 export function TickSelect({ label, choices, ticked, onChange, everyWord, said, changed, align = "start" }: {
   label: string;
-  choices: ReadonlyArray<{ key: string; label: string }>;
+  /** A `colour` draws that choice's dot before its name, as the map beside the menu draws it. */
+  choices: ReadonlyArray<{ key: string; label: string; colour?: string }>;
   ticked: readonly string[];
   onChange: (next: string[]) => void;
   /** What the chip says when every choice is ticked: "Every channel". */
@@ -108,7 +109,7 @@ export function TickSelect({ label, choices, ticked, onChange, everyWord, said, 
             <Button variant="ghost" className="px-2 py-1 text-[13px]" disabled={ticked.length === 0} onClick={() => onChange([])}>{t("deselectAll")}</Button>
           </div>
           {choices.map((choice) => (
-            <Checkbox key={choice.key} label={choice.label} checked={ticked.includes(choice.key)} onChange={(on) => toggle(choice.key, on)} />
+            <Checkbox key={choice.key} label={choice.label} colour={choice.colour} checked={ticked.includes(choice.key)} onChange={(on) => toggle(choice.key, on)} />
           ))}
         </div>
       ) : null}

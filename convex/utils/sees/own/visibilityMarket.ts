@@ -1,3 +1,4 @@
+import { auditPageFindings, pageLinkersFindings } from "./insightsCentrality";
 import type { FindingFact as VsFact } from "../findings";
 import { MEASURES as VS_MEASURES } from "../measures";
 import * as vsShared from "./shared";
@@ -707,4 +708,7 @@ export const VISIBILITY_MARKET_OWN: Readonly<Record<string, { general: boolean; 
   "visibility.reviewsRivals": { general: false, find: reviewsRivalsFindings },
   "visibility.overview": { general: false, find: overviewFindings },
   "visibility.audit": { general: false, find: auditFindings },
+  // A page's own site audit and the pages that link to it (19 December 2026).
+  "visibility.auditPage": { general: false, find: auditPageFindings },
+  "visibility.auditLinkers": { general: false, find: pageLinkersFindings },
 };

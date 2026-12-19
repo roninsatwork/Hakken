@@ -29,8 +29,9 @@ export function yearFrom(list: string, measure: string, now: number, then: numbe
   };
 }
 
-/** A whole figure that moved, said by its own words ("Up to 38,666 visits from Google, from 37,830 before"). */
-export function wholeFrom(list: string, measure: string, now: number, then: number, score: number, span: string): OwnFound {
+/** A whole figure that moved, said by its own words ("Up to 38,666 visits from Google, from 37,830 before"). `span` and `nowSpan` name the two sets of dates to the writer: with only the first named, a press
+ * said a rise was "in 1 to 18 November" that was December's (19 December 2026). */
+export function wholeFrom(list: string, measure: string, now: number, then: number, score: number, span: string, nowSpan = "this span"): OwnFound {
   const kind = now >= then ? "wholeUp" : "wholeDown";
   const words = measureWords(measure);
   const unit = unitOf(measure);
@@ -38,7 +39,7 @@ export function wholeFrom(list: string, measure: string, now: number, then: numb
     id: `${kind}:${list}:${measure}`, kind, list, score,
     params: { measure, now: shown(measure, now), before: shown(measure, then), change: round1(changeOf(now, then) * 100) },
     facts: [
-      { key: "now", value: shown(measure, now), unit, label: `${words}, this span` },
+      { key: "now", value: shown(measure, now), unit, label: `${words}, ${nowSpan}` },
       { key: "before", value: shown(measure, then), unit, label: `${words}, ${span}` },
     ],
   };

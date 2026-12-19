@@ -1,12 +1,13 @@
 {
-  "note": "Round shapes, blur and see-through boxes left on client screens and their shared parts the day the new-look guard came in, 2026-12-17 (Anthony: \"im loving way 4\", then \"Square them\"). A chart's own marks (a dot on a line, a colour key), the dim behind a pop-up, labels over the arcade game and parts only admin pages draw. Each count must match what src/new-look-drift.test.ts finds. This list may shrink, never grow: square it or draw a thin line instead of adding an entry. Admin pages came under the guard on 2026-12-17 (docs/plans/active/admin-new-look-plan-2026-12-17.md), and three admin files were frozen that day: the chat widget preview, which copies the widget as it looks on a client's own website; the wiki map's round dots, which are marks like a chart's; and the dim behind the wiki quick switcher, which is a pop-up.",
+  "note": "Round shapes, blur and see-through boxes left on client screens and their shared parts the day the new-look guard came in, 2026-12-17 (Anthony: \"im loving way 4\", then \"Square them\"). A chart's own marks (a dot on a line, a colour key), the dim behind a pop-up, labels over the arcade game and parts only admin pages draw. Each count must match what src/new-look-drift.test.ts finds. This list may shrink, never grow: square it or draw a thin line instead of adding an entry. Admin pages came under the guard on 2026-12-17 (docs/plans/active/admin-new-look-plan-2026-12-17.md), and three admin files were frozen that day: the chat widget preview, which copies the widget as it looks on a client's own website; the wiki map's round dots, which are marks like a chart's; and the dim behind the wiki quick switcher, which is a pop-up. Two of the wiki map's three moved with its drawing to ConstellationMap.tsx on 2026-12-19, when Insights came to share it.",
   "files": {
     "src/app/(dashboard)/admin/_features/widget-config/WidgetPreviewPanel.tsx": 15,
-    "src/app/(dashboard)/admin/_features/wiki/WikiConstellation.tsx": 3,
+    "src/app/(dashboard)/admin/_features/wiki/WikiConstellation.tsx": 1,
     "src/app/(dashboard)/admin/_features/wiki/WikiQuickSwitcher.tsx": 1,
     "src/app/(dashboard)/app/arcade/ronins-run/RoninCanvas.tsx": 6,
     "src/ui/components/charts/ChartReadoutTable.tsx": 2,
     "src/ui/components/charts/ChartTooltip.tsx": 1,
+    "src/ui/components/charts/ConstellationMap.tsx": 2,
     "src/ui/components/charts/SiteCharts.tsx": 1,
     "src/ui/components/charts/SiteGainLossChart.tsx": 2,
     "src/ui/components/chat/ChatHistoryList.tsx": 1,

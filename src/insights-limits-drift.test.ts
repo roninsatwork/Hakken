@@ -15,12 +15,12 @@ import { readRepoFile, relativePath, repoRoot, walkFiles } from './test/driftUti
 
 const ALLOWLIST = 'scripts/insights-limits-allowlist.json';
 /** Entries the frozen list held the day it came in. Lower it when entries come off; never raise it. */
-const FROZEN_MOST = 182;
+const FROZEN_MOST = 181;
 
 /** Insights' code: Topical Maps, Topics Compared, key topics, the SEO Report, the Insights team and the eye's findings. */
 const INSIGHTS_CODE = [
-  /^convex\/(insights|keyTopic|map|seoReport|siteAuditPageReads|topic)[^/]*\.ts$/,
-  /^convex\/utils\/(keyTopics|seoReport|topic)[^/]*\.ts$/,
+  /^convex\/(insights|keyTopic|map|seoReport|siteAuditPageReads|sitePageLinks|topic)[^/]*\.ts$/,
+  /^convex\/utils\/(harmonicCentrality|keyTopics|seoReport|topic)[^/]*\.ts$/,
   /^convex\/utils\/sees\/own\/insights[^/]*\.ts$/,
 ];
 const NAMED = /^(?:export )?const ([A-Z][A-Z0-9_]*) = ([0-9(][0-9_ *./()+-]*);/gm;

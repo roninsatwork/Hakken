@@ -36,6 +36,8 @@ export type SiteRecord =
   | { kind: "problem"; check: string }
   /** A page's own site audit: what the newest site audit found on one page (site-audit-redo-plan-2026-11-30.md). */
   | { kind: "auditPage"; page: string }
+  /** The pages that link to one, opened from its own site audit (internal-links-build-plan-2026-12-19.md). */
+  | { kind: "auditLinkers"; page: string }
   /** One square of Position bands' grid: the searches that moved from one band to another, `from.to`. */
   | { kind: "bandMove"; move: string }
   /** A website Google's AI answers quote, by its host (One website, discovery-detail-and-hakken-sees-plan.md §3). */
@@ -76,6 +78,7 @@ const RECORDS: Record<SiteRecord["kind"], RecordAddress> = {
   anchor: { segment: "backlinks/anchors/anchor", key: "anchor", parent: "backlinksDomains" },
   problem: { segment: "audit/problem", key: "check", parent: "siteAudit" },
   auditPage: { segment: "audit/page", key: "path", parent: "siteAudit" },
+  auditLinkers: { segment: "audit/page/links", key: "path", parent: "siteAudit" },
   bandMove: { segment: "keywords/bands/moved", key: "move", parent: "keywordsBands" },
   // A website and a question moved to Generative Search with Brand radar (26 November 2026): these addresses forward there.
   website: { segment: "radar/sources/website", key: "website", parent: "overview" },
@@ -117,6 +120,7 @@ function identityOf(record: SiteRecord): string {
     case "problem":
       return record.check;
     case "auditPage":
+    case "auditLinkers":
       return record.page;
     case "bandMove":
       return record.move;
@@ -157,6 +161,7 @@ export function siteRecordOf(kind: string, key: string): SiteRecord | null {
     case "problem":
       return { kind, check: key };
     case "auditPage":
+    case "auditLinkers":
       return { kind, page: key };
     case "bandMove":
       return { kind, move: key };

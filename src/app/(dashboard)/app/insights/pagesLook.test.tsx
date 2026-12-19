@@ -123,6 +123,15 @@ const RANKS = {
   rows: [{ keyword: "app designer uk", volume: 590, position: 16, page: "/mobile-app-developers/", day: "2026-11-27", above: [{ siteId: "site_2", host: "rival.example", position: 1, page: "/apps/", day: "2026-11-27" }], below: [] }],
 };
 
+/** Part 08: how easy the page is to get to, as Site audit counts it (internal-links-build-plan-2026-12-19.md). */
+const REACH = {
+  state: "READY",
+  shown: { day: "2026-12-12", pages: 142, read: 142, leftOut: 0, fromSitemap: true, auditWhole: true, auditDay: "2026-12-02", typicalLinks: 8, typicalDepth: 2 },
+  page: { page: "/mobile-app-developers/", read: true, rank: 12, links: 2, depth: 1, clicks: [2, 1, 0, 0], menuOnly: 3, noLinks: null },
+  near: [{ page: "/app-developers-london/", clicks: 1, words: "app developers" }, { page: "/hub/apps/", clicks: 1, words: "our team" }, { page: "/", clicks: 2, words: null }],
+  nearCut: null,
+};
+
 let asked: Array<{ name: string; args: Record<string, unknown> }> = [];
 /** True while the page compared with the period before is still on its way. */
 let beforeLoading = false;
@@ -143,6 +152,7 @@ function answer(list: unknown = LIST, detail: unknown = DETAIL) {
     if (name.endsWith("googleAnalyticsConnect:googleAnalyticsStatus")) return { connection: { newestDay: "2026-11-30", status: "CONNECTED" } };
     if (name.endsWith("topicScreens:topicWebsites")) return [{ siteId: SITE, host: "ronins.example", built: true }];
     if (name.endsWith("insightsPageRanks:pageRanks")) return RANKS;
+    if (name.endsWith("insightsCentrality:pageCentrality")) return REACH;
     // An AI answer opened in its row, read as Generative Search's question pages read it.
     if (name.endsWith("generativeSearch:generativeAnswer")) return { text: "Try **Ronins** for apps built in London.", others: ["Northlight"], stance: "RECOMMENDED", linked: ["/mobile-app-developers/", "/contact/"], app: null };
     return undefined;

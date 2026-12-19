@@ -1,6 +1,6 @@
 import { v, type ObjectType } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { postDataForSeoTask, readDataForSeoCredentials } from "./dataForSeoRest";
 import { requireMySite, type SiteReader } from "./siteAccess";
@@ -271,6 +271,8 @@ export const fetchCrawlDetail = internalAction({
         await ctx.runMutation(internal.siteCrawlDetail.recordDetailCut, { pullId: args.pullId, cut: pages.cut || links.cut });
         // Your pages says which pages the crawl reached: rebuilt for every company whose own website it is.
         await ctx.runMutation(internal.holdPages.requestWebsiteRebuilds, { websiteId: crawl.websiteId });
+        // Then the links in its pages' own words, read once a month for a company with Insights on (`sitePageLinks.ts`).
+        await ctx.runMutation(internal.sitePageLinks.start, { websiteId: crawl.websiteId });
       }
     } catch (error) {
       failure = getErrorMessage(error);
@@ -554,6 +556,8 @@ export const crawlPageAudit = moduleQuery({
     duplicateMetaTags: v.array(v.string()),
     textRate: nullableNumber,
     typical: v.object({ score: nullableNumber, loadMs: nullableNumber, sizeBytes: nullableNumber, words: nullableNumber, inboundLinks: nullableNumber }),
+    /** The website's pages the audit opened that answered. */
+    pagesAnswered: v.number(),
     /** How many of the website's pages have each of this page's problems: "as on 156 other pages". */
     problems: v.array(v.object({ check: v.string(), severity: v.union(v.literal("ERROR"), v.literal("WARNING"), v.literal("NOTICE")), pages: v.number() })),
     brokenLinks: v.array(v.object({ to: v.string(), statusCode: nullableNumber })),
@@ -568,8 +572,11 @@ export async function readCrawlPageAudit(ctx: SiteReader, args: ObjectType<typeo
   const websiteId = site.website._id;
   const newest = await ctx.db.query("siteCrawls").withIndex("by_site_day", (q) => q.eq("websiteId", websiteId)).order("desc").first();
   if (!newest) return null;
-  const mine = (await ctx.db.query("siteCrawlPages").withIndex("by_site_page", (q) => q.eq("websiteId", websiteId).eq("page", args.page)).take(5))
-    .find((row) => row.pullId === newest.pullId);
+  // Under its address as asked, or with its closing slash the other way: a sitemap and the audit can write one page two ways.
+  let mine: Doc<"siteCrawlPages"> | undefined;
+  for (const page of args.page === "/" ? ["/"] : [args.page, args.page.endsWith("/") ? args.page.slice(0, -1) : `${args.page}/`]) {
+    mine ??= (await ctx.db.query("siteCrawlPages").withIndex("by_site_page", (q) => q.eq("websiteId", websiteId).eq("page", page)).take(5)).find((row) => row.pullId === newest.pullId);
+  }
   if (!mine) return null;
   const every = await ctx.db.query("siteCrawlPages").withIndex("by_pull", (q) => q.eq("pullId", newest.pullId)).take(PAGES_READ);
   const answered = every.filter((row) => row.statusCode === 200);
@@ -589,7 +596,7 @@ export async function readCrawlPageAudit(ctx: SiteReader, args: ObjectType<typeo
     .sort((left, right) => weight[left.severity] - weight[right.severity] || right.pages - left.pages);
   const history = await ctx.db
     .query("siteCrawlPageHistory")
-    .withIndex("by_site_page_day", (q) => q.eq("websiteId", websiteId).eq("page", args.page).gte("day", args.from))
+    .withIndex("by_site_page_day", (q) => q.eq("websiteId", websiteId).eq("page", mine.page).gte("day", args.from))
     .take(60);
   return {
     day: newest.day,
@@ -604,6 +611,7 @@ export async function readCrawlPageAudit(ctx: SiteReader, args: ObjectType<typeo
     redirectTo: mine.redirectTo ?? null,
     duplicateMetaTags: mine.duplicateMetaTags ?? [],
     textRate: mine.textRate ?? null,
+    pagesAnswered: answered.length,
     typical: { score: middle("score"), loadMs: middle("loadMs"), sizeBytes: middle("sizeBytes"), words: middle("words"), inboundLinks: middle("inboundLinks") },
     problems,
     brokenLinks: broken.map((link) => ({ to: link.to, statusCode: link.statusCode ?? null })),

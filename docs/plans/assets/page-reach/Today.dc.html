@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Today · /ai-agency/ in Insights, Pages</title>
 <script src="./support.js"></script>
-<link rel="stylesheet" href="/_blob/5d64bb573fe4f3e5874d4751be51a134">
+<link rel="stylesheet" href="/_blob/f1ae7cf3917f7e46f1dfe1a4285297d4">
 <!-- wireframe -->
 </head>
 <body>
@@ -24,24 +24,14 @@ body{margin:0;background:#222224}
 .rk-you{width:18px;height:18px;box-shadow:0 0 0 2px var(--color-background)}
 .rk-tip{visibility:hidden;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);z-index:30}
 .rk-dot:hover .rk-tip,.rk-tip-open{visibility:visible}
-.rc-dot{position:absolute;display:block;width:9px;height:9px;border-radius:50%;transform:translateX(-50%);z-index:1}
+.rc-dot{position:absolute;display:block;border-radius:50%;transform:translate(-50%,-50%);z-index:1}
 .rc-dot:hover{z-index:40;outline:2px solid var(--color-foreground)}
-.rc-me{width:13px;height:13px;box-shadow:0 0 0 2px var(--color-background);z-index:5}
-.rc-small{width:6px;height:6px;transform:translate(-50%,-50%)}
-.rc-page{transform:translate(-50%,-50%);box-shadow:0 0 0 2px var(--color-background)}
-.rc-centre{width:22px;height:22px;transform:translate(-50%,-50%);z-index:5;box-shadow:0 0 0 3px var(--color-background)}
+.rc-centre{width:22px;height:22px;z-index:5;box-shadow:0 0 0 3px var(--color-background)}
 .rc-tip{visibility:hidden;position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);z-index:30}
-.rc-dot:hover .rc-tip,.rc-group:hover .rc-tip,.rc-tip-open{visibility:visible}
-.rc-group .rc-tip{bottom:auto;top:0;left:calc(50% + 44px);transform:none}
-.rc-dot:hover~.rc-tip-open,.rc-dot:hover ~ * .rc-tip-open{visibility:hidden}
-.rc-grid{position:absolute;left:40px;right:0;height:1px;background:var(--color-line-faint)}
-.rc-gridlabel{position:absolute;right:calc(100% + 10px);top:-7px}
-.rc-group{position:relative;flex:1;display:flex;flex-direction:column;align-items:center}
-.rc-group:hover .rc-bars{background:color-mix(in srgb,var(--color-foreground) 3%,transparent)}
-.rc-bars{position:relative;display:flex;align-items:flex-end;justify-content:center;gap:6px;width:100%}
-.rc-bar{display:block;width:30px}
+.rc-dot:hover .rc-tip,.rc-bar:hover .rc-tip{visibility:visible}
 .rc-ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid var(--color-line-faint);border-radius:50%}
 .rc-ringlabel{position:absolute;left:50%;transform:translateX(-50%)}
+.rc-bar{position:relative;display:flex;flex-direction:column;justify-content:flex-end;width:100%;max-width:46px;margin:0 auto}
 </style>
 </helmet>
 <div class="dark">

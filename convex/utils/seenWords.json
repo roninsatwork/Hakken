@@ -609,6 +609,12 @@
         "score": "Its page score is {a} of 100. A typical page on this website scores {b}.",
         "fix": "Fix {text} first."
       },
+      "auditLinkers": {
+        "none": "No link to {text} was found on the pages that could be read, leaving out your menu and footer.",
+        "links": "{count, plural, one {# page links} other {# pages link}} to {text}, leaving out your menu and footer.",
+        "typical": "A typical page of yours has {count, plural, one {# page} other {# pages}} linking to it.",
+        "easiest": "Of the pages that link to it, the easiest to get to is {text}."
+      },
       "websites": {
         "none": "No website is held yet.",
         "websites": "You have {count, plural, one {# website} other {# websites}} of your own and {countB, plural, one {# tracked website} other {# tracked websites}}.",
@@ -1882,6 +1888,12 @@
         "errors": "{count, plural, one {# di questi è un errore} other {# di questi sono errori}}.",
         "score": "Il suo punteggio è {a} su 100. Una pagina tipica di questo sito ottiene {b}.",
         "fix": "Sistema prima {text}."
+      },
+      "auditLinkers": {
+        "none": "Nelle pagine lette non è stato trovato nessun link a {text}, senza menu e piè di pagina.",
+        "links": "{count, plural, one {# pagina rimanda} other {# pagine rimandano}} a {text}, senza menu e piè di pagina.",
+        "typical": "A una tua pagina tipica {count, plural, one {rimanda # pagina} other {rimandano # pagine}}.",
+        "easiest": "Tra le pagine che rimandano a lei, la più facile da raggiungere è {text}."
       },
       "websites": {
         "none": "Non hai ancora nessun sito.",

@@ -321,10 +321,11 @@
     "widget": "Widget",
     "askPlatform": "Chiedi a {platformName}",
     "insights": "Insights",
-    "reports": "Report SEO",
+    "reports": "Report",
     "topicalMaps": "Mappe tematiche",
     "topicalAuthority": "Argomenti a confronto",
     "insightsPages": "Pagine",
+    "insightsCentrality": "Centralità armonica",
     "insightsCannibalisation": "Cannibalizzazione",
     "hakkenTasks": "Attività di {platformName}",
     "tasks": "Attività",
@@ -9699,7 +9700,7 @@
       "grow": "Guarda crescere il wiki",
       "growLine": "{shown} di {total} pagine, nell'ordine in cui il wiki le ha imparate",
       "growing": "Sta crescendo…",
-      "hint": "Ogni punto con l'anello è una pagina. Indicane uno per vederne il nome. Cliccane uno per saperne di più. Trascina per girare la mappa. Per ingrandire e ridurre, tieni premuto Ctrl (⌘ su Mac) e scorri. Puoi anche avvicinare le dita sul trackpad o usare i pulsanti + e − in alto a destra.",
+      "hint": "Ogni punto cerchiato è una pagina. Passaci sopra per vederne il nome. Fai clic per saperne di più, o doppio clic per volarci. Trascina per spostare la mappa. Tieni premuto Maiusc e trascina per girarla. Per ingrandire, fai clic sulla mappa e scorri. Puoi anche pizzicare il trackpad o usare i pulsanti + e − in alto a destra.",
       "joinedHeading": "Collegata a queste pagine",
       "joinedTo": "{count, plural, =0 {non ancora collegata ad altre pagine} one {collegata a # pagina} other {collegata a # pagine}}",
       "legend": "Cosa significano i colori",
@@ -9707,11 +9708,12 @@
       "openPage": "Apri la pagina",
       "pagesList": "Tutte le pagine della mappa",
       "scopePlatform": "Questa mappa mostra il Wiki della piattaforma. Le sue pagine possono comparire nelle risposte di qualsiasi azienda. Il wiki e la mappa di ogni azienda sono sotto Aziende.",
-      "scrollNudge": "Tieni premuto Ctrl (⌘ su Mac) e scorri per ingrandire e ridurre",
+      "scrollNudge": "Fai clic sulla mappa, poi scorri per ingrandire e ridurre",
       "showEverything": "Mostra tutte le pagine",
       "summary": "Una mappa del wiki con {pages, plural, one {# pagina} other {# pagine}} e {links, plural, one {# collegamento} other {# collegamenti}}.",
       "turnStart": "Gira lentamente",
-      "turnStop": "Ferma la rotazione"
+      "turnStop": "Ferma la rotazione",
+      "noMatch": "Nessuna pagina corrisponde."
     },
     "import": {
       "tabs": {
@@ -11139,7 +11141,14 @@
         "pageRank": "page rank",
         "postsLast12Months": "{count, plural, one {post} other {post}} negli ultimi 12 mesi",
         "searchesInLocalPackLastMonth": "{count, plural, one {ricerca} other {ricerche}} nel local pack il mese scorso",
-        "localRank": "ranking locale su Google Maps"
+        "localRank": "ranking locale su Google Maps",
+        "internalLinks": "link interni",
+        "pageCount": "pagine",
+        "pageScore": "punteggio pagina",
+        "loadSeconds": "secondi per caricarsi",
+        "sizeKb": "KB di peso",
+        "wordCount": "parole",
+        "pageProblems": "problemi"
       }
     },
     "sidePanel": {
@@ -12386,7 +12395,7 @@
         "words": "Parole",
         "internalLinks": "Link ad altre pagine di questo sito",
         "externalLinks": "Link ad altri siti",
-        "inboundLinks": "Link da altre pagine di questo sito",
+        "inboundLinks": "Link interni",
         "depth": "Clic dalla home page",
         "redirect": "Rimanda i visitatori a",
         "canonical": "Indica come copia principale",
@@ -12694,6 +12703,7 @@
       "description": "Ciò che l'audit del sito ha trovato su questa pagina, prima i più gravi. Apri un problema per vedere cosa significa.",
       "missingTitle": "Nessuna pagina scelta",
       "missingBody": "L'ultimo audit del sito non ha raggiunto questa pagina, quindi per ora non c'è nulla da mostrare.",
+      "missingAudit": "L'ultimo Site audit non è arrivato a questa pagina, quindi non si conoscono il suo punteggio e i suoi problemi.",
       "chooseBody": "Apri un problema nel Controllo del sito, poi apri una delle sue pagine.",
       "errors": "{count, plural, =0 {Nessun errore} one {# errore} other {# errori}}",
       "openPage": "Apri la pagina",
@@ -12721,6 +12731,64 @@
         "goesTo": "Porta a {to}",
         "alsoOn": "Anche su {count, plural, one {# altra pagina} other {# altre pagine}}",
         "onlyHere": "Solo su questa pagina"
+      }
+    },
+    "centrality": {
+      "title": "Centralità armonica",
+      "description": "Quanto è facile arrivare a questa pagina dalle altre, contando i clic.",
+      "readOn": "Questi dati sono del {day}.",
+      "place": "{place}ª",
+      "placeOf": "{place}ª di {pages}",
+      "clicks": "{count, plural, one {# clic} other {# clic}}",
+      "clicksTo": "{count, plural, one {Clic} other {Clic}} fino a {page}",
+      "linkWords": "Parole del link",
+      "chart": "Le pagine a 1, 2 e 3 clic da {page}",
+      "beyond": "{count, plural, one {Un'altra pagina è} other {Altre # pagine sono}} a 4 clic o più.",
+      "cut": "Il grafico usa le {shown} più vicine delle {count} pagine che portano a questa.",
+      "loadFailed": "Questa parte non si è caricata. Riprova tra poco.",
+      "partRead": "È stato possibile leggere {read} delle tue {pages} pagine, quindi qualche link può mancare.",
+      "leftOut": "Sono contate solo le prime {pages} delle tue {total} pagine.",
+      "notCounted": "{page} non è tra le pagine contate, quindi non c'è niente da mostrare.",
+      "states": {
+        "NONE": "Ancora niente da mostrare. Le tue pagine vengono lette dopo il prossimo Site audit.",
+        "READING": "Le tue pagine vengono lette adesso, quindi non c'è ancora niente da mostrare.",
+        "FAILED": "Non è stato possibile leggere le tue pagine, quindi non c'è niente da mostrare. Si riprova dopo il prossimo Site audit."
+      },
+      "noLinks": {
+        "MENU": "Solo il menu o il piè di pagina rimanda a {page}.",
+        "OTHER": "Nelle pagine contate non è stato trovato nessun link a {page}. Un'altra pagina del tuo sito rimanda a lei.",
+        "NONE": "Il Site audit non ha trovato link a {page} sul tuo sito.",
+        "UNKNOWN": "Nelle pagine lette non è stato trovato nessun link a {page}, senza menu e piè di pagina. Una parte del sito non è stata controllata, quindi potrebbe essercene uno."
+      },
+      "boxes": {
+        "centrality": "Centralità",
+        "centralityAbout": "Centralità armonica. Tra le tue {pages} pagine, questa è la {place}ª più facile da raggiungere. Conta i clic dalle altre pagine, senza menu e piè di pagina.",
+        "links": "Link interni",
+        "linksAbout": "Le tue pagine che rimandano a questa, senza menu e piè di pagina.",
+        "linksTypical": "Le tue pagine che rimandano a questa, senza menu e piè di pagina. Una pagina tipica ne ha {typical}.",
+        "depth": "Clic da home",
+        "depthAbout": "Il minor numero di clic dalla home page a questa pagina.",
+        "depthTypical": "Il minor numero di clic dalla home page a questa pagina. Una pagina tipica è a {typical, plural, one {# clic} other {# clic}}.",
+        "depthHome": "Questa è la tua home page.",
+        "menu": "Solo da menu",
+        "menuAbout": "Le tue pagine che arrivano qui solo dal menu o dal piè di pagina.",
+        "menuNone": "Nessun link nel menu o nel piè di pagina porta a questa pagina.",
+        "menuUnknown": "Non si sa se il menu o il piè di pagina rimanda a questa pagina."
+      },
+      "linkers": {
+        "title": "Pagine che rimandano qui",
+        "description": "{count, plural, =0 {Nelle pagine lette non è stato trovato nessun link a {page}} one {La # pagina che rimanda a {page}} other {Le # pagine che rimandano a {page}}}, senza menu e piè di pagina.",
+        "descriptionLoading": "Le pagine che rimandano a {page}, senza menu e piè di pagina.",
+        "choose": "Apri prima una pagina dal Site audit.",
+        "search": "Cerca pagine o parole del link…",
+        "page": "Pagina",
+        "words": "Parole del link",
+        "wordsHover": "Le parole su cui si fa clic",
+        "noWords": "Un'immagine",
+        "centralityHover": "Centralità armonica. Quanto è facile arrivare a quella pagina. La 1ª è la più facile.",
+        "depthHover": "Il minor numero di clic dalla home page a quella pagina",
+        "none": "Nessuna pagina rimanda qui.",
+        "noMatch": "Nessuna pagina corrisponde."
       }
     },
     "problemRecord": {
@@ -15344,6 +15412,12 @@
         "errors": "{count, plural, one {# di questi è un errore} other {# di questi sono errori}}.",
         "score": "Il suo punteggio è {a} su 100. Una pagina tipica di questo sito ottiene {b}.",
         "fix": "Sistema prima {text}."
+      },
+      "auditLinkers": {
+        "none": "Nelle pagine lette non è stato trovato nessun link a {text}, senza menu e piè di pagina.",
+        "links": "{count, plural, one {# pagina rimanda} other {# pagine rimandano}} a {text}, senza menu e piè di pagina.",
+        "typical": "A una tua pagina tipica {count, plural, one {rimanda # pagina} other {rimandano # pagine}}.",
+        "easiest": "Tra le pagine che rimandano a lei, la più facile da raggiungere è {text}."
       },
       "websites": {
         "none": "Non hai ancora nessun sito.",
@@ -22946,7 +23020,7 @@
         "week": "Questa settimana",
         "month": "Il tuo mese",
         "strategy": "Strategia",
-        "reports": "Report SEO",
+        "reports": "Report",
         "findings": "Panoramica",
         "track": "Storico",
         "leagues": "Tutte le classifiche",
@@ -22986,7 +23060,7 @@
         "SEO": "Report SEO"
       },
       "list": {
-        "title": "Report SEO",
+        "title": "Report",
         "description": "I tuoi SEO Report mensili per {host}, dal più recente. Aprine uno per leggerlo.",
         "website": "Sito",
         "search": "Cerca report…",
@@ -23002,10 +23076,10 @@
       "when": "{day} {month} {year} alle {time}",
       "span": "dal {from} al {to}",
       "report": {
-        "back": "Report SEO",
+        "back": "Report",
         "writtenBy": "Scritto da Ask {platformName} il {when}",
         "notFoundTitle": "Questo report non è qui",
-        "notFound": "Può essere di un'altra azienda, non finito o sostituito da uno più recente. Tutti i report dei tuoi siti sono in Report SEO."
+        "notFound": "Può essere di un'altra azienda, non finito o sostituito da uno più recente. Tutti i report dei tuoi siti sono in Report."
       },
       "change": {
         "more": "▲ {change} in più rispetto a {before}",
@@ -23567,10 +23641,10 @@
           "keywordsHover": "Parole chiave per cui si posiziona, in ogni argomento",
           "words": "Parole",
           "wordsHover": "Parole nella pagina all'analisi del sito del {day}",
-          "depth": "Dalla home",
+          "depth": "Clic da home",
           "depthHover": "Il minor numero di clic per raggiungerla dalla tua home page",
-          "linksIn": "Link in entrata",
-          "linksInHover": "Link a questa pagina dalle tue altre pagine, menu compresi",
+          "linksIn": "Link interni",
+          "linksInHover": "Le tue pagine che rimandano alla pagina, senza menu e piè di pagina",
           "noTopic": "Non si posiziona in nessun argomento",
           "notAudited": "Non nell'analisi del sito",
           "rankingDetail": "{count, plural, one {In # argomento} other {In # argomenti}}",
@@ -23594,8 +23668,8 @@
           "depthShort": "Profondità",
           "depthOne": "La tua home page la collega",
           "depthFewest": "Il minimo necessario",
-          "linksIn": "Link in entrata",
-          "linksInDetail": "Dalle tue altre pagine, menu compresi",
+          "linksIn": "Link interni",
+          "linksInDetail": "Le tue pagine che rimandano a questa, senza menu e piè di pagina.",
           "chartTitle": "Le sue posizioni e il migliore dei siti seguiti",
           "chartHint": "Dove sono su Google le parole chiave di questa pagina, accanto alla posizione migliore di un sito seguito per ognuna.",
           "bestTracked": "Miglior sito seguito",
@@ -24220,8 +24294,8 @@
         },
         "says": {
           "title": "Parole e link di ogni pagina",
-          "hint": "Da ogni pagina come è stata letta per la tua mappa tematica. I link vengono dalle altre tue pagine sulla mappa.",
-          "noMap": "Le parole e i link di ogni pagina vengono dalla tua mappa tematica. {host} non ne ha ancora una.",
+          "hint": "Titolo, titolo principale e numero di parole vengono da quando ogni pagina è stata letta per la tua mappa tematica. I link interni non contano menu e piè di pagina.",
+          "noMap": "Questa parte ha bisogno della tua mappa tematica e {host} non ne ha ancora una.",
           "notRead": "Questa pagina non è stata letta per la tua mappa tematica.",
           "pageTitle": "Titolo",
           "heading": "Titolo principale",
@@ -24230,8 +24304,8 @@
           "topicMain": "La pagina principale per {topic}",
           "topicPage": "Una pagina sotto {topic}",
           "notOnMap": "Non nella mappa",
-          "linksIn": "Link dalle tue altre pagine",
-          "linkWords": "Testo di ancoraggio",
+          "linksIn": "Link interni",
+          "linkWords": "Parole del link",
           "none": "Nessuno"
         },
         "table": {
@@ -24306,6 +24380,154 @@
         "on": "il {day}",
         "between": "dal {from} al {to}",
         "these": "in queste date"
+      }
+    },
+    "centrality": {
+      "title": "Centralità armonica",
+      "description": "Quanto è facile arrivare a ogni pagina di {host}.",
+      "home": "Pagina iniziale",
+      "group": "Gruppo",
+      "every": "Tutti",
+      "groupOn": "la parte {group} di {host}",
+      "groupDescription": "Quanto è facile arrivare {count, plural, one {alla # pagina} other {alle {pages} pagine}} di questo gruppo su {host}.",
+      "boxes": {
+        "every": "Pagine",
+        "everyAbout": "Le tue pagine che si aprono e sono state contate.",
+        "everyGroup": "Ogni pagina in {group}.",
+        "one": "1 clic",
+        "oneAbout": "Le tue pagine a 1 clic dalla home page.",
+        "oneGroup": "Le pagine in {group} a 1 clic dalla home page.",
+        "some": "2 o 3 clic",
+        "someAbout": "Le tue pagine a 2 o 3 clic dalla home page.",
+        "someGroup": "Le pagine in {group} a 2 o 3 clic dalla home page.",
+        "many": "4 o più",
+        "manyAbout": "Le tue pagine a 4 o più clic dalla home page.",
+        "manyGroup": "Le pagine in {group} a 4 o più clic dalla home page.",
+        "none": "Senza link",
+        "noneAbout": "Le tue pagine a cui il Site audit non ha trovato link."
+      },
+      "parts": {
+        "map": "Una mappa delle tue pagine",
+        "mapAbout": "La home page è al centro. Più una pagina è lontana, più clic servono per arrivarci. Un punto più grande ha più link interni.",
+        "mapCut": "La home page è al centro. La mappa mostra le {shown} pagine più facili da raggiungere. La tabella le ha tutte e {total}.",
+        "table": "Le tue pagine",
+        "tableAbout": "Prima le pagine più facili da raggiungere.",
+        "groupMap": "Una mappa di questo gruppo",
+        "groupTable": "Le pagine del gruppo",
+        "groupsMap": "Le tue pagine in gruppi",
+        "groupsMapAbout": "La home page è al centro. Ogni punto è un gruppo di tue pagine e un punto più grande ha più pagine.",
+        "groupsTable": "I tuoi gruppi",
+        "groupsTableAbout": "Prima i gruppi con più pagine."
+      },
+      "columns": {
+        "page": "Pagina",
+        "kind": "Classificazione",
+        "pages": "Pagine",
+        "clicks": "Clic Google",
+        "depthMiddle": "Clic da home, di solito",
+        "centralityHover": "Centralità armonica. Quanto è facile arrivare alla pagina dalle altre. La 1ª è la più facile.",
+        "depthHover": "Il minor numero di clic dalla home page alla pagina",
+        "linksHover": "Le tue pagine che rimandano a questa, senza menu e piè di pagina",
+        "clicksHover": "Quante volte si è fatto clic sulla pagina in Google a {month}, da Search Console",
+        "pagesHover": "Quante pagine ci sono nel gruppo",
+        "depthGroupHover": "Il minor numero di clic dalla home page a una pagina tipica del gruppo",
+        "linksGroupHover": "Link alle pagine del gruppo da tutte le tue pagine, senza menu e piè di pagina",
+        "clicksGroupHover": "Quante volte si è fatto clic sulle pagine del gruppo in Google a {month}, da Search Console"
+      },
+      "depths": {
+        "0": "Pagina iniziale",
+        "1": "1 clic",
+        "2": "2 clic",
+        "3": "3 clic",
+        "4": "4 clic o più",
+        "unknown": "Non si sa"
+      },
+      "linked": {
+        "LINKED": "Con link interni",
+        "MENU": "Solo nel menu o piè di pagina",
+        "OTHER": "Solo su pagine non contate",
+        "NONE": "Senza link",
+        "UNKNOWN": "Non si sa"
+      },
+      "table": {
+        "search": "Cerca pagine…",
+        "searchGroups": "Cerca gruppi…",
+        "noMatch": "Nessuna pagina corrisponde.",
+        "noGroup": "Nessun gruppo corrisponde."
+      },
+      "lists": {
+        "every": "Ogni pagina",
+        "one": "A 1 clic dalla home",
+        "some": "A 2 o 3 clic dalla home",
+        "many": "A 4 o più clic dalla home"
+      },
+      "listsAbout": {
+        "every": "{count, plural, one {La # pagina contata} other {Le {pages} pagine contate}} su {host}.",
+        "one": "{count, plural, =0 {Nessuna pagina} one {La # pagina} other {Le {pages} pagine}} di {host} {count, plural, one {che è} =0 {è} other {che sono}} a 1 clic dalla home page.",
+        "some": "{count, plural, =0 {Nessuna pagina} one {La # pagina} other {Le {pages} pagine}} di {host} {count, plural, one {che è} =0 {è} other {che sono}} a 2 o 3 clic dalla home page.",
+        "many": "{count, plural, =0 {Nessuna pagina} one {La # pagina} other {Le {pages} pagine}} di {host} {count, plural, one {che è} =0 {è} other {che sono}} a 4 o più clic dalla home page."
+      },
+      "noGroup": {
+        "title": "Questo gruppo è vuoto",
+        "description": "Ora nessuna pagina di {host} è in questo gruppo. Torna indietro per vedere i tuoi gruppi."
+      },
+      "missing": {
+        "title": "Ancora nessuna mappa",
+        "failedRead": "La mappa non si è caricata. Riprova tra poco.",
+        "off": "La mappa ha bisogno del Site audit. Fa parte di Visibility, che è spento per questa azienda.",
+        "reading": "Le pagine di {host} vengono lette adesso. La mappa appare qui quando sono pronte.",
+        "noAudit": "Il Site audit non è ancora passato su {host}. La mappa appare qui dopo.",
+        "notOpened": "Il Site audit non ha potuto aprire le pagine di {host} il {day}. La mappa appare qui quando ci riesce.",
+        "notRead": "Non è stato possibile leggere le pagine di {host}. Si riprova dopo il prossimo Site audit.",
+        "nextAudit": "Le pagine di {host} vengono lette dopo il prossimo Site audit. La mappa appare qui allora.",
+        "noSitemap": "Non è stata trovata una sitemap del tuo sito, quindi queste sono le pagine aperte dal Site audit."
+      },
+      "map": {
+        "growing": "Cresce…",
+        "turnStop": "Ferma",
+        "turnStart": "Gira piano",
+        "zoomIn": "Ingrandisci",
+        "zoomOut": "Riduci",
+        "zoomReset": "Torna all'inizio",
+        "fillWindow": "Riempi la finestra",
+        "fillLeave": "Riduci la mappa (Esc)",
+        "scrollNudge": "Fai clic sulla mappa, poi scorri per ingrandire e ridurre",
+        "close": "Chiudi",
+        "noWay": "Nessuna strada trovata dalla home",
+        "fromHome": "A {count, plural, one {# clic} other {# clic}} dalla home",
+        "usually": "di solito a {count, plural, one {# clic} other {# clic}} dalla home",
+        "pages": {
+          "find": "Trova una pagina sulla mappa…",
+          "grow": "Guardala crescere",
+          "growLine": "{shown} di {total} pagine, prima le più vicine alla home",
+          "summary": "Una mappa di {pages, plural, one {# pagina} other {# pagine}} di {host}, con la home page al centro.",
+          "hint": "Ogni linea è la strada dalla home a una pagina. Trascina per spostare la mappa. Tieni premuto Maiusc e trascina per girarla. Per ingrandire, fai clic sulla mappa e scorri, o pizzica il trackpad. Fai clic su una pagina per vedere quali rimandano a lei, o doppio clic per volarci.",
+          "cardLabel": "La pagina scelta",
+          "open": "Apri la pagina",
+          "joined": "Pagine che rimandano qui",
+          "only": "Mostra solo queste pagine",
+          "everything": "Mostra ogni pagina",
+          "list": "Ogni pagina della mappa",
+          "line": "{away}. {links, plural, =0 {Nelle pagine lette non è stato trovato nessun link a lei} one {# pagina rimanda a lei} other {# pagine rimandano a lei}}, senza menu e piè di pagina. Tra le tue {total} pagine, è la {rank}ª più facile da raggiungere.",
+          "onMap": "{count, plural, =0 {Nessuna delle pagine che rimandano a lei è} one {# delle pagine che rimandano a lei è} other {# delle pagine che rimandano a lei sono}} su questa mappa."
+        },
+        "groups": {
+          "find": "Trova un gruppo sulla mappa…",
+          "grow": "Guardala crescere",
+          "growLine": "{shown} di {total} gruppi, prima i più grandi",
+          "summary": "Una mappa dei {groups, plural, one {# gruppo} other {# gruppi}} di pagine di {host}, con la home page al centro.",
+          "hint": "Ogni linea è una strada verso un gruppo, dalla home o da un altro gruppo. Trascina per spostare la mappa. Tieni premuto Maiusc e trascina per girarla. Per ingrandire, fai clic sulla mappa e scorri, o pizzica il trackpad. Fai clic su un gruppo e aprilo per vedere le sue pagine.",
+          "cardLabel": "Il gruppo scelto",
+          "open": "Apri il gruppo",
+          "joined": "Gruppi sulla strada dalla home",
+          "only": "Mostra solo questi gruppi",
+          "everything": "Mostra ogni gruppo",
+          "list": "Ogni gruppo della mappa",
+          "line": "{pages, plural, one {# pagina} other {# pagine}}, {away}.",
+          "lineNoWay": "{pages, plural, one {# pagina} other {# pagine}}. Nessuna strada trovata dalla home."
+        },
+        "loading": "Cerco le pagine che rimandano qui…",
+        "loadFailed": "Le pagine che rimandano qui non si sono caricate."
       }
     }
   },

@@ -47,6 +47,9 @@ export const CHART_SERIES_PALETTE = [
  */
 export const CHART_SERIES_MORE = ["#b91a96", "#ad3a00", "#edb1fb", "#91d39f", "#4a9079", "#5751c9"] as const;
 
+/** The home page on a map of a website's pages: white, as no classification's colour. */
+export const MAP_HOME_COLOUR = "#ffffff";
+
 /**
  * The admin dashboard's engagement ramp: no sign-in through five-plus
  * sessions, dark to light. Blue on purpose — the owner cannot tell red from

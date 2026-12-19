@@ -16,6 +16,8 @@ The new look is drawn on the canvas "Hakken's new look, the Dashboard four ways"
 | `Figure` | Way4, Way4Parts | `src/ui/components/screens/Figure.tsx` | Four in a row inside thin lines, no box. Number 32px Mono | Yes |
 | `DayBars` | Way4, Way4Parts | `src/ui/components/screens/DayBars.tsx` (new). Every box's small chart since 18 December 2026; `Sparkline` taken out | A bar a day under a figure, with a hover | Yes |
 | `RankRows` | Insights page canvas, part 07 | `src/ui/components/screens/RankRows.tsx` (new, 18 December 2026) | A row per keyword, a dot per website at its position, yours orange, with a hover. No screen uses it yet | Yes |
+| `ReachRings` | Harmonic Centrality canvas, Way 3 | `src/ui/components/screens/ReachRings.tsx` (new, 19 December 2026) | A page in the middle with a ring for 1, 2 and 3 clicks and a dot a page, with a hover | Yes |
+| `ConstellationMap` | Harmonic Centrality canvas | `src/ui/components/charts/ConstellationMap.tsx` (moved out of the Wiki map, 19 December 2026) | Pages in 3D, with a search, a card and a hover. The Wiki map and Insights share it | Yes |
 | `Button` | Way4Parts | `src/ui/components/screens/Button.tsx` | Square. Main is solid cream. Second, danger and download are outlined | Yes |
 | `Select` | Way4Parts | `src/ui/components/screens/Select.tsx` | Square. A label and value split by a line | Yes |
 | `TickSelect` | Way4Parts | `src/ui/components/screens/TickSelect.tsx` | Square, square tick boxes | Yes |

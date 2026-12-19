@@ -1,5 +1,6 @@
 import { apartFrom, isNumber, isRow, partOf, partWithFacts, rowsOf, type OwnFound, type Row } from "./shared";
 import { changeOf, wholeFrom, yearFrom } from "./wholeMoved";
+import { pageCentralityFindings } from "./insightsCentrality";
 import { linksAndKeywords } from "./visibilityLinks";
 
 /**
@@ -102,7 +103,7 @@ function movesOf(data: Row, span: string): OwnFound[] {
     // its least counts for that much less. Clicks and conversions go a little ahead of the rest at the same size.
     const lead = measure === "clicks" || measure === "conversions" ? 0.2 : 0;
     const size = Math.min(1, Math.max(now, before) / ((LEAST[measure] ?? 1) * SIZE_FULL));
-    found.push(wholeFrom(list, measure, now, before, 2 + lead + Math.min(1.5, Math.abs(change)) * size, span));
+    found.push(wholeFrom(list, measure, now, before, 2 + lead + Math.min(1.5, Math.abs(change)) * size, span, text(data.dates) ?? undefined));
   }
   return found;
 }
@@ -215,6 +216,7 @@ export function insightsPageFindings(data: Row): OwnFound[] {
     shownNotClickedOf(keywords, totalsOf(data, keywords)),
     citedMostOf(data),
     outrankedOf(data),
+    ...pageCentralityFindings(data),
   ].filter((one): one is OwnFound => one !== null);
   return found.sort((a, b) => b.score - a.score);
 }

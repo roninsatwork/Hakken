@@ -234,6 +234,16 @@ const COUNTS: Record<string, Measure> = {
   pairKeywords: { words: "keywords the two pages share", kind: "count" },
   // A shared keyword's impressions each of the two pages took, in per cent of the two together: the home page is never one of them.
   pairSharePercent: { words: "share of the two pages' impressions", kind: "percent" },
+  // Harmonic centrality (own/insightsCentrality.ts; internal-links-build-plan-2026-12-19.md): a page's links from the
+  // words of the website's other pages, its menu and footer left out, and pages counted as one part of a website.
+  internalLinks: { words: "internal links", kind: "count" },
+  pageCount: { words: "pages", kind: "count" },
+  // Site audit → a page's own (own/insightsCentrality.ts), by its boxes' names.
+  pageScore: { words: "page score, out of 100", kind: "score" },
+  loadSeconds: { words: "seconds to load", kind: "score", lessIsBetter: true },
+  sizeKb: { words: "KB in size", kind: "count", lessIsBetter: true },
+  wordCount: { words: "words", kind: "count" },
+  pageProblems: { words: "problems", kind: "count", lessIsBetter: true },
   // Visibility's Backlinks and Keywords (own/visibility.ts, `linksAndKeywords`; ask-hakken-every-chart-page-plan-2026-11-03.md
   // section 10): links gained and lost, the servers links come from, the searches on Google's first page as each Keywords
   // page counts them, and the tracked websites. Last, and named for these pages alone, so no other table's main figure changes.

@@ -717,9 +717,12 @@ The schema composes `schema.ts` with imported table groups, including website me
 | `siteLinkWeeks` | [siteSchema.ts](../../convex/siteSchema.ts) |
 | `siteListAiDays` | [siteSchema.ts](../../convex/siteSchema.ts) |
 | `siteListAiSummary` | [siteSchema.ts](../../convex/siteSchema.ts) |
+| `siteLinkRuns` | [siteLinksSchema.ts](../../convex/siteLinksSchema.ts) |
 | `siteListCopies` | [siteRebuildSchema.ts](../../convex/siteRebuildSchema.ts) |
 | `siteListCopyParts` | [siteRebuildSchema.ts](../../convex/siteRebuildSchema.ts) |
 | `siteListQuestions` | [siteSchema.ts](../../convex/siteSchema.ts) |
+| `sitePageLinkers` | [siteLinksSchema.ts](../../convex/siteLinksSchema.ts) |
+| `sitePageLinks` | [siteLinksSchema.ts](../../convex/siteLinksSchema.ts) |
 | `sitePageRanks` | [siteSchema.ts](../../convex/siteSchema.ts) |
 | `sitePageTypes` | [siteSchema.ts](../../convex/siteSchema.ts) |
 | `sitePaidKeywords` | [siteSchema.ts](../../convex/siteSchema.ts) |

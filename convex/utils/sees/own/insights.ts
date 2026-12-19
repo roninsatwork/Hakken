@@ -4,6 +4,7 @@ import { topicsFindings } from "./insightsTopics";
 import { mapLinksFindings, mapPageFindings, mapPlanFindings, mapsFindings } from "./insightsMaps";
 import { insightsPageFindings, insightsPageKeywordFindings } from "./insightsPages";
 import { insightsCannibalisationPairFindings } from "./insightsCannibalisation";
+import { centralityFindings } from "./insightsCentrality";
 import { fairHealth, fairNamedInAi } from "../../seoReportFair";
 import type { SeoReportBody } from "../../seoReportShape";
 
@@ -84,4 +85,7 @@ export const INSIGHTS_OWN: Readonly<Record<string, { general: boolean; find: (da
   "insights.pageKeyword": { general: false, find: insightsPageKeywordFindings },
   // Cannibalisation (16 December 2026): a pair of pages Google showed for the same keywords, each page's figures beside.
   "insights.cannibalisationPair": { general: false, find: insightsCannibalisationPairFindings },
+  // Harmonic Centrality (19 December 2026): how easy each page of a website is to get to, and one group of a big one's.
+  "insights.centrality": { general: false, find: centralityFindings },
+  "insights.centralityGroup": { general: false, find: centralityFindings },
 };

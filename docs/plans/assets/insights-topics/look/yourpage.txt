@@ -8,7 +8,7 @@ figures
   figure: Keywords →
   figure: Words →
   figure: Click depth →
-  figure: Links in →
+  figure: Internal links →
 chart-card
   section-bar: Its places and the tracked websites' best
 section-bar: Its keywords
