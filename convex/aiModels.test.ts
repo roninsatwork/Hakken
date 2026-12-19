@@ -1548,6 +1548,24 @@ describe("the model doors nothing was calling", () => {
   });
 });
 
+describe("a job's picker opens on that job's model", () => {
+  test("Ask Hakken's own model is the one its screens send, and the rest keep the platform's (19 December 2026)", async () => {
+    const t = convexTest(schema, import.meta.glob("./**/*.*s"));
+    const adminId = await t.run(async (ctx) => {
+      const id = await ctx.db.insert("users", { email: "admin@test.com", role: "SUPER_ADMIN" });
+      await ctx.db.insert("aiModels", { modelId: "workhorse", providerKey: "google", providerModelId: "workhorse", displayName: "Workhorse", isEnabled: true, isDefault: true, supportedUseCases: ["chat", "agent"], lastSyncedAt: 1 });
+      await ctx.db.insert("aiModels", { modelId: "talker", providerKey: "google", providerModelId: "talker", displayName: "Talker", isEnabled: true, isDefault: false, supportedUseCases: ["chat", "agent"], lastSyncedAt: 1 });
+      await ctx.db.insert("aiModelDefaults", { scope: "global", useCase: "chat", providerKey: "google", modelId: "talker", updatedAt: 1 });
+      return id;
+    });
+    const client = t.withIdentity({ subject: adminId });
+    const opensOn = async (useCase?: string) => (await client.query(api.aiModels.getActiveModels, useCase ? { useCase } : {})).filter((model) => model.isDefault).map((model) => model.modelId);
+    expect(await opensOn("chat")).toEqual(["talker"]);
+    expect(await opensOn("agent")).toEqual(["workhorse"]);
+    expect(await opensOn()).toEqual(["workhorse"]);
+  });
+});
+
 /**
  * The Eye, the job for the eye's words (Anthony, 21 November 2026: "hydrogen is the cheaper work horse and neon is the
  * thinker"): a job whose empty default is a choice, leaving each page's writer on its own model, so only a person sets it.

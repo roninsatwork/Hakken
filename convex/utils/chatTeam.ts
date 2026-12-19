@@ -70,7 +70,9 @@ export function teamRoleFor(question: string, startedOnPath?: string): InsightsR
  */
 export const CHAT_TEAM_RULES = [
   "Every figure you give must be one you read with your tools in this conversation, or one on the page it started on, as it was read. Never work a figure out yourself, round it differently or guess one: the Editor checks every number against what was read, and a figure it can't find is put right after you've answered.",
-  "Say what the figures show, and offer a reason only as a possibility.",
+  // More Handles was told its blog's readers "get an answer and leave without clicking through", as if that were known (19 December 2026).
+  "Say what the figures show, and offer a reason only as a possibility, as \"this may be because\". The figures never show why people did something: don't say what visitors wanted, thought or left for as if it were known.",
+  "Say which dates a figure is for, as its read gives them, and never put two figures side by side from different dates without saying so.",
   "Every step to take names where: a page, a group of searches or a problem to fix. Never give general advice such as \"keep building helpful content\".",
   CONVERSIONS_RULE,
   SCALE_RULE.replace(": write its key, then the scale", ""),

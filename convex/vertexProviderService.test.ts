@@ -295,7 +295,8 @@ describe("vertex model rules", () => {
     // `argon`, `neon` and `hydrogen` are neither Pro nor Flash: the family is
     // read as any word. Neon and Hydrogen's guides (read 2026-11-21) keep
     // every rule Argon's had.
-    for (const id of ["gemini-4-argon", "gemini-4-neon", "gemini-4-hydrogen"]) {
+    // Helium has no number in its name at all (19 December 2026).
+    for (const id of ["gemini-4-argon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-helium"]) {
       expect(vertexModelRules(id), id).toEqual({
         honoursTemperature: false,
         takesMinimalThinking: false,
@@ -307,6 +308,10 @@ describe("vertex model rules", () => {
 
   test("reads the model id out of a full Vertex resource name", () => {
     expect(vertexModelRules("publishers/google/models/gemini-4-argon").takesPromptCache).toBe(false);
+  });
+
+  test("the first Pro and Flash, named with no number, keep the old rules", () => {
+    for (const id of ["gemini-pro", "gemini-flash"]) expect(vertexModelRules(id), id).toMatchObject({ honoursTemperature: true, thinksByDefault: false });
   });
 
   test("a model id that is not Gemini keeps today's behaviour", () => {
@@ -326,7 +331,7 @@ describe("vertex model rules", () => {
  */
 describe("thinking a call names no level for", () => {
   test("is Medium on every model that would otherwise pick its own", () => {
-    for (const id of ["gemini-4-neon", "gemini-4-hydrogen", "gemini-4-argon", "gemini-3.8-flash", "publishers/google/models/gemini-4-neon"]) {
+    for (const id of ["gemini-helium", "gemini-4-neon", "gemini-4-hydrogen", "gemini-4-argon", "gemini-3.8-flash", "publishers/google/models/gemini-4-neon"]) {
       expect(vertexUnaskedThinkingLevel(id), id).toBe("MEDIUM");
     }
   });

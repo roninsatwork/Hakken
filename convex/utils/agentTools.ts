@@ -22,7 +22,7 @@ export const SEARCH_CONSOLE_READ = "read_search_console_figures";
 export type KeyedRead = { shown: unknown; facts: Fact[] };
 
 /** Fields a screen's answer carries for its own reader, never a figure an agent says: dropped to keep each read short. */
-const DROPPED = new Set(["ok", "rule", "link", "website", "currency", "screen", "period", "figuresTo", "seen"]);
+const DROPPED = new Set(["ok", "rule", "link", "website", "currency", "screen", "period", "figuresTo", "theseDates", "datesBefore", "datesRule", "seen"]);
 /** The figures one read may carry: a screen's own rows, never thousands. */
 export const MOST_READ_FACTS = 400;
 /** Items a list in a read keeps: the most first, as the screen opens. */

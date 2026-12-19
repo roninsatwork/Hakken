@@ -208,6 +208,8 @@ export const SEES_FORMAT = [
   "Each step is one thing a person can do, in plain words, saying where: the device, channel, classification, step or product it is about — never advice that would fit any website. Link it to the page where that step is done; never to a page that doesn't show what the step is about, even if two steps then share a link. Never glue a figure onto a step. Use the words the page uses for things, never Google's own names for events.",
   "Never tell them to change what counts as a conversion, or how their tracking is set up: they chose it on purpose. Speak about tracking only when trackingFaults lists a fault.",
   "The most useful thing first: what a client would act on, never what did not happen.",
+  // Every chart over time can show what its figure did while each Google update ran (19 December 2026), and hands it over.
+  "A part named googleUpdates, when it is there, is what one chart shows above each Google update (the chart's name follows it): its figure while the update ran, and on the same days of the week before. Say that the update ran and what the figure did as two facts, never that one caused the other.",
   // The platform's word (Anthony, GA19, 2026-10-09), though some screens' own figures still say enquiries.
   "Call them conversions, never enquiries, even where the page's figures say enquiries.",
   CONVERSIONS_RULE,
@@ -218,7 +220,7 @@ export const SEES_FORMAT = [
   // whenever you write text").
   "Write for a reading age of 14, as a helpful person would say it out loud. Never the system's words: no \"list\", \"row\", \"span\", \"share of\", \"the month before\" when the month has a name. Say \"visitors\" or \"people\", and \"more than September\" or \"fewer than September\". Keep Google's own names for channels (Cross-network, Organic Search, Direct).",
   // Anthony, 17 November 2026: the Pages eye said "down from 9,393 earlier" and "our two main blog guides".
-  "Where you set a figure against the dates before, say them as datesBefore names them (\"in September\"), never \"earlier\" or \"previously\". Speak to the reader about their own website: \"your pages\", \"your blog\", never \"our\" or \"we\".",
+  "Where you set a figure against the dates before, say them as datesBefore names them (\"in September\", or \"in the same days of November\" when it names only part of a month), never \"earlier\" or \"previously\". Speak to the reader about their own website: \"your pages\", \"your blog\", never \"our\" or \"we\".",
 ].join("\n");
 
 /**
@@ -311,6 +313,25 @@ function setAgainst(key: string): string[] {
 }
 
 /**
+ * More or fewer, with no figure to show it: "More visitors left straight away than in the same days of November", or with no
+ * "than" at all. Only the share had risen: 51 left, down from 76 (19 December 2026).
+ */
+const SET_AGAINST = /\b(?:more|fewer|less)\b.*\bthan\b|\b(?:more|fewer)\s+(?:of your\s+)?(?:visitors|people|visits|shoppers|buyers|customers)\s+(?!a visit|each visit)/i;
+/** Google Analytics' channels, and devices, as a sentence joins them: "Direct visitors on mobile devices". */
+const CHANNEL_ON_DEVICE = /\b(Direct|Organic Search|Organic Social|Organic Shopping|Organic Video|Paid Search|Paid Social|Paid Shopping|Referral|Email|Display|Cross-network|Unassigned|AI Assistants?)\b[^.,;]{0,30}\b(?:on|using|from|by)\s+(?:an?\s+|their\s+)?(mobile|desktop|tablet)/i;
+
+/**
+ * A channel and a device said as one group, where no figure counts the two together: "Most events came from Direct visitors
+ * on mobile devices" joined two lists, 4 of 5 events from Direct and 3 of 5 on mobile, and was untrue (19 December 2026).
+ */
+function joinsTwoLists(text: string, facts: ReadonlyMap<string, Fact>): boolean {
+  const joined = CHANNEL_ON_DEVICE.exec(text);
+  if (!joined) return false;
+  const [channel, device] = [joined[1].toLowerCase(), joined[2].toLowerCase()];
+  return ![...facts.values()].some((fact) => fact.label.toLowerCase().includes(channel) && fact.label.toLowerCase().includes(device));
+}
+
+/**
  * A slip that leaves a sentence off, past the first: words that belong in a step, a change with no figure, or a figure
  * said without the one it is set against. "Other products left 66.7% of added items in baskets" was a finding's average
  * for the other products, cut away from the hinge's 94.1% it was set against (Neon, 21 November 2026). Measured that day
@@ -318,7 +339,8 @@ function setAgainst(key: string): string[] {
  */
 export function sentenceSlip(text: string, named: readonly string[], facts: ReadonlyMap<string, Fact>): string | null {
   if (TELLS_WHAT_TO_DO.test(text)) return "A sentence told the reader what to do, which belongs in the steps";
-  if (named.length === 0 && !/\d/.test(text) && MOVED.test(text)) return "A sentence said something changed without a figure. Say by how much, or leave it out";
+  if (joinsTwoLists(text, facts)) return "A sentence joined a channel and a device that no figure counts together. Say each on its own";
+  if (named.length === 0 && !/\d/.test(text) && (MOVED.test(text) || SET_AGAINST.test(text))) return "A sentence said something changed without a figure. Say by how much, or leave it out";
   for (const key of named) {
     const against = setAgainst(key).filter((other) => facts.has(other));
     if (against.length > 0 && !against.some((other) => named.includes(other))) return "A sentence said a figure without the one it is set against. Say both in the same sentence";
@@ -566,16 +588,36 @@ const DATES_BEFORE = /(\b(?:on|against|than|over|versus|vs\.?|with|to|from|since
 
 /**
  * The dates before a page's dates by their name, where they are one whole month: "September", or "December 2025" in
- * another year than the dates'. The writer is handed them (`datesBefore`) and `spoken` says them.
+ * another year than the dates'. Part of a month from its 1st is "the same days of November": on 19 December 2026 the eye said
+ * a small website's views were "down from 170 in November", and the 170 was 1 to 16 November's. The writer is handed them
+ * (`datesBefore`) and `spoken` says them.
  */
 export function beforeNamed(from: string, to: string, period?: string): { dates: string; name?: string } {
   const before = beforeOf(from, to, period && isCalendarPeriod(period) ? period : undefined);
   const dates = `${before.from} to ${before.to}`;
   if (!before.from.endsWith("-01")) return { dates };
   const last = new Date(Date.UTC(Number(before.from.slice(0, 4)), Number(before.from.slice(5, 7)), 0)).toISOString().slice(0, 10);
-  if (before.to !== last) return { dates };
+  if (before.to > last) return { dates };
   const month = new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" }).format(new Date(`${before.from}T00:00:00Z`));
-  return { dates, name: before.from.slice(0, 4) === to.slice(0, 4) ? month : `${month} ${before.from.slice(0, 4)}` };
+  const named = before.from.slice(0, 4) === to.slice(0, 4) ? month : `${month} ${before.from.slice(0, 4)}`;
+  return { dates, name: before.to === last ? named : `${SAME_DAYS_OF}${named}` };
+}
+
+/** How part of a month is named: the days of it that match the dates shown. */
+const SAME_DAYS_OF = "the same days of ";
+
+/**
+ * A finding that sets a figure "in November" when the figure is only part of November's, said in full: "in the same days of
+ * November". The writer is handed the name, and still shortens it. Never a date ("3 November"), and never an update's name.
+ * Nor a sentence whose own figures are named for that month (`said`): Insights' page sets the whole of November 2026 against
+ * November 2025, and its 17,398 impressions were put on "the same days of November" (19 December 2026).
+ */
+export function partMonthSaid(text: string, beforeName?: string, said: ReadonlyArray<Pick<Fact, "label">> = []): string {
+  if (!beforeName?.startsWith(SAME_DAYS_OF)) return text;
+  const month = beforeName.slice(SAME_DAYS_OF.length);
+  if (said.some((fact) => fact.label.toLowerCase().includes(month.split(" ")[0].toLowerCase()))) return text;
+  const bare = new RegExp(`\\b(in|on|against|than|from|over|versus|with)\\s+(${month}|${month.split(" ")[0]})\\b(?!\\s+(?:\\d|core|spam|discover))`, "gi");
+  return text.replace(bare, (_whole: string, word: string, said: string) => `${word} ${SAME_DAYS_OF}${said.charAt(0).toUpperCase()}${said.slice(1)}`);
 }
 
 /**
@@ -583,8 +625,18 @@ export function beforeNamed(from: string, to: string, period?: string): { dates:
  * ("lastMonth"), so its dates are worked out as the screens work them out (`periodBounds`) on the UK day `today`. Until
  * 21 November 2026 only a press on dates picked by hand was given the name, and most presses are on Last month: the
  * Neon model's first answers said "the month before" there. Null for a press with no dates at all.
+ *
+ * This month and This week are still going, and a press carries no last day: read as the whole month, December's first 16 days
+ * were set "in November", a month of 30 (19 December 2026). They're named as the part they are, with no dates, as each source
+ * has its own newest day.
  */
 export function datesBeforeFor(page: { period: string; from?: string; to?: string }, today: string): { dates: string; name?: string } | null {
+  if (!(page.from && page.to) && page.period === "thisWeek") return { dates: "the same days last week" };
+  if (!(page.from && page.to) && page.period === "thisMonth") {
+    const { from } = periodBounds("thisMonth", today);
+    const { name } = beforeNamed(from, from, "thisMonth");
+    return { dates: "as many days as this month has so far", ...(name ? { name } : {}) };
+  }
   const shown = page.from && page.to ? { from: page.from, to: page.to } : isCalendarPeriod(page.period) ? periodBounds(page.period, today) : null;
   return shown ? beforeNamed(shown.from, shown.to, page.period) : null;
 }
@@ -713,9 +765,11 @@ export function seesFrom(answer: unknown, facts: ReadonlyMap<string, Fact>, link
       const carries = salvage && (options.mustCover ?? []).some((finding) => !finding.keys.some((key) => namedKept.includes(key)) && finding.keys.some((key) => named.includes(key)));
       if (!carries) continue;
     }
-    const filled = spoken(fillFacts(trimmed, facts), options.beforeName);
+    const written = spoken(fillFacts(trimmed, facts), options.beforeName);
+    // Said in full after its words are counted: four more words of ours never send a good sentence back.
+    const filled = { ...written, text: partMonthSaid(written.text, options.beforeName, named.flatMap((key) => facts.get(key) ?? [])) };
     const why = filled.missing.length > 0 ? `A sentence named a figure that was neither on the page nor read: ${filled.missing.join(", ")}.`
-      : filled.text.split(/\s+/).length > MOST_SENTENCE_WORDS ? `A sentence ran past ${MOST_SENTENCE_WORDS} words: "${filled.text}". Split it in two, or say less.`
+      : written.text.split(/\s+/).length > MOST_SENTENCE_WORDS ? `A sentence ran past ${MOST_SENTENCE_WORDS} words: "${filled.text}". Split it in two, or say less.`
       : /dataforseo|firecrawl/i.test(filled.text) ? "A sentence named a supplier."
       : jargon(filled.text) ? `A sentence used "${jargon(filled.text)}", which the page never says: use the page's own words.`
       : trackingTalk(filled.text) ? `A sentence spoke about tracking or what counts, and tracking health found nothing wrong: "${filled.text}".`

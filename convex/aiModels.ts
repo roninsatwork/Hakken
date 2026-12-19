@@ -123,6 +123,15 @@ export const getActiveModels = tenantQuery({
       models = models.filter((model) => canProviderServeUseCase(model.providerKey, args.useCase!));
     }
 
+    // A job's own default, as the run would pick it (`resolveModelConfig`). Ask Hakken's screens send the model marked default
+    // here with every question, and it was the platform's, so a model set for Ask Hakken alone was never used (19 December 2026).
+    const jobDefault = args.useCase
+      ? await getUseCaseDefaultModel(ctx, { useCase: args.useCase, ...(ctx.companyId ? { companyId: ctx.companyId } : {}) }, disabledProviderKeys)
+      : null;
+    if (jobDefault && models.some((model) => model._id === jobDefault._id)) {
+      models = models.map((model) => ({ ...model, isDefault: model._id === jobDefault._id }));
+    }
+
     models.sort((a, b) => {
       if (a.isDefault && !b.isDefault) return -1;
       if (!a.isDefault && b.isDefault) return 1;

@@ -5,7 +5,7 @@ import { api, internal } from "./_generated/api";
 import schema from "./schema";
 import en from "@/messages/en.json";
 import it from "@/messages/it.json";
-import { adviceInWords } from "./hakkenAdvice";
+import { adviceDated, adviceInWords } from "./hakkenAdvice";
 import { adviceLines } from "./assistantKnowledge";
 import { useFixedDay } from "@/src/test/realTime";
 
@@ -60,7 +60,7 @@ describe("saved advice", () => {
     const rows = await t.run(async (ctx) => await ctx.db.query("hakkenAdvice").collect());
     expect(rows.map((row) => [row.day, row.advice])).toEqual([["2026-10-11", "calm |"]]);
     const read = await t.query(internal.hakkenAdvice.latestAdviceInternal, { companyId, holdId, language: "en" });
-    expect(read[0].says).toBe("Google is calm for your keywords: 1.7 out of 10 on 9 Oct, close to your usual 1.6.");
+    expect(read[0].says).toBe("As its screen showed on 11 October 2026: Google is calm for your keywords: 1.7 out of 10 on 9 Oct, close to your usual 1.6.");
   });
 
   test("only the screen's own sentences, and only for the company's own website", async () => {
@@ -72,6 +72,38 @@ describe("saved advice", () => {
     await expect(asMember.mutation(api.hakkenAdvice.noteAdvice, { siteId: holdId, screen: "searchConsole.seen.nowhere", path: PATH, seen: VOLATILITY })).rejects.toThrow(/screen/);
     await expect(asMember.mutation(api.hakkenAdvice.noteAdvice, { siteId: holdId, screen: SCREEN, path: "https://elsewhere.test/", seen: VOLATILITY })).rejects.toThrow(/address/);
     await expect(t.withIdentity({ subject: stranger }).mutation(api.hakkenAdvice.noteAdvice, { siteId: holdId, screen: SCREEN, path: PATH, seen: VOLATILITY })).rejects.toThrow();
+  });
+});
+
+describe("the dates advice is for (19 December 2026)", () => {
+  beforeEach(() => useFixedDay("2026-12-19"));
+  afterEach(() => vi.useRealTimers());
+  const BRAND = "searchConsole.seen.brand";
+  const ANALYTICS = "googleAnalytics.seen.visitors";
+  const BOX = { says: [{ code: "visits", a: 742, b: 0.64 }], steps: [] };
+
+  test("a screen's dates are saved with its box and said in front of its figures", async () => {
+    const t = harness();
+    const { holdId, member, companyId } = await setUp(t);
+    await t.run(async (ctx) => {
+      const { websiteId } = (await ctx.db.get(holdId))!;
+      await ctx.db.insert("googleAnalyticsConnections", { companyId, companyWebsiteId: holdId, websiteId, status: "CONNECTED", newestDay: "2026-12-18", createdAt: 1, updatedAt: 1 } as never);
+    });
+    const asMember = t.withIdentity({ subject: member });
+    const note = (shown: { period: "lastMonth" | "thisMonth" }) => asMember.mutation(api.hakkenAdvice.noteAdvice, { siteId: holdId, screen: ANALYTICS, path: "/app/analytics/hold/visits", seen: BOX, shown });
+    const told = async () => (await t.query(internal.hakkenAdvice.latestAdviceInternal, { companyId, holdId, language: "en" }))[0].says;
+    await note({ period: "lastMonth" });
+    expect(await told()).toMatch(/^For 1 to 30 November 2026 only: .*742/);
+    // The same box on other dates is saved again.
+    await note({ period: "thisMonth" });
+    expect(await told()).toMatch(/^For 1 to 18 December 2026 only: /);
+  });
+
+  test("advice saved with no dates keeps its words and loses its figures", () => {
+    const words = { screen: BRAND, day: "2026-12-17", path: "/app/x", says: "12% of your clicks come from your brand. Your brand leads.", steps: [{ words: "Look at the 540 visits.", link: "a" }, { words: "Check your brand pages.", link: "b" }] };
+    expect(adviceDated(words, { screen: BRAND, day: "2026-12-17" })).toMatchObject({ says: "Your brand leads.", steps: [{ words: "Check your brand pages." }] });
+    expect(adviceDated({ ...words, says: "Clicks fell 25%.", steps: [] }, { screen: BRAND, day: "2026-12-17" })).toBeNull();
+    expect(adviceDated(words, { screen: BRAND, day: "2026-12-17", dates: { from: "2026-12-01", to: "2026-12-16" } })?.says).toMatch(/^For 1 to 16 December 2026 only: 12%/);
   });
 });
 

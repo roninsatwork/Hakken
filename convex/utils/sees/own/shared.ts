@@ -1,5 +1,5 @@
 import type { Finding, FindingFact } from "../findings";
-import { measureWords } from "../measures";
+import { MEASURES, measureWords } from "../measures";
 
 /**
  * The helpers every section's own rules share (`own/<section>.ts`, registered in `pageOwnFindings.ts`).
@@ -22,20 +22,34 @@ export const rowsOf = (value: unknown): Row[] => (Array.isArray(value) ? value.f
 export const round1 = (value: number) => Math.round(value * 10) / 10;
 export const named = (row: Row) => (typeof row.name === "string" && row.name.trim() ? row.name.trim() : null);
 
-/** A move between the span before and now: its change as a fraction, and the facts that say it. */
+/**
+ * How a measure's figure is shown: a share with its "%", a rate such as pages a visit with its decimal, the rest as whole
+ * numbers. Every move was handed over as a count, so 1.4 pages a visit read "1 pages a visit" (19 December 2026).
+ */
+const unitOf = (measure: string): FindingFact["unit"] => {
+  const kind = MEASURES[measure]?.kind;
+  return kind === "percent" ? "percent" : kind === "score" || kind === "place" ? "score" : "count";
+};
+
+/**
+ * A move between the span before and now: its change as a fraction, and the facts that say it. Hand it a rate as worked out,
+ * never rounded: 1.45 pages a visit against 1.06 is up 36.2%, and rounded first it was said as 27.3% (19 December 2026).
+ */
 export function moved(list: string, name: string, measure: string, now: number, before: number, score: number, other?: { name: string; change: number }): OwnFound {
   const change = (now - before) / before;
   const kind = change >= 0 ? "movedUp" : "movedDown";
   const words = measureWords(measure);
+  const unit = unitOf(measure);
+  const [nowSaid, beforeSaid] = unit === "count" ? [now, before] : [round1(now), round1(before)];
   return {
     id: `${kind}:${list}:${measure}:${name}`, kind, list, score,
     params: {
-      name, measure, now, before, change: round1(Math.abs(change) * 100),
+      name, measure, now: nowSaid, before: beforeSaid, change: round1(Math.abs(change) * 100),
       ...(other ? { other: other.name, otherChange: round1(Math.abs(other.change) * 100), otherWay: other.change >= 0 ? "up" : "down" } : {}),
     },
     facts: [
-      { key: "now", value: now, unit: "count", label: `${name}: ${words}, this span` },
-      { key: "before", value: before, unit: "count", label: `${name}: ${words}, the span before` },
+      { key: "now", value: nowSaid, unit, label: `${name}: ${words}, this span` },
+      { key: "before", value: beforeSaid, unit, label: `${name}: ${words}, the span before` },
       // The size of the change, its way in the words ("fell 7.5%"): a signed figure read "fell -7.5%" (2026-11-03).
       { key: "change", value: round1(Math.abs(change) * 100), unit: "percent", label: `${name}: how much ${words} ${change >= 0 ? "rose" : "fell"}` },
     ],

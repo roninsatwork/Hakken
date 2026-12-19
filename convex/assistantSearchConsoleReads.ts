@@ -18,6 +18,7 @@ import { askIndexing } from "./searchConsoleIndexing";
 import { SEARCH_CONSOLE_SCREENS, SEARCH_CONSOLE_SEGMENT } from "./utils/searchConsoleAskScreens";
 import type { ListRow } from "./utils/searchConsoleViews";
 import { calendarPeriodValidator, periodSpan, spanBefore, stepOf, ukDay } from "./utils/calendarPeriods";
+import { datesRead } from "./utils/assistantDates";
 
 /**
  * Every Search Console chart page, as Ask Hakken reads it (ask-hakken-every-chart-page-plan-2026-11-03.md, section 6:
@@ -88,7 +89,7 @@ export const searchConsoleScreenInternal = internalQuery({
       from,
       to,
       spanBefore: { from: before.from, to: before.to },
-      figuresTo: connection.newestDay,
+      ...datesRead(period, connection.newestDay, ukDay()),
       link: `/app/search-console/${hold._id}${segment ? `/${segment}` : ""}?period=${period}${keyPart}`,
       // Pages and a page's own screen follow the country too since 18 November 2026 (search-console-pages-way-1-plan).
       rule: "These are the figures the screen shows, for Google's web results in the website's main home country, its pages too. Google ties no page to the searches it keeps private, so the website's pages add up to fewer clicks than the country's own total. A click is a visit from Google, not a sale. Give them with the link, in plain words; never money.",
@@ -194,6 +195,8 @@ export const searchConsoleScreenInternal = internalQuery({
           state: update.state,
           the14DaysBefore: figures(update.before),
           the14DaysAfter: figures(update.after),
+          // What the app's charts say above each update while their Google updates menu is on.
+          ...(update.ran ? { whileItRan: { days: update.ran.days, soFar: update.ran.soFar, ...figures(update.ran.during) }, theSameWeekdaysBefore: { days: update.ran.before, ...figures(update.ran.sameDaysBefore) } } : {}),
           ...("volatility" in update && update.volatility ? { volatilityBefore: update.volatility.before, volatilityDuring: update.volatility.during } : {}),
         })),
       };

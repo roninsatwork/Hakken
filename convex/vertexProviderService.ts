@@ -188,9 +188,16 @@ export type VertexModelRules = {
 // The family is any word: Gemini 4's models are `gemini-4-argon`, `gemini-4-neon`
 // and `gemini-4-hydrogen`, neither Pro nor Flash.
 const VERTEX_GEMINI_ID = /^gemini-(\d+)(?:\.(\d+))?-([a-z]+)(-lite)?/;
+/**
+ * A Gemini named by a word alone, with no number to read its rules from: `gemini-helium` (19 December 2026). They came after
+ * Gemini 4 and keep its rules. Never the first Pro and Flash, which were named without one too.
+ */
+const VERTEX_NAMED_GEMINI = /^gemini-(?!pro$|flash$|ultra$|nano$|embedding$)[a-z]+$/;
 
 export function vertexModelRules(providerModelId: string): VertexModelRules {
-  const match = VERTEX_GEMINI_ID.exec(parseVertexModelId(providerModelId).toLowerCase());
+  const id = parseVertexModelId(providerModelId).toLowerCase();
+  if (VERTEX_NAMED_GEMINI.test(id)) return { honoursTemperature: false, takesMinimalThinking: false, takesPromptCache: false, thinksByDefault: true };
+  const match = VERTEX_GEMINI_ID.exec(id);
   if (!match) return { honoursTemperature: true, takesMinimalThinking: true, takesPromptCache: true, thinksByDefault: false };
 
   const major = Number(match[1]);

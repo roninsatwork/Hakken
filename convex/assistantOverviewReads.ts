@@ -6,6 +6,7 @@ import { connectionOf } from "./googleAnalyticsRows";
 import type { AnalyticsPeriod } from "./googleAnalyticsSchema";
 import { requireMySite, type SiteReader } from "./siteAccess";
 import { pathOfAddress } from "./utils/sees/analytics";
+import type { DatesRead } from "./utils/assistantDates";
 import { bestFor, biggestChange } from "./utils/channelPicks";
 import { isFirstStep, isShop, squaresOutOf } from "./utils/conversionSteps";
 import { NOT_SORTED_KIND } from "./utils/pageKinds";
@@ -30,7 +31,7 @@ const WORDS = {
 
 type Common = { siteId: Id<"companyWebsites">; period: AnalyticsPeriod; device: string; country?: string };
 type Ask = { part?: string; linkTo: (segment: string, extra?: Record<string, string>) => string };
-type Base = { ok: boolean; website: string; screen: string; period: string; figuresTo: string };
+type Base = { ok: boolean; website: string; screen: string; period: string } & DatesRead;
 
 /** An event's words on the server, where the reader's catalogue isn't: `form_submit` as Form submit. */
 const eventWords = (name: string) => {

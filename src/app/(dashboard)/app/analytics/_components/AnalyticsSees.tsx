@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { HakkenSees, type HakkenSeesStep, type SeesAsk } from "@/src/ui/components/screens/HakkenSees";
 import { seenAdvice, type Seen, type SeenPhrase, type SeenTarget } from "@/convex/utils/hakkenSees";
 import { formatNumber } from "../../sites/_components/siteFormat";
-import { useAnalyticsHref, useAnalyticsSiteId, useFromHere } from "./useAnalytics";
+import { useAnalyticsHref, useAnalyticsSiteId, useFromHere, useAnalyticsDates } from "./useAnalytics";
 import { useNoteAdvice } from "../../_components/useNoteAdvice";
 import { useEventName } from "./useEventName";
 import { withoutMoney } from "./useEyeFigures";
@@ -56,6 +56,7 @@ export function AnalyticsSees({ screen, seen, currency, keep = true, names, ask,
   const siteId = useAnalyticsSiteId();
   const hrefOf = useAnalyticsHref(siteId);
   const from = useFromHere();
+  const [{ period }] = useAnalyticsDates();
   const nameOf = useEventName();
   const locale = useLocale();
   const named = <Phrase extends SeenPhrase>(phrase: Phrase): Phrase => (names ? {
@@ -65,7 +66,7 @@ export function AnalyticsSees({ screen, seen, currency, keep = true, names, ask,
   } : phrase);
   // Saved as the reader reads it: a page group by its name, never its id, so Ask Hakken says the same.
   const box = seen && names ? { says: seen.says.map(named), steps: seen.steps.map(named) } : seen;
-  useNoteAdvice(keep ? siteId : null, `googleAnalytics.seen.${screen}`, box, currency);
+  useNoteAdvice(keep ? siteId : null, `googleAnalytics.seen.${screen}`, box, currency, { period });
   // Never money, whatever a read still carries for others (Anthony, 2026-11-03: "Take money off").
   const figures = useMemo(() => (data !== undefined && data !== null ? withoutMoney(data) : null), [data]);
   const page = figures !== null ? { screen: `googleAnalytics.${screen}`, siteId, data: figures, ...(links ? { links } : {}), ...(writes === false ? { writes } : {}) } : undefined;

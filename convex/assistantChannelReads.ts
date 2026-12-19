@@ -9,6 +9,7 @@ import { requireMySite, type SiteReader } from "./siteAccess";
 import { CHANNEL_ORDERS, type ChannelOrder } from "./utils/analyticsScreens";
 import { actionWords } from "./utils/campaignActions";
 import { channelBoxes, per100Words } from "./utils/channelBoxes";
+import type { DatesRead } from "./utils/assistantDates";
 import { NOT_SORTED_KIND } from "./utils/pageKinds";
 import { NO_PAGE_KIND, OTHER_KIND } from "./utils/sees/analyticsChannel";
 
@@ -85,7 +86,7 @@ function onlyChannel<Row>(rows: readonly Row[], key: string | undefined, nameOf:
 }
 
 /** Channels, as the Assistant reads it. `base` is what every answer starts with. */
-export async function channelsForAssistant(ctx: SiteReader, common: Common, ask: Ask, base: { ok: boolean; website: string; screen: string; period: string; figuresTo: string }) {
+export async function channelsForAssistant(ctx: SiteReader, common: Common, ask: Ask, base: { ok: boolean; website: string; screen: string; period: string } & DatesRead) {
   const website = await wholeWebsite(ctx, common);
   const { sells } = website;
   const out = { ...base, rule: sells ? WORDS.rule : WORDS.ruleNoSales, ...(ask.key ? { onlyChannel: ask.key } : {}) };

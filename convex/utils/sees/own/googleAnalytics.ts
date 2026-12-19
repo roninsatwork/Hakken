@@ -4,7 +4,7 @@ import { viewsCountedDifferently } from "../../viewsCounted";
 import { couldBeChance } from "../../insightEditor";
 import { pathOfAddress } from "../analytics";
 import { apartFrom, firstOfEachList, isNumber, isRow, moved, named, partOf, round1, rowsOf, type OwnFound, type Row } from "./shared";
-import { GROUP_LEAST, GROUP_MOVE, RATE_APART, LEFT_APART_POINTS, CONVERSIONS_LEAST, SHARE_APART_POINTS, HOUSEKEEPING, namesOf, nameIn, changeOf, perHundred, rowNameOf, beside, headline, visitMovers, perHundredApart, conversionsApartFromVisits, explainsFall, websiteOf } from "./googleAnalyticsShared";
+import { GROUP_LEAST, isSmall, leastOf, GROUP_MOVE, RATE_APART, LEFT_APART_POINTS, CONVERSIONS_LEAST, SHARE_APART_POINTS, HOUSEKEEPING, namesOf, nameIn, changeOf, perHundred, rowNameOf, beside, headline, visitMovers, perHundredApart, conversionsApartFromVisits, explainsFall, websiteOf } from "./googleAnalyticsShared";
 import { campaignPageFindings } from "./googleAnalyticsCampaignPage";
 import { campaignsFindings } from "./googleAnalyticsCampaigns";
 import { pageSourceFindings } from "./googleAnalyticsPageSource";
@@ -73,7 +73,7 @@ function visitsFindings(data: Row): OwnFound[] {
     const rows = rowsOf(groups[list]).filter((row) => named(row) && isNumber(row.visits));
     const total = rows.reduce((sum, row) => sum + (row.visits as number), 0);
     return rows
-      .filter((row) => isNumber(row.visitsBefore) && (row.visitsBefore as number) > 0 && (row.visits as number) >= Math.max(GROUP_LEAST, total * GROUP_SHARE))
+      .filter((row) => isNumber(row.visitsBefore) && (row.visitsBefore as number) > 0 && (row.visits as number) >= Math.max(leastOf(total), total * GROUP_SHARE))
       .filter((row) => Math.abs(changeOf(row)) >= GROUP_MOVE)
       .map((row) => ({ list, row, weight: Math.abs((row.visits as number) - (row.visitsBefore as number)) * Math.min(1, Math.abs(changeOf(row)) * 5) }));
   }).sort((left, right) => right.weight - left.weight);
@@ -84,7 +84,9 @@ function visitsFindings(data: Row): OwnFound[] {
   // Leaving at once: new against returning, then the groups furthest from every visit Google placed in their list.
   const leftOf = (row: Row) => 100 * (1 - (row.engaged as number) / (row.visits as number));
   const placed = (list: string) => rowsOf(groups[list]).filter((row) => named(row) && isNumber(row.visits) && isNumber(row.engaged) && (row.visits as number) > 0);
-  const typeRows = placed("visitorType").filter((row) => (row.visits as number) >= GROUP_LEAST);
+  const everyType = placed("visitorType");
+  const typeLeast = leastOf(everyType.reduce((sum, row) => sum + (row.visits as number), 0));
+  const typeRows = everyType.filter((row) => (row.visits as number) >= typeLeast);
   if (typeRows.length === 2) {
     const [worse, better] = [...typeRows].sort((left, right) => leftOf(right) - leftOf(left));
     const gap = leftOf(worse) - leftOf(better);
@@ -97,7 +99,7 @@ function visitsFindings(data: Row): OwnFound[] {
     if (rows.length < 2 || visits <= 0) return [];
     const site = 100 * (1 - engaged / visits);
     return rows
-      .filter((row) => (row.visits as number) >= Math.max(GROUP_LEAST, visits * GROUP_SHARE))
+      .filter((row) => (row.visits as number) >= Math.max(leastOf(visits), visits * GROUP_SHARE))
       .map((row) => ({ list, row, site, gap: leftOf(row) - site }))
       .filter((one) => Math.abs(one.gap) >= LEFT_POINTS)
       .map((one) => ({ ...one, weight: Math.abs(one.gap) * Math.sqrt(one.row.visits as number) }));
@@ -302,6 +304,7 @@ function funnelFindings(data: Row): OwnFound[] {
     .filter((row) => !(typeof row.key === "string" && HOUSEKEEPING.has(row.key)) && !(typeof row.label === "string" && isShopPage(row.label)))
     .map((row) => (typeof row.label === "string" && !row.label.startsWith("(") ? { ...row, title: pathOfAddress(row.label) } : row));
   const found: OwnFound[] = [];
+  const least = leastOf(whole.visits);
   // The page's first box always leads, or the warning that its dates can't be trusted.
   if (site) {
     const head = headline("whole", site.name, "visits", site.visits, site.visitsBefore, { name: nameIn(names, "conversions", "Conversions"), now: site.conversions, before: site.conversionsBefore });
@@ -309,8 +312,8 @@ function funnelFindings(data: Row): OwnFound[] {
   }
   // Left straight away, against the dates before: the page's second box.
   if (isNumber(whole.visits) && isNumber(whole.engaged) && isNumber(whole.visitsBefore) && isNumber(whole.engagedBefore) && whole.visits > 0 && whole.visitsBefore > 0) {
-    const now = round1((100 * (whole.visits - whole.engaged)) / whole.visits);
-    const before = round1((100 * (whole.visitsBefore - whole.engagedBefore)) / whole.visitsBefore);
+    const now = (100 * (whole.visits - whole.engaged)) / whole.visits;
+    const before = (100 * (whole.visitsBefore - whole.engagedBefore)) / whole.visitsBefore;
     if (before > 0 && Math.abs(now - before) / before >= LEAST_CHANGE) found.push(moved("whole", website, "leftAtOncePercent", now, before, 1.6));
   }
   // Pages a visit, or a warning first where views look counted differently on these dates.
@@ -318,14 +321,14 @@ function funnelFindings(data: Row): OwnFound[] {
   if (counted) {
     found.push({
       id: "countedDifferently:whole:views", kind: "countedDifferently", list: "whole", score: 3, params: { now: counted.pagesAVisit, before: counted.pagesAVisitBefore },
-      facts: [{ key: "now", value: counted.pagesAVisit, unit: "ratio", label: "Pages a visit, these dates" }, { key: "before", value: counted.pagesAVisitBefore, unit: "ratio", label: "Pages a visit, the span before" }],
+      facts: [{ key: "now", value: counted.pagesAVisit, unit: "score", label: "Pages a visit, these dates" }, { key: "before", value: counted.pagesAVisitBefore, unit: "score", label: "Pages a visit, the span before" }],
     });
   } else if (isNumber(whole.views) && isNumber(whole.viewsBefore) && isNumber(whole.visits) && isNumber(whole.visitsBefore) && whole.visits > 0 && whole.visitsBefore > 0) {
-    const now = round1(whole.views / whole.visits);
-    const before = round1(whole.viewsBefore / whole.visitsBefore);
+    const now = whole.views / whole.visits;
+    const before = whole.viewsBefore / whole.visitsBefore;
     if (before > 0 && Math.abs(now - before) / before >= LEAST_CHANGE) found.push(moved("whole", website, "pagesAVisit", now, before, 1));
   }
-  found.push(...visitMovers("landing", rows, site ? { name: site.name, change: changeOf(site.visits, site.visitsBefore) } : null));
+  found.push(...visitMovers("landing", rows, site ? { name: site.name, change: changeOf(site.visits, site.visitsBefore) } : null, "visits", least));
 
   // The busy pages people leave most, against every landing page's leaving.
   const all = isNumber(figures.leftPercent) ? figures.leftPercent : isRow(data.landingAll) && isNumber(data.landingAll.leftPercent) ? (data.landingAll.leftPercent as number) : null;
@@ -338,7 +341,7 @@ function funnelFindings(data: Row): OwnFound[] {
       if (one.percent - all >= LEFT_APART_POINTS) found.push(beside("landing:left", one.name, "leftWithoutAnotherPercent", one.percent, all, 1.4 - at * 0.3, allName));
     });
     // The Classification furthest from the website's own leaving, weighed by its visits.
-    const groups = rowsOf(figures.classifications).flatMap((row) => (typeof row.name === "string" && isNumber(row.visits) && isNumber(row.leftPercent) && row.visits >= GROUP_LEAST ? [{ name: row.name, visits: row.visits, percent: row.leftPercent }] : []));
+    const groups = rowsOf(figures.classifications).flatMap((row) => (typeof row.name === "string" && isNumber(row.visits) && isNumber(row.leftPercent) && row.visits >= least ? [{ name: row.name, visits: row.visits, percent: row.leftPercent }] : []));
     const biggest = [...groups].filter((one) => Math.abs(one.percent - all) >= LEFT_APART_POINTS).sort((left, right) => Math.abs(right.percent - all) * Math.sqrt(right.visits) - Math.abs(left.percent - all) * Math.sqrt(left.visits))[0];
     if (biggest) found.push(beside("groups:left", biggest.name, "leftWithoutAnotherPercent", biggest.percent, all, 1.3, allName));
   }
@@ -349,7 +352,7 @@ function funnelFindings(data: Row): OwnFound[] {
     });
   }
   // The biggest route between two named pages, against how many reached the first.
-  const route = rowsOf(figures.routes).find((row) => typeof row.from === "string" && typeof row.to === "string" && isNumber(row.visits) && isNumber(row.fromVisits) && row.fromVisits >= GROUP_LEAST);
+  const route = rowsOf(figures.routes).find((row) => typeof row.from === "string" && typeof row.to === "string" && isNumber(row.visits) && isNumber(row.fromVisits) && row.fromVisits >= least);
   if (route) {
     found.push({
       id: "routeOn:routes:visits", kind: "routeOn", list: "routes", score: 1.45, params: { name: route.from as string, next: route.to as string, reached: route.fromVisits as number, on: route.visits as number },
@@ -364,7 +367,7 @@ function funnelFindings(data: Row): OwnFound[] {
       facts: [{ key: "visits", value: figures.noPageVisits, unit: "count", label: "Visits with no page known" }, { key: "share", value: share, unit: "percent", label: "Their share of all visits" }],
     });
   }
-  found.push(...perHundredApart("landing", rows, site ? perHundred(site.conversions, site.visits) : null, null));
+  found.push(...perHundredApart("landing", rows, site ? perHundred(site.conversions, site.visits) : null, null, "conversions", "conversionsPerHundred", least));
   const apart = conversionsApartFromVisits("landing", rows, nameIn(names, "visits", "Visits"));
   if (apart) found.push(apart);
   return found;
@@ -393,15 +396,15 @@ function allPagesFindings(data: Row): OwnFound[] {
       id: "countedDifferently:whole:views", kind: "countedDifferently", list: "whole", score: 3,
       params: { now: counted.pagesAVisit, before: counted.pagesAVisitBefore },
       facts: [
-        { key: "now", value: counted.pagesAVisit, unit: "ratio", label: "Pages a visit, these dates" },
-        { key: "before", value: counted.pagesAVisitBefore, unit: "ratio", label: "Pages a visit, the span before" },
+        { key: "now", value: counted.pagesAVisit, unit: "score", label: "Pages a visit, these dates" },
+        { key: "before", value: counted.pagesAVisitBefore, unit: "score", label: "Pages a visit, the span before" },
       ],
     });
   }
   // The page's second box, unless the warning above already says it.
   if (!counted && isNumber(site.views) && isNumber(site.viewsBefore) && isNumber(site.visits) && isNumber(site.visitsBefore) && site.visits > 0 && site.visitsBefore > 0) {
-    const now = round1(site.views / site.visits);
-    const before = round1(site.viewsBefore / site.visitsBefore);
+    const now = site.views / site.visits;
+    const before = site.viewsBefore / site.visitsBefore;
     if (before > 0 && Math.abs(now - before) / before >= LEAST_CHANGE) found.push(moved("whole", website, "pagesAVisit", now, before, 1.2));
   }
   const viewsChange = isNumber(site.views) && isNumber(site.viewsBefore) ? changeOf(site.views, site.viewsBefore) : null;
@@ -417,8 +420,10 @@ function allPagesFindings(data: Row): OwnFound[] {
   const lost = pageRows(data.pagesLost).filter((one) => one.now < one.before);
   const other = viewsChange !== null ? { name: website, change: viewsChange } : undefined;
   const views = isNumber(site.views) ? site.views : 0;
+  // On a small website a page losing 39 of its 42 views is the page's biggest story (19 December 2026).
+  const leastMove = moveLeastOf(site.visitsBefore ?? site.visits);
   for (const [one, list] of [[gained[0], "gained"], [lost[0], "lost"]] as const) {
-    if (!one || one.before <= 0 || Math.abs(one.now - one.before) < MOVE_LEAST_VIEWS) continue;
+    if (!one || one.before <= 0 || Math.abs(one.now - one.before) < leastMove) continue;
     const change = Math.abs((one.now - one.before) / one.before);
     found.push(moved(list, one.name, "views", one.now, one.before, 0.8 + Math.min(0.4, change) + Math.min(0.3, views > 0 ? Math.abs(one.now - one.before) / views * 10 : 0), other));
   }
@@ -431,8 +436,6 @@ function allPagesFindings(data: Row): OwnFound[] {
   if (apart) found.push(apart);
   return found;
 }
-/** A classification's move worth saying, in views. */
-const CLASSIFICATION_LEAST = 100;
 /** How few busy pages are too few to count. */
 const BUSY_LEAST = 5;
 /** The share of the whole fall the shop's own pages must hold to be said as a share of it. */
@@ -473,11 +476,13 @@ function allPagesWhole(data: Row, site: Row, website: string, biggestFall: { row
     });
   }
   const other = viewsChange !== null ? { name: website, change: viewsChange } : undefined;
+  const size = site.visitsBefore ?? site.visits;
+  const leastMove = moveLeastOf(size);
   const kinds = rowsOf(data.classifications).flatMap((row) => {
     const name = named(row);
-    if (!name || row.shop === true || row.sorted === false || !isNumber(row.views) || !isNumber(row.viewsBefore) || row.viewsBefore < CLASSIFICATION_LEAST) return [];
+    if (!name || row.shop === true || row.sorted === false || !isNumber(row.views) || !isNumber(row.viewsBefore) || row.viewsBefore < leastOf(size)) return [];
     const change = (row.views - row.viewsBefore) / row.viewsBefore;
-    if (Math.abs(row.views - row.viewsBefore) < MOVE_LEAST_VIEWS || Math.abs(change) < GROUP_MOVE) return [];
+    if (Math.abs(row.views - row.viewsBefore) < leastMove || Math.abs(change) < GROUP_MOVE) return [];
     return [{ name, now: row.views, before: row.viewsBefore, change, weight: Math.abs(row.views - row.viewsBefore) * Math.min(1, Math.abs(change) * 5) }];
   });
   for (const way of [1, -1]) {
@@ -485,7 +490,7 @@ function allPagesWhole(data: Row, site: Row, website: string, biggestFall: { row
     if (best) found.push(moved("classification", best.name, "views", best.now, best.before, 0.85 + Math.min(0.5, Math.abs(best.change)), other));
   }
   const shop = isRow(data.shop) ? data.shop : null;
-  if (shop && isNumber(shop.views) && isNumber(shop.viewsBefore) && shop.viewsBefore > 0 && Math.abs(shop.views - shop.viewsBefore) >= MOVE_LEAST_VIEWS) {
+  if (shop && isNumber(shop.views) && isNumber(shop.viewsBefore) && shop.viewsBefore > 0 && Math.abs(shop.views - shop.viewsBefore) >= leastMove) {
     const shopName = nameIn(names, "shopPages", "Search, basket and account pages");
     const lost = shop.viewsBefore - shop.views;
     const fell = isNumber(site.views) && isNumber(site.viewsBefore) ? site.viewsBefore - site.views : 0;
@@ -514,8 +519,8 @@ function fewEach(find: (data: Row) => OwnFound[]): (data: Row) => OwnFound[] {
   };
 }
 
-/** A page's views moved by fewer than this is no page worth naming. */
-const MOVE_LEAST_VIEWS = 50;
+/** A page's views moved by fewer than this is no page worth naming: 50, or 10 on a small website. */
+const moveLeastOf = (visits: unknown) => (isSmall(visits) ? 10 : 50);
 // A page's own screen -------------------------------------------------------
 
 /**

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Fact } from "./insightFacts";
-import { CAUSE_TALK, MOVED, datesBeforeFor, figuresForJudge, sentenceSlip, withoutBareContrast, withoutLeadIn, beforeNamed, factsOf, fromSeesKey, namesWithNumbersIn, seesFrom, seesKey, seesPath, spoken, writerFor, withoutNames, withoutTypedUnits, firstAnswerStands } from "./seesAsk";
+import { CAUSE_TALK, MOVED, datesBeforeFor, figuresForJudge, sentenceSlip, withoutBareContrast, withoutLeadIn, beforeNamed, factsOf, fromSeesKey, namesWithNumbersIn, seesFrom, seesKey, seesPath, partMonthSaid, spoken, writerFor, withoutNames, withoutTypedUnits, firstAnswerStands } from "./seesAsk";
 import { factsByKey } from "./insightFacts";
 
 /**
@@ -418,6 +418,26 @@ describe("the reader is spoken to (Anthony, 17 November 2026, on the Pages eye's
     expect(beforeNamed("2026-11-09", "2026-11-15", "lastWeek")).toEqual({ dates: "2026-11-02 to 2026-11-08" });
   });
 
+  test("part of a month is never said as the whole of it", () => {
+    expect(beforeNamed("2026-12-01", "2026-12-16", "thisMonth")).toEqual({ dates: "2026-11-01 to 2026-11-16", name: "the same days of November" });
+    expect(beforeNamed("2027-01-01", "2027-01-10", "thisMonth")).toEqual({ dates: "2026-12-01 to 2026-12-10", name: "the same days of December 2026" });
+    const part = "the same days of November";
+    for (const [said, full] of [
+      ["Your website had 136 views, down from 170 in November.", "Your website had 136 views, down from 170 in the same days of November."],
+      ["Views fell 20% against November.", "Views fell 20% against the same days of November."],
+      ["Views fell from 170 in the same days of November.", "Views fell from 170 in the same days of November."],
+      // A date, and an update by its name, are left as they are.
+      ["Views fell on 3 November.", "Views fell on 3 November."],
+      ["Clicks fell in November 2026 core update days.", "Clicks fell in November 2026 core update days."],
+    ] as const) expect(partMonthSaid(said, part), said).toBe(full);
+    // A whole month keeps its plain name.
+    expect(partMonthSaid("Down from 170 in November.", "November")).toBe("Down from 170 in November.");
+    // A figure that is the whole of November's keeps its month (Insights' page, 19 December 2026).
+    expect(partMonthSaid("Impressions rose to 17,398 in November from 7,678 a year back.", part, [{ label: "AI Agency: impressions in November 2026" }])).toBe("Impressions rose to 17,398 in November from 7,678 a year back.");
+    const verdict = seesFrom({ says: ["Conversions fell to [[conv.total.now]] from [[conv.total.before]] in November."], steps: [] }, factsByKey(factsOf(ask)), links, { beforeName: part });
+    expect(verdict).toMatchObject({ ok: true, says: ["Conversions fell to 28,623 from 31,880 in the same days of November."] });
+  });
+
   test("\"earlier\" at a clause's end is said by the dates' name, and \"our\" is the reader's own", () => {
     expect(spoken({ text: "All your pages had 8,714 clicks, down from 9,393 earlier." }, "September").text).toBe("All your pages had 8,714 clicks, down from 9,393 in September.");
     expect(spoken({ text: "Clicks came earlier in the day." }, "September").text).toBe("Clicks came earlier in the day.");
@@ -493,6 +513,11 @@ describe("Neon's slips (21 November 2026)", () => {
     expect(datesBeforeFor({ period: "lastMonth" }, "2026-02-10")).toEqual({ dates: "2025-12-01 to 2025-12-31", name: "December 2025" });
     // Dates a press carries win over today's.
     expect(datesBeforeFor({ period: "lastMonth", from: "2026-10-01", to: "2026-10-31" }, "2026-12-15")).toEqual({ dates: "2026-09-01 to 2026-09-30", name: "September" });
+    // A period still going carries no last day: part of the month before, never the whole of it (19 December 2026).
+    expect(datesBeforeFor({ period: "thisMonth" }, "2026-12-19")).toEqual({ dates: "as many days as this month has so far", name: "the same days of November" });
+    expect(datesBeforeFor({ period: "thisMonth" }, "2027-01-02")?.name).toBe("the same days of December 2026");
+    expect(datesBeforeFor({ period: "thisMonth" }, "2026-03-31")?.name).toBe("the same days of February");
+    expect(datesBeforeFor({ period: "thisWeek" }, "2026-12-17")).toEqual({ dates: "the same days last week" });
     // Dates that are not one whole month have no name; a press with no dates at all has nothing before.
     expect(datesBeforeFor({ period: "lastWeek" }, "2026-11-21")?.name).toBeUndefined();
     expect(datesBeforeFor({ period: "last3Months" }, "2026-11-21")?.name).toBeUndefined();
@@ -546,5 +571,22 @@ describe("the figures Jev checks the words against (15 December 2026)", () => {
     expect(figures.slice(0, 2)).toEqual([{ what: "clicks, this span", value: 60 }, { what: "clicks, October", value: 65 }]);
     expect(figures).toHaveLength(73);
     expect(figures.at(-1)).toEqual({ what: "scroll · pagePercent", value: 39 });
+  });
+});
+
+describe("claims no figure backs (19 December 2026)", () => {
+  const facts = new Map([["f1.value", { key: "f1.value", value: 4, unit: "count" as const, label: "Direct: events" }], ["f2.value", { key: "f2.value", value: 3, unit: "count" as const, label: "Mobile: events" }]]);
+
+  test("leaves off a channel and a device joined where nothing counts the two together", () => {
+    expect(sentenceSlip("Most events came from Direct visitors on mobile devices.", [], facts as never)).toContain("joined a channel and a device");
+    const both = new Map([["d.value", { key: "d.value", value: 2, unit: "count" as const, label: "Direct on mobile: events" }]]);
+    expect(sentenceSlip("Direct visitors on mobile devices did [[d.value]] events.", ["d.value"], both as never)).toBeNull();
+    expect(sentenceSlip("Direct made [[f1.value]] events, and [[f2.value]] were on mobile.", ["f1.value", "f2.value"], facts as never)).toBeNull();
+  });
+
+  test("leaves off one side set against another with no figure", () => {
+    expect(sentenceSlip("More visitors left straight away than in the same days of November, and no one sent a form.", [], facts as never)).toContain("without a figure");
+    expect(sentenceSlip("More visitors left straight away without looking around, and no one sent a form.", [], facts as never)).toContain("without a figure");
+    expect(sentenceSlip("More visitors left straight away: [[f1.value]].", ["f1.value"], facts as never)).toBeNull();
   });
 });

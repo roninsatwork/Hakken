@@ -280,3 +280,21 @@ The normal start checks the configured `sees` credit price after ensuring the mo
 Live now has `writes: true` through its registered screen entry and receives a saved-data estimate of a usual half hour from `googleAnalyticsLiveUsual.ts`. Its panel displays `writtenAt`. This is an interpretation of a browser-supplied realtime snapshot, not authorization for Insights to fetch from Google. Connection pages and non-website data pages are exceptions to the broad every-page slogan. The desired sections-only Insights boundary remains in AGENTS.md; the dated audit/plan is not proof it has been implemented everywhere.
 
 Verification sources include `seesAsk.test.ts`, `HakkenSees.test.tsx`, the `pageFindingsPeriods`, `googleAnalyticsPeriods`, Clarity and Bing findings tests, and the shared checker tests under `convex/utils/sees/`. Read fixtures through the repository helper. Use `findSaid` for revealed panel sentences and the fixed-day helpers for date-bound screen fixtures. The required product gates include all offered date periods, saved-query scale checks and reviewed real presses, but this documentation pass performed none of those live or paid actions. No credentials, new configuration or provider installation was needed to document this code. The current review is static; historical costs and durations above remain dated observations, not a current service-level promise.
+
+## Two faults found on a small website, 19 December 2026
+
+A blind read of ten pages found these, whichever model wrote the words. Anthony: "fix the code".
+
+- **A bar fitted to a big shop hides a small website's news.** All pages ignored any page that moved by fewer than 50 views. On
+  ronins.co.uk, with 136 views in all, that hid a guide that fell from 42 views to 3. A website under 2,000 visits in the dates
+  has lower bars, and there's one rule for it: `leastOf` and `isSmall` in `own/googleAnalyticsShared.ts`. Never give a page a fixed
+  bar of its own. Test each page's rules on a small website's figures as well as More Handles'
+  (`src/test/fixtures/roninsAllPages.json`).
+- **Part of a month is never said as the month.** On This month the eye said views were "down from 170 in November", and the 170 was 1 to 16
+  November. A period still going is named as the part it is, "the same days of November" (`datesBeforeFor`), and a bare "in
+  November" is put right in code (`partMonthSaid`). A press on This month carries no last day, so never work out its dates from the
+  period's name alone.
+
+### A rate is handed over as a rate (19 December 2026)
+
+`moved` takes its figure's unit from the measure's kind (`MEASURES`). Hand it the rate as worked out, never rounded: the eye said "1 pages a visit, up 27.3%" when it was 1.4, up 36.2%. A sentence that says more or fewer people with no figure, or joins a channel and a device that nothing counts together, is left off in code.

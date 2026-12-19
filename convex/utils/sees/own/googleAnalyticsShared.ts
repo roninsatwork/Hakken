@@ -21,6 +21,13 @@ import { isNumber, isRow, moved, named, partOf, round1, type OwnFound, type Row 
  */
 /** A group too small to trust: fewer visits than this, or under this share of its list. */
 export const GROUP_LEAST = 100;
+/** A website with fewer visits than this in the dates has too little for the usual bars: a row of 20 still says something. */
+const SMALL_WEBSITE = 2_000;
+const GROUP_LEAST_SMALL = 20;
+/** Whether a website is small in the dates chosen, by its visits. One with none known is read by the usual bars. */
+export const isSmall = (visits: unknown): boolean => isNumber(visits) && visits < SMALL_WEBSITE;
+/** The fewest visits a row needs to be trusted, for a website of this size. Every page's own rule, never one of its own. */
+export const leastOf = (visits: unknown): number => (isSmall(visits) ? GROUP_LEAST_SMALL : GROUP_LEAST);
 /** A group's move worth saying: this share of the span before and this many visits. */
 export const GROUP_MOVE = 0.05;
 /** A row's rate set apart from its reference by this much, either way, on enough visits to trust. */

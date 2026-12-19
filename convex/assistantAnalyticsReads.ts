@@ -37,6 +37,7 @@ import { NO_PAGE_KIND, OTHER_KIND } from "./utils/sees/analyticsChannel";
 import { leftWithout } from "./utils/sees/analyticsProducts";
 import { NOT_SORTED_KIND } from "./utils/pageKinds";
 import { calendarPeriodValidator } from "./utils/calendarPeriods";
+import { datesRead } from "./utils/assistantDates";
 
 /**
  * Every Google Analytics screen, as the Assistant reads it
@@ -452,6 +453,7 @@ export const googleAnalyticsInternal = internalQuery({
     const device = args.device ?? "";
     const common = { siteId, period, device, ...(args.country ? { country: args.country } : {}) };
     const currency = connection.currency ?? null;
+    const dates = datesRead(period, connection.newestDay);
     const query = new URLSearchParams({ period, ...(args.device ? { device: args.device } : {}), ...(args.country ? { country: args.country } : {}) });
     const linkTo = (segment: string, extra: Record<string, string> = {}) => {
       const withExtra = new URLSearchParams(query);
@@ -463,7 +465,7 @@ export const googleAnalyticsInternal = internalQuery({
       website: host,
       screen: args.screen,
       period,
-      figuresTo: connection.newestDay,
+      ...dates,
       currency,
       rule: "These are the figures the screen shows. Give them with the link, in plain words; money is in the currency given, never hundredths.",
     };
@@ -503,7 +505,7 @@ export const googleAnalyticsInternal = internalQuery({
     // Campaigns has no money at all, so nothing it hands over speaks of any. Its boxes, chart and squares are reads of their own.
     const place = args.screen === "campaigns" && args.cameFrom ? cameFromAsked(args.cameFrom) : undefined;
     const noMoney = {
-      ok: true, website: host, screen: args.screen, period, figuresTo: connection.newestDay,
+      ok: true, website: host, screen: args.screen, period, ...dates,
       rule: "These are the figures the screen shows. Give them with the link, in plain words. Campaigns counts visits, what was bought and conversions, never money. Say each campaign's name and each thing people did just as they're given here, never Google's own words for them, such as (not set), add_to_cart, session or bounce rate. Say dates as a person would, such as October, never lastMonth.",
     };
     if (args.screen === "campaigns" && args.part === "boxes") {
@@ -524,17 +526,17 @@ export const googleAnalyticsInternal = internalQuery({
 
     // Overview has no money either, and reads what the page draws, through what the eye reads (`assistantOverviewReads.ts`).
     if (args.screen === "overview") {
-      return await overviewForAssistant(site, common, { part: args.part, linkTo }, { ok: true, website: host, screen: args.screen, period, figuresTo: connection.newestDay ?? "" });
+      return await overviewForAssistant(site, common, { part: args.part, linkTo }, { ok: true, website: host, screen: args.screen, period, ...dates });
     }
 
     // Channels has no money either, and its boxes, chart, squares, devices and steps are reads of their own (`assistantChannelReads.ts`).
     if (args.screen === "channels") {
-      return await channelsForAssistant(site, common, { part: args.part, key: args.key, search: args.search, order: args.order, rows: ROWS, linkTo }, { ok: true, website: host, screen: args.screen, period, figuresTo: connection.newestDay });
+      return await channelsForAssistant(site, common, { part: args.part, key: args.key, search: args.search, order: args.order, rows: ROWS, linkTo }, { ok: true, website: host, screen: args.screen, period, ...dates });
     }
 
     // Services speaks in events and has no money either; its groups are named by their numbers (`assistantServiceReads.ts`).
     if (args.screen === "services") {
-      return await servicesForAssistant(site, common, { key: args.key, search: args.search, order: args.order, rows: ROWS, linkTo }, { ok: true, website: host, screen: args.screen, period, figuresTo: connection.newestDay });
+      return await servicesForAssistant(site, common, { key: args.key, search: args.search, order: args.order, rows: ROWS, linkTo }, { ok: true, website: host, screen: args.screen, period, ...dates });
     }
 
     const list = LISTS[args.screen];
