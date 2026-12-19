@@ -42,9 +42,6 @@ export function updateFacts(row: Doc<"googleUpdates">) {
   return { startedOn: row.startedOn, finishedOn: row.finishedOn ?? null, expectedDays: row.expectedDays ?? DEFAULT_EXPECTED_DAYS, comingIn: row.comingIn ?? null };
 }
 
-/** Whether Google has only announced the update: its `startedOn` is the announcement's day, not a start. */
-export const isComing = (row: { comingIn?: string }) => row.comingIn !== undefined;
-
 const adminValidator = v.object({
   _id: v.id("googleUpdates"),
   titleEn: v.string(),
@@ -286,17 +283,19 @@ async function removeNewsItem(ctx: MutationCtx, updateId: Id<"googleUpdates">): 
  * One of Google's ranking updates from its Search Status page, filed as an
  * update entered by hand would be (search-console-volatility-plan.md, V14;
  * `googleUpdatesFeed.ts`): found by its link, added when new, brought up to
- * date when Google says more (it finished), left alone when nothing changed.
- * One Google only announced is found by its link alone, as its start moves to
- * the day Google releases it. Its News item kept in step, its words sent to
- * the Translator.
+ * date when Google says more (it was released, it finished), left alone when
+ * nothing changed. Found by its link alone, as its start can move: to the day
+ * Google released one it had only announced, or to the day Google names when
+ * it says so later (the December 2026 core update, released on 2 December and
+ * said on 16 December). Its News item kept in step, its words sent to the
+ * Translator.
  */
 export const fileFeedUpdate = internalMutation({
   args: { ...updateInput, comingIn: v.optional(v.string()) },
   returns: v.union(v.literal("ADDED"), v.literal("CHANGED"), v.literal("SAME")),
   handler: async (ctx, args) => {
     const checked = checkedUpdate(args);
-    const held = await heldFeedUpdate(ctx, checked.url, checked.startedOn);
+    const held = await heldFeedUpdate(ctx, checked.url);
     const now = Date.now();
     if (!held) {
       const updateId = await ctx.db.insert("googleUpdates", { ...checked, createdAt: now, updatedAt: now });
@@ -305,15 +304,15 @@ export const fileFeedUpdate = internalMutation({
       await requestTranslation(ctx, "googleUpdates", updateId);
       return "ADDED";
     }
-    // What a person wrote stays theirs: only Google's own facts are brought up to date — its finish, its title, its words,
-    // and, for one it had only announced, whether it is out and the day it started.
+    // What a person wrote stays theirs: only Google's own facts are brought up to date — the day it started, its finish,
+    // its title, its words, and whether it is out.
     const facts = {
       titleEn: checked.titleEn,
       descriptionEn: checked.descriptionEn,
       finishedOn: checked.finishedOn,
       expectedDays: checked.expectedDays,
       comingIn: checked.comingIn,
-      startedOn: isComing(held) ? checked.startedOn : held.startedOn,
+      startedOn: checked.startedOn,
     };
     const same = held.titleEn === facts.titleEn && held.descriptionEn === facts.descriptionEn && (held.finishedOn ?? undefined) === facts.finishedOn
       && (held.expectedDays ?? DEFAULT_EXPECTED_DAYS) === facts.expectedDays && held.comingIn === facts.comingIn && held.startedOn === facts.startedOn;
@@ -328,11 +327,11 @@ export const fileFeedUpdate = internalMutation({
   },
 });
 
-/** The update Google's page filed before at this link: on the same start, or one still only announced, whose start moves when it is released. */
-async function heldFeedUpdate(ctx: MutationCtx, url: string, startedOn: string): Promise<Doc<"googleUpdates"> | null> {
-  const sameDay = await ctx.db.query("googleUpdates").withIndex("by_started", (q) => q.eq("startedOn", startedOn)).take(MAX_GOOGLE_UPDATES);
-  const found = sameDay.find((row) => row.url === url);
-  if (found) return found;
-  const coming = await ctx.db.query("googleUpdates").filter((q) => q.neq(q.field("comingIn"), undefined)).take(MAX_GOOGLE_UPDATES);
-  return coming.find((row) => row.url === url) ?? null;
+/**
+ * The update Google's page filed before at this link, whatever day it started on: Google may move the start after
+ * filing it. Among the latest updates to start, as Google's page lists only its recent ones.
+ */
+async function heldFeedUpdate(ctx: MutationCtx, url: string): Promise<Doc<"googleUpdates"> | null> {
+  const latest = await ctx.db.query("googleUpdates").withIndex("by_started").order("desc").take(MAX_GOOGLE_UPDATES);
+  return latest.find((row) => row.url === url) ?? null;
 }

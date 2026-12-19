@@ -13,7 +13,7 @@ import { Notice } from "@/src/ui/components/screens/Notice";
 import { formatShortDay } from "../_learn/learnDates";
 import { SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { useSiteParam } from "../sites/_components/useSiteParam";
-import { weekOf } from "./dashboardWeeks";
+import { weeksOf } from "./dashboardWeeks";
 
 /**
  * The client Dashboard's Bing Webmaster section (dashboard-way-1-plan-2026-11-21.md). The page draws it only while Bing
@@ -49,9 +49,8 @@ export function DashboardBing({ siteId, period }: { siteId: Id<"companyWebsites"
       </ChartCard>
     );
   }
-  const weeks = new Map<string, number>();
-  for (const day of performance?.days ?? []) weeks.set(weekOf(day.day), (weeks.get(weekOf(day.day)) ?? 0) + (show === "clicks" ? day.clicks : day.impressions));
-  const rows = [...weeks.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, value]) => ({ day, label: formatShortDay(day, locale), value }));
+  const weeks = weeksOf(performance?.days ?? [], () => 0, (total, day) => total + (show === "clicks" ? day.clicks : day.impressions));
+  const rows = weeks.map((week) => ({ day: week.day, lastDay: week.lastDay, label: formatShortDay(week.day, locale), value: week.total }));
   return (
     <ChartCard
       title={t("title")}

@@ -67,12 +67,36 @@ export function comingInOf(text: string): string {
 /** Google's words without its links: "Released the update <https://…>, which…" reads "Released the update, which…". */
 const withoutLinks = (text: string) => text.replace(/\s*<https?:[^>]*>/g, "").trim();
 
+const MONTH_NAMES = MONTHS.join("|");
+/** "on December 2, 2026", as Google writes it. */
+const ON_MONTH_DAY = new RegExp(`\\bon (${MONTH_NAMES}) (\\d{1,2}),? (\\d{4})\\b`, "i");
+/** "on 2 December 2026", should Google write it the other way round. */
+const ON_DAY_MONTH = new RegExp(`\\bon (\\d{1,2}) (${MONTH_NAMES}),? (\\d{4})\\b`, "i");
+
+/**
+ * The day a release note says the update came out, "YYYY-MM-DD": "Released the December 2026 core update on December 2,
+ * 2026.", posted on 16 December, is "2026-12-02" (Google's feed, 2026-12-16). "" when the note names no day, names one
+ * that isn't real, or names one after it was posted.
+ */
+export function releasedOnOf(text: string, postedOn: string): string {
+  const monthFirst = ON_MONTH_DAY.exec(text);
+  const dayFirst = monthFirst ? null : ON_DAY_MONTH.exec(text);
+  const named = monthFirst ? { month: monthFirst[1], day: monthFirst[2], year: monthFirst[3] } : dayFirst ? { month: dayFirst[2], day: dayFirst[1], year: dayFirst[3] } : null;
+  if (!named) return "";
+  const month = MONTHS.indexOf(named.month.toLowerCase()) + 1;
+  const date = new Date(Date.UTC(Number(named.year), month - 1, Number(named.day)));
+  // 31 November rolls on to 1 December: not a real day, so not Google's.
+  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== Number(named.day)) return "";
+  const day = date.toISOString().slice(0, 10);
+  return day <= postedOn ? day : "";
+}
+
 /**
  * The ranking updates among Google's incidents, oldest first, as Hakken files
- * them. An update starts on the day Google said it released it. One Google
- * has only announced is filed as coming, dated the day of the announcement,
- * until a note says it is released: that note's day is its start, and its
- * words the update's.
+ * them. An update starts on the day Google said it released it: the day its
+ * release note names, else the day of that note. One Google has only
+ * announced is filed as coming, dated the day of the announcement, until a
+ * note says it is released, and then takes that note's words.
  */
 export function feedUpdates(incidents: readonly FeedIncident[]): FeedUpdate[] {
   return incidents
@@ -83,7 +107,9 @@ export function feedUpdates(incidents: readonly FeedIncident[]): FeedUpdate[] {
       const release = notes.find((note) => isRelease(note.text));
       const coming = !release && first !== undefined && isAnnouncement(first.text);
       // Released in Google's first note, as every update was until December 2026: it started the day Google opened it.
-      const startedOn = release && release !== first ? release.when.slice(0, 10) : incident.begin.slice(0, 10);
+      const notedOn = release && release !== first ? release.when.slice(0, 10) : incident.begin.slice(0, 10);
+      // Google said on 16 December 2026 that its December core update was released on 2 December: the day it names wins.
+      const startedOn = (release && releasedOnOf(withoutLinks(release.text), release.when.slice(0, 10))) || notedOn;
       const description = withoutLinks((release ?? first)?.text ?? incident.external_desc);
       // Finished once Google says it is complete: its end is the day the rollout ended.
       const done = !coming && incident.most_recent_update?.status === "AVAILABLE" && incident.end;

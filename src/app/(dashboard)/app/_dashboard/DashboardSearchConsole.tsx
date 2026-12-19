@@ -11,7 +11,7 @@ import { ExplorerToolbar } from "@/src/ui/components/screens/ChartExplorer";
 import { formatShortDay } from "../_learn/learnDates";
 import { SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { useSiteParam } from "../sites/_components/useSiteParam";
-import { weekOf } from "./dashboardWeeks";
+import { weeksOf } from "./dashboardWeeks";
 
 /**
  * The client Dashboard's Search Console section (dashboard-way-1-plan-2026-11-21.md). The page draws it only while Search
@@ -32,21 +32,18 @@ export function DashboardSearchConsole({ siteId }: { siteId: Id<"companyWebsites
   const newest = status?.connection?.newestDay ?? null;
   const span = newest ? periodSpan("last12Months", ukDay(), newest) : null;
   const performance = useQuery(api.searchConsoleReads.searchConsolePerformance, span ? { siteId, searchType: "web", from: span.from, to: span.to, period: "last12Months" } : "skip");
-  const weeks = new Map<string, { clicks: number; impressions: number; placed: number }>();
-  for (const day of performance?.days ?? []) {
-    const week = weeks.get(weekOf(day.day)) ?? { clicks: 0, impressions: 0, placed: 0 };
-    week.clicks += day.clicks;
-    week.impressions += day.impressions;
-    week.placed += (day.position ?? 0) * day.impressions;
-    weeks.set(weekOf(day.day), week);
-  }
+  const weeks = weeksOf(
+    performance?.days ?? [],
+    () => ({ clicks: 0, impressions: 0, placed: 0 }),
+    (week, day) => ({ clicks: week.clicks + day.clicks, impressions: week.impressions + day.impressions, placed: week.placed + (day.position ?? 0) * day.impressions }),
+  );
   const figureOf = (week: { clicks: number; impressions: number; placed: number }) => {
     if (show === "clicks") return week.clicks;
     if (show === "impressions") return week.impressions;
     if (show === "ctr") return week.impressions ? Number(((week.clicks / week.impressions) * 100).toFixed(2)) : 0;
     return week.impressions ? Number((week.placed / week.impressions).toFixed(1)) : 0;
   };
-  const rows = [...weeks.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, week]) => ({ day, label: formatShortDay(day, locale), value: figureOf(week) }));
+  const rows = weeks.map((week) => ({ day: week.day, lastDay: week.lastDay, label: formatShortDay(week.day, locale), value: figureOf(week.total) }));
   return (
     <ChartCard
       title={t("title")}

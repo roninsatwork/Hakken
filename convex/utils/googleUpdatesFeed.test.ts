@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { comingInOf, expectedDaysOf, feedUpdates, type FeedIncident } from "./googleUpdatesFeed";
+import { comingInOf, expectedDaysOf, feedUpdates, releasedOnOf, type FeedIncident } from "./googleUpdatesFeed";
 
 /**
  * Google's Search Status page filed as Google updates
@@ -99,6 +99,42 @@ describe("Google's update list from its Search Status page (V14)", () => {
       url: "https://status.search.google.com/incidents/Dec2026",
     });
     expect(filed).not.toHaveProperty("comingIn");
+  });
+
+  test("a release note that names the day it came out starts on that day, not the day Google posted it (feed, 2026-12-16)", () => {
+    const released: FeedIncident = {
+      ...ANNOUNCED,
+      updates: [
+        { when: "2026-12-16T16:35:47+00:00", text: "Released the December 2026 core update on December 2, 2026. This core update applies to all locations and languages where Google Search is available. Our guidance about general core updates <https://developers.google.com/search/updates/core-updates> applies. The rollout may take up to 3 weeks to complete.", status: "SERVICE_INFORMATION" },
+        ...ANNOUNCED.updates!,
+      ],
+    };
+    const [filed] = feedUpdates([released]);
+    expect(filed).toEqual({
+      titleEn: "December 2026 core update",
+      descriptionEn: "Released the December 2026 core update on December 2, 2026. This core update applies to all locations and languages where Google Search is available. Our guidance about general core updates applies. The rollout may take up to 3 weeks to complete.",
+      startedOn: "2026-12-02",
+      finishedOn: "",
+      expectedDays: 21,
+      url: "https://status.search.google.com/incidents/Dec2026",
+    });
+  });
+
+  test("an update released in Google's first note keeps the day Google opened it unless the note names another", () => {
+    expect(feedUpdates([SPAM])[0].startedOn).toBe("2026-09-24");
+    const named = { ...SPAM, updates: [{ ...SPAM.updates![1], text: "Released the September 2026 spam update on September 23, 2026." }] };
+    expect(feedUpdates([named])[0].startedOn).toBe("2026-09-23");
+  });
+
+  test("the day a release note names: either way round, never one that isn't real or comes after the note", () => {
+    expect([
+      releasedOnOf("Released the December 2026 core update on December 2, 2026.", "2026-12-16"),
+      releasedOnOf("Released the December 2026 core update on 2 December 2026.", "2026-12-16"),
+      releasedOnOf("Released the December 2026 core update.", "2026-12-16"),
+      releasedOnOf("Released the November 2026 core update on November 31, 2026.", "2026-12-16"),
+      releasedOnOf("Released the December 2026 core update on December 20, 2026.", "2026-12-16"),
+      releasedOnOf("Released the December 2026 core update on December 16, 2026.", "2026-12-16"),
+    ]).toEqual(["2026-12-02", "2026-12-02", "", "", "", "2026-12-16"]);
   });
 
   test("the month an announcement names, or none", () => {

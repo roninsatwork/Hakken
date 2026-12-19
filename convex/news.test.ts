@@ -115,6 +115,40 @@ describe("News", () => {
       .toEqual([expect.objectContaining({ startedOn: "2026-09-30" })]);
   });
 
+  test("a released update moves to the day Google names later: never filed twice, its story and The last three follow", async () => {
+    const t = harness();
+    const { member } = await people(t);
+    const spam = {
+      titleEn: "December 2026 spam update",
+      descriptionEn: "Released the December 2026 spam update. The rollout may take up to a week to complete.",
+      startedOn: "2026-12-08",
+      finishedOn: "2026-12-09",
+      url: "https://status.search.google.com/incidents/spam",
+    };
+    // As dev held it on 17 December 2026: filed on the day of Google's note, not the day the note names.
+    const core = {
+      titleEn: "December 2026 core update",
+      descriptionEn: "Released the December 2026 core update on December 2, 2026. The rollout may take up to 3 weeks to complete.",
+      startedOn: "2026-12-16",
+      finishedOn: "",
+      expectedDays: 21,
+      url: "https://status.search.google.com/incidents/Dec2026",
+    };
+    await t.mutation(internal.googleUpdates.fileFeedUpdate, spam);
+    await t.mutation(internal.googleUpdates.fileFeedUpdate, core);
+    const latest = async () => (await member.query(api.googleUpdates.listLatestGoogleUpdates, { language: "en" })).map((update) => [update.title, update.startedOn]);
+    expect(await latest()).toEqual([["December 2026 core update", "2026-12-16"], ["December 2026 spam update", "2026-12-08"]]);
+
+    expect(await t.mutation(internal.googleUpdates.fileFeedUpdate, { ...core, startedOn: "2026-12-02" })).toBe("CHANGED");
+    expect(await t.mutation(internal.googleUpdates.fileFeedUpdate, { ...core, startedOn: "2026-12-02" })).toBe("SAME");
+    expect(await latest()).toEqual([["December 2026 spam update", "2026-12-08"], ["December 2026 core update", "2026-12-02"]]);
+    expect(await t.run(async (ctx) => (await ctx.db.query("googleUpdates").collect()).length)).toBe(2);
+    const stories = (await member.query(api.news.listNewsItems, { paginationOpts: firstPage, language: "en" })).page;
+    expect(stories.find((story) => story.title === "December 2026 core update")?.publishedAt).toBe(Date.parse("2026-12-02T00:00:00Z"));
+    expect(await member.query(api.googleUpdates.listGoogleUpdatesBetween, { from: "2026-12-01", to: "2026-12-07", language: "en" }))
+      .toEqual([expect.objectContaining({ title: "December 2026 core update", startedOn: "2026-12-02" })]);
+  });
+
   test("refuses an update that finishes before it starts, or links nowhere", async () => {
     const t = harness();
     const { superAdmin } = await people(t);
