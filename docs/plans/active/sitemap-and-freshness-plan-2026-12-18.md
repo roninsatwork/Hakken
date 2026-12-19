@@ -1,6 +1,7 @@
 # Sitemap in Settings and Freshness in Insights, 18 December 2026
 
-Status: **drawn in full, nothing built, not approved to build.**
+Status: **drawn in full, build steps written, nothing built, not approved to build.**
+Progress: 0% built. **About 17 man-days**: 6 for the sitemap, 5.5 for Freshness, 4 for its eye and 1.5 for the checks.
 Canvas: https://claude.ai/artifact/MigettUCZrABGf6eLm5UED (7 boards). The board source is in
 `docs/plans/assets/sitemap-and-freshness/` (`figures.ts.txt` is how the figures were worked out; the figures themselves
 aren't kept in the repo).
@@ -15,6 +16,10 @@ aren't kept in the repo).
 - Of the wireframe: "Draw them in full".
 - On the canvas, of the line about Google's January update: "we dont ened this alert section", "remove it form all
   pges", "about the google udpate". It's gone from every Freshness board.
+- Of how often sitemaps are read, weekly or monthly (19 December): "momnthyl bur we nee drto so this rthrough an angent
+  and a scheule in teh admin seciton". Then, of a new agent for it: "can i come down with teh visability tstuff thats
+  already on a n agent and a schuedlue". Of whether a company's sitemap is read while its Visibility collection is off:
+  "Only when it's on".
 
 ## What's there today
 
@@ -48,23 +53,77 @@ aren't kept in the repo).
   list `pair`). Google hides rare searches, so it counts only the ones Google names.
 - An eye that reads a page's own words. None does today.
 
+## The build, step by step
+
+The sitemap comes first, as Freshness gets its dates from it. Steps 1 to 4 can go live without the rest.
+
+| # | Step | Man-days | Done when |
+|---|---|---|---|
+| 1 | **Keep the address.** Save the sitemap's address (found, or given by a person) and "We don't have one" on `siteSitemaps`. The reader tries a given address first, then robots.txt and the usual three. Check an address when asked, on the website itself only, through today's guard (`sitemapFetch.ts`). Try again by itself when a website can't be reached | 2 | hurtwoodhouse.com's sitemap is found by Check this address. A website that fails once in a collection is read on a later try. An address on another website is refused |
+| 2 | **The Sitemap page in Settings**, its four states, its place and count in the side menu, English and Italian, and its look test | 2 | Each of boards 1 to 4 matches in his Chrome, reached through his menu |
+| 3 | **Keep sitemaps with the Visibility collection**, and say so in the agent's log, set out below | 0.5 | The run's log in Admin names each sitemap read and why one wasn't |
+| 4 | **Read big sitemaps whole.** Raise the size of one file and read it as it arrives, so a run stays inside its memory. Set More Handles to 25,000 pages in Admin. Load test the website's page list at that size | 1.5 | morehandles.co.uk has dates for the pages that get most of its clicks, or Settings says why not. Its collection is off, so it's read with Check this address |
+| 5 | **A date on each page.** Add the sitemap's date to the website's one page list (`holdPages`), with the ages and the All at once rule in one shared file | 1 | The ages for ronins.co.uk add up to the sitemap's own dates |
+| 6 | **Long-tail clicks for each page**, kept by Search Console. Its nightly build already holds each page's searches, so it adds them up as it counts a page's keywords today (`searchConsolePeriods.ts`, `pagesCounted`). No more asks of Google. Search Console's Pages download shows the figure too | 1.5 | Ronins and More Handles match a count from the saved daily searches, for every period kept |
+| 7 | **The Freshness page**: the menu item, four boxes, the chart, the table and the three states on boards 5 to 7, for every period the Dates menu offers. Clicks and impressions come from the list Insights, Pages reads (`countryPage`) | 3 | Its clicks match Insights, Pages for the same page and dates. A row opens the page's own Insights page |
+| 8 | **The eye's own findings**, ranked, for every period, tested on More Handles' saved figures | 1.5 | Each period finds the page's headline and at least four things |
+| 9 | **The eye reads the old pages' words**, only on a press. It uses the reader Topical Maps uses (`topicAdviceRun.readPage`), which keeps a page for the month. New: handing a page's words to the writer, and checking that what it calls out of date is really on the page | 2.5 | One real press on ronins.co.uk, with the cost said first and his yes |
+| 10 | **The checks**: the data audit sheet's rows, a fresh helper's audit against the page checklist, every period in his Chrome on the three websites, and the fixes | 1.5 | Nothing left open from the audit |
+| | **Total** | **17** | |
+
+### Sitemaps with the Visibility collection (step 3)
+
+No new agent and no new schedule. The read stays where it is today (`readCycleSitemaps`): the DataForSEO agents collect a
+company on its day each month, on their own schedules in Admin, and its websites' sitemaps are read when that finishes.
+
+- **Only while the company's Visibility collection is on** (Anthony, 19 December). With it off, the sitemap isn't read and
+  the dates stay as they were.
+- **New: the agent's run says it.** Its log names each website's sitemap, the pages found and why a file wasn't read.
+- **Nothing is bought.** The sitemap is the website's own public file, and no model is called for it.
+- **Only a company's own websites.** Tracked websites' sitemaps aren't read, as today.
+- **Check this address** in Settings reads that one website straight away, when a person presses it.
+- **Board 3's line is only true while the collection is on.** "Your next collection looks for one again" is drawn for
+  conterraops.com, whose collection is off. With it off, the page leaves that sentence out.
+
+### Worth knowing before it starts
+
+- **Four companies' page dates stay as they are for now.** Their Visibility collection is switched off: Period House Group,
+  Conterra Ops, National Extension College and Hurtwood House. Their sitemaps were last read on 26 November, 16 November,
+  2 November and 20 October 2026. Freshness gets older dates for them until it's switched on, or someone presses Check this
+  address.
+- **More Handles may turn the reader away.** On 18 December its sitemap answered this Mac with a "Just a moment" page.
+  Hakken read it on 26 November. If it's refused in step 4, the website has to let it in. Never go round it.
+- **The size of More Handles' big file isn't known**, only that it's over 10 MB.
+- **Old page long-tail has no move on the longest periods.** A long period's span before has no searches for each page,
+  and asking Google for them would cost more asks. The box shows its figure alone there. To confirm in step 6.
+- **Reading the pages on a press costs about $0.003**, at $0.001 a page (`pageReadCostUsd`), plus the writer's own cost.
+  The whole cost is measured on the first press.
+- **Another session was changing Settings' side menu on 19 December** (`settings/websites/[siteId]/layout.tsx`). Step 2
+  touches the same file, so check it's landed first.
+
+### To decide before the build
+
+1. The new limits in the table below.
+2. Switching Insights on for More Handles and Conterra. Without it neither sees Freshness.
+
 ## Every limit (the writer's numbers, not yet agreed by Anthony)
 
-| Limit | Number |
-|---|---|
-| Old | Not changed in a year or more |
-| Changed lately | The last 3 months |
-| Long-tail search | 5 words or more |
-| All at once | 50 pages or more on one day, and at least 1 in 10 of the pages with a date |
-| Pages read from a sitemap (today's) | 5,000, changed in Admin up to 25,000 |
-| One sitemap file (today's) | 10 MB |
+| Limit | Name in the code | Number | What it means |
+|---|---|---|---|
+| Old | `OLD_AFTER_MONTHS` | 12 | /app-developers-london/ last changed on 1 November 2025, so it's old |
+| Changed lately | `LATELY_MONTHS` | 3 | A page changed since 19 September 2026, counting back from 19 December |
+| Long-tail search | `LONG_TAIL_WORDS` | 5 | "how much does an app cost" counts. "app development cost" doesn't |
+| All at once, pages | `BULK_PAGES` | 50 | Fewer pages than this on one day are never put under All at once |
+| All at once, share | `BULK_SHARE` | 1 in 10 | Of the pages with a date. More Handles' 5,000 need 500 on one day |
+| One sitemap file | `SITEMAP_FILE_BYTES` | 10 MB today, 50 MB new | 50 MB is the most the sitemap standard allows |
+| Pages read from a sitemap | `sitemapPagesRead` | 5,000 today, up to 25,000 in Admin | 25,000 for More Handles only. Others stay as they are |
+| Tries when a website can't be reached | `SITEMAP_RETRIES` | 3 | After 1 hour, 6 hours and a day. Then the next monthly collection |
+| Old pages the eye reads on a press | `OLD_PAGES_READ` | 3 | The 3 old pages with the most impressions, at about $0.001 a page |
 
 ## Still open
 
 - The order the Freshness table opens in: oldest first, as drawn, or pages over a year old by impressions. Asked on 18
   December, not answered.
-- Retrying a website that couldn't be reached, so hurtwoodhouse.com mends itself. Not drawn, as nobody sees it.
-- The two limits above cut More Handles short. The page says so. Raising them is a separate choice.
-- The December 2026 core update is saved as starting on 16 December. Google's note says it was released on 2 December and finished on 18 December
-  (`convex/utils/googleUpdatesFeed.ts` reads the note's own date). A small fix, waiting on his go.
+- The December 2026 core update is saved as starting on 16 December. Google's note says it was released on 2 December and finished on
+  18 December (`convex/utils/googleUpdatesFeed.ts` reads the note's own date). A small fix, waiting on his go.
 - After the January update: compare long-tail clicks before and after it, old pages against changed ones. Not drawn.
