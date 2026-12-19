@@ -1,3 +1,4 @@
+import { whole } from "@/src/ui/components/screens/chartExplorerRule";
 import { formatMonth, formatShortDay, formatShortMonth } from "./siteFormat";
 
 /**
@@ -34,6 +35,15 @@ export function datedRow(
 }
 
 /**
+ * What a month's hover is headed when the dates hold only part of it: its days, "1 Dec – 10 Dec", so a line that starts or
+ * ends low reads as fewer days, never as a fall. A whole month keeps its name.
+ */
+export function partMonth(step: "day" | "week" | "month", month: string, first: string, last: string): { readout?: string } {
+  if (step !== "month" || whole({ key: month, first, last }, step)) return {};
+  return { readout: first === last ? formatShortDay(first) : `${formatShortDay(first)} – ${formatShortDay(last)}` };
+}
+
+/**
  * A month's row, `2024-12`, for a chart of calendar months: "Dec 24" along
  * the axis, "December 2024" in the readout, dated so the chart knows it runs
  * over dates; its `month` lets a bar chart word its axis to the room each
@@ -52,17 +62,15 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
  * The dates a chart's rows run over, first day to newest, when every row is
  * dated; null for a chart of named things, or one with nothing on it.
  */
-export function chartDates(rows: ReadonlyArray<Record<string, unknown>>): { days: string[]; from: string; to: string } | null {
+export function chartDates(rows: ReadonlyArray<Record<string, unknown>>): { days: string[]; lasts: string[]; from: string; to: string } | null {
   if (rows.length === 0) return null;
   const days: string[] = [];
   for (const row of rows) {
     if (typeof row.day !== "string" || !DAY.test(row.day)) return null;
     days.push(row.day);
   }
-  const newest = days[days.length - 1];
-  const lastDay = rows[rows.length - 1].lastDay;
-  const to = typeof lastDay === "string" && DAY.test(lastDay) && lastDay > newest ? lastDay : newest;
-  return { days, from: days[0], to };
+  const lasts = rows.map(({ lastDay }, at) => (typeof lastDay === "string" && DAY.test(lastDay) && lastDay > days[at] ? lastDay : days[at]));
+  return { days, lasts, from: days[0], to: lasts[lasts.length - 1] };
 }
 
 /** The first day of each day, week (from Monday) or month between two days, oldest first. */

@@ -9,6 +9,7 @@ import SearchConsoleSearchesPage from "./[siteId]/keywords/page";
 import SearchConsoleConnectionPage from "./[siteId]/connection/page";
 import { STARTING_CONSOLE_LIMITS } from "@/src/test/searchConsoleLimits";
 import { useScreenDay } from "@/src/test/realTime";
+import { formatDay } from "../sites/_components/siteFormat";
 
 const nav = vi.hoisted(() => ({ pathname: "/app/search-console/site_1", search: "", replace: vi.fn(), push: vi.fn() }));
 
@@ -172,7 +173,9 @@ describe("Performance", () => {
     render(<SearchConsolePerformancePage />);
     expect(screen.getByText("1,284")).toBeInTheDocument();
     expect(screen.getByText("61,920")).toBeInTheDocument();
-    expect(screen.getByText(/searchConsole\.figures\.up 9\.0% common\.periods\.versus\.lastMonth/)).toBeInTheDocument();
+    // The month set against by its name, as Classifications and Tracked pages say it, never "the month before" (data audit, 16 December 2026).
+    expect(screen.getByText(/^ui\.change\.more 9\.0% /)).toBeInTheDocument();
+    expect(screen.queryByText(/common\.periods\.versus/)).not.toBeInTheDocument();
     expect(screen.getByText(/^searchConsole\.performance\.days\.title/)).toBeInTheDocument();
     // Out of every 100 clicks: brand searches, the others Google names, and the 243 Google hides.
     expect(screen.getByText("searchConsole.performance.squares.groups.brand")).toBeInTheDocument();
@@ -206,6 +209,48 @@ describe("Performance", () => {
     });
     render(<SearchConsolePerformancePage />);
     expect(screen.getByText(/searchConsole\.historyFilling/)).toBeInTheDocument();
+  });
+
+  it("names the first day Google holds when the days before start earlier (Anthony, 17 December 2026: \"yes agree\")", () => {
+    at("/app/search-console/site_1", "period=last6Months");
+    answer({
+      "searchConsoleConnect:searchConsoleStatus": status(),
+      "searchConsoleReads:searchConsolePerformance": { days: [], totals: FIGURES, previous: null, named: null },
+      // Last 6 months to 26 September is set against 27 September 2025 to 26 March 2026; Google holds the website from 10
+      // January, inside the days before, so the notice over the page says nothing.
+      "searchConsoleSpans:searchConsoleFirstDayHeld": { day: "2026-01-10", days: 260 },
+    });
+    render(<SearchConsolePerformancePage />);
+    expect(screen.getAllByText(/^searchConsole\.figures\.heldFrom /).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^searchConsole\.figures\.nothingBefore /)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^searchConsole\.figures\.noBefore/)).not.toBeInTheDocument();
+    const asked = vi.mocked(useQuery).mock.calls.filter(([reference]) => convexPath(reference).endsWith("searchConsoleFirstDayHeld")).map(([, args]) => args).filter((args) => args !== "skip");
+    expect(asked.at(-1)).toMatchObject({ siteId: "site_1", to: "2026-09-26" });
+  });
+
+  it("leaves Google's first day to the notice over the page when that says it, and says there's nothing to compare with", () => {
+    at("/app/search-console/site_1", "period=last6Months");
+    answer({
+      "searchConsoleConnect:searchConsoleStatus": status(),
+      "searchConsoleReads:searchConsolePerformance": { days: [], totals: FIGURES, previous: null, named: null },
+      // Last 6 months from 27 March; Google holds the website from 1 August.
+      "searchConsoleSpans:searchConsoleFirstDayHeld": { day: "2026-08-01", days: 57 },
+    });
+    render(<SearchConsolePerformancePage />);
+    expect(screen.getAllByText(/^searchConsole\.figures\.nothingBefore /).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^searchConsole\.figures\.heldFrom /)).not.toBeInTheDocument();
+  });
+
+  it("says the days before aren't held yet while Google's 16 months are still coming in", () => {
+    at("/app/search-console/site_1", "period=last6Months");
+    answer({
+      "searchConsoleConnect:searchConsoleStatus": status({}, { historyWhole: false, daysFrom: "2026-04-23", oldestDay: "2026-04-23" }),
+      "searchConsoleReads:searchConsolePerformance": { days: [], totals: FIGURES, previous: null, named: null },
+      "searchConsoleSpans:searchConsoleFirstDayHeld": { day: "2026-04-23", days: 157 },
+    });
+    render(<SearchConsolePerformancePage />);
+    expect(screen.getAllByText(/^searchConsole\.figures\.noBefore/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^searchConsole\.figures\.heldFrom /)).not.toBeInTheDocument();
   });
 
   it("says a newly connected website's first 90 days are coming in now (SF1)", () => {
@@ -245,9 +290,10 @@ describe("Keywords", () => {
     const headings = screen.getAllByRole("columnheader").map((heading) => heading.textContent?.replace(/\s+/g, "") ?? "");
     expect(headings).toEqual([
       "searchConsole.keywords.chart.tickHeading", "searchConsole.table.keyword", "searchConsole.table.clicks", "searchConsole.table.change",
-      "searchConsole.table.shown", "searchConsole.table.ctr", "searchConsole.table.position",
+      "common.table.impscommon.table.impressions", "searchConsole.table.ctr", "searchConsole.table.position",
     ]);
-    expect(screen.getByText("searchConsole.table.shown")).toHaveAttribute("title", "searchConsole.table.shownTitle");
+    // IMPS in the heading, with what the column counts on hover (Anthony, 17 December 2026: "called impressions IMPS").
+    expect(screen.getByText("common.table.imps").parentElement).toHaveAttribute("title", "searchConsole.table.shownTitle");
     expect(screen.queryByText("/plumbers/")).toBeNull();
     expect(screen.queryByRole("checkbox", { name: /searchConsole\.track\./ })).toBeNull();
     const asked = vi.mocked(useQuery).mock.calls.filter(([reference]) => convexPath(reference).endsWith("searchConsoleListPage")).at(-1)?.[1];
@@ -361,6 +407,7 @@ describe("the connection", () => {
     at("/app/search-console/site_1/connection");
     answer({
       "searchConsoleConnect:searchConsoleStatus": status({}, { analytics: "SAME", daysFrom: "2025-06-11", oldestDay: "2026-07-08" }),
+      "searchConsoleConnect:searchConsoleLinesFrom": "2026-09-17",
     });
     render(<SearchConsoleConnectionPage />);
     expect(screen.getByText(/^searchConsole\.connection\.status\.working \S/)).toBeInTheDocument();
@@ -368,6 +415,11 @@ describe("the connection", () => {
     expect(screen.getByText(/^searchConsole\.connection\.lines\.last(Today|On) /)).toBeInTheDocument();
     // Its totals reach further back than each search and page: both are said.
     expect(screen.getByText(/^searchConsole\.connection\.lines\.history .+2025 .+2026$/)).toBeInTheDocument();
+    // Each search and page goes back to where its lines begin, never to the oldest day collected, which never moves:
+    // ronins.co.uk's said 8 Jul 2026 while its lines began on 17 Sep (data audit, 16 December 2026).
+    const history = screen.getByText(/^searchConsole\.connection\.lines\.history /).textContent ?? "";
+    expect(history).toContain(formatDay("2026-09-17"));
+    expect(history).not.toContain(formatDay("2026-07-08"));
     expect(screen.getByText("searchConsole.connection.lines.older")).toBeInTheDocument();
     expect(screen.getByText("searchConsole.connection.lines.accountShared owner@acme-shop.test")).toBeInTheDocument();
     expect(screen.getByText("searchConsole.connection.lines.domain acme-shop.test searchConsole.connection.permissions.siteOwner")).toBeInTheDocument();
@@ -387,6 +439,7 @@ describe("the connection", () => {
 
     answer({
       "searchConsoleConnect:searchConsoleStatus": status({}, { status: "DISCONNECTED", disconnectedAt: Date.parse("2026-09-28T10:00:00Z") }),
+      "searchConsoleConnect:searchConsoleLinesFrom": null,
     });
     render(<SearchConsoleConnectionPage />);
     expect(screen.getByText(/^searchConsole\.connection\.lines\.historyOne /)).toBeInTheDocument();

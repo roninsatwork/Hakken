@@ -33,16 +33,22 @@ import { ClarityScrollDaysCard } from "../../../../clarity/_components/ClaritySc
 import { ConversionExplorerCard } from "../../../../analytics/_components/ConversionExplorer";
 import { PagePart, StuckCard } from "../../../_components/pages/PageParts";
 import { AnswerInRow } from "../../../_components/pages/PageCitations";
-import { usePagesBack, usePartHref } from "../../../_components/pages/pagesHrefs";
+import { useKeywordHref, useOtherPageHref, usePagesBack, usePartHref } from "../../../_components/pages/pagesHrefs";
+import { CentralityPart } from "../../../../sites/_components/CentralityPart";
+import { centralityHref } from "../../../_components/centrality/centralityHrefs";
+import { TrackedAbove } from "../../../_components/pages/PageRanks";
+import { useQueryOrFailed } from "@/src/hooks/useQueryOrFailed";
 import { PageMonthsChart } from "../../../_components/pages/PageMonthsChart";
 import { PagesChart } from "../../../_components/pages/PagesChart";
 import { Updating } from "../../../_components/pages/Updating";
 import { pageEyeData } from "../../../_components/pages/pageEye";
 import { scrolledWords, share, useComparedNames, useDayWithYear, useInsightsHost, useSpanWords } from "../../../_components/pages/PagesWords";
-import { useActionRead, type ActionRead } from "../../../_components/pages/useActionRead";
+import { useActionRead, type ActionRead } from "@/src/hooks/useActionRead";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 /** The page's parts, one under the next, spaced as every Insights page spaces them. */
-const SCREEN = "flex flex-col gap-6 pb-8";
+const SCREEN = "flex flex-col gap-9 pb-8";
 
 /** A page's address as a file name: "/mobile-app-developers/" as "mobile-app-developers", the front page as "home". */
 const fileOf = (path: string) => path.replace(/^\/+|\/+$/g, "").replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "home";
@@ -71,6 +77,8 @@ export default function InsightsPagePage() {
   const host = useInsightsHost(siteId);
   const back = usePagesBack(siteId);
   const tCannibalisation = useTranslations("insights.cannibalisation");
+  const tCentrality = useTranslations("sites.centrality");
+  const backLabel = back.from === "cannibalisation" ? tCannibalisation("title") : back.from === "centrality" ? menu("insightsCentrality") : back.from === "freshness" ? menu("insightsFreshness") : t("back");
   const partHref = usePartHref();
   const nameOf = useSpanName();
   const dayWithYear = useDayWithYear();
@@ -94,6 +102,15 @@ export default function InsightsPagePage() {
   // The page's last 16 whole months, whatever the dates: its bars and its eye read them.
   const months = useActionRead(api.insightsPageMonths.pageMonths, detail && (detail.sections.searchConsole || detail.sections.analytics) ? { siteId: id, key } : null);
   const monthsRead = months === "FAILED" ? undefined : months;
+  // Visibility's part: where the tracked websites rank for the page's keywords, at its newest check, whatever the dates.
+  // Part 07's read fails in its part alone: the boxes, the charts and every other part stay (useQueryOrFailed).
+  const ranksRead = useQueryOrFailed(api.insightsPageRanks.pageRanks, { siteId: id, key });
+  const ranks = ranksRead === "FAILED" ? undefined : ranksRead;
+  const keywordHref = useKeywordHref(siteId);
+  // Part 08, how easy the page is to get to: Site audit's figures, whatever the dates. Its read fails in its part alone too.
+  const reach = useQueryOrFailed(api.insightsCentrality.pageCentrality, detail ? { siteId: id, page: pathOfUrl(detail.address) } : "skip");
+  const reachRead = reach === "FAILED" ? undefined : reach;
+  const otherPage = useOtherPageHref();
   const names = useComparedNames(shown.period, detail?.span ?? null);
   const stuckWords = useTranslations("insights.pages.page.stuck");
   const engineName = useEngineLabel();
@@ -104,8 +121,8 @@ export default function InsightsPagePage() {
   const nowName = names.now;
   const comparedName = names.before;
   const eyeData = useMemo(
-    () => (detail ? pageEyeData(detail, keywordsRead, { now: nowName, comparedWith: comparedName }, { stuck: (kind) => stuckWords(kind), engine: engineName, month: formatMonth }, monthsRead) : null),
-    [detail, keywordsRead, nowName, comparedName, stuckWords, engineName, monthsRead],
+    () => (detail ? pageEyeData(detail, keywordsRead, { now: nowName, comparedWith: comparedName }, { stuck: (kind) => stuckWords(kind), engine: engineName, month: formatMonth }, monthsRead, ranks, reachRead) : null),
+    [detail, keywordsRead, nowName, comparedName, stuckWords, engineName, monthsRead, ranks, reachRead],
   );
 
   const path = detail ? pathOfUrl(detail.address) : key;
@@ -113,10 +130,10 @@ export default function InsightsPagePage() {
   // The menu's dates are the page's: they reach the newest day any section holds, as the chart does.
   const dates = <DatesMenu value={{ period }} newest={detail?.newest ?? null} custom={false} onChange={(choice) => setPeriod(choice.period)} />;
   const header = (pills?: ReactNode, description?: string) => (
-    <DetailHeader back={{ label: back.from === "cannibalisation" ? tCannibalisation("title") : t("back"), href: back.href }} icon={<FileText className="h-6 w-6 text-brand" />} title={path} description={description} pills={pills} action={dates} />
+    <DetailHeader back={{ label: backLabel, href: back.href }} icon={<FileText className="h-6 w-6 text-brand" />} title={path} description={description} pills={pills} action={dates} />
   );
   // The website's name loads on its own: wait for it too, so "not found" never names a blank website.
-  if (detail === undefined || (detail === null && !host)) return <div className={SCREEN}>{header()}<div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" /></div>;
+  if (detail === undefined || (detail === null && !host)) return <div className={SCREEN}>{header()}<LoadingBlock className="h-40" /></div>;
   if (detail === null) return <div className={SCREEN}>{header()}<HakkenEmptyState icon={FileText} title={t("notFoundTitle")} description={t("notFound", { host })} /></div>;
 
   const { figures, sections } = detail;
@@ -143,7 +160,9 @@ export default function InsightsPagePage() {
     ...(sections.analytics ? [{ label: te("title", { measure: "visits", step: "day" }), href: partHref("analytics") }] : []),
     ...(sections.clarity ? [{ label: t("stuck.title"), href: partHref("clarity") }] : []),
     ...(sections.generative ? [{ label: t("answers.title"), href: partHref("answers") }] : []),
-    { label: back.from === "cannibalisation" ? tCannibalisation("title") : t("back"), href: back.href },
+    ...(ranks?.state === "READY" ? [{ label: t("ahead.title"), href: partHref("ahead") }] : []),
+    ...(reach && reach !== "FAILED" && reach.page ? [{ label: tCentrality("title"), href: partHref("reach") }] : []),
+    { label: backLabel, href: back.href },
   ];
 
   return (
@@ -155,7 +174,6 @@ export default function InsightsPagePage() {
           <FigureRow columns={boxes as 1 | 2 | 3 | 4}>
             {sections.searchConsole ? (
               <Figure
-                emphasis
                 label={t("figures.clicks")}
                 value={formatNumber(figures.clicks)}
                 detail={figures.impressions === null ? undefined : t("figures.fromImpressions", { impressions: formatNumber(figures.impressions) })}
@@ -172,7 +190,7 @@ export default function InsightsPagePage() {
             ) : null}
             {sections.clarity ? (
               <Figure
-                label={t("figures.scrolled")}
+                label={t("figures.scrolledShort")} about={t("figures.scrolled")}
                 value={scrolledWords(figures.scrolled)}
                 detail={t("figures.wholeWebsite", { share: scrolledWords(figures.siteScrolled) })}
                 href={partHref("clarity")}
@@ -192,7 +210,7 @@ export default function InsightsPagePage() {
       </Updating>
       {/* Straight under the boxes (Anthony, on the board: "lets move this straight under the hero boxes"). */}
       <div id="months" className="scroll-mt-6">
-        <PageMonthsChart read={months} sections={sections} host={host} exportName={`${host || "site"}-${file}-months`} />
+        <PageMonthsChart about={{ siteId: id, period, keys: [key] }} read={months} sections={sections} host={host} exportName={`${host || "site"}-${file}-months`} />
       </div>
       {/* No Compare with: the months above set the page against last year. */}
       <PagesChart
@@ -230,6 +248,16 @@ export default function InsightsPagePage() {
             </Updating>
           </div>
         </PagePart>
+      ) : null}
+      {ranks?.state !== "OFF" ? (
+        <PagePart name={menu("sites")} id="ahead">
+          <TrackedAbove read={ranksRead} host={host} keywordHref={keywordHref} />
+        </PagePart>
+      ) : null}
+      {reach !== null ? (
+        <section id="reach" className="scroll-mt-20">
+          <CentralityPart read={reach} page={path} hrefs={{ links: `${centralityHref(siteId, path)}#map`, all: centralityHref(siteId), dot: otherPage }} />
+        </section>
       ) : null}
       {sections.searchConsole ? (
         <PagePart name={menu("searchConsole")} id="keywords">
@@ -304,7 +332,7 @@ function KeywordsTable({ read, dates }: { read: ActionRead<Keywords>; dates: { f
       columns={[
         { key: "keyword", header: t("keyword"), sortable: true, className: "w-full max-w-0 min-w-[160px]", cell: (row) => <span className="block truncate text-[13px] text-foreground" title={row.keyword}>{row.keyword}</span> },
         { key: "clicks", header: t("clicks"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(formatNumber(row.clicks)) },
-        { key: "impressions", header: head(t("impressions"), t("impressionsHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(formatNumber(row.impressions)) },
+        { key: "impressions", header: <ImpsHeading hover={t("impressionsHover")} />, sortable: true, align: "right", className: NARROW, cell: (row) => mono(formatNumber(row.impressions)) },
         { key: "rate", header: head(t("rate"), t("rateHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(share(rateOf(row) === null ? null : (rateOf(row) as number) * 100)) },
         { key: "position", header: head(t("position"), t("positionHover")), sortable: true, align: "right", className: NARROW, cell: (row) => mono(row.position === null ? "–" : row.position.toFixed(1)) },
       ]}

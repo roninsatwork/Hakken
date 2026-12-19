@@ -97,7 +97,7 @@ export function PageVisitorsCard({ story, before }: { story: PageStory; before: 
     }
     return story.next.map((row, at) => ({
       key: `${row.kind}|${row.key ?? at}`, visits: row.views, back: null, pages: null, read: null,
-      name: row.kind === "again" ? ts("thisPageAgain") : row.kind === "left" ? ts("leftWebsite") : row.kind === "others" ? ts("otherPages") : pathOf(row.address),
+      name: row.kind === "again" ? ts("thisPageAgain") : row.kind === "left" ? ts("leftWebsite") : row.kind === "stayed" ? ts("stayedOrLeft") : row.kind === "others" ? ts("otherPages") : pathOf(row.address),
     }));
   };
   const items = itemsOf(by);
@@ -116,8 +116,15 @@ export function PageVisitorsCard({ story, before }: { story: PageStory; before: 
 
   const percent = (share: number) => `${(Math.round(share * 10) / 10).toFixed(1)}%`;
   const figure = (amount: number) => (show === "pages" ? amount.toFixed(1) : shareShown || show === "back" || show === "read" ? percent(amount) : formatNumber(amount));
+  // A source whose visits Google's list can't split is drawn as not known, never as all first visits (18 December 2026).
+  const halves = (item: Item) => (item.back === null
+    ? { first: 0, again: 0, unknown: item.visits }
+    : { first: Math.round(item.visits * (1 - item.back)), again: item.visits - Math.round(item.visits * (1 - item.back)), unknown: 0 });
   const series: SiteSeries[] = splitting
-    ? [{ key: "first", name: ts("firstVisit"), colour: CHART_SERIES_ORANGE }, { key: "again", name: ts("backAgain"), colour: CHART_SERIES_BLUE }]
+    ? [
+      { key: "first", name: ts("firstVisit"), colour: CHART_SERIES_ORANGE }, { key: "again", name: ts("backAgain"), colour: CHART_SERIES_BLUE },
+      ...(picked.some((item) => item.back === null) ? [{ key: "unknown", name: ts("notKnown"), colour: CHART_COMPARATOR_GREY }] : []),
+    ]
     : against === "website"
       ? [{ key: "value", name: t("thisPage"), colour: CHART_SERIES_ORANGE }, { key: "website", name: t("website"), colour: CHART_COMPARATOR_GREY }]
       : [{ key: "value", name: t(`shows.${show}`), colour: CHART_SERIES_ORANGE }];
@@ -125,11 +132,11 @@ export function PageVisitorsCard({ story, before }: { story: PageStory; before: 
     key: item.key,
     label: item.name,
     ...(splitting
-      ? { first: Math.round(item.visits * (1 - (item.back ?? 0))), again: Math.round(item.visits * (item.back ?? 0)) }
+      ? halves(item)
       : { value: value(item), ...(against === "website" ? { website: item.website === null || item.website === undefined ? null : item.website * 100 } : {}) }),
   }));
   const labels = (amount: number, key: string, row: Record<string, unknown>) => {
-    if (splitting) return key === "again" ? formatNumber(Number(row.first) + Number(row.again)) : null;
+    if (splitting) return key === series[series.length - 1].key ? formatNumber(Number(row.first) + Number(row.again) + Number(row.unknown)) : null;
     return Number.isFinite(amount) ? figure(amount) : null;
   };
 
@@ -145,13 +152,12 @@ export function PageVisitorsCard({ story, before }: { story: PageStory; before: 
     const count: ReadoutColumn = { key: "visits", label: ofVisits ? t("columns.visits") : t("columns.views"), tone: "band", icon: people, drawn: show === "visits" || show === "views" };
     const shareColumn: ReadoutColumn = { key: "share", label: t("columns.share"), tone: "quiet", drawn: shareShown };
     if (splitting) {
-      const first = Math.round(item.visits * (1 - (item.back ?? 0)));
-      const again = item.visits - first;
+      const { first, again } = halves(item);
       const part = (visits: number) => ({ visits: { text: formatNumber(visits) }, share: { text: item.visits > 0 ? percent((visits / item.visits) * 100) : "–" } });
       return {
         heading: head,
         columns: [count, { ...shareColumn, drawn: false }],
-        rows: [
+        rows: item.back === null ? [{ key: "unknown", name: ts("notKnown"), colour: CHART_COMPARATOR_GREY, cells: part(item.visits) }] : [
           { key: "first", name: ts("firstVisit"), colour: CHART_SERIES_ORANGE, cells: part(first) },
           { key: "again", name: ts("backAgain"), colour: CHART_SERIES_BLUE, cells: part(again) },
         ],
@@ -202,7 +208,7 @@ export function PageVisitorsCard({ story, before }: { story: PageStory; before: 
   return (
     <BarsCard
       title={title}
-      hint={t(ofVisits ? "hintVisits" : "hintViews", { period: tf(`periods.${periodWord(period)}`).toLowerCase() })}
+      hint={t(ofVisits ? "hintVisits" : "hintViews", { period: tf(`during.${periodWord(period)}`) })}
       exportName="google-analytics-page-visitors"
       csv={csv}
       host={status?.host ?? ""}

@@ -12,6 +12,8 @@ import {
 } from "@/src/app/(dashboard)/admin/agents/_lib/runStatusRules";
 import type { AdminActionRunner } from "@/src/hooks/useAdminAction";
 import { Button } from "@/src/ui/components/screens/Button";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { SMALL_LABEL } from "@/src/app/(dashboard)/admin/agents/_lib/agentLook";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { useToast } from "@/src/context/ToastContext";
@@ -59,28 +61,20 @@ export function EvalHealthPanel({
   };
 
   return (
-    <div className="border border-border-dim rounded-[14px] bg-card px-4 py-4 flex flex-col gap-4">
+    <section className="flex flex-col gap-4">
+      <SectionBar number={1} icon={<ClipboardCheck />} title={t("title")} description={t("description")} />
       <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
-        <div className="min-w-0">
-          <h3 className="text-[14px] font-semibold text-foreground tracking-tight flex items-center gap-2">
-            <ClipboardCheck className="w-4 h-4 text-brand" />
-            {t("title")}
-          </h3>
-          <p className="text-[12px] text-secondary mt-1">
-            {t("description")}
-          </p>
-        </div>
-        <div className="flex flex-col sm:flex-row sm:items-start gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-start gap-3 w-full justify-between">
           <Button
-            variant="accent"
+            variant="outline"
             onClick={handleRunEvalSuite}
             disabled={!evalFixtures || activeEvalFixtureCount === 0 || action.isBusy(EVAL_SUITE_KEY)}
-            className="disabled:cursor-not-allowed flex items-center justify-center gap-2 min-h-9"
+            className="disabled:cursor-not-allowed shrink-0"
           >
             {action.isBusy(EVAL_SUITE_KEY) ? <Loader2 className="w-4 h-4 animate-spin" /> : <PlayCircle className="w-4 h-4" />}
             {t("runSuite")}
           </Button>
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-x-6 gap-y-2 min-w-0 lg:min-w-[540px]">
+          <div className="grid grid-cols-2 sm:grid-cols-5 border-l border-t border-line min-w-0 lg:min-w-[540px]">
             {[
               { label: t("stats.fixtures"), value: evalFixtures ? activeEvalFixtureCount.toLocaleString() : "..." },
               { label: t("stats.smokeEvals"), value: smokeEvalHistory ? smokeEvalHistory.totals.total.toLocaleString() : "..." },
@@ -88,9 +82,9 @@ export function EvalHealthPanel({
               { label: t("stats.failed"), value: smokeEvalHistory ? smokeEvalHistory.totals.failed.toLocaleString() : "..." },
               { label: t("stats.modelGraded"), value: smokeEvalHistory ? smokeEvalHistory.totals.modelGraded.toLocaleString() : "..." },
             ].map((stat) => (
-              <div key={stat.label} className="min-w-0">
-                <div className="text-[10px] uppercase tracking-widest font-mono text-muted truncate">{stat.label}</div>
-                <div className="text-[17px] font-semibold text-foreground tracking-tight">{stat.value}</div>
+              <div key={stat.label} className="border-b border-r border-line px-3 py-2 min-w-0">
+                <div className={`${SMALL_LABEL} truncate`}>{stat.label}</div>
+                <div className="font-mono text-[17px] font-medium text-foreground tracking-tight">{stat.value}</div>
               </div>
             ))}
           </div>
@@ -102,13 +96,13 @@ export function EvalHealthPanel({
           <Loader2 className="w-5 h-5 animate-spin" />
         </div>
       ) : smokeEvalHistory.entries.length === 0 ? (
-        <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-4 py-6 text-[13px] text-secondary">
+        <div className="border border-line px-4 py-6 text-[13px] text-secondary">
           {t("empty")}
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
           {smokeEvalHistory.entries.map((entry) => (
-            <div key={entry.runId} className="rounded-[8px] border border-border-dim bg-white/[0.02] px-4 py-3 flex flex-col gap-3 min-w-0">
+            <div key={entry.runId} className="border border-line px-4 py-3 flex flex-col gap-3 min-w-0">
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -126,10 +120,10 @@ export function EvalHealthPanel({
                 </span>
               </div>
 
-              <div className="flex flex-wrap gap-2 text-[11px] font-mono text-muted">
+              <div className="flex flex-wrap gap-2 text-[11px] text-muted">
                 {entry.fixture && <span>{entry.fixture.type.toLowerCase().replaceAll("_", " ")}</span>}
                 {entry.modelId && <span>{t("model", { model: entry.modelId })}</span>}
-                {entry.agentVersionId && <span>{t("version", { version: entry.agentVersionId })}</span>}
+                {entry.agentVersionId && <span className="font-mono">{t("version", { version: entry.agentVersionId })}</span>}
               </div>
 
               {(entry.finalOutput || entry.error) && (
@@ -164,7 +158,7 @@ export function EvalHealthPanel({
                 <Button
                   variant="quiet"
                   onClick={() => onInspectRun(entry.runId)}
-                  className="text-[11px] flex items-center gap-2"
+                  className="flex items-center gap-2"
                 >
                   <Eye className="w-3.5 h-3.5" />
                   {t("inspectRun")}
@@ -174,6 +168,6 @@ export function EvalHealthPanel({
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }

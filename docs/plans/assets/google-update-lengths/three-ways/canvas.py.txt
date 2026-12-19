@@ -1,0 +1,20 @@
+import json
+z=json.load(open('sizes-1440.json'))
+boards={}
+for y,row in ((0,["Main","DashboardWay1","DashboardWay2","DashboardWay3","DashboardWay3Off"]),(5000,["UpdatesToday","UpdatesWay1","UpdatesWay2","UpdatesWay3","UpdatesWay3Off"])):
+    for i,f in enumerate(row):
+        f+=".dc.html"; boards[f]={"x":i*1520,"y":y+(z[row[0]+".dc.html"]["bar"]-z[f]["bar"]),"w":1440,"h":z[f]["h"],"title":z[f]["title"],"is_interactive":True}
+def n(y,fill,text,x=-520): return {"x":x,"y":y,"w":440,"fill":fill,"text":text}
+notes={
+ "t1":{"kind":"title1","x":0,"y":-300,"maxW":7500,"text":"The Dashboard"},
+ "t2":{"kind":"title1","x":0,"y":4700,"maxW":7500,"text":"Search Console, Google updates"},
+ "about":n(0,"gray","Today's page is on the left. The three ways are next to it. None of the three is built.\n\nThe figures are real. They're for ronins.co.uk, read on 19 December 2026."),
+ "only":n(400,"gray","The three ways show only the charts with Google's updates on them. Some of the words above those charts are new. The rest of each page is left out, and it would stay as it is."),
+ "all":n(700,"blue","Every chart with a G today would show how long each update ran, as they all share one part. On the Dashboard that's three charts. Way 3 only shows the change on charts of clicks."),
+ "menu":n(1001,"blue","Way 3 has a new drop-down on each chart, called Google updates. It opens on Off.\n\nOff, you see only the Gs. On, the chart shows how long each update ran and the change in clicks. Point at a G to open its card either way. In Play, the drop-down works.",7600),
+ "hit":n(5000,"green","Point at a G to see if clicks went up or down. The card compares the days the update ran with the same days of the week, up to a few weeks before. Today's table compares the 14 days before with the 14 days after, so its figures differ.\n\nNovember's update ran from 10 to 24 November. The website got 147 clicks. It got 178 from 20 October to 3 November."),
+ "short":n(5620,"yellow","Take care with short updates. June's spam update took 2 days. Clicks went from 59 to 30, so Way 3 says 49%. A drop on those days doesn't prove Google caused it."),
+ "wrong":n(1240,"orange","Two things are wrong on today's chart of clicks each week.\n\nThe first and last weeks are cut short, so the line dips at both ends. The week of 15 December 2025 shows 42 clicks. It had 101. The three ways still show this.\n\nThe December 2026 core update isn't marked. Google started it on 2 December, but our list says 16 December. The three ways use 2 December."),
+ "key":n(1800,"gray","The three ways leave out the colour names under each chart. You asked for that on 6 December. Point at the chart to see them."),
+}
+json.dump({"v":3,"createdOnFiles":{"v":1,"at":"2026-12-19T09:30:00Z"},"title":"How long each Google update ran, three ways","launch":{"view":"canvas"},"pages":[],"boards":boards,"order":list(boards),"notes":notes,"designSystems":[]},open('canvas/project/canvas.json','w'),indent=1)

@@ -5,6 +5,7 @@ import { useMutation, useQuery } from "convex/react";
 import type { LucideIcon } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** The websites this tab has shown, so a website that goes missing while open is told apart from one opened from elsewhere. */
 const openInThisTab = new Set<string>();
@@ -62,7 +63,7 @@ export function WebsiteNotFound({ siteId, wasOpen, icon, title, description }: {
   // A website to move to: the page waits as it does while a website loads. One open here before, whose workspace was changed while
   // it was on screen, says so plainly.
   if (!failed && (holder === undefined || (holder !== null && (moves || !looking || !wasOpen)))) {
-    return <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+    return <LoadingBlock className="h-24" />;
   }
   return <HakkenEmptyState icon={icon} title={title} description={description} />;
 }

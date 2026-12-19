@@ -13,7 +13,6 @@ import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { MirrorBars } from "@/src/ui/components/screens/MirrorBars";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { SegmentedChoice } from "@/src/ui/components/screens/SettingsCard";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
@@ -28,6 +27,7 @@ import { useSiteSearch, useSiteTicks } from "../../../../sites/_components/useSi
 import { useSiteSortedList, type SiteSortColumns } from "../../../../sites/_components/useSiteSort";
 import { useBrandRadarLinks } from "../_components/BrandRadarParts";
 import { pageAddress } from "@/convex/utils/urlParts";
+import { SiteViewSwitch } from "@/src/app/(dashboard)/app/sites/_components/SiteViewSwitch";
 
 type Sources = FunctionReturnType<typeof api.siteBrandRadar.radarSources>;
 type Website = Sources["websites"][number];
@@ -102,20 +102,20 @@ export default function BrandRadarWebsitesPage() {
   const fileBase = `${site?.host ?? "site"}-websites-ai-cites`;
 
   const views = (
-    <SegmentedChoice size="compact" label={t("table.views")} value={view} onChange={setView} options={[{ value: "websites", label: t("table.websites") }, { value: "pages", label: t("table.pages") }]} />
+    <SiteViewSwitch label={t("table.views")} value={view} onChange={setView} options={[{ value: "websites", label: t("table.websites") }, { value: "pages", label: t("table.pages") }]} />
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Globe className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       <SiteSees section="generativeSearch" screen="radarSources" eye="brandRadarWebsites" seen={data?.seen} data={seen} />
 
       {data ? (
         <FigureRow>
-          <Figure emphasis label={t("figures.cited")} value={formatNumber(websites.length)} detail={<span className="text-secondary">{month ? t("figures.citedDetail", { month }) : "–"}</span>} />
+          <Figure label={t("figures.cited")} value={formatNumber(websites.length)} detail={<span className="text-secondary">{month ? t("figures.citedDetail", { month }) : "–"}</span>} />
           <Figure label={t("figures.there")} value={formatNumber(there)} detail={<span className="text-secondary">{t("figures.thereDetail")}</span>} />
-          <Figure label={t("figures.missing")} value={formatNumber(missing)} detail={<span className="text-secondary">{t("figures.missingDetail")}</span>} />
-          <Figure label={t("figures.yours")} value={formatNumber(data.yourTimes)} detail={<span className="text-secondary">{month ? t("figures.yoursDetail", { pages: data.yourPages, month }) : "–"}</span>} />
+          <Figure label={t("figures.missingShort")} about={t("figures.missing")} value={formatNumber(missing)} detail={<span className="text-secondary">{t("figures.missingDetail")}</span>} />
+          <Figure label={t("figures.yoursShort")} about={t("figures.yours")} value={formatNumber(data.yourTimes)} detail={<span className="text-secondary">{month ? t("figures.yoursDetail", { pages: data.yourPages, month }) : "–"}</span>} />
         </FigureRow>
       ) : null}
 

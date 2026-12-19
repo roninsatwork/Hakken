@@ -50,13 +50,12 @@ function moveOf(row: Row): Move {
   return (row.change ?? 0) > 0 ? "up" : (row.change ?? 0) < 0 ? "down" : "same";
 }
 
-const SORTS: SiteSortColumns<Row, "search" | "volume" | "rank" | "change" | "pack" | "position"> = {
+const SORTS: SiteSortColumns<Row, "search" | "volume" | "rank" | "change" | "pack"> = {
   search: { value: (row) => row.keyword, first: "asc" },
   volume: { value: (row) => row.volume, first: "desc" },
   rank: { value: (row) => (row.place ? row.place : null), first: "asc" },
   change: { value: (row) => row.change, first: "desc" },
   pack: { value: (row) => PACKS.indexOf(packOf(row.place)), first: "asc" },
-  position: { value: (row) => row.googlePosition, first: "asc" },
 };
 const keywordOf = (row: Row) => row.keyword;
 
@@ -113,7 +112,7 @@ export default function LocalRankingsPage() {
   const head = (key: string, hover: string) => <span className="whitespace-nowrap" title={hover}>{t(`columns.${key}`)}</span>;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<MapPin className="h-6 w-6 text-brand" />}
         title={t("title")}
@@ -155,7 +154,7 @@ export default function LocalRankingsPage() {
             <TickSelect label={t("moveFilter")} everyWord={t("moveEvery")} choices={MOVES.map((entry) => ({ key: entry, label: t(`moves.${entry}`) }))} ticked={moves} onChange={setMoves} />
           </>
         }
-        cardHeader={<TableBar footer={pager.footer} noun="searches" actions={<ListDownload fileName={`${site?.host ?? "site"}-local-rankings`} rows={sorted ?? []} columns={[{ header: t("columns.search"), value: (row) => row.keyword }, { header: t("columns.volume"), value: (row) => row.volume }, { header: t("columns.rank"), value: (row) => (row.place ? row.place : null) }, { header: t("columns.change"), value: (row) => row.change }, { header: t("columns.pack"), value: (row) => t(`packs.${packOf(row.place)}`) }, { header: t("columns.position"), value: (row) => row.googlePosition }]} />} />}
+        cardHeader={<TableBar footer={pager.footer} noun="searches" title={t("tableTitle")} description={office ? t("tableDescription", { office: officeName(office) }) : t("tableDescriptionNoOffice")} actions={<ListDownload fileName={`${site?.host ?? "site"}-local-rankings`} rows={sorted ?? []} columns={[{ header: t("columns.search"), value: (row) => row.keyword }, { header: t("columns.volume"), value: (row) => row.volume }, { header: t("columns.rank"), value: (row) => (row.place ? row.place : null) }, { header: t("columns.change"), value: (row) => row.change }, { header: t("columns.pack"), value: (row) => t(`packs.${packOf(row.place)}`) }, { header: t("columns.position"), value: (row) => row.googlePosition }]} />} />}
         empty={{ icon: <MapPin className="h-8 w-8 text-muted/30" />, label: term || packTicks || moveTicks ? t("noMatch") : office ? t("empty") : t("noOffice") }}
         footer={pager.footer}
         sort={tableSort}
@@ -164,8 +163,10 @@ export default function LocalRankingsPage() {
           { key: "volume", header: head("volume", t("columns.volumeHint")), align: "right", sortable: true, cell: (row) => <FigureCell value={row.volume} text={row.volume === null ? undefined : formatNumber(row.volume)} /> },
           { key: "rank", header: head("rank", t("columns.rankHint")), align: "right", sortable: true, cell: (row) => <FigureCell value={row.place ? row.place : null} /> },
           { key: "change", header: head("change", before ? t("columns.changeHint", { month: before }) : t("columns.changeHintFirst")), align: "right", sortable: true, cell: (row) => <Change by={row.change} same={row.place !== null && row.place > 0} /> },
-          { key: "pack", header: head("pack", t("columns.packHint")), sortable: true, cell: (row) => <StatusLabel tone={PACK_TONES[packOf(row.place)]}>{t(`packs.${packOf(row.place)}`)}</StatusLabel> },
-          { key: "position", header: head("position", t("columns.positionHint")), align: "right", sortable: true, cell: (row) => <FigureCell value={row.googlePosition} /> },
+          // Short words, the whole on hover (Anthony, 17 December 2026: "make these shorter and leave more room in the table").
+          { key: "pack", header: head("pack", t("columns.packHint")), sortable: true, className: "w-px whitespace-nowrap", cell: (row) => <span title={t(`packs.${packOf(row.place)}`)}><StatusLabel tone={PACK_TONES[packOf(row.place)]}>{t(`packsShort.${packOf(row.place)}`)}</StatusLabel></span> },
+          // Position came off the lean table (Seven tables made lean, 17 December 2026): it's the search's own page's box,
+          // and stays in the download.
         ]}
       />
     </div>

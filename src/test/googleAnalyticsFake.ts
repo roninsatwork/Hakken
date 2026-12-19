@@ -149,7 +149,7 @@ export type Google = {
 
 const HOUR_MS = 60 * 60 * 1000;
 
-type Filter = { filter?: { fieldName: string; inListFilter?: { values: string[] }; stringFilter?: { value: string } }; andGroup?: { expressions: Filter[] } };
+type Filter = { filter?: { fieldName: string; inListFilter?: { values: string[] }; stringFilter?: { value: string } }; andGroup?: { expressions: Filter[] }; orGroup?: { expressions: Filter[] }; notExpression?: Filter };
 
 /** The event names a filter keeps (`eventName` in a list), or null when it names none. */
 function eventNamesIn(filter: Filter | undefined): string[] | null {
@@ -172,9 +172,19 @@ function wordsOf(field: NonNullable<Filter["filter"]>): Set<string> {
 function passes(visit: Visit, filter: Filter | undefined, eventName?: string): boolean {
   if (!filter) return true;
   if (filter.andGroup) return filter.andGroup.expressions.every((one) => passes(visit, one, eventName));
+  // Landing pages' visits that saw another page (Funnel's Left).
+  if (filter.orGroup) return filter.orGroup.expressions.some((one) => passes(visit, one, eventName));
+  if (filter.notExpression) return !passes(visit, filter.notExpression, eventName);
   const field = filter.filter!;
   const value = field.fieldName === "eventName" ? eventName ?? "" : FIELD[field.fieldName](visit);
   return wordsOf(field).has(value.toLowerCase());
+}
+
+/** A line opened from one of the website's pages other than the one its visit started on. */
+function furtherOn(visit: Visit): boolean {
+  const bare = (path: string) => path.replace(/\/+$/, "");
+  const from = visit.referrer?.match(/^https?:\/\/([^/]+)(\/[^?#]*)?/);
+  return Boolean(from && from[1] === (visit.host ?? "www.acme-shop.test") && bare(from[2] ?? "/") !== bare(visit.landing));
 }
 
 /**
@@ -292,6 +302,10 @@ export function fakeGoogle(visits: Visit[]): Google {
           }))
           : byEvent
             ? Object.entries(visit.events ?? {}).map(([eventName, [count, value]]) => ({ eventName, values: [count, value] }))
+            // Page views alone, for the visits that saw another page: every line with a view, but not one opened from a page past
+            // the landing page, as that is the same visit going further.
+            : withAny?.join() === "page_view"
+              ? (visit.views > 0 && !furtherOn(visit) ? [{ eventName: "page_view", values: [visit.sessions, 0, 0, 0, 0, 0] }] : [])
             : withAny
               ? (() => {
                 const named = Object.entries(visit.events ?? {}).filter(([eventName, [count]]) => count > 0 && withAny.includes(eventName));

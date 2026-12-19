@@ -11,7 +11,8 @@ import {
   Users,
   Plus,
   Trash2,
-  Edit2
+  Edit2,
+  Mail
 } from "lucide-react";
 import {
   DirectoryInviteRoleLabel,
@@ -26,6 +27,7 @@ import type { Doc } from "@/convex/_generated/dataModel";
 import { formatDate } from "@/src/lib/dates";
 import { ModalFormField } from "@/src/ui/components/screens/ModalForm";
 import { usePagedRows } from "@/src/hooks/usePagedRows";
+import { Button } from "@/src/ui/components/screens/Button";
 
 type TeamUserRole = "USER" | "ADMIN";
 
@@ -197,8 +199,8 @@ export default function CompanyTeamPage() {
             cell: (row) =>
               row.kind === "invite" ? (
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-black border border-brand/20 border-dashed flex items-center justify-center">
-                    <span className="text-[9px] font-mono text-brand/50 uppercase tracking-widest">PND</span>
+                  <div className="w-8 h-8 border border-dashed border-line-control flex items-center justify-center" aria-hidden="true">
+                    <Mail className="w-3.5 h-3.5 text-secondary" />
                   </div>
                   <div>
                     <span className="font-medium text-[13px] text-foreground/70 block leading-tight">
@@ -215,7 +217,7 @@ export default function CompanyTeamPage() {
                     width={32}
                     height={32}
                     unoptimized
-                    className="w-8 h-8 rounded-full bg-card border border-border-dim"
+                    className="w-8 h-8 border border-line"
                   />
                   <div>
                     <span className="font-medium text-[13px] text-foreground block leading-tight">
@@ -300,7 +302,7 @@ export default function CompanyTeamPage() {
                 id="team-member-role"
                 value={formData.role}
                 onChange={e => setFormData({ ...formData, role: e.target.value as TeamUserRole })}
-                className="px-4 py-3 bg-background border border-border-dim rounded-[10px] text-foreground focus:border-brand/50 outline-none transition-all text-sm appearance-none"
+                className="px-4 py-3 bg-background border border-border-dim text-foreground focus:border-brand/50 outline-none transition-all text-sm appearance-none"
               >
                 <option value="USER">{t('roles.user')}</option>
                 <option value="ADMIN">{t('roles.admin')}</option>
@@ -309,32 +311,32 @@ export default function CompanyTeamPage() {
           }
           editorActions={
             <div className="flex justify-end gap-4 mt-6 pt-6 border-t border-border-dim">
-              <button type="button" onClick={() => setIsAddModalOpen(false)} className="px-5 py-2.5 rounded-[10px] text-secondary hover:text-foreground hover:bg-foreground/5 transition-all text-sm font-medium">
+              <Button variant="quiet" onClick={() => setIsAddModalOpen(false)}>
                 {t('buttons.cancel')}
-              </button>
-              <button type="submit" className="px-6 py-2.5 rounded-[10px] bg-foreground text-background font-medium hover:bg-foreground/90 transition-all shadow-xl shadow-foreground/10 text-sm">
+              </Button>
+              <Button type="submit" variant="primary">
                 {editingUser ? t('buttons.updateUser') : t('buttons.sendInvite')}
-              </button>
+              </Button>
             </div>
           }
           deleteActions={
             <div className="flex justify-end gap-4 mt-8 pt-6 border-t border-border-dim">
-              <button type="button" onClick={() => setDeletingUser(null)} className="px-5 py-2.5 rounded-[10px] text-secondary hover:text-foreground hover:bg-foreground/5 transition-all text-sm font-medium">
+              <Button variant="quiet" onClick={() => setDeletingUser(null)}>
                 {t('buttons.cancel')}
-              </button>
-              <button type="button" onClick={confirmDelete} className="px-5 py-2.5 rounded-[10px] bg-red-500/90 text-white hover:bg-red-500 transition-all text-sm font-medium shadow-lg shadow-red-500/20">
+              </Button>
+              <Button variant="destructive" onClick={confirmDelete}>
                 {t('buttons.delete')}
-              </button>
+              </Button>
             </div>
           }
           revokeActions={
             <div className="flex justify-end gap-4 mt-8 pt-6 border-t border-border-dim">
-              <button type="button" onClick={() => setDeletingInvite(null)} className="px-5 py-2.5 rounded-[10px] text-secondary hover:text-foreground hover:bg-foreground/5 transition-all text-sm font-medium">
+              <Button variant="quiet" onClick={() => setDeletingInvite(null)}>
                 {t('buttons.cancel')}
-              </button>
-              <button type="button" onClick={confirmRevoke} className="px-5 py-2.5 rounded-[10px] bg-red-500/90 text-white hover:bg-red-500 transition-all text-sm font-medium shadow-lg shadow-red-500/20">
+              </Button>
+              <Button variant="destructive" onClick={confirmRevoke}>
                 {t('buttons.revoke')}
-              </button>
+              </Button>
             </div>
           }
         />

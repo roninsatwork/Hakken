@@ -1,5 +1,7 @@
 "use client";
 
+import { Select } from "@/src/ui/components/screens/Select";
+
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "convex/react";
@@ -14,12 +16,13 @@ import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { SegmentedChoice } from "@/src/ui/components/screens/SettingsCard";
+
 import { ANALYTICS_BASE, AnalyticsSection } from "./_components/AnalyticsSection";
 import { ReadingChart } from "./_components/ReadingChart";
 import { MEASURE_COLOURS, count } from "./_components/measures";
 import { ViewsChange } from "./_components/ViewsChange";
 import { usePeriod, withPeriod } from "./_components/usePeriod";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 type Overview = FunctionReturnType<typeof api.readingAnalytics.analyticsOverview>;
 const TOP_TABS = ["articles", "people", "companies", "users"] as const;
@@ -46,7 +49,7 @@ function OverviewScreen() {
   const t = useTranslations("admin.contentAnalytics");
   const [period] = usePeriod();
   const overview = useQuery(api.readingAnalytics.analyticsOverview, { period });
-  if (!overview) return <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (!overview) return <LoadingBlock className="h-40" />;
   const { figures } = overview;
   const rate = figures.views > 0 ? Math.round((figures.reads / figures.views) * 100) : null;
   return (
@@ -98,7 +101,15 @@ function TopFive({ overview }: { overview: Overview }) {
     <ChartCard
       title={t("top.title")}
       hint={t("top.hint", { days: overview.range.days })}
-      controls={<SegmentedChoice size="compact" label={t("top.title")} value={tab} options={TOP_TABS.map((value) => ({ value, label: t(`top.tabs.${value}`) }))} onChange={setTab} />}
+      controls={<Select
+        chip={{ label: t("top.title"), choice: (TOP_TABS.map((value) => ({ value, label: t(`top.tabs.${value}`) }))).find((option) => option.value === tab)?.label, changed: false }}
+        value={tab}
+        onChange={(next) => (setTab)(next as typeof tab)}
+      >
+        {(TOP_TABS.map((value) => ({ value, label: t(`top.tabs.${value}`) }))).map((option) => (
+          <option key={option.value} value={option.value}>{option.label}</option>
+        ))}
+      </Select>}
     >
       {tab === "articles" ? (
         <>

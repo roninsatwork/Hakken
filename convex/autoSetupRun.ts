@@ -505,8 +505,8 @@ async function setUpOwnWebsite(ctx: ActionCtx, job: Job, own: OwnJob, model: Res
     if (limit) return "LIMIT";
   }
 
-  // Its key topics, where it has none, from the same home page: what Topical Authority sorts its keywords into.
-  if (own.topicsEmpty) {
+  // Its key topics, where it has none and the company has Insights, from the same home page: what Topical Authority sorts its keywords into.
+  if (own.topicsWanted) {
     try {
       const found = await findTopics(ctx, own.holdId, run.runId, { links: site.links });
       const saved: number = found?.topics.length ? await ctx.runMutation(internal.keyTopics.fillEmptyInternal, { companyWebsiteId: own.holdId, topics: found.topics }) : 0;

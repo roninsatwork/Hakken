@@ -6,6 +6,7 @@ import { countriesKeptReady } from "./searchConsoleCountries";
 import { isTrackedHold } from "./utils/websitePairing";
 import { coverageOf, filledLists } from "./googleAnalyticsCoverage";
 import { FILLED_DAY_LISTS } from "./googleAnalyticsSchema";
+import { pastSpansDue } from "./googleAnalyticsUpdateFill";
 
 /**
  * Two years filled by themselves once a night's collection is in
@@ -36,11 +37,18 @@ export async function fillAfterCollection(ctx: MutationCtx, connection: Doc<"goo
     if (!coverage.pageHistoryFrom && !(await chainGoing(ctx, pages))) {
       await bookStep(ctx, { key: pages, chain: "GA_FILL_PAGES", args: { connectionId: connection._id, nightFrom, ...of }, place: "its first piece" });
     }
+    // The Google updates from before its days were held, two a night until they're all in (step 5b).
+    const updates = fillStepKey("GA_FILL_UPDATES", connection._id, country);
+    const spans = await pastSpansDue(ctx, connection, coverage.newestDay, country);
+    if (spans.length > 0 && !(await chainGoing(ctx, updates))) {
+      await bookStep(ctx, { key: updates, chain: "GA_FILL_UPDATES", args: { connectionId: connection._id, spans, nightFrom, ...of }, place: "its first piece" });
+    }
   }
 }
 
 /** A fill's watched chain (`collectionSteps.ts`): one a list kind, website and home country. */
-export function fillStepKey(chain: "GA_FILL_DAYS" | "GA_FILL_PAGES", connectionId: Id<"googleAnalyticsConnections">, country = ""): string {
+export type FillChain = "GA_FILL_DAYS" | "GA_FILL_PAGES" | "GA_FILL_UPDATES";
+export function fillStepKey(chain: FillChain, connectionId: Id<"googleAnalyticsConnections">, country = ""): string {
   return stepKey(chain, connectionId, country);
 }
 

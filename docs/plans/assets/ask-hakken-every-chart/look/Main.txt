@@ -2,6 +2,7 @@
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 answer-chart: Visits each day
+  filter: Google updates
 answer-chart: Visits by channel
 answer-chart: Each channel's share of visits
 answer-chart: Visits by device

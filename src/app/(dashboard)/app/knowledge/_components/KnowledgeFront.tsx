@@ -13,6 +13,7 @@ import { formatShortDay, localDay } from "../../_learn/learnDates";
 import { ABOVE_PANEL, ArticleFacts, CountAside, Dateline, LEAD_PANEL, LEAD_SECTION, LEAD_TITLE, LIST_HEADING, PanelLink, ShowMore, StoryColumns, StoryList, readingMinutes, type Story } from "../../_learn/StoryParts";
 import { useTopicNames } from "../../_learn/useTopicNames";
 import { StoryKicker } from "../../news/_components/NewsStory";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** Articles read at a time; "Show more" reads the next as many. */
 const PAGE = 20;
@@ -44,7 +45,7 @@ export function KnowledgeFront() {
   const feed = usePaginatedQuery(api.knowledgeArticles.listPublishedPage, { language }, { initialNumItems: PAGE });
   const pinned = useQuery(api.knowledgeArticles.getPinnedForReaders, { language, today });
 
-  if (feed.status === "LoadingFirstPage" || pinned === undefined) return <div className="h-64 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (feed.status === "LoadingFirstPage" || pinned === undefined) return <LoadingBlock className="h-64" />;
   // A Knowledge article pinned to lead the News front page leads here too (insights-helpful-content-plan.md, IH11).
   const lead = pinned ?? feed.results[0];
   if (!lead) return <HakkenEmptyState icon={BookOpen} title={t("emptyTitle")} description={t("empty")} />;
@@ -126,7 +127,7 @@ export function KnowledgeList({ topic }: { topic: string }) {
   const topicName = useTopicNames();
   const feed = usePaginatedQuery(api.knowledgeArticles.listPublishedPage, { language, topic }, { initialNumItems: PAGE });
 
-  if (feed.status === "LoadingFirstPage") return <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (feed.status === "LoadingFirstPage") return <LoadingBlock className="h-40" />;
   if (feed.results.length === 0) return <HakkenEmptyState icon={BookOpen} title={t("emptyTitle")} description={t("emptyTopic")} />;
 
   return (

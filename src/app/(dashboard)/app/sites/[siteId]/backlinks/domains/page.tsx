@@ -11,7 +11,7 @@ import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { CUT_COLUMN, LinkStatusLabel, RecordLinkCell } from "../../../_components/SiteCells";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { useSiteRecordHref } from "../../../_components/siteRecordLinks";
-import { formatDay, formatNumber } from "../../../_components/siteFormat";
+import { formatNumber } from "../../../_components/siteFormat";
 import { useSite, useSiteId } from "../../../_components/useSite";
 import { SiteSees } from "../../../_components/SiteSees";
 import { useBacklinkStepLinks } from "../../../_components/useBacklinkStepLinks";
@@ -87,7 +87,7 @@ export default function SiteReferringDomainsPage() {
     next.length === 1 && every.includes(next[0] as Choice) ? (next[0] as Choice) : "";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Network className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       <SiteSees
         screen="backlinksDomains"
@@ -156,7 +156,7 @@ export default function SiteReferringDomainsPage() {
             />
           </>
         }
-        cardHeader={<TableBar footer={table.footer} noun="referringDomains" actions={<TableDownload siteId={siteId} kind="domains" sort={order.tableSort} />} />}
+        cardHeader={<TableBar footer={table.footer} noun="referringDomains" title={t("tableTitle")} description={t("tableDescription")} actions={<TableDownload siteId={siteId} kind="domains" sort={order.tableSort} />} />}
         empty={{ icon: <Network className="h-8 w-8 text-muted/30" />, label: term || status || follow ? t("noMatch") : t("empty") }}
         footer={table.footer}
         sort={order.tableSort}
@@ -171,7 +171,8 @@ export default function SiteReferringDomainsPage() {
           { key: "rank", header: <span className="whitespace-nowrap" title={t("rankHint")}>{t("columns.rank")}</span>, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-foreground">{formatNumber(row.rank)}</span> },
           { key: "backlinks", header: t("columns.backlinks"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.backlinks)}</span> },
           { key: "spam", header: <span className="whitespace-nowrap">{t("columns.spam")}</span>, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] text-secondary">{formatNumber(row.spamScore)}</span> },
-          { key: "firstSeen", header: <span className="whitespace-nowrap">{t("columns.firstSeen")}</span>, sortable: true, cell: (row) => <span className="whitespace-nowrap text-[12px] text-secondary">{formatDay(row.firstSeen)}</span> },
+          // First seen came off (Seven tables made lean, 17 December 2026): it's under the linking website's own title,
+          // and in the download.
           { key: "status", header: t("columns.status"), cell: (row) => <LinkStatusLabel status={row.status} /> },
         ]}
       />

@@ -2,12 +2,13 @@
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Content gap
-table: Keyword | What they want | Volume | KD | (Position | Traffic) for each
-  table-bar
+section-bar: Every keyword
+  table-download
     download: Download all (CSV)
-  table-controls
-    search: Search keywords…
-    filter: Intent
-    filter: Tracked websites ranking
+table-controls
+  search: Search keywords…
+  filter: Intent
+  filter: Tracked websites ranking
+table: Keyword | Volume | KD | Websites | Best position
   table-footer
     select: Rows per page

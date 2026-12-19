@@ -8,6 +8,7 @@ import { itBehavesLikeAStandardTableScreen } from "@/src/test/standardTableScree
 import { AccessLevelProvider } from "@/src/ui/components/screens/AccessLevel";
 import type { Id } from "@/convex/_generated/dataModel";
 import { WikiPagesScreen } from "./WikiPagesScreen";
+import { WikiPageDelete } from "./WikiPageDelete";
 
 /**
  * Wiki pages (wiki-sonae-catch-up-plan-2026-11-21.md, S6): whose wiki it is,
@@ -144,7 +145,8 @@ describe("WikiPagesScreen", () => {
     showPages(pages);
     render(<WikiPagesScreen basePath="/admin/ai/knowledge" />);
 
-    expect(screen.getAllByRole("columnheader")).toHaveLength(6);
+    // The name and four more: Delete left the row for the page's own screen (docs/design-system/components/RowActions).
+    expect(screen.getAllByRole("columnheader")).toHaveLength(5);
     const row = screen.getByText("Opening hours").closest("tr")!;
     expect(within(row).getByText("aiPages.kinds.PRODUCT")).toBeInTheDocument();
     expect(within(row).getByText(/aiPages\.sources\.tending · /)).toBeInTheDocument();
@@ -183,14 +185,17 @@ describe("WikiPagesScreen", () => {
     expect(lastArgs).toEqual(expect.objectContaining({ tag: "billing" }));
   });
 
-  it("asks before deleting a page from its row", async () => {
+  it("deletes a page from its own screen, never its row, and asks first", async () => {
     showPages(pages);
     const deletePage = vi.fn().mockResolvedValue(null);
     vi.mocked(useMutation).mockImplementation(((fn: unknown) =>
       getFunctionName(fn as never) === "wikiPages:deletePageForGlobal" ? deletePage : vi.fn()) as never);
-    render(<WikiPagesScreen basePath="/admin/ai/knowledge" />);
+    const { unmount } = render(<WikiPagesScreen basePath="/admin/ai/knowledge" />);
+    expect(within(screen.getByText("Opening hours").closest("tr")!).queryByRole("button", { name: "aiPages.delete.button" })).not.toBeInTheDocument();
+    unmount();
 
-    fireEvent.click(within(screen.getByText("Opening hours").closest("tr")!).getByRole("button", { name: "aiPages.delete.button" }));
+    render(<WikiPageDelete pageId={"page_opening" as never} title="Opening hours" basePath="/admin/ai/knowledge" />);
+    fireEvent.click(screen.getByRole("button", { name: "aiPages.delete.button" }));
     expect(deletePage).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "aiPages.delete.action" }));
     await waitFor(() => expect(deletePage).toHaveBeenCalledWith({ pageId: "page_opening" }));

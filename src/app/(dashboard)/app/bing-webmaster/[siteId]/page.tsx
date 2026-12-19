@@ -25,7 +25,7 @@ export default function BingPerformancePage() {
   const status = useBingStatus();
   const siteId = useBingSiteId();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<ChartLine className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {status ? (
         <BingGate status={status} siteId={siteId}>
@@ -53,7 +53,7 @@ function PerformanceBody({ status }: { status: BingStatus }) {
   const share = bing && google && bing.clicks + google.clicks > 0 ? bing.clicks / (bing.clicks + google.clicks) : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       {bing ? (
         <BingSees
           screen="performance"

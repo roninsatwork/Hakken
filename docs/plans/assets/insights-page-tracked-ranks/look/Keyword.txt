@@ -1,0 +1,20 @@
+# Insights → Pages → a page → a keyword — the approved look (board "Keyword" of docs/plans/assets/insights-page-tracked-ranks/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+detail-header
+  back: /mobile-app-developers/
+  page-header: ‹the record's name›
+figures
+  figure: Your position →
+  figure: Top position →
+  figure: Ahead of you →
+  figure: Volume
+section-bar: Where each website ranks
+rank-rows
+  rank-row
+section-bar: The page Google showed for each website
+table-controls
+  search: Search pages…
+table: Page | Position | Ahead by | Checked
+  table-footer
+    select: Rows per page

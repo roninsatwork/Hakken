@@ -44,7 +44,7 @@ export function SearchConsoleSees({ screen, eye, seen, data, links }: {
   const status = useSearchConsoleStatus();
   const range = useSearchConsoleRange(status?.connection?.newestDay);
   const periodWords = useSearchConsolePeriodWords(range.period);
-  useNoteAdvice(siteId, `searchConsole.seen.${screen}`, seen);
+  useNoteAdvice(siteId, `searchConsole.seen.${screen}`, seen, null, range.waiting || !range.newest ? null : { from: range.from, to: range.to });
   // The dates and the span before by their names where they have one ("October", "September"), as the redone boxes say
   // them (writing-guide.md, "Name the dates"). With only "The month before" and "The 28 days before" to go on, the eye's
   // first press on Demand by Classification sent the reader to "the 28 days before" for Last month (18 November 2026).

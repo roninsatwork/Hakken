@@ -10,6 +10,7 @@ import { citedPagesOf, QUESTIONS_FOR_CITED_PAGES } from "./siteFigures";
 import { contentGapOf, type GapRow } from "./siteContentGap";
 import { moduleAction } from "./tenantFunctions";
 import { appError } from "./utils/appError";
+import { csvLine as line } from "./utils/csv";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { answerStance, siteExportKindValidator, type SiteExportKind } from "./utils/siteShapes";
 import { compareSortValues, ipSortKey, type SortValue } from "./utils/sortOrder";
@@ -55,23 +56,6 @@ const MAX_EXPORT_BYTES = 6_000_000;
 
 type ExportKind = SiteExportKind;
 const exportKindValidator = siteExportKindValidator;
-
-/**
- * A CSV cell: quoted when it needs to be, and text that begins like a
- * spreadsheet formula made harmless with a leading apostrophe — anchors,
- * keywords and answers come from other people's websites (see `toCsv` in the
- * Sites screens, which does the same).
- */
-function cell(value: string | number | boolean | null | undefined): string {
-  if (value === null || value === undefined) return "";
-  const text = typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
-  // Quoted on a carriage return too, which some spreadsheets read as a new
-  // row, and on a semicolon, which a spreadsheet set to Italian splits on —
-  // either could otherwise start a cell with a formula mid-line.
-  return /[",;\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
-
-const line = (values: Array<string | number | boolean | null | undefined>) => values.map(cell).join(",");
 
 /** How an answer treated the site, in the words of the answers file, by the one rule every screen reads (`answerStance`). */
 const STANCE_WORDS = { WARNED_AGAINST: "warned against", RECOMMENDED: "recommended", NAMED: "named", NOT_NAMED: "not named" } as const;
@@ -132,6 +116,9 @@ const EXPORT_SORTS: Partial<Record<ExportKind, Record<string, (row: never) => So
     keyword: (row: GapRow) => row.keyword,
     volume: (row: GapRow) => row.volume,
     kd: (row: GapRow) => row.difficulty,
+    // The lean table's two (Seven tables made lean, 17 December 2026), worked out as `siteCompetitors.ts`'s GAP_SORTS does.
+    websites: (row: GapRow) => row.rivals.length,
+    best: (row: GapRow) => (row.rivals.length > 0 ? Math.min(...row.rivals.map((rival) => rival.position)) : null),
   },
   backlinks: {
     from: (row: Doc<"siteBacklinks">) => row.domainFrom,

@@ -190,15 +190,15 @@ const DATED = /^(googleAnalytics|searchConsole|bing|clarity|visibility|generativ
  * A page's dates, country and device: as it gave them, else from its address, where every section keeps its date
  * menu's choice (`?period=lastMonth`, `?from=…&to=…`, `?country=`, `?device=`), so a press is keyed to what is shown.
  * A screen on its opening period keeps none in its address: it is keyed by that period, never by none, so the writer
- * is told the dates it shows (page-screen-redo-plan-2026-11-03.md). A website holding nothing of last month yet opens
- * on This month, which the eye, drawn outside the section, cannot see: such a page should give its period itself.
+ * is told the dates it shows (page-screen-redo-plan-2026-11-03.md). The eye is drawn outside the section, so the page
+ * brings the period its section opened on (`opening`): This month since 17 December 2026, once the source has a day of it.
  */
-function datesOf(page: { screen?: string; period?: string; from?: string | null; to?: string | null; country?: string; device?: string }) {
+function datesOf(page: { screen?: string; period?: string; opening?: string; from?: string | null; to?: string | null; country?: string; device?: string }) {
   const query = typeof window === "undefined" ? new URLSearchParams() : new URLSearchParams(window.location.search);
   const from = page.from ?? query.get("from");
   const to = page.to ?? query.get("to");
   return {
-    period: page.period ?? query.get("period") ?? (page.screen && DATED.test(page.screen) ? OPENING_PERIOD : ""),
+    period: page.period ?? query.get("period") ?? (page.screen && DATED.test(page.screen) ? (page.opening ?? OPENING_PERIOD) : ""),
     ...(from ? { from } : {}),
     ...(to ? { to } : {}),
     country: page.country ?? query.get("country") ?? "",
@@ -229,11 +229,12 @@ export function SeesEye({ ref, open, fresh, count, onClick, bubble, bubbleId }: 
         aria-controls={open ? bubbleId : undefined}
         onClick={onClick}
         className={cn(
-          "inline-flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] border p-0 transition-colors",
-          open ? "border-secondary/40 bg-hover" : "border-border-dim bg-background hover:bg-hover/40",
+          // Square, 34px, in a thin line: the new look's top bar (docs/design-system/components/Header).
+          "inline-flex h-[34px] w-[34px] shrink-0 items-center justify-center border p-0 transition-colors",
+          open ? "border-line-control bg-foreground/[0.06]" : "border-line bg-transparent hover:bg-foreground/[0.04]",
         )}
       >
-        <Eye className="h-5 w-5 text-brand" aria-hidden="true" />
+        <Eye className="h-4 w-4 text-foreground" aria-hidden="true" />
       </Button>
       {fresh ? <span className="text-foreground">{t("new", { count })}</span> : null}
       {bubble}

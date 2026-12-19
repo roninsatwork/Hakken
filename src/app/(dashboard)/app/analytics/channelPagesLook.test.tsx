@@ -1,5 +1,5 @@
-import { cleanup, renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
-import { afterEach, beforeEach, describe, it, vi } from "vitest";
+import { cleanup, fireEvent, renderWithProviders as render, screen, within } from "@/src/test/renderWithProviders";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useScreenDay } from "@/src/test/realTime";
 import { useAction, useMutation, useQuery } from "convex/react";
 
@@ -95,10 +95,11 @@ function answer(queries: Record<string, unknown>) {
   vi.mocked(useAction).mockImplementation((() => vi.fn(() => new Promise(() => undefined))) as never);
 }
 
-function channelPage(channel: string, rows: unknown[]) {
+function channelPage(channel: string, rows: unknown[], filed?: Array<{ channel: string; visits: number }>) {
+  const top = channelTop(channel);
   answer({
     "googleAnalyticsConnect:googleAnalyticsStatus": STATUS,
-    "googleAnalyticsChannelReads:analyticsChannelTop": channelTop(channel),
+    "googleAnalyticsChannelReads:analyticsChannelTop": filed ? { ...top, assistants: top.assistants.map((one) => ({ ...one, filed })) } : top,
     "googleAnalyticsChannelReads:analyticsChannelDays": CHANNEL_DAYS,
     "googleAnalyticsChannelReads:analyticsChannelEvents": EVENTS,
     "googleAnalyticsReads:analyticsListPage": list(rows),
@@ -126,7 +127,7 @@ describe("a channel's own page: the approved looks", () => {
     const { container } = render(<AnalyticsChannelPage />);
     await openHakkenSees();
     await findSaid(/Organic Search brought 192 visits, up from 150, but no conversions, down from 3\./);
-    await screen.findByText("Conversions it started");
+    await screen.findByText("Started");
     await expectApprovedLook(container, PLAN, "Organic", "Google Analytics → a channel's page, its landing pages");
   });
 
@@ -164,5 +165,14 @@ describe("a channel's own page: the approved looks", () => {
     const { container } = render(<AnalyticsChannelPage />);
     await screen.findAllByText("Filed elsewhere");
     await expectApprovedLook(container, PLAN, "AiAssistants", "Google Analytics → AI assistants");
+  });
+
+  it("AI assistants' Filed as menu offers every channel Google filed them under in these dates", async () => {
+    nav.pathname = "/app/analytics/site_1/channels/channel";
+    nav.search = "key=AI+assistants";
+    channelPage("AI assistants", [{ ...CHANNEL, key: "ChatGPT", label: "ChatGPT", elsewhere: 180 }], [{ channel: "Organic Search", visits: 1 }, { channel: "Referral", visits: 4 }]);
+    render(<AnalyticsChannelPage />);
+    fireEvent.click(await screen.findByRole("button", { name: /Filed as/ }));
+    expect(within(screen.getByRole("group", { name: "Filed as" })).getAllByRole("checkbox").map((box) => (box as HTMLInputElement).labels?.[0]?.textContent)).toEqual(["AI Assistant", "Organic Search", "Referral"]);
   });
 });

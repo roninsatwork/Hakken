@@ -18,6 +18,7 @@ import { Dateline, LEAD_PANEL, LEAD_SECTION, LEAD_TITLE, LIST_HEADING, PanelLink
 import { HelpfulBody, helpfulHref } from "../../helpful-content/_components/HelpfulArticle";
 import { KnowledgeLeadBody, knowledgeHref } from "../../knowledge/_components/KnowledgeFront";
 import { StoryBody, StoryKicker, rolloutPlace, storyHref, type NewsItem } from "./NewsStory";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** Stories read at a time; "Show more" reads the next as many. */
 const PAGE = 20;
@@ -80,7 +81,7 @@ export function ReadingRoomFront({ dashboard = false, articleDays = 7 }: { dashb
   const feed = usePaginatedQuery(api.news.listNewsItems, { language }, { initialNumItems: PAGE });
 
   if (front === undefined || feed.status === "LoadingFirstPage") {
-    return <div className="h-64 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+    return <LoadingBlock className="h-64" />;
   }
   if (front.lead === null) return <HakkenEmptyState icon={Newspaper} title={t("emptyTitle")} description={t("empty")} />;
 
@@ -178,7 +179,7 @@ export function NewsKindList({ kind }: { kind: NewsItemKind }) {
   const language = useLocale();
   const feed = usePaginatedQuery(api.news.listNewsItems, { kind, language }, { initialNumItems: PAGE });
 
-  if (feed.status === "LoadingFirstPage") return <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (feed.status === "LoadingFirstPage") return <LoadingBlock className="h-40" />;
   if (feed.results.length === 0) return <HakkenEmptyState icon={Newspaper} title={t("emptyTitle")} description={t("emptyKind")} />;
 
   return (

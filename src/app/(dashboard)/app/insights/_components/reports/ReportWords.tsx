@@ -72,7 +72,7 @@ export function useWrittenWhen() {
 }
 
 /**
- * A figure's change line against the 30 days before: "120 more than 5 Oct to 3 Nov", with `ChangeLine`'s arrow. `points` for a share, as
+ * A figure's change line against the 30 days before: ▲ 120 more, with "Compared with 5 Oct to 3 Nov." in the box's (i). `points` for a share, as
  * Clarity's "How far down people read" says it; `fewerIsBetter` colours a drop as good, as Clarity's broken visits.
  */
 export function ThanBefore({ figure, before, none, format = formatNumber, points = false, fewerIsBetter = false }: {
@@ -85,14 +85,17 @@ export function ThanBefore({ figure, before, none, format = formatNumber, points
   fewerIsBetter?: boolean;
 }) {
   const t = useTranslations("insights.reports.change");
+  const tc = useTranslations("ui.change");
   if (!figure || figure.now === null) return null;
-  if (figure.before === null) return <span className="text-muted">{none ?? t("noBefore", { before })}</span>;
+  // Under the number, only the move; what it's set against goes in the box's (i) (docs/design-system/components/Figure).
+  if (figure.before === null) return <ChangeLine by={null} against={none ?? t("noBefore", { before })} />;
   const by = Math.round((figure.now - figure.before) * 10) / 10;
-  if (by === 0) return <ChangeLine by={0}>{t("same", { before })}</ChangeLine>;
+  const against = tc("against", { before });
+  if (by === 0) return <ChangeLine by={0} against={against}>{tc("noChange")}</ChangeLine>;
   const change = format(Math.abs(by));
   // `count` picks "1 point" or "2 points": the report had said "1 points" (8 December 2026).
-  const words = points ? t(by > 0 ? "morePoints" : "fewerPoints", { change, before, count: Math.abs(by) }) : t(by > 0 ? "more" : "fewer", { change, before });
-  return <ChangeLine by={fewerIsBetter ? -by : by}>{words}</ChangeLine>;
+  const words = points ? tc(by > 0 ? "higher" : "lower", { change, count: Math.abs(by) }) : tc(by > 0 ? "more" : "fewer", { change });
+  return <ChangeLine by={fewerIsBetter ? -by : by} against={against}>{words}</ChangeLine>;
 }
 
 /** What a part says when its source wasn't connected when the report was written, in the source's own words. */

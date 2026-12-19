@@ -1,0 +1,179 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-19T09:30:00Z"
+ },
+ "title": "How long each Google update ran, three ways",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 4400,
+   "title": "Today \u00b7 Dashboard",
+   "is_interactive": true
+  },
+  "DashboardWay1.dc.html": {
+   "x": 1520,
+   "y": 1001,
+   "w": 1440,
+   "h": 1627,
+   "title": "Way 1 \u00b7 Grey shows how long each update ran \u00b7 Dashboard",
+   "is_interactive": true
+  },
+  "DashboardWay2.dc.html": {
+   "x": 3040,
+   "y": 1001,
+   "w": 1440,
+   "h": 1627,
+   "title": "Way 2 \u00b7 A white bar shows how long each update ran \u00b7 Dashboard",
+   "is_interactive": true
+  },
+  "DashboardWay3.dc.html": {
+   "x": 4560,
+   "y": 1001,
+   "w": 1440,
+   "h": 1627,
+   "title": "Way 3 \u00b7 Google updates on \u00b7 Dashboard",
+   "is_interactive": true
+  },
+  "DashboardWay3Off.dc.html": {
+   "x": 6080,
+   "y": 1001,
+   "w": 1440,
+   "h": 1627,
+   "title": "Way 3 \u00b7 Google updates off, as the page opens \u00b7 Dashboard",
+   "is_interactive": true
+  },
+  "UpdatesToday.dc.html": {
+   "x": 0,
+   "y": 5000,
+   "w": 1440,
+   "h": 1188,
+   "title": "Today \u00b7 Search Console, Google updates",
+   "is_interactive": true
+  },
+  "UpdatesWay1.dc.html": {
+   "x": 1520,
+   "y": 5039,
+   "w": 1440,
+   "h": 996,
+   "title": "Way 1 \u00b7 Grey shows how long each update ran \u00b7 Search Console, Google updates",
+   "is_interactive": true
+  },
+  "UpdatesWay2.dc.html": {
+   "x": 3040,
+   "y": 5039,
+   "w": 1440,
+   "h": 996,
+   "title": "Way 2 \u00b7 A white bar shows how long each update ran \u00b7 Search Console, Google updates",
+   "is_interactive": true
+  },
+  "UpdatesWay3.dc.html": {
+   "x": 4560,
+   "y": 5039,
+   "w": 1440,
+   "h": 996,
+   "title": "Way 3 \u00b7 Google updates on \u00b7 Search Console, Google updates",
+   "is_interactive": true
+  },
+  "UpdatesWay3Off.dc.html": {
+   "x": 6080,
+   "y": 5039,
+   "w": 1440,
+   "h": 996,
+   "title": "Way 3 \u00b7 Google updates off, as the page opens \u00b7 Search Console, Google updates",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "DashboardWay1.dc.html",
+  "DashboardWay2.dc.html",
+  "DashboardWay3.dc.html",
+  "DashboardWay3Off.dc.html",
+  "UpdatesToday.dc.html",
+  "UpdatesWay1.dc.html",
+  "UpdatesWay2.dc.html",
+  "UpdatesWay3.dc.html",
+  "UpdatesWay3Off.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "kind": "title1",
+   "x": 0,
+   "y": -300,
+   "maxW": 7500,
+   "text": "The Dashboard"
+  },
+  "t2": {
+   "kind": "title1",
+   "x": 0,
+   "y": 4700,
+   "maxW": 7500,
+   "text": "Search Console, Google updates"
+  },
+  "about": {
+   "x": -520,
+   "y": 0,
+   "w": 440,
+   "fill": "gray",
+   "text": "Today's page is on the left. The three ways are next to it. None of the three is built.\n\nThe figures are real. They're for ronins.co.uk, read on 19 December 2026."
+  },
+  "only": {
+   "x": -520,
+   "y": 400,
+   "w": 440,
+   "fill": "gray",
+   "text": "The three ways show only the charts with Google's updates on them. Some of the words above those charts are new. The rest of each page is left out, and it would stay as it is."
+  },
+  "all": {
+   "x": -520,
+   "y": 700,
+   "w": 440,
+   "fill": "blue",
+   "text": "Every chart with a G today would show how long each update ran, as they all share one part. On the Dashboard that's three charts. Way 3 only shows the change on charts of clicks."
+  },
+  "menu": {
+   "x": 7600,
+   "y": 1001,
+   "w": 440,
+   "fill": "blue",
+   "text": "Way 3 has a new drop-down on each chart, called Google updates. It opens on Off.\n\nOff, you see only the Gs. On, the chart shows how long each update ran and the change in clicks. Point at a G to open its card either way. In Play, the drop-down works."
+  },
+  "hit": {
+   "x": -520,
+   "y": 5000,
+   "w": 440,
+   "fill": "green",
+   "text": "Point at a G to see if clicks went up or down. The card compares the days the update ran with the same days of the week, up to a few weeks before. Today's table compares the 14 days before with the 14 days after, so its figures differ.\n\nNovember's update ran from 10 to 24 November. The website got 147 clicks. It got 178 from 20 October to 3 November."
+  },
+  "short": {
+   "x": -520,
+   "y": 5620,
+   "w": 440,
+   "fill": "yellow",
+   "text": "Take care with short updates. June's spam update took 2 days. Clicks went from 59 to 30, so Way 3 says 49%. A drop on those days doesn't prove Google caused it."
+  },
+  "wrong": {
+   "x": -520,
+   "y": 1240,
+   "w": 440,
+   "fill": "orange",
+   "text": "Two things are wrong on today's chart of clicks each week.\n\nThe first and last weeks are cut short, so the line dips at both ends. The week of 15 December 2025 shows 42 clicks. It had 101. The three ways still show this.\n\nThe December 2026 core update isn't marked. Google started it on 2 December, but our list says 16 December. The three ways use 2 December."
+  },
+  "key": {
+   "x": -520,
+   "y": 1800,
+   "w": 440,
+   "fill": "gray",
+   "text": "The three ways leave out the colour names under each chart. You asked for that on 6 December. Point at the chart to see them."
+  }
+ },
+ "designSystems": []
+}

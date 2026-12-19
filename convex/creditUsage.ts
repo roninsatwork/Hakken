@@ -1,4 +1,6 @@
 import { v, type Infer } from "convex/values";
+import { changesIn } from "./updateChanges";
+import { updateChangeValidator } from "./utils/updateChanges";
 import { paginationOptsValidator, paginationResultValidator } from "convex/server";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -428,6 +430,23 @@ export const usageDays = tenantQuery({
       ? (await runsBeingCounted(ctx, companyId)).reduce((sum, run) => sum + run.credits, 0)
       : 0;
     return { days: rows.map((row) => ({ day: row.day, credits: row.credits })), counting, today };
+  },
+});
+
+/** The company's credits during each Google update in the chart's dates, and before it: a row a day, kept for good. */
+export const usageUpdates = tenantQuery({
+  args: { from: v.string(), to: v.string() },
+  returns: v.array(updateChangeValidator),
+  handler: async (ctx, args) => {
+    const companyId = ctx.companyId;
+    if (!companyId || !DAY_PATTERN.test(args.from) || !DAY_PATTERN.test(args.to)) return [];
+    const first = await ctx.db.query("creditDayTotals").withIndex("by_company_day", (q) => q.eq("companyId", companyId)).first();
+    return await changesIn(ctx, args, creditDayOf(Date.now()), async (days) => {
+      // Before the company's first credits there's nothing to set against, rather than none used.
+      if (!first || days.from < first.day) return null;
+      const rows = await ctx.db.query("creditDayTotals").withIndex("by_company_day", (q) => q.eq("companyId", companyId).gte("day", days.from).lte("day", days.to)).take(MOST_CHART_DAYS);
+      return { credits: rows.reduce((sum, row) => sum + row.credits, 0) };
+    });
   },
 });
 

@@ -25,7 +25,7 @@ describe("Usage's chart dates", () => {
     const bars = chartBars(chartSpan("thisMonth", NOW), new Map([["2026-10-20", 9]]), words);
     expect(bars).toHaveLength(31);
     expect(bars.map((bar) => bar.label).slice(0, 3)).toEqual(["1", "2", "3"]);
-    expect(bars[19]).toEqual({ label: "20", heading: "day 2026-10-20", credits: 9 });
+    expect(bars[19]).toEqual({ label: "20", heading: "day 2026-10-20", credits: 9, day: "2026-10-20", lastDay: "2026-10-20" });
     expect(total(bars.slice(20))).toBe(0);
   });
 

@@ -38,6 +38,7 @@ import {
   type ListRow,
   type PackedPart,
 } from "./googleAnalyticsLists";
+import { SPLIT_DEVICES, perVisitOf } from "./googleAnalyticsRows";
 import { trimDue } from "./utils/analyticsSharedLists";
 import { PART_ROWS } from "./utils/searchConsolePacks";
 import {
@@ -163,11 +164,6 @@ export type CollectTarget = {
 /** Google Analytics' two-letter `countryId` for Search Console's code: `gbr` → `GB`. */
 export function countryIdOf(code: string): string {
   return ALPHA3_TO_ALPHA2[code.toUpperCase()] ?? "GB";
-}
-
-/** The listed events Google counts once a visit (BT1). */
-export function perVisitOf(connection: Pick<Doc<"googleAnalyticsConnections">, "events">): string[] {
-  return (connection.events ?? []).filter((event) => event.perVisit === true).map((event) => event.eventName);
 }
 
 /** The other addresses a connection's conversions and sales are read on, and whether sales happen on any (conversion-addresses-plan.md). */
@@ -562,12 +558,15 @@ export const writeDay = internalMutation({
   },
 });
 
+/** Whether a day's part is as it was. Each event's visits and times count too: until 18 December 2026 a day whose other figures hadn't moved never gained them. */
 function samePart(held: PackedPart, fresh: PackedPart): boolean {
   return held.visits === fresh.visits && held.engaged === fresh.engaged && held.seconds === fresh.seconds && held.views === fresh.views
     && held.purchases === fresh.purchases && held.revenue === fresh.revenue
     && held.people === fresh.people && held.newPeople === fresh.newPeople && held.length === fresh.length
     && JSON.stringify(held.keys) === JSON.stringify(fresh.keys) && JSON.stringify(held.events) === JSON.stringify(fresh.events)
-    && JSON.stringify(held.counts) === JSON.stringify(fresh.counts) && JSON.stringify(held.values) === JSON.stringify(fresh.values);
+    && JSON.stringify(held.counts) === JSON.stringify(fresh.counts) && JSON.stringify(held.values) === JSON.stringify(fresh.values)
+    && held.times === fresh.times && held.basket === fresh.basket && held.converting === fresh.converting
+    && JSON.stringify(held.eventVisits) === JSON.stringify(fresh.eventVisits) && JSON.stringify(held.eventTimes) === JSON.stringify(fresh.eventTimes);
 }
 
 // ---------------------------------------------------------------------------
@@ -778,6 +777,12 @@ export async function collectPeriod(
     wholeFlags = whole.flags;
   }
   if (!devices.has(EVERY_DEVICE)) devices.set(EVERY_DEVICE, []);
+  // Google sends no rows for a device nobody used: its list is emptied, or it keeps the last dates it had (18 December 2026).
+  if (byDevice) for (const device of SPLIT_DEVICES) if (held[keyOf(device)] && !devices.has(device)) devices.set(device, []);
+  // Every device's last: a device's list is read as nobody's while it is older than this one (`slotOf`).
+  const everyRows = devices.get(EVERY_DEVICE)!;
+  devices.delete(EVERY_DEVICE);
+  devices.set(EVERY_DEVICE, everyRows);
   for (const [device, deviceRows] of devices) {
     // A device's held for a slot read with the rest: one the website had none of before is read now.
     const key = keyOf(device);
@@ -787,9 +792,6 @@ export async function collectPeriod(
   }
   return ended();
 }
-
-/** The devices a big website's list is asked for one at a time (RR2), with every device's beside them. */
-const SPLIT_DEVICES = ["desktop", "mobile", "tablet"] as const;
 
 /** Rows past which a list's last build says its devices are asked one at a time: a lead ask would hold four times as many. */
 export const SPLIT_ROWS = 25_000;
@@ -894,18 +896,25 @@ export const finishCollection = internalMutation({
 });
 
 
-/** How long an event's funnel, asked when its screen opens, is kept (ga-stored-figures-plan.md SF8). */
-export const FUNNEL_KEPT_MS = 7 * 86_400_000;
+/** How long an event's funnel is kept (ga-stored-figures-plan.md SF8): past the month a finished month's goes without being asked again. */
+export const FUNNEL_KEPT_MS = 40 * 86_400_000;
+
+/** The funnels looked through at a time for the old ones: 40 events, 8 periods and 4 devices are 1,280 for each home country. */
+const FUNNELS_READ = 500;
 
 /** The start of every funnel's name (`googleAnalyticsLive.eventAsk`), and the first name past them. */
 const FUNNEL_ASKS = { from: "funnel:", past: "funnel;" } as const;
 
 /**
  * Lists a screen asked of Google live, held until the next collection (GA23),
- * a few hundred at a time — but an event's funnel, kept a week (SF8).
+ * a few hundred at a time — but an event's funnel, kept 40 days (SF8).
  */
 export const dropLive = internalMutation({
-  args: { companyWebsiteId: v.id("companyWebsites") },
+  args: {
+    companyWebsiteId: v.id("companyWebsites"),
+    /** The last funnel the step before looked at: the rest are looked through from there. */
+    after: v.optional(v.string()),
+  },
   returns: v.null(),
   handler: async (ctx, args) => {
     const live = () => ctx.db.query("googleAnalyticsLive");
@@ -914,11 +923,12 @@ export const dropLive = internalMutation({
       ...await live().withIndex("by_hold_ask_part", (q) => q.eq("companyWebsiteId", args.companyWebsiteId).gte("ask", FUNNEL_ASKS.past)).take(LIVE_PER_DELETE),
     ].slice(0, LIVE_PER_DELETE);
     const funnels = await live()
-      .withIndex("by_hold_ask_part", (q) => q.eq("companyWebsiteId", args.companyWebsiteId).gte("ask", FUNNEL_ASKS.from).lt("ask", FUNNEL_ASKS.past))
-      .take(LIVE_PER_DELETE);
+      .withIndex("by_hold_ask_part", (q) => q.eq("companyWebsiteId", args.companyWebsiteId).gt("ask", args.after ?? FUNNEL_ASKS.from).lt("ask", FUNNEL_ASKS.past))
+      .take(FUNNELS_READ);
     const old = funnels.filter((row) => row.askedAt < Date.now() - FUNNEL_KEPT_MS);
     for (const row of [...held, ...old]) await ctx.db.delete(row._id);
-    if (held.length === LIVE_PER_DELETE) await ctx.scheduler.runAfter(0, internal.googleAnalyticsCollect.dropLive, args);
+    const last = funnels.length === FUNNELS_READ ? funnels[funnels.length - 1].ask : undefined;
+    if (held.length === LIVE_PER_DELETE || last) await ctx.scheduler.runAfter(0, internal.googleAnalyticsCollect.dropLive, { companyWebsiteId: args.companyWebsiteId, ...(last ? { after: last } : {}) });
     return null;
   },
 });
@@ -946,7 +956,7 @@ export const clearFigures = internalMutation({
       .first();
     if (connection?.clearing) {
       await ctx.db.patch(connection._id, {
-        clearing: undefined, newestDay: undefined, oldestDay: undefined, backfilledAt: undefined, historyFrom: undefined, historyFilled: undefined, pageHistoryFrom: undefined, pageChannelsFrom: undefined, countryHistory: undefined, listsFrom: undefined, quotaSeen: undefined, fillsReached: undefined,
+        clearing: undefined, newestDay: undefined, oldestDay: undefined, backfilledAt: undefined, historyFrom: undefined, historyFilled: undefined, pageHistoryFrom: undefined, pageChannelsFrom: undefined, pageSpansSaved: undefined, countryHistory: undefined, listsFrom: undefined, quotaSeen: undefined, fillsReached: undefined,
         dailyPeriodsAt: undefined, weeklyPeriodsAt: undefined, periodsFetched: undefined, updatedAt: Date.now(),
       });
       // The new property's figures start coming in at once (§10, Q15).

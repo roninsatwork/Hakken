@@ -1,5 +1,7 @@
+import type { FunctionReturnType } from "convex/server";
 import { v } from "convex/values";
-import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
+import { api, internal } from "./_generated/api";
 import { internalQuery, type ActionCtx } from "./_generated/server";
 import { addressesOf, refOf } from "./holdPageRefs";
 import { laidOnto, targetOf, type Bucket } from "./insightsPages";
@@ -54,8 +56,24 @@ const monthValidator = v.object({
   searchMissing: searchMissingValidator,
   analyticsMissing: analyticsMissingValidator,
 });
-const monthsValidator = v.object({ now: v.union(v.string(), v.null()), year: v.union(v.string(), v.null()), months: v.array(monthValidator) });
+/**
+ * The month still going, from its first day to the newest day held (Anthony, 18 December 2026, of a page on This month
+ * whose bars stopped at November: "if the date range shows this month then surely we need show this month", then "Add
+ * December"). Its figures are the page's boxes on This month, read through the boxes' own read, so they always match:
+ * the main home country's clicks, as the whole months count them, not part 02's every country. It's drawn
+ * grey after the whole months and never set against last year's, as half a month beside a whole one would mislead.
+ */
+const soFarValidator = v.union(v.null(), v.object({
+  month: v.string(),
+  to: v.string(),
+  clicks: nullableNumber,
+  impressions: nullableNumber,
+  visits: nullableNumber,
+  conversions: nullableNumber,
+}));
+const monthsValidator = v.object({ now: v.union(v.string(), v.null()), year: v.union(v.string(), v.null()), months: v.array(monthValidator), soFar: soFarValidator });
 type Months = typeof monthsValidator.type;
+type WholeMonths = Omit<Months, "soFar">;
 
 /** The month before the one `month` ("2026-11") names. */
 const monthBefore = (month: string) => monthOfDay(shiftDay(`${month}-01`, -1));
@@ -88,8 +106,27 @@ export function yearBack(month: string): string {
 export const pageMonths = tenantAction({
   args: { siteId: v.id("companyWebsites"), key: v.string() },
   returns: monthsValidator,
-  handler: async (ctx, args): Promise<Months> => await monthsOf(ctx, await targetOf(ctx, args.siteId, "lastMonth"), args.key),
+  handler: async (ctx, args): Promise<Months> => {
+    const whole = await monthsOf(ctx, await targetOf(ctx, args.siteId, "lastMonth"), args.key);
+    return { ...whole, soFar: await soFarOf(ctx, args.siteId, args.key, whole.now) };
+  },
 });
+
+/** The month after the one `month` ("2026-11") names. */
+const monthAfter = (month: string) => monthOfDay(shiftDay(stepEnd(`${month}-01`, "month"), 1));
+
+/**
+ * The month still going, after the last whole month `now`: the page's boxes on This month (`pageDetail`), so its bar
+ * and the boxes never disagree. None when This month isn't the month after `now`, or no day of it is held.
+ */
+async function soFarOf(ctx: ActionCtx, siteId: Id<"companyWebsites">, key: string, now: string | null): Promise<Months["soFar"]> {
+  if (!now) return null;
+  const month = monthAfter(now);
+  const detail: FunctionReturnType<typeof api.insightsPages.pageDetail> = await ctx.runQuery(api.insightsPages.pageDetail, { siteId, period: "thisMonth", key, against: "nothing" });
+  if (!detail?.span || monthOfDay(detail.span.from) !== month) return null;
+  const { clicks, impressions, visits, conversions } = detail.figures;
+  return { month, to: detail.span.to, clicks, impressions, visits, conversions };
+}
 
 type Target = Awaited<ReturnType<typeof targetOf>>;
 
@@ -114,7 +151,7 @@ export const monthsConnections = internalQuery({
 });
 
 /** The months for a website already allowed: `pageMonths`' answer. */
-export async function monthsOf(ctx: ActionCtx, target: Target, pageAsked: string): Promise<Months> {
+export async function monthsOf(ctx: ActionCtx, target: Target, pageAsked: string): Promise<WholeMonths> {
   if (!target.newest) return { now: null, year: null, months: [] };
   const shown = monthsShown(target.newest);
   const now = shown[shown.length - 1]!;

@@ -9,6 +9,13 @@ import { inCheckOrder } from "../analytics";
  * Nothing here is asked of Google, and no money: a check about a conversion's value hands no figure.
  */
 
+/**
+ * What "Where visitors came from" found missing, the larger of the two, as its only name: a first page, or a channel.
+ * Its words name the one it is (18 December 2026: one website's page said 30 visits had no channel, and 29 had one).
+ */
+export const NO_FIRST_PAGE = "FIRST_PAGE";
+export const NO_CHANNEL = "CHANNEL";
+
 /** A check as the weekly run keeps it on the connection. */
 export type HealthCheckForEye = { check: string; passing: boolean; names?: readonly string[]; others?: readonly string[]; count?: number; share?: number };
 /** A check as the page shows it, in the reader's words: its name, its result, what it found, why it matters and what it affects. */
@@ -62,7 +69,7 @@ function checkRow(health: HealthForEye, check: HealthCheckForEye, said: HealthCh
   if (failing && check.check === ADDRESS_VISITS && check.count !== undefined) Object.assign(figures, { visits: check.count, visitsEveryAddress: visitsOnEveryAddress(health) });
   if (failing && check.check === ADDRESS_EVENTS && check.count !== undefined) Object.assign(figures, { events: check.count, eventsEveryAddress: eventsOnEveryAddress(health) });
   if (failing && (check.check === "SELF_REFERRAL" || check.check === "PAYMENT_REFERRALS") && check.count !== undefined) figures.visits = check.count;
-  // The visits whose channel or first page Google knows, out of the last 30 days' visits: the page's "88 in 100" box.
+  // The visits whose channel or first page Google knows, out of the visits the check read: the page's "88 in 100" box.
   if (check.check === "TOO_MUCH_UNKNOWN" && check.count !== undefined && check.share !== undefined && check.share > 0) {
     const all = Math.round(check.count / check.share);
     Object.assign(figures, { visitsKnown: all - check.count, visitsUnknown: check.count, visitsAll: all });

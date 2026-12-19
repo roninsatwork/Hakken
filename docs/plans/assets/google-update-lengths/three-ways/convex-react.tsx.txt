@@ -1,0 +1,41 @@
+// The board's database: each answer dev gave on 19 December 2026, kept by what was asked. A miss is noted for fetch.mjs.
+import { getFunctionName } from "convex/server";
+import fixtures from "../data/fixtures.json";
+import updates from "../data/updates.json";
+declare global { interface Window { __HK_MISSES?: Record<string, { name: string; args: unknown }>; __HK_WAY?: number } }
+const kept = fixtures as Record<string, unknown>;
+const stable = (value: unknown): unknown => value && typeof value === "object" && !Array.isArray(value)
+  ? Object.fromEntries(Object.entries(value as Record<string, unknown>).filter(([, v]) => v !== undefined).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, stable(v)])) : value;
+type Update = { _id: string; titleEn: string; descriptionEn: string; startedOn: string; finishedOn?: string; url: string; comingIn?: string };
+/** A chart of weeks ends on a Monday: the ways mark an update that began later in that last week too. */
+const lastOf = (args: { from: string; to: string }) => (window.__HK_WAY && args.to === "2026-12-14" ? "2026-12-17" : args.to);
+const between = (args: { from: string; to: string }) => (updates as Update[])
+  // Google released the December 2026 core update on 2 December and only said so on the 16th, the day the app has today.
+  .map((row) => (window.__HK_WAY && row.titleEn === "December 2026 core update" ? { ...row, startedOn: "2026-12-02" } : row))
+  .filter((row) => row.comingIn === undefined && row.startedOn <= lastOf(args) && (row.startedOn >= args.from || (Boolean(window.__HK_WAY) && (row.finishedOn ?? "9999") >= args.from)))
+  .sort((a, b) => a.startedOn.localeCompare(b.startedOn))
+  .map((row) => ({ _id: row._id, title: row.titleEn, description: row.descriptionEn, startedOn: row.startedOn, finishedOn: row.finishedOn ?? null, url: row.url }));
+const cache = new Map<string, unknown>();
+const answer = (ref: unknown, args: unknown) => {
+  let name: string;
+  try { name = getFunctionName(ref as never); } catch { return undefined; }
+  const key = `${name} ${JSON.stringify(stable(args ?? {}))}`;
+  if (cache.has(key)) return cache.get(key);
+  let found: unknown;
+  if (name === "users:getMe") found = { _id: "user", name: "Anthony Basker", email: "anthony@example.com", role: "ADMIN", image: null, companyId: "company" };
+  else if (name === "notifications:countMineUnread") found = 0;
+  else if (name === "googleUpdates:listGoogleUpdatesBetween") found = between(args as never);
+  else if (key in kept) found = kept[key];
+  else { (window.__HK_MISSES ??= {})[key] = { name, args: stable(args ?? {}) }; return undefined; }
+  cache.set(key, found);
+  return found;
+};
+export const useQuery = (ref: unknown, args?: unknown) => (args === "skip" ? undefined : answer(ref, args));
+export const useQueries = (asks: Record<string, { query: unknown; args: unknown }>) => Object.fromEntries(Object.entries(asks).map(([key, ask]) => [key, answer(ask.query, ask.args)]));
+const quiet = async () => undefined;
+export const useMutation = () => quiet;
+export const useAction = () => quiet;
+const client = { query: async (ref: unknown, args: unknown) => answer(ref, args), mutation: quiet, action: quiet };
+export const useConvex = () => client;
+export const useConvexAuth = () => ({ isAuthenticated: true, isLoading: false });
+export const usePaginatedQuery = () => ({ results: [], status: "Exhausted", loadMore() {}, isLoading: false });

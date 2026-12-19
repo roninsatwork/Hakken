@@ -1,7 +1,7 @@
 import { bestFor, type ChannelFigures } from "../../channelPicks";
 import { OTHER_KIND } from "../analyticsChannel";
 import { isNumber, isRow, moved, partOf, rowsOf, type OwnFound, type Row } from "./shared";
-import { GROUP_LEAST, HOUSEKEEPING, type Names, RATE_APART, beside, changeOf, headline, leftApart, nameIn, namesOf, perHundred, perHundredApart, rowNameOf, sumOf, visitMovers, visitsBeforeOf } from "./googleAnalyticsShared";
+import { leastOf, HOUSEKEEPING, type Names, RATE_APART, beside, changeOf, headline, leftApart, nameIn, namesOf, perHundred, perHundredApart, rowNameOf, sumOf, visitMovers, visitsBeforeOf } from "./googleAnalyticsShared";
 
 /**
  * Channels (channels-new-page-plan-2026-11-06.md, step 8). Every rule compares a figure with something and picks the biggest thing it
@@ -10,9 +10,6 @@ import { GROUP_LEAST, HOUSEKEEPING, type Names, RATE_APART, beside, changeOf, he
  * counts what was bought; any other website counts its events. A website with few visits still says something true.
  */
 
-/** A website with fewer visits than this has too little for the usual bars: a channel of 20 visits still says something. */
-const CHANNELS_SMALL = 2_000;
-const CHANNEL_LEAST_SMALL = 20;
 /** One channel's loss explains a fall when it holds at least this share of what all the channels lost between them. */
 const FALL_EXPLAINS = 0.6;
 /** Fewer visits lost than this is no story, whatever share of the fall it is. */
@@ -35,7 +32,7 @@ const HIDDEN_FALL = 0.05;
 /** A rise this share of the dates before, for a channel nobody bought from. */
 const NONE_DONE_RISE = 0.1;
 
-/** Columns that are no one part of the website: Not sorted yet, Other groups and No page recorded. */
+/** Columns that are no one part of the website: Unclassified, Other groups and No page recorded. */
 const NOT_ONE_PLACE = new Set([...HOUSEKEEPING, OTHER_KIND]);
 
 export type Channel = { row: Row; name: string; visits: number; before: number | null; done: number; doneBefore: number | null };
@@ -223,7 +220,7 @@ export function channelsFindings(data: Row): OwnFound[] {
   const rateMeasure = sells ? "boughtPerHundred" : "eventsPerHundred";
   const sitePer100 = perHundred(done, visits);
   const siteLeft = siteRow && isNumber(siteRow.engaged) && visits > 0 ? 100 * (1 - siteRow.engaged / visits) : null;
-  const least = visits >= CHANNELS_SMALL ? GROUP_LEAST : CHANNEL_LEAST_SMALL;
+  const least = leastOf(visits);
   const found: OwnFound[] = [];
   const head = headline("whole", website, "visits", visits, before, { name: doneName, now: done, before: doneBefore });
   if (head) found.push(head);

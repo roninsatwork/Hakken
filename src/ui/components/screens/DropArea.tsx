@@ -99,7 +99,7 @@ export function DropArea({
 
   if (layout === "row") {
     return (
-      <div data-part="drop-area" {...dropHandlers} className={cn("flex flex-wrap items-center gap-4 rounded-[6px] px-4 py-3", frame, className)}>
+      <div data-part="drop-area" {...dropHandlers} className={cn("flex flex-wrap items-center gap-4 px-4 py-3", frame, className)}>
         {leading}
         {chooser}
         <p className="min-w-0 flex-1 text-[13px] text-secondary">
@@ -115,7 +115,7 @@ export function DropArea({
     <div
       data-part="drop-area"
       {...dropHandlers}
-      className={cn("flex flex-col items-center gap-3 rounded-[6px] px-6 py-10 text-center", frame, className)}
+      className={cn("flex flex-col items-center gap-3 px-6 py-10 text-center", frame, className)}
     >
       <Upload aria-hidden="true" className="h-6 w-6 text-secondary" />
       <p className="text-[13px] font-medium text-foreground">{title}</p>

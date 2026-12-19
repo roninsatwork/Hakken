@@ -5,15 +5,17 @@ page-header: Overview
 figures
   figure: Visits
     figure-foot
-      sparkline
-  figure: How far down people read
+      day-bars
+  figure: Scroll depth
     figure-foot
-      sparkline
-  figure: Visits where the page broke →
+      day-bars
+  figure: Error visits →
     figure-foot
-      sparkline
-chart-card: How far down people read your busiest pages
+      day-bars
+chart-card
+  section-bar: How far down people read your busiest pages
 scroll-pages
-chart-card: How far down people read each Classification's pages
+chart-card
+  section-bar: How far down people read each Classification's pages
   filter: Compare with
 shift-lines

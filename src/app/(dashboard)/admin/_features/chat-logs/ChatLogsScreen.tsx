@@ -1,10 +1,13 @@
 "use client";
 
+import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { usePaginatedQuery, useQuery } from "convex/react";
 import { DecisionLabel } from "@/src/ui/components/screens/DecisionLabel";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import {
@@ -209,52 +212,41 @@ export function ChatLogsScreen({ scope }: { scope: ChatLogsScope }) {
       {/* No rule under it: the company variant sits inside the company's own
           tabs and the global one inside the AI section's frame, which each
           draw it. */}
-      <header className="flex items-start justify-between w-full mb-6 shrink-0">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-3">
-            <HeaderIcon className="w-6 h-6 text-brand" />
-            {labels.title}
-          </h1>
-          <p className="text-[13px] text-secondary tracking-wide">
-            {labels.subtitle}
-          </p>
-        </div>
-
-        {/* Right Aligned Header Actions */}
-        {selectedThreadId && messages && messages.length > 0 && (
+      <div className="mb-6 shrink-0">
+      <PageHeader
+        icon={<HeaderIcon className="w-6 h-6 text-brand" />}
+        title={labels.title}
+        description={labels.subtitle}
+        action={selectedThreadId && messages && messages.length > 0 && (
           <div className="flex flex-wrap justify-end gap-2">
             {companyBase && actionQuery && (
               <>
                 <Link
                   href={`${companyBase}/${selectedThreadId}/memory-candidate/new?${actionQuery}`}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-brand/10 hover:bg-brand/15 border border-brand/20 rounded-[12px] transition-colors text-brand shadow-sm shrink-0"
+                  className={buttonClasses("accent", "flex shrink-0 items-center gap-2 min-h-[38px] px-4 text-[13px]")}
                 >
                   <BrainCircuit className="w-4 h-4 shrink-0" />
-                  <span className="text-[13px] font-semibold tracking-wide">{t("company.actions.memoryCandidate")}</span>
+                  <span>{t("company.actions.memoryCandidate")}</span>
                 </Link>
                 <Link
                   href={`${companyBase}/${selectedThreadId}/evals/new?${actionQuery}`}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-foreground/5 hover:bg-foreground/10 border border-border-dim rounded-[12px] transition-colors text-secondary hover:text-foreground shadow-sm shrink-0"
+                  className={buttonClasses("outline", "shrink-0")}
                 >
                   <ClipboardCheck className="w-4 h-4 shrink-0 text-brand" />
-                  <span className="text-[13px] font-semibold tracking-wide">{t("company.actions.createEval")}</span>
+                  <span>{t("company.actions.createEval")}</span>
                 </Link>
               </>
             )}
-            {/* Raw: one-off copy chip — its foreground/5 fill and 12px radius match no variant's colours. */}
-            <button
-              type="button"
-              onClick={handleCopyChat}
-              className="flex items-center gap-2 px-4 py-2.5 bg-foreground/5 hover:bg-foreground/10 border border-border-dim rounded-[12px] transition-colors text-secondary hover:text-foreground shadow-sm shrink-0"
-            >
-              {isCopied ? <Check className="w-4 h-4 text-emerald-500 shrink-0" /> : <Copy className="w-4 h-4 shrink-0" />}
-              <span className="text-[13px] font-semibold tracking-wide">
+            <Button variant="outline" onClick={handleCopyChat} className="shrink-0">
+              {isCopied ? <Check className="w-4 h-4 text-success shrink-0" /> : <Copy className="w-4 h-4 shrink-0" />}
+              <span>
                 {isCopied ? labels.copied : labels.copy}
               </span>
-            </button>
+            </Button>
           </div>
         )}
-      </header>
+      />
+      </div>
 
       {/* Split Pane Architecture */}
       <div className="flex flex-1 gap-6 min-h-0 relative">
@@ -280,7 +272,7 @@ export function ChatLogsScreen({ scope }: { scope: ChatLogsScope }) {
             {isFirstPageLoading && (
               <div className="flex flex-col items-center justify-center p-12 text-muted gap-4">
                 <Loader2 className="w-6 h-6 animate-spin opacity-50" />
-                <span className="text-[12px] uppercase tracking-widest font-mono">{t("status.loading")}</span>
+                <span className="text-[12px]">{t("status.loading")}</span>
               </div>
             )}
 
@@ -303,7 +295,7 @@ export function ChatLogsScreen({ scope }: { scope: ChatLogsScope }) {
                   type="button"
                   onClick={() => setSelectedThreadId(thread._id as Id<"threads">)}
                   className={`group shrink-0 flex items-baseline gap-3 w-full text-left py-2 pl-3 pr-1 border-l-2 transition-colors ${
-                    isSelected ? "border-brand" : "border-transparent hover:border-border-dim"
+                    isSelected ? "border-brand" : "border-transparent hover:border-line-control"
                   }`}
                 >
                   <span className="flex flex-col min-w-0 flex-1">
@@ -316,7 +308,7 @@ export function ChatLogsScreen({ scope }: { scope: ChatLogsScope }) {
                     </span>
                     <span className="truncate text-[11px] text-muted mt-0.5">{askerFor(thread)}</span>
                   </span>
-                  <span className="text-[10px] tabular-nums uppercase text-muted shrink-0">
+                  <span className="font-mono text-[11px] tabular-nums text-muted shrink-0">
                     {new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric" }).format(new Date(thread.createdAt))}
                   </span>
                 </button>
@@ -335,13 +327,11 @@ export function ChatLogsScreen({ scope }: { scope: ChatLogsScope }) {
         </div>
 
         {/* Right Column: Interaction Sandbox Viewer */}
-        <div className="flex-1 flex flex-col border-l border-border-dim relative overflow-hidden">
+        <div className="flex-1 flex flex-col border-l border-line relative overflow-hidden">
           {selectedThreadId ? (
             <div className="flex flex-col w-full h-full relative">
               {/* Thread Top Bar */}
-              <div className={`w-full px-8 py-5 border-b border-border-dim flex flex-col shrink-0 relative ${LAYER.RAISED} ${
-                scope.kind === "company" ? "bg-background/50" : ""
-              }`}>
+              <div className={`w-full px-8 py-5 border-b border-line flex flex-col shrink-0 relative ${LAYER.RAISED}`}>
                 <div className="flex items-start justify-between w-full">
                   <div className="flex flex-col">
                     <h2 className="text-[14px] font-semibold tracking-wide text-foreground capitalize">
@@ -356,22 +346,22 @@ export function ChatLogsScreen({ scope }: { scope: ChatLogsScope }) {
                         }).format(new Date(results.find((thread) => thread._id === selectedThreadId)!.createdAt))
                         : labels.traceIntercept}
                     </h2>
-                    <span className="text-[12px] text-muted font-mono tracking-widest uppercase mt-1">{t("viewer.idLabel")}: {selectedThreadId}</span>
+                    <span className="text-[12px] text-muted mt-1">{t("viewer.idLabel")}: <span className="font-mono">{selectedThreadId}</span></span>
                   </div>
 
                   {/* Thread Financial Telemetry */}
                   {messages && messages.length > 0 && (
                     <div className="flex items-center gap-6">
                       <div className="flex flex-col items-end">
-                          <span className="text-[9px] uppercase font-mono tracking-widest text-muted mb-0.5">{t("viewer.tokensHandled")}</span>
-                          <span className="text-[14px] font-bold text-foreground">
+                          <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-secondary mb-0.5">{t("viewer.tokensHandled")}</span>
+                          <span className="font-mono text-[14px] font-medium tabular-nums text-foreground">
                           {getChatTokenTotal(messages).toLocaleString()}
                         </span>
                       </div>
-                      <div className="w-px h-6 bg-border-dim" />
+                      <div className="w-px h-6 bg-line" />
                       <div className="flex flex-col items-start">
-                        <span className="text-[9px] uppercase font-mono tracking-widest text-muted mb-0.5">{t("viewer.estCost")}</span>
-                        <span className="text-[14px] font-bold text-brand tracking-wider">
+                        <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-secondary mb-0.5">{t("viewer.estCost")}</span>
+                        <span className="font-mono text-[14px] font-medium tabular-nums text-foreground">
                           ${formatEstimatedChatCostUsd(messages)}
                         </span>
                       </div>
@@ -389,7 +379,7 @@ export function ChatLogsScreen({ scope }: { scope: ChatLogsScope }) {
                 ) : messages.length === 0 ? (
                   <div className="w-full h-full flex flex-col items-center justify-center text-muted gap-2 opacity-50">
                     <MessageSquareText className="w-8 h-8" />
-                    <span className="text-[13px] tracking-widest font-mono uppercase">{t("status.logEmpty")}</span>
+                    <span className="text-[13px]">{t("status.logEmpty")}</span>
                   </div>
                 ) : (
                   <div className="w-full max-w-[660px] mx-auto flex flex-col">
@@ -438,12 +428,8 @@ export function ChatLogsScreen({ scope }: { scope: ChatLogsScope }) {
             </div>
           ) : (
             // Empty State
-            <div className="w-full h-full flex flex-col items-center justify-center bg-radial-at-c from-foreground/5 to-transparent text-center p-8">
-              <ShieldAlert className="w-16 h-16 text-muted/20 mb-6" />
-              <h2 className="text-xl font-bold text-foreground tracking-tight">{labels.emptyTitle}</h2>
-              <p className="text-[14px] text-secondary mt-2 max-w-sm leading-relaxed">
-                {labels.emptyDesc}
-              </p>
+            <div className="w-full h-full flex items-center justify-center">
+              <HakkenEmptyState icon={ShieldAlert} title={labels.emptyTitle} description={labels.emptyDesc} />
             </div>
           )}
         </div>

@@ -20,6 +20,7 @@ import { YearChart, lastTwelveMonths, type YearLines } from "../_components/Year
 import { YearBars } from "../_components/YearBars";
 import { OverviewPanels, aiNamed } from "./OverviewPanels";
 import { OverviewSections } from "./OverviewSections";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 type Measure = "estimatedTraffic" | "keywords" | "pages" | "referringDomains" | "backlinks" | "domainRank" | "aiNamed" | "crawledPages";
 type Line = NonNullable<ReturnType<typeof useSeries>>[number];
@@ -108,9 +109,9 @@ export default function SiteOverviewPage() {
   if (own === undefined) {
     return (
       <div className="flex flex-col gap-4" aria-busy="true">
-        <div className="h-56 animate-pulse rounded-2xl bg-sidebar/30" />
-        <div className="h-56 animate-pulse rounded-2xl bg-sidebar/30" />
-        <div className="h-72 animate-pulse rounded-2xl bg-sidebar/30" />
+        <LoadingBlock className="h-56" />
+        <LoadingBlock className="h-56" />
+        <LoadingBlock className="h-72" />
       </div>
     );
   }
@@ -131,7 +132,7 @@ export default function SiteOverviewPage() {
   const host = site?.host ?? "";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<LayoutDashboard className="h-5 w-5 text-brand" />}
         title={t("title")}

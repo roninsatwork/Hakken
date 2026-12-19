@@ -52,3 +52,17 @@ export async function sitemapPagesPage(
     .paginate({ cursor: args.cursor, numItems: PARTS_A_READ });
   return { rows: result.page.flatMap(pagesOfPart), cursor: result.continueCursor, isDone: result.isDone };
 }
+
+/**
+ * Records of a reading one query reads for its pages' dates, at most: 25,000 pages, the most `sitemapPagesRead` offers.
+ */
+const DATE_PARTS_READ = 25;
+
+/** Every page a reading listed with the date its sitemap gave it, as written, for Insights → Freshness. */
+export async function sitemapDates(ctx: { db: QueryCtx["db"] }, websiteId: Id<"websites">, readAt: number): Promise<Array<{ page: string; lastmod: string | null }>> {
+  const parts = await ctx.db
+    .query("siteSitemapParts")
+    .withIndex("by_website_read", (q) => q.eq("websiteId", websiteId).eq("readAt", readAt))
+    .take(DATE_PARTS_READ);
+  return parts.flatMap((part) => part.pages.map((page, at) => ({ page, lastmod: part.lastmods[at] ?? null })));
+}

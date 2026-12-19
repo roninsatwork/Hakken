@@ -1,5 +1,8 @@
 "use client";
 
+import { updatesFrom } from "@/src/ui/components/charts/ChartUpdates";
+import { inSentence } from "@/src/lib/inSentence";
+import { formatNumber } from "../sites/_components/siteFormat";
 import Link from "next/link";
 import { useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -13,7 +16,8 @@ import { Notice } from "@/src/ui/components/screens/Notice";
 import { formatShortDay } from "../_learn/learnDates";
 import { SiteLineChart } from "@/src/ui/components/charts/SiteCharts";
 import { useSiteParam } from "../sites/_components/useSiteParam";
-import { weekOf } from "./dashboardWeeks";
+import { weekOf, weekRow } from "./dashboardWeeks";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 
 /**
  * The client Dashboard's Bing Webmaster section (dashboard-way-1-plan-2026-11-21.md). The page draws it only while Bing
@@ -39,7 +43,7 @@ export function DashboardBing({ siteId, period }: { siteId: Id<"companyWebsites"
       <ChartCard title={t("title")} hint={t("hint")}>
         <Notice
           action={(
-            <Link href={`/app/bing-webmaster/${siteId}/connection`} className="rounded-[8px] border border-border-dim bg-white/[0.03] px-3 py-1.5 text-[12px] font-medium text-secondary transition-all hover:bg-white/[0.06] hover:text-foreground">
+            <Link href={`/app/bing-webmaster/${siteId}/connection`} className={buttonClasses("quiet")}>
               {t("connect")}
             </Link>
           )}
@@ -51,12 +55,13 @@ export function DashboardBing({ siteId, period }: { siteId: Id<"companyWebsites"
   }
   const weeks = new Map<string, number>();
   for (const day of performance?.days ?? []) weeks.set(weekOf(day.day), (weeks.get(weekOf(day.day)) ?? 0) + (show === "clicks" ? day.clicks : day.impressions));
-  const rows = [...weeks.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, value]) => ({ day, label: formatShortDay(day, locale), value }));
+  const rows = [...weeks.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, value]) => weekRow(day, performance?.to ?? day, formatShortDay(day, locale), value));
   return (
     <ChartCard
       title={t("title")}
       hint={t("hint")}
       exportName="dashboard-bing"
+      updates={{ source: updatesFrom(api.bingWebmasterUpdateChanges.bingUpdates, { siteId }), lines: [{ key: show, noun: inSentence(tm(show)), moves: "count", count: (parts) => parts[show] ?? 0, say: formatNumber }] }}
       enoughData={rows.length > 1}
       controls={<ExplorerToolbar controls={[{ kind: "select", key: "show", label: tm("show"), value: show, options: BING_SHOWS.map((value) => ({ value, label: tm(value) })), onChange: (next) => setShow(next as BingShow) }]} />}
     >

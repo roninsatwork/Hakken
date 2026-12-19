@@ -33,7 +33,7 @@ describe("system security screen", () => {
     const { container } = render(<SystemSecurityPage />);
 
     expect(container.querySelector(".animate-spin")).toBeInTheDocument();
-    expect(screen.queryByText("Enable Data Masking Engine")).not.toBeInTheDocument();
+    expect(screen.queryByText("Turn on hiding")).not.toBeInTheDocument();
   });
 
   it("saves the masking switches on its own, without touching platform settings", async () => {
@@ -41,8 +41,8 @@ describe("system security screen", () => {
 
     render(<SystemSecurityPage />);
 
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Enable Data Masking Engine" }));
-    fireEvent.click(screen.getByRole("button", { name: "Save Changes" }));
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Turn on hiding" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
 
     return waitFor(() => {
       expect(updatePiiConfig).toHaveBeenCalledWith({
@@ -76,8 +76,8 @@ describe("system security screen", () => {
 
     // One row left, matched on its description rather than its name.
     expect(screen.getAllByRole("checkbox")).toHaveLength(1);
-    expect(screen.getByRole("checkbox", { name: "Mask Phone Numbers" })).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: "Mask Email Addresses" })).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Hide phone numbers" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: "Hide email addresses" })).not.toBeInTheDocument();
   });
 
   it("refuses the four field switches while the engine is off", async () => {
@@ -85,12 +85,12 @@ describe("system security screen", () => {
 
     render(<SystemSecurityPage />);
 
-    expect(await screen.findByRole("checkbox", { name: "Enable Data Masking Engine" })).toBeEnabled();
+    expect(await screen.findByRole("checkbox", { name: "Turn on hiding" })).toBeEnabled();
     for (const name of [
-      "Mask Email Addresses",
-      "Mask Credit Card Numbers",
-      "Mask National ID Numbers",
-      "Mask Phone Numbers",
+      "Hide email addresses",
+      "Hide card numbers",
+      "Hide national ID numbers",
+      "Hide phone numbers",
     ]) {
       expect(screen.getByRole("checkbox", { name })).toBeDisabled();
     }

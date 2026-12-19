@@ -254,7 +254,7 @@ export function PromptFanOut({ questionId, companyWebsiteId }: {
             align: "right",
             className: "w-[220px] whitespace-nowrap",
             cell: (row) => (
-              <span className="font-mono text-[12px] text-foreground">
+              <span className="text-[12px] text-foreground">
                 {row.timesSeen === null ? t("yourOwn") : t("seen", { count: row.timesSeen })}
               </span>
             ),

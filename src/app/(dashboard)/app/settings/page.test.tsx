@@ -123,7 +123,7 @@ function getConvexPath(functionReference: unknown) {
 
 describe("CompanySettingsDashboard", () => {
   beforeEach(() => {
-    // Wednesday 21 October 2026: last month, the menu's opening period, is September.
+    // Wednesday 21 October 2026: the menu opens on This month, 1 to 21 October (Anthony, 17 December 2026).
     useScreenDay("2026-10-21");
     nav.search = "";
     vi.clearAllMocks();
@@ -156,7 +156,7 @@ describe("CompanySettingsDashboard", () => {
 
     expect(useQuery).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
       companyId: "company_1", timeframe: "custom",
-      customStart: new Date("2026-09-01T00:00:00").getTime(), customEnd: new Date("2026-09-30T00:00:00").getTime() + 86399999,
+      customStart: new Date("2026-10-01T00:00:00").getTime(), customEnd: new Date("2026-10-21T00:00:00").getTime() + 86399999,
     }));
     expect(screen.getByText("Organization Dashboard")).toBeInTheDocument();
     expect(screen.getByText("£99.00")).toBeInTheDocument();
@@ -169,7 +169,7 @@ describe("CompanySettingsDashboard", () => {
 
     // The Dates menu offers the eight periods, Last 2 weeks among them since 6 December 2026, and a choice is kept in the
     // address (sees-header-and-rolling-dates-plan.md).
-    fireEvent.click(screen.getByRole("button", { name: /^label: lastMonth/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^label: thisMonth/ }));
     expect(screen.getAllByRole("menuitemradio").map((item) => item.firstElementChild?.textContent)).toEqual(["thisWeek", "lastWeek", "last2Weeks", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"]);
     fireEvent.click(screen.getByRole("menuitemradio", { name: /^last12Months/ }));
     expect(nav.replace).toHaveBeenCalledWith("/app/settings?period=last12Months", { scroll: false });

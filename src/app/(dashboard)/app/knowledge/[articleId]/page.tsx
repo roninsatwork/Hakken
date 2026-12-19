@@ -21,6 +21,7 @@ import { useCountReading } from "../../_learn/useReading";
 import { StoryKicker } from "../../news/_components/NewsStory";
 import { helpfulStory } from "../../helpful-content/_components/HelpfulArticle";
 import { knowledgeStory } from "../_components/KnowledgeFront";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** Stories listed under "Keep reading". */
 const KEEP_READING = 4;
@@ -53,7 +54,7 @@ export default function KnowledgeArticlePage() {
     return (
       <>
         <Header />
-        <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+        <LoadingBlock className="h-24" />
       </>
     );
   }

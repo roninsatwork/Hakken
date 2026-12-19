@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useMutation } from "convex/react";
 import { ClipboardCheck, MessageSquareText } from "lucide-react";
 import { api } from "@/convex/_generated/api";
+import { CodeBlock } from "@/src/ui/components/screens/CodeBlock";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
 import { useTranslations } from "next-intl";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
@@ -118,7 +120,7 @@ export default function NewChatEvalContent({
   };
 
   return (
-    <div className="flex w-full flex-col gap-6 pb-12">
+    <div className="flex w-full flex-col gap-9 pb-12">
       <CompanyAiFormPageHeader
         backHref={backHref}
         title={t("title")}
@@ -126,34 +128,20 @@ export default function NewChatEvalContent({
         icon={<ClipboardCheck className="h-6 w-6 text-brand" />}
       />
 
-      <section className="rounded-[8px] border border-border-dim bg-sidebar/30 p-5">
-        <div className="flex items-start gap-3">
-          <MessageSquareText className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-          <div className="min-w-0">
-            <h2 className="text-[14px] font-semibold text-foreground">{thread.title || t("evidenceTitle")}</h2>
-            <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
-              <div className="rounded-[8px] border border-border-dim bg-background/50 p-3">
-                <div className="text-[10px] font-mono uppercase tracking-widest text-muted">{t("promptEvidence")}</div>
-                <p className="mt-2 whitespace-pre-wrap text-[12px] leading-relaxed text-secondary">
-                  {latestUserMessage?.content || t("noUserMessage")}
-                </p>
-              </div>
-              <div className="rounded-[8px] border border-border-dim bg-background/50 p-3">
-                <div className="text-[10px] font-mono uppercase tracking-widest text-muted">{t("observedAnswer")}</div>
-                <p className="mt-2 whitespace-pre-wrap text-[12px] leading-relaxed text-secondary">
-                  {selectedAssistantMessage?.content || t("noAssistantMessage")}
-                </p>
-              </div>
-            </div>
-            <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-mono uppercase tracking-widest text-muted">
-              <span>{thread.widgetId ? t("surfaceWidget") : t("surfaceCompanyChat")}</span>
-              <span>{threadId}</span>
-            </div>
-          </div>
+      <section className="flex flex-col gap-[22px]">
+        <SectionBar number={1} icon={<MessageSquareText />} title={thread.title || t("evidenceTitle")} />
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <CodeBlock label={t("promptEvidence")} value={latestUserMessage?.content || t("noUserMessage")} />
+          <CodeBlock label={t("observedAnswer")} value={selectedAssistantMessage?.content || t("noAssistantMessage")} />
+        </div>
+        <div className="flex flex-wrap gap-3 text-[12px] text-muted">
+          <span>{thread.widgetId ? t("surfaceWidget") : t("surfaceCompanyChat")}</span>
+          <span className="font-mono">{threadId}</span>
         </div>
       </section>
 
-      <form onSubmit={handleSubmit} className="rounded-[8px] border border-border-dim bg-sidebar/30 p-5">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-[22px]">
+        <SectionBar number={2} icon={<ClipboardCheck />} title={t("formTitle")} />
         <div className="flex flex-col gap-5">
           <ModalFormError>{action.error}</ModalFormError>
           <ModalField
@@ -166,7 +154,7 @@ export default function NewChatEvalContent({
           <ModalFormField label={t("whereLabel")}>
             <div className="flex flex-col gap-2">
               {WHERE_OPTIONS.map((option) => (
-                <label key={option.value} className="flex cursor-pointer items-start gap-3 rounded-[8px] border border-border-dim px-3 py-2.5 transition-colors hover:bg-foreground/5">
+                <label key={option.value} className="flex cursor-pointer items-start gap-3 border border-line-control px-3 py-2.5 transition-colors hover:bg-foreground/[0.03]">
                   <input
                     type="radio"
                     name="where"
@@ -216,7 +204,7 @@ export default function NewChatEvalContent({
             {bannedPhrases.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {bannedPhrases.map((phrase) => (
-                  <span key={phrase} className="inline-flex items-center gap-1.5 rounded-full border border-border-dim bg-foreground/5 px-3 py-1 text-[12px] text-foreground">
+                  <span key={phrase} className="inline-flex items-center gap-1.5 border border-line-control px-3 py-1 text-[12px] text-foreground">
                     {phrase}
                     <RemovePhraseButton
                       label={t("removePhrase", { phrase })}

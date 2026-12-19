@@ -1,8 +1,8 @@
-import { cleanup, renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
-import { afterEach, beforeEach, describe, it, vi } from "vitest";
+import { cleanup, fireEvent, renderWithProviders as render, screen } from "@/src/test/renderWithProviders";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useAction, useMutation, useQuery } from "convex/react";
 
-import { answerQueries } from "@/src/test/siteViewFixtures";
+import { answerQueries, convexPath } from "@/src/test/siteViewFixtures";
 import { expectApprovedLook } from "@/src/test/lookOutline";
 import LocalProfilePage from "./page";
 import LocalOfficesPage from "./offices/page";
@@ -192,6 +192,24 @@ describe("Visibility → Local's approved looks", () => {
     const { container } = render(<LocalMapSearchPage />);
     await screen.findByText("Brightside Digital");
     await expectApprovedLook(container, PLAN, "SearchNew", "Visibility → Local → A search's own page");
+  });
+
+  // Rating and Reviews joined Local rank on the search's chart (Seven tables made lean, 17 December 2026). Their months are
+  // read apart, and only once Show picks one, so opening the page reads no more than before.
+  it("A search's chart asks for ratings and reviews only once Show picks one", async () => {
+    at("/app/sites/site_1/local/maps/search", "keyword=web+design+guildford&office=office_1");
+    vi.mocked(useQuery).mockImplementation(answerQueries({ "sites:getMySite": SITE, "siteLocalMaps:mapSearch": MAP_SEARCH, "siteLocalMaps:mapSearchProfileMonths": [
+      { key: "office_1", name: "Ronins", you: true, months: months({ rating: 4.8, reviews: 30 }, { rating: 4.9, reviews: 31 }) },
+      { key: "b1", name: "Brightside Digital", you: false, months: months({ rating: 5, reviews: 12 }, { rating: 5, reviews: 14 }) },
+    ] }));
+    render(<LocalMapSearchPage />);
+    await screen.findByText("Brightside Digital");
+    const show = screen.getAllByRole("combobox", { name: "Show" }).find((menu) => [...(menu as HTMLSelectElement).options].some((option) => option.value === "reviews")) as HTMLSelectElement;
+    expect([...show.options].map((option) => option.textContent)).toEqual(["Local rank", "Rating", "Reviews"]);
+    const profileAsks = () => vi.mocked(useQuery).mock.calls.filter(([reference, args]) => args !== "skip" && convexPath(reference).endsWith("mapSearchProfileMonths")).length;
+    expect(profileAsks()).toBe(0);
+    fireEvent.change(show, { target: { value: "reviews" } });
+    expect(profileAsks()).toBeGreaterThan(0);
   });
 
   it("Local competitors", async () => {

@@ -1,13 +1,15 @@
 "use client";
 
+import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { use, useState } from "react";
-import { FileText, ArrowLeft, Loader2, Copy, Check } from "lucide-react";
-import Link from "next/link";
+import { FileText, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { CodeBlock } from "@/src/ui/components/screens/CodeBlock";
+import { Select } from "@/src/ui/components/screens/Select";
 
 export default function ExecutionTraceDetailPage({ params }: { params: Promise<{ id: Id<"agents">, logId: Id<"agentLogs"> }> }) {
   const t = useTranslations("admin.agents.details.logs.detail");
@@ -18,15 +20,6 @@ export default function ExecutionTraceDetailPage({ params }: { params: Promise<{
   const log = useQuery(api.agentLogs.getLogById, { id: logId });
   
   const [activeTab, setActiveTab] = useState<"payload" | "config">("payload");
-  const [copied, setCopied] = useState(false);
-
-  const handleCopy = () => {
-    if (!log) return;
-    const content = activeTab === "payload" ? log.responseContent : log.promptContent;
-    navigator.clipboard.writeText(content);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   if (log === undefined) {
     return (
@@ -38,7 +31,7 @@ export default function ExecutionTraceDetailPage({ params }: { params: Promise<{
 
   if (log === null) {
     return (
-      <div className="flex w-full min-h-[40vh] items-center text-destructive font-mono tracking-wide">
+      <div className="flex w-full min-h-[40vh] items-center text-destructive">
         {t("notFound")}
       </div>
     );
@@ -52,76 +45,36 @@ export default function ExecutionTraceDetailPage({ params }: { params: Promise<{
   return (
     <div className="flex flex-col gap-6 w-full h-full pb-10 animate-in fade-in duration-300 min-h-0">
       
-      {/* Detail Header */}
-      <header className="flex flex-col gap-2 border-b border-border-dim/50 pb-6 w-full mt-2 shrink-0">
-        <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          <FileText className="w-5 h-5 text-brand" />
-          {t("title")}
-        </h2>
-        
-        <div className="flex items-center gap-3 text-[13px]">
-          <span className="text-secondary/70">
-            {t("recorded", { date: formattedDate })}
-          </span>
-          <div className="h-4 w-[1px] bg-border-dim/50" />
-          
+      {/* A record's page: the kit's header, its way back on a quiet row above the title. */}
+      <DetailHeader
+        back={{ label: t("back"), href: `/admin/agents/${agentId}/logs` }}
+        icon={<FileText className="w-6 h-6 text-brand" />}
+        title={t("title")}
+        description={t("recorded", { date: formattedDate })}
+        pills={
           <StatusLabel tone={isFailed ? "danger" : "success"} size="md">
             {log.interactionType}
           </StatusLabel>
-        </div>
+        }
+      />
 
-        <Link
-          href={`/admin/agents/${agentId}/logs`}
-          className="flex items-center gap-2 text-[12px] font-bold tracking-wide text-muted hover:text-foreground transition-colors mt-2 w-max"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>{t("back")}</span>
-        </Link>
-      </header>
+      {/* Which half of the call to show: a drop-down, never a row of tabs that switches the view (AGENTS.md, "No view
+          switches"). The block has its own Copy. */}
+      <Select
+        value={activeTab}
+        onChange={(next) => setActiveTab(next as "payload" | "config")}
+        className="self-start"
+        chip={{ label: t("showLabel"), choice: activeTab === "payload" ? t("tabs.payload") : t("tabs.config"), changed: false }}
+      >
+        <option value="payload">{t("tabs.payload")}</option>
+        <option value="config">{t("tabs.config")}</option>
+      </Select>
 
-      {/* Tabs Layout */}
-      <div className="flex items-center gap-6 border-b border-border-dim/30 w-full px-2 shrink-0">
-        {/* Raw (both tabs): underline tabs — the active tab swaps colour and draws its bar; no kit variant is stateful. */}
-        <button
-          onClick={() => setActiveTab("payload")}
-          className={`py-3 text-[12px] font-bold tracking-[0.1em] transition-colors relative uppercase ${
-            activeTab === "payload" ? "text-foreground" : "text-muted hover:text-secondary"
-          }`}
-        >
-          {t("tabs.payload")}
-          {activeTab === "payload" && (
-            <div className="absolute bottom-[-1px] left-0 w-full h-[2px] bg-brand" />
-          )}
-        </button>
-        <button
-          onClick={() => setActiveTab("config")}
-          className={`py-3 text-[12px] font-bold tracking-[0.1em] transition-colors relative uppercase ${
-            activeTab === "config" ? "text-foreground" : "text-muted hover:text-secondary"
-          }`}
-        >
-          {t("tabs.config")}
-          {activeTab === "config" && (
-            <div className="absolute bottom-[-1px] left-0 w-full h-[2px] bg-brand" />
-          )}
-        </button>
-      </div>
-
-      {/* Trace Body */}
-      <div className="w-full relative group bg-black/40 border border-white/5 rounded-[12px] overflow-hidden -mt-2 flex-1 flex flex-col min-h-0">
-        
-        {/* Raw: hover-revealed copy chip floating over the pane — its fills and reveal match no variant. */}
-        <button
-          onClick={handleCopy}
-          className="absolute top-4 right-4 z-20 p-2 rounded-[8px] bg-white/5 border border-white/10 text-muted hover:text-foreground hover:bg-white/10 opacity-0 group-hover:opacity-100 transition-all"
-          title={t("copyTitle")}
-        >
-          {copied ? <Check className="w-4 h-4 text-brand" /> : <Copy className="w-4 h-4" />}
-        </button>
-        
-        <pre className="flex-1 p-6 custom-scrollbar w-full overflow-auto text-[13px] font-mono text-secondary/90 leading-relaxed whitespace-pre-wrap">
-          {activeTab === "payload" ? log.responseContent : log.promptContent}
-        </pre>
-      </div>
+      <CodeBlock
+        label={activeTab === "payload" ? t("tabs.payload") : t("tabs.config")}
+        value={activeTab === "payload" ? log.responseContent : log.promptContent}
+        className="flex-1 min-h-0"
+      />
 
     </div>
   );

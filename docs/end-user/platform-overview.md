@@ -5,15 +5,15 @@ feature_area: Platform overview
 audience: users administrators and operators
 source_repository: roninsatwork/Hakken
 source_path: docs/end-user/platform-overview.md
-last_reviewed: '2026-10-26T14:48:56+00:00'
+last_reviewed: '2026-12-17T08:54:23+00:00'
 reviewed_against: current implementation
-status: Current
+status: Needs review
 ---
 # Platform Overview
 
 > **Product:** Hakken · **Document type:** End-user guide · **Feature area:** Platform overview
-> **Reviewed:** 26 October 2026, 14:48:56 GMT (Europe/London)
-> **Source path:** `docs/end-user/platform-overview.md` · **Status:** Current
+> **Reviewed:** 17 December 2026, 08:54:23 GMT (Europe/London)
+> **Source path:** `docs/end-user/platform-overview.md` · **Status:** Needs review
 
 Hakken is the product described in [PRODUCT.md](../../PRODUCT.md): understanding which digital assets contribute to leads and sales, identifying a broken stage, and proving improvement. This tour describes workflows found in the current repository, including the inherited platform foundations and newer website/Insights implementation. PRODUCT.md still distinguishes foundations from planned product surface; its older unbuilt statements disagree with some newer code. That needs a product-owner reconciliation. This guide does not declare all of Part Three delivered or change the roadmap.
 
@@ -37,13 +37,13 @@ Visibility reports cover organic keywords/pages, paid search, backlinks, AI answ
 
 ## Insights And Practical Follow-Through
 
-> **Taken out on 4 December 2026.** The Insights section has gone while it is started again, so the pages below no longer open. What Hakken sees on every page is unchanged.
+The earlier Insights workflow was removed on 4 December 2026. New Insights screens now exist in local source. Opening Insights forwards to Reports. Routes also exist for Topics, Topical Maps, Pages and Cannibalisation. This is a source review, not confirmation that those screens are deployed or ready for every company.
 
-Insights Findings explains a recommendation, supporting facts, alternatives ruled out, an action, and a later check. [Insights findings](./insights-findings.md) covers that core journey. The advanced screens provide reports/exports, strategy/planning, measurement/enquiries, page reviews/experiments, competing-page decisions, page creation candidates, leaderboards, and AI growth/buyer questions. Each guide records current selection bounds rather than assuming every screen is exhaustive.
+The earlier [findings guide](./insights-findings.md) and [track record guide](./insights-track-record.md) describe the removed workflow. They are retained for review and must not be used as instructions for the new screens. Unmatched old Insights addresses forward to the Dashboard; this does not mean every current Insights address is unavailable.
 
-A recommendation is not automatically a published website edit. Approved local/review/link drafts have a separate preparation and approval path. Task handoff creates work to review and perform; it does not prove a third-party change was accepted. Some experiment and attribution screens have important limits, including saved-period comparisons and shared campaign counts. Read the actual values and evidence notes before presenting a business outcome.
+The new Topics reads use a company's own website and check whether Insights is enabled. Pages reads join saved figures from the source sections. Their full permissions, missing-data states, limits and user journeys still need a separate guide review. A saved report, an AI answer or a recommendation alone does not prove a website was changed or that leads and sales improved.
 
-[Track record](./insights-track-record.md) combines findings, acknowledged actions, observed changes, and later figures. Its company and selected-site tally scopes differ. Page replacements can be inferred, campaign totals can overlap across drafts, and aggregate learnings are contextual rather than controlled causal proof. The documented zero-to-zero growth-label edge case is another reason to report figures with labels. A record of advice being right is not a complete sales-attribution or revenue account.
+This correction checks Insights availability only. Other parts of this overview retain their earlier review scope. Use the [current review queue](../index.md#17-december-review-and-remaining-queue) before relying on older workflow descriptions. The external rename cutover remains unverified.
 
 ## Assistant, Photos, And Spoken Channels
 

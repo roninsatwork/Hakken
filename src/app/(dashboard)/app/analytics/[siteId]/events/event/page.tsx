@@ -1,5 +1,6 @@
 "use client";
 
+import { analyticsLine, inSentence, partOf, useAnalyticsUpdates } from "../../../_components/analyticsUpdates";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -28,9 +29,11 @@ import { ChangeCell, PageLink } from "../../../_components/AnalyticsCells";
 import { ChannelsChart, TopBars } from "../../../_components/AnalyticsChart";
 import { ConversionScreen } from "../../../_components/ConversionScreen";
 import { BeforeLine } from "../../../_components/AnalyticsFigures";
-import { useEventFunnel } from "../../../_components/AnalyticsListScreen";
+import {} from "../../../_components/AnalyticsListScreen";
 import { formatPercent, pathOf } from "../../../_components/analyticsFormat";
 import { useEventName } from "../../../_components/useEventName";
+import { useEventNoteFor } from "../../../_components/useEventNote";
+import { useBackTo } from "../../../_components/useBackTo";
 import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, useDevice, usePageHref, usePeriod, type AnalyticsStatus, periodWord } from "../../../_components/useAnalytics";
 
 type Answer = NonNullable<FunctionReturnType<typeof api.googleAnalyticsEventReads.analyticsEvent>>;
@@ -96,18 +99,19 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
   const [period] = usePeriod();
   const [device] = useDevice();
   const hrefFor = useAnalyticsHref(args.siteId);
+  const backTo = useBackTo(args.siteId, { label: t("back"), href: hrefFor("conversions") });
   const pageHref = usePageHref();
   const nameOf = useEventName();
   const event = useSearchParams().get("key") ?? "";
   const answer = useQuery(api.googleAnalyticsEventReads.analyticsEvent, event ? { ...args, event } : "skip");
-  // Its funnel, kept a week, whenever it is not held: the one figure asked of Google (ga-stored-figures-plan.md SF8).
-  const asking = useEventFunnel(answer?.afterLive ? { ...args, event } : null);
   const detail = answer?.detail ?? null;
   // Opened on what it was about, when Google records that for the event; else, and when switched, its pages.
   const [chosen, setChosen] = useSiteParam<"about" | "pages">("show", "about", ["about", "pages"]);
   const showing: Showing = detail && chosen === "about" ? detail : "pages";
+  const updatesOf = useAnalyticsUpdates();
   const [search, setSearch, term] = useSiteSearch();
   const currency = status.connection?.currency ?? null;
+  const note = useEventNoteFor(status, event);
   // The rest past its 20 biggest is one row (ga-stored-figures-plan.md SF14).
   // A page by its address since 16 December 2026, as every screen names a page; a search still finds it by its title.
   const labelOf = (row: AboutRow) => (row.key === OTHER_ROWS ? t("theRest") : showing === "percentScrolled" ? t("scrolled", { percent: row.label }) : showing === "pages" ? pathOf(row.label) : row.label);
@@ -125,16 +129,19 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
   const opening: Showing = detail ?? "pages";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
-        // Every event is listed on Conversions (ga-conversions-visitors-plan.md CV1).
-        back={{ label: t("back"), href: hrefFor("conversions") }}
+        // Back to where it was opened from, Connection's list of events included; else Conversions, which lists every
+        // event (ga-conversions-visitors-plan.md CV1).
+        back={backTo}
         icon={<MousePointerClick className="h-5 w-5 text-brand" />}
         title={event ? name : "…"}
         description={what ? t("descriptionWhat", { google: event, what }) : t("description", { google: event })}
         pills={answer?.counted ? <StatusLabel tone="success">{t("countsAsConversion")}</StatusLabel> : undefined}
       />
       <AnalyticsSees screen="event" seen={answer?.seen} currency={currency} data={eventEyeData(answer)} />
+      {/* What's worth knowing about the event, from Connection's table (Seven tables made lean, 17 December 2026). */}
+      {note ? <Notice>{note}</Notice> : null}
 
       {figures ? (
         <FigureRow columns={4}>
@@ -143,18 +150,17 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
           <Figure label={t("visits")} value={formatNumber(figures.visits)} detail={<span className="text-secondary">{figures.visitsShare === null ? "–" : t("visitsShare", { rate: formatPercent(figures.visitsShare) })}</span>} />
           {/* People, not visits: Google cannot join an event to conversions in the same visit (Anthony, 2026-10-11). */}
           <Figure
-            label={t("after")}
+            label={t("afterShort")} about={t("after")}
             value={answer?.after ? formatNumber(answer.after.converted) : "–"}
             detail={(
               <span className="text-secondary">
-                {!answer?.counting ? t("afterNothingCounts") : answer.after ? t("afterOf", { did: answer.after.did }) : answer.afterLive ? t("asking") : t("afterUnknown")}
+                {!answer?.counting ? t("afterNothingCounts") : answer.after ? t("afterOf", { did: answer.after.did }) : answer.afterLive ? t("collecting") : t("afterUnknown")}
               </span>
             )}
           />
         </FigureRow>
       ) : null}
 
-      {answer?.afterLive && asking === "FAILED" ? <Notice tone="warning">{t("askFailed")}</Notice> : null}
       <ChannelsChart
         channels={[t("times")]}
         rest={false}
@@ -163,6 +169,7 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
         from={null}
         to={null}
         exportName={`google-analytics-event-${event}`}
+        updates={updatesOf({ lines: { of: "event", eventName: event }, drawn: [analyticsLine({ key: "times", noun: inSentence(t("times")), count: partOf(0, "times") })] })}
         title={{ ...t.raw("chartTitle") as { day: string; week: string; month: string }, hint: t("chartHint", { period: periodName }) }}
       />
       <TopBars

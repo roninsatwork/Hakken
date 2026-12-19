@@ -35,7 +35,7 @@ export function AddBar({ label, onAdd, disabled, disabledTip, above, below, icon
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-[12px] border border-border-dim bg-card/40 p-4">
+    <div className="flex flex-col gap-3 border border-line p-4">
       {above}
       <div className="flex flex-wrap items-end gap-2">
         {children}

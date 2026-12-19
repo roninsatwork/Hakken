@@ -93,7 +93,6 @@
     "convex/topicMapRun.ts .slice(0,20)",
     "convex/topicPages.ts LOOKUP_MOST",
     "convex/topicPages.ts READS_KEPT_MONTHS",
-    "convex/topicPages.ts MAP_READS_AT_ONCE",
     "convex/topicPages.ts READS_CLEARED",
     "convex/topicPages.ts .take(100)",
     "convex/topicReads.ts ROWS_A_PART",

@@ -22,7 +22,7 @@ export function StepList({ steps }: { steps: readonly Step[] }) {
         return (
           <li key={`${at}-${step.title}`} className="border-b border-border-dim/50 last:border-b-0">
             {step.heading === undefined ? (
-              <Button variant="ghost" aria-expanded={isOpen} onClick={() => flip(at)} className="flex w-full cursor-pointer items-center gap-3 rounded-none px-0 py-3 text-left hover:bg-foreground/[0.02]">
+              <Button variant="ghost" aria-expanded={isOpen} onClick={() => flip(at)} className="flex w-full cursor-pointer items-center gap-3 px-0 py-3 text-left hover:bg-foreground/[0.02]">
                 <span className="w-4 shrink-0 font-mono text-[13px] text-muted">{at + 1}</span>
                 <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">{step.title}</span>
                 <ChevronDown className={`h-4 w-4 shrink-0 text-muted transition-transform ${isOpen ? "rotate-180" : ""}`} />

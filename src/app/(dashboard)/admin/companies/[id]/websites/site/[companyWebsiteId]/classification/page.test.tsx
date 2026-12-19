@@ -119,8 +119,8 @@ describe("a website's Page classification", () => {
     renderWithProviders(<PageClassificationPage />);
 
     expect(screen.getByText("admin.websitesSection.pages.classification")).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: `${T}.views.pages` })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("radio", { name: `${T}.views.classifications` })).toHaveAttribute("aria-checked", "false");
+    expect((screen.getByRole("option", { name: `${T}.views.pages` }) as HTMLOptionElement).selected).toBe(true);
+    expect((screen.getByRole("option", { name: `${T}.views.classifications` }) as HTMLOptionElement).selected).toBe(false);
     expect(screen.getByText(`${T}.notice`)).toBeInTheDocument();
     expect(lastArgs("pageClassificationPages")).toEqual({ companyWebsiteId: "companyWebsite_1", search: undefined, classification: undefined, page: 1, rows: 15 });
 
@@ -217,15 +217,16 @@ describe("a website's Page classification", () => {
   it("switches to the Classifications view, kept in the address", () => {
     renderWithProviders(<PageClassificationPage />);
 
-    fireEvent.click(screen.getByRole("radio", { name: `${T}.views.classifications` }));
+    const option = screen.getByRole("option", { name: `${T}.views.classifications` }) as HTMLOptionElement;
+    fireEvent.change(option.closest("select") as HTMLSelectElement, { target: { value: option.value } });
     expect(replace).toHaveBeenCalledWith(`${base}?view=classifications`);
   });
 
-  it("lists each classification with its type, pages and lines; the pencil opens its own page", () => {
+  it("lists each classification with its type, pages and lines; the row opens its own page", () => {
     view("view=classifications");
     renderWithProviders(<PageClassificationPage />);
 
-    expect(screen.getByRole("radio", { name: `${T}.views.classifications` })).toHaveAttribute("aria-checked", "true");
+    expect((screen.getByRole("option", { name: `${T}.views.classifications` }) as HTMLOptionElement).selected).toBe(true);
     // Only the view on screen is asked for.
     expect(lastArgs("pageClassificationPages")).toBeUndefined();
     const hub = rowOf("Content hub");
@@ -234,20 +235,10 @@ describe("a website's Page classification", () => {
     expect(within(hub).getByText(`${T}.kindsInline.STARTS_WITH /hub/`)).toBeInTheDocument();
     expect(within(rowOf("Company")).getByText(`${T}.list.byHandOnly`)).toBeInTheDocument();
 
-    fireEvent.click(within(hub).getByRole("button", { name: `${T}.list.edit` }));
+    // A row opens its page or carries buttons, never both (docs/design-system/components/RowActions).
+    expect(within(hub).queryByRole("button")).not.toBeInTheDocument();
+    fireEvent.click(within(hub).getByText("Content hub"));
     expect(push).toHaveBeenCalledWith(`${base}/class_hub`);
-  });
-
-  it("removes a classification only after a yes", async () => {
-    view("view=classifications");
-    renderWithProviders(<PageClassificationPage />);
-
-    fireEvent.click(within(rowOf("Content hub")).getByRole("button", { name: `${T}.list.remove` }));
-    expect(removeClassification).not.toHaveBeenCalled();
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(`${T}.remove.body`)).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: `${T}.remove.confirm` }));
-    await waitFor(() => expect(removeClassification).toHaveBeenCalledWith({ companyWebsiteId: "companyWebsite_1", classificationId: "class_hub" }));
   });
 
   it("says when there are no classifications yet, and holds Add classification at the limit", () => {
@@ -332,7 +323,7 @@ describe("a website's Page classification", () => {
 
     expect(screen.getByText(`${T}.auto.sorting`)).toBeInTheDocument();
     // 2,140 of 8,374 done: the bar a quarter full.
-    const fill = container.querySelector<HTMLElement>(".rounded-full.bg-hover > span");
+    const fill = container.querySelector<HTMLElement>(".overflow-hidden.bg-hover > span");
     expect(parseFloat(fill?.style.width ?? "0")).toBeCloseTo((2_140 / 8_374) * 100, 1);
     expect(screen.queryByText(`${T}.notice`)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: `${T}.auto.button` })).not.toBeInTheDocument();

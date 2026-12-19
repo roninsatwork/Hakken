@@ -78,7 +78,7 @@ export function Field({ label, hint, error, labelHidden, className, wrapperClass
         className={cn(fieldClassName, className)}
       />
       {error ? (
-        <p id={describedById} className="text-[11px] leading-relaxed text-red-500">
+        <p id={describedById} className="text-[11px] leading-relaxed text-destructive">
           {error}
         </p>
       ) : hint ? (
@@ -119,7 +119,7 @@ export function TextAreaField({ label, hint, error, labelHidden, className, wrap
         className={cn(textAreaClassName, className)}
       />
       {error ? (
-        <p id={describedById} className="text-[11px] leading-relaxed text-red-500">
+        <p id={describedById} className="text-[11px] leading-relaxed text-destructive">
           {error}
         </p>
       ) : hint ? (

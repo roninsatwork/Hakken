@@ -11,6 +11,7 @@ import { SaveError, SaveFeedback } from "@/src/ui/components/screens/SaveControl
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 import { cn } from "@/src/ui/lib/utils";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 
@@ -241,10 +242,10 @@ export default function SpokenVoicePage() {
                     onClick={() => (isPreviewing ? stopPreview() : playPreview(option.key))}
                     disabled={previewVoice !== null && !isPreviewing}
                     className={cn(
-                      "flex items-center gap-2 px-3 py-1.5 rounded-[10px] border text-[12px] font-medium transition-colors disabled:opacity-40",
+                      "flex items-center gap-2 px-3 py-1.5 border text-[12px] font-medium transition-colors disabled:opacity-40",
                       isPreviewing
-                        ? "border-brand/60 text-brand bg-brand/5"
-                        : "border-border-dim text-secondary hover:bg-hover"
+                        ? "border-brand/60 text-brand"
+                        : "border-line-control text-secondary hover:text-foreground"
                     )}
                   >
                     {isPreviewing ? (
@@ -262,7 +263,7 @@ export default function SpokenVoicePage() {
                     <WriteButton
                       onClick={() => chooseVoice(option.key)}
                       disabled={savingVoice !== null}
-                      className="flex items-center gap-2 px-3 py-1.5 rounded-[10px] text-[12px] bg-foreground text-background font-medium hover:opacity-90 transition-all disabled:opacity-50"
+                      className={buttonClasses("quiet", "flex items-center gap-2")}
                     >
                       {savingVoice === option.key ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />

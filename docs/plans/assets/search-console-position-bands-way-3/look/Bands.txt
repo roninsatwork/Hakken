@@ -2,24 +2,24 @@
 # Its kit parts top to bottom, each with its title, and each table's headings.
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Position bands
-choice: Kind of result: Web | Video | News | Discover | Google News
+filter: Show
 figures
   figure: Top #
   figure: #–#
   figure: #–#
   figure: # and below
-chart-card: Keywords in each band, week by week
-  checkbox: Top #
-  checkbox: #–#
-  checkbox: #–#
-  checkbox: # and below
-table: Keyword | Band | Position | Up or down | Clicks | Shown
+chart-card
+  section-bar: Keywords in each band, week by week
+  filter: Show
+  filter: Google updates
+table-download
+  download: Download all (CSV)
+table-controls
+  search: Search keywords…
+  filter: Position
+  filter: Intent
+  filter: Device
+table: Keyword | Band | Position | Up or down | Clicks | ImpsImpressions
   table-bar
-    download: Download all (CSV)
-  table-controls
-    search: Search keywords…
-    filter: Position
-    filter: Intent
-    filter: Device
   table-footer
     select: Rows per page

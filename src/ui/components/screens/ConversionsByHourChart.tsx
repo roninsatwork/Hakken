@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ChartCard } from "./ChartCard";
-import { Checkbox } from "./Checkbox";
+import { useSeriesTicks, type SeriesTicksWords } from "./SeriesTicks";
 import { SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { ChartReadoutTable } from "@/src/ui/components/charts/ChartReadoutTable";
 import { CHART_COMPARATOR_GREY, CHART_PRIMARY_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_PALETTE } from "@/src/ui/components/charts/chartPalette";
@@ -12,7 +12,7 @@ import { CHART_COMPARATOR_GREY, CHART_PRIMARY_BLUE, CHART_SERIES_ORANGE, CHART_S
  * "Conversion", approved 2026-10-30; conversions-and-agents-build-plan-2026-10-30.md,
  * phase 3): one conversion's times at each hour of the day, a line for each
  * day of the week, added up over the dates shown. The same lines part as
- * `ConversionsByKindChart` — a tick box per line, every line ticked at
+ * `ConversionsByKindChart` — a menu picks the lines, every line ticked at
  * first, one line alone filling the area under it, the readout table on
  * hover — with the hours across the bottom in place of the days, so the page
  * does not draw a third chart that looks the same (Anthony: "we don't want
@@ -38,10 +38,12 @@ export function hourLabel(hour: number): string {
   return `${hour - 12}pm`;
 }
 
-export function ConversionsByHourChart({ title, hint, controls, days, compare, words, exportName, caption, emptyText }: {
+export function ConversionsByHourChart({ title, hint, controls, pick, days, compare, words, exportName, caption, emptyText }: {
   title: string;
   hint?: ReactNode;
   controls?: ReactNode;
+  /** The menu that picks the days' lines, beside the others: "Days: Every day". */
+  pick?: SeriesTicksWords;
   days: readonly ConversionsByHourDay[];
   /** Whether the readout says what each hour was in the span before. */
   compare: boolean;
@@ -57,8 +59,7 @@ export function ConversionsByHourChart({ title, hint, controls, days, compare, w
   caption?: string;
   emptyText?: string;
 }) {
-  const [off, setOff] = useState<ReadonlySet<string>>(() => new Set());
-  const shown = days.filter((day) => !off.has(day.key));
+  const { shown, menu, nothing } = useSeriesTicks(days, { words: pick });
   const colourOf = (key: string) => COLOURS[days.findIndex((day) => day.key === key) % COLOURS.length];
   const data = Array.from({ length: 24 }, (_, hour) => {
     const row: Record<string, unknown> = { hour, label: hourLabel(hour), readout: words.hours(hourLabel(hour), hourLabel((hour + 1) % 24)) };
@@ -88,23 +89,6 @@ export function ConversionsByHourChart({ title, hint, controls, days, compare, w
       total={shown.length > 1 ? { times: { text: shown.reduce((sum, day) => sum + Number(row[day.key] ?? 0), 0).toLocaleString("en-GB") } } : null}
     />
   );
-  const ticks = (
-    <div className="flex flex-wrap gap-x-5 gap-y-2">
-      {days.map((day) => (
-        <Checkbox
-          key={day.key}
-          label={day.name}
-          checked={!off.has(day.key)}
-          onChange={(checked) => setOff((before) => {
-            const next = new Set(before);
-            if (checked) next.delete(day.key);
-            else next.add(day.key);
-            return next;
-          })}
-        />
-      ))}
-    </div>
-  );
   const csv = () => [
     [words.csvHour, ...days.map((day) => day.name)].join(","),
     ...data.map((row) => [row.label, ...days.map((day) => row[day.key])].join(",")),
@@ -113,7 +97,7 @@ export function ConversionsByHourChart({ title, hint, controls, days, compare, w
     <ChartCard
       title={title}
       hint={hint}
-      controls={<div className="flex flex-col gap-3">{controls}{days.length > 1 ? ticks : null}</div>}
+      controls={<div className="flex flex-wrap items-center gap-2">{controls}{menu}</div>}
       exportName={exportName}
       csv={csv}
       caption={caption}
@@ -121,9 +105,9 @@ export function ConversionsByHourChart({ title, hint, controls, days, compare, w
       emptyText={emptyText}
     >
       <div data-part="conversions-by-hour">
-        {series.length === 0 || !anything
+        {!anything
           ? <p className="py-10 text-center text-[12px] text-muted">{emptyText}</p>
-          : <SiteLineChart data={data} series={series} sharedScale updateKey={false} formatValue={(value) => value.toLocaleString("en-GB")} formatScale={(value) => String(value)} readout={readout} keepEmptyRows />}
+          : nothing ?? <SiteLineChart data={data} series={series} sharedScale updateKey={false} formatValue={(value) => value.toLocaleString("en-GB")} formatScale={(value) => String(value)} readout={readout} keepEmptyRows />}
       </div>
     </ChartCard>
   );

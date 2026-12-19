@@ -114,7 +114,7 @@ describe("KnowledgeManager", () => {
     expect(screen.getByText("1 left out")).toBeInTheDocument();
     expect(screen.getByText("Read 1 of 1")).toBeInTheDocument();
     expect(screen.getByText("The office opens at 9am.")).toBeInTheDocument();
-    expect(screen.getByText("Left out: not about this question")).toBeInTheDocument();
+    expect(screen.getByText("Left out, as it isn't about the question")).toBeInTheDocument();
     expect(screen.getByText("Park behind the building.")).toBeInTheDocument();
   });
 
@@ -317,8 +317,11 @@ describe("KnowledgeManager bulk upload", () => {
         deleteDocumentDescription={() => <span />}
       />
     );
-    fireEvent.click(screen.getByRole("button", { name: "File" }));
-    fireEvent.click(screen.getByRole("button", { name: /Upload Document/ }));
+    { // A drop-down now, not a row of buttons (AGENTS.md, "No view switches").
+      const option = screen.getByRole("option", { name: "File" }) as HTMLOptionElement;
+      fireEvent.change(option.closest("select") as HTMLSelectElement, { target: { value: option.value } });
+    }
+    fireEvent.click(screen.getByRole("button", { name: /Upload a document/ }));
   }
 
   function dropOf(files: File[]) {
@@ -333,8 +336,8 @@ describe("KnowledgeManager bulk upload", () => {
     mockUploadMutations();
     openUploadModal();
 
-    expect(screen.getByRole("button", { name: "Choose Folder" })).toBeInTheDocument();
-    expect(screen.getByText(/\.MD/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Choose a folder" })).toBeInTheDocument();
+    expect(screen.getByText(/\bMD\b/)).toBeInTheDocument();
     expect(screen.getByText(/OKF bundle/)).toBeInTheDocument();
   });
 
@@ -349,7 +352,7 @@ describe("KnowledgeManager bulk upload", () => {
     ];
 
     await act(async () => {
-      fireEvent.drop(screen.getByText(/Drag & Drop Files or a Folder/).closest("div")!, {
+      fireEvent.drop(screen.getByText(/Drag files or a folder here/).closest("div")!, {
         dataTransfer: dropOf(files),
       });
     });
@@ -365,7 +368,7 @@ describe("KnowledgeManager bulk upload", () => {
     openUploadModal();
 
     await act(async () => {
-      fireEvent.drop(screen.getByText(/Drag & Drop Files or a Folder/).closest("div")!, {
+      fireEvent.drop(screen.getByText(/Drag files or a folder here/).closest("div")!, {
         dataTransfer: dropOf([new File(["# One"], "one.md", { type: "text/markdown" })]),
       });
     });
@@ -386,7 +389,7 @@ describe("KnowledgeManager bulk upload", () => {
     ];
 
     await act(async () => {
-      fireEvent.drop(screen.getByText(/Drag & Drop Files or a Folder/).closest("div")!, {
+      fireEvent.drop(screen.getByText(/Drag files or a folder here/).closest("div")!, {
         dataTransfer: dropOf(files),
       });
     });

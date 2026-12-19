@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Library } from "lucide-react";
@@ -16,15 +17,7 @@ export default function AgentKnowledgePage() {
       scope={{ type: "agent", agentId }}
       header={(
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <h2 className="text-[18px] font-semibold text-foreground tracking-tight flex items-center gap-2">
-              <Library className="w-5 h-5 text-brand" />
-              {t("headerTitle")}
-            </h2>
-            <p className="text-[13px] text-secondary mt-1">
-              {t("headerDescription")}
-            </p>
-          </div>
+          <PageHeader icon={<Library className="w-6 h-6 text-brand" />} title={t("headerTitle")} description={t("headerDescription")} />
         </div>
       )}
       emptyDocumentDescription={t("emptyDescription")}

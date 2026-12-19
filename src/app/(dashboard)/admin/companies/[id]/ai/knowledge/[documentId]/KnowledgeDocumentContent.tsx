@@ -4,26 +4,22 @@ import { useState } from "react";
 import Link from "next/link";
 import { useMutation } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import {
-  AlertTriangle,
-  ArrowLeft,
-  Clock3,
-  Database,
-  ExternalLink,
-  FileText,
-  History,
-  Loader2,
-  Wrench,
-} from "lucide-react";
+import { Clock3, Database, ExternalLink, FileText, History, Loader2, Wrench } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { useTranslations } from "next-intl";
 import type { Id } from "@/convex/_generated/dataModel";
 import { formatDate } from "@/src/lib/dates";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
-import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
+import { DetailHeader, BackRow } from "@/src/ui/components/screens/PageHeader";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { toneForStatus } from "@/src/ui/components/screens/statusTone";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { FactsList } from "@/src/ui/components/screens/FactsList";
+import { CodeBlock } from "@/src/ui/components/screens/CodeBlock";
 
 type KnowledgeDocumentContentProps = {
   companyId: Id<"companies">;
@@ -64,13 +60,8 @@ export function KnowledgeDocumentContent({
   if (inspection === null) {
     return (
       <div className="flex flex-col gap-4 w-full pb-10">
-        <Link href={backHref} className="flex items-center gap-2 text-[12px] text-muted hover:text-foreground transition-colors w-max">
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>{t("back")}</span>
-        </Link>
-        <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-4 py-5 text-[13px] text-secondary">
-          {t("notFound")}
-        </div>
+        <BackRow label={t("back")} href={backHref} />
+        <Notice>{t("notFound")}</Notice>
       </div>
     );
   }
@@ -79,7 +70,7 @@ export function KnowledgeDocumentContent({
   const hasEmbeddingConfigError = isEmbeddingUseCaseError(document.lastIngestionError);
 
   return (
-    <div className="flex flex-col gap-6 w-full pb-10">
+    <div className="flex flex-col gap-9 w-full pb-10">
       <DetailHeader
         back={{ label: t("back"), href: backHref }}
         icon={<FileText className="w-6 h-6 text-brand shrink-0" />}
@@ -94,12 +85,8 @@ export function KnowledgeDocumentContent({
             >
               {document.status}
             </StatusLabel>
-            <span className="text-[10px] uppercase font-mono tracking-widest text-muted">
-              {document.format}
-            </span>
-            <span className="text-[10px] uppercase font-mono tracking-widest text-muted">
-              {t("sampledChunks", { count: inspection.chunkCount })}
-            </span>
+            <TagLabel>{document.format}</TagLabel>
+            <TagLabel>{t("sampledChunks", { count: inspection.chunkCount })}</TagLabel>
             {document.sourceUrl && (
               <a href={document.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 text-[13px] text-brand hover:underline break-all">
                 <span>{document.sourceUrl}</span>
@@ -113,7 +100,7 @@ export function KnowledgeDocumentContent({
             type="button"
             onClick={handleRetry}
             disabled={isRetrying}
-            className="h-9 px-4 rounded-[8px] border border-warning/20 bg-warning/10 text-warning text-[13px] font-semibold flex items-center justify-center gap-2 w-fit disabled:opacity-50"
+            className={buttonClasses("outline")}
           >
             {isRetrying ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wrench className="w-4 h-4" />}
             {t("retryIngestion")}
@@ -121,90 +108,100 @@ export function KnowledgeDocumentContent({
         }
       />
 
-      {retryError && (
-        <div className="rounded-[8px] border border-destructive/20 bg-destructive/10 px-4 py-3 text-[13px] text-destructive">
-          {retryError}
-        </div>
-      )}
+      {retryError && <Notice tone="problem">{retryError}</Notice>}
 
       {document.lastIngestionError && (
-        <section className="rounded-[8px] border border-destructive/25 bg-destructive/10 px-4 py-4 flex flex-col gap-3">
-          <div className="flex items-center gap-2 text-destructive">
-            <AlertTriangle className="w-4 h-4" />
-            <h2 className="text-[14px] font-semibold">{t("ingestionFailed")}</h2>
-          </div>
-          <pre className="text-[12px] text-destructive whitespace-pre-wrap break-words leading-relaxed">
-            {document.lastIngestionError}
-          </pre>
+        <section className="flex flex-col gap-3">
+          <Notice tone="problem">
+            <span className="flex flex-col gap-2">
+              <span className="font-medium">{t("ingestionFailed")}</span>
+              <span className="whitespace-pre-wrap break-words text-[12px] text-secondary">{document.lastIngestionError}</span>
+            </span>
+          </Notice>
           {hasEmbeddingConfigError && (
-            <div className="rounded-[8px] border border-warning/20 bg-warning/10 px-3 py-3 text-[13px] text-warning leading-relaxed">
+            <Notice
+              tone="warning"
+              action={
+                <Link href={modelsHref} className="text-[13px] font-medium text-foreground hover:text-brand">
+                  {t("openAiModels")}
+                </Link>
+              }
+            >
               {t("embeddingConfigIssue")}
-              <Link href={modelsHref} className="ml-2 font-semibold text-warning hover:underline">
-                {t("openAiModels")}
-              </Link>
-            </div>
+            </Notice>
           )}
         </section>
       )}
 
-      <section className="grid grid-cols-1 xl:grid-cols-3 gap-3">
-        <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-4 py-3 flex flex-col gap-2">
-          <div className="text-[10px] uppercase tracking-widest font-mono text-muted">{t("storedEmbedding")}</div>
-          <div className="text-[13px] text-foreground font-semibold">{document.embeddingModelId || t("noStoredModel")}</div>
-          <div className="text-[11px] text-secondary font-mono break-all">{document.embeddingProviderModelId || t("noProviderModel")}</div>
-          <div className="text-[11px] text-muted">{document.embeddingDimensions ? t("dimensions", { count: document.embeddingDimensions }) : t("noDimensionsStored")}</div>
-        </div>
-        <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-4 py-3 flex flex-col gap-2">
-          <div className="text-[10px] uppercase tracking-widest font-mono text-muted">{t("activeEmbedding")}</div>
-          <div className="text-[13px] text-foreground font-semibold">{inspection.activeEmbeddingModel?.modelId || t("noActiveModel")}</div>
-          <div className="text-[11px] text-secondary font-mono break-all">{inspection.activeEmbeddingModel?.providerModelId || t("noProviderModel")}</div>
-          <div className="text-[11px] text-muted">{inspection.activeEmbeddingModel?.embeddingDimensions ? t("dimensions", { count: inspection.activeEmbeddingModel.embeddingDimensions }) : t("noDimensionsResolved")}</div>
-        </div>
-        <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-4 py-3 flex flex-col gap-2">
-          <div className="text-[10px] uppercase tracking-widest font-mono text-muted">{t("timeline")}</div>
-          <div className="flex flex-col gap-1 text-[11px] text-secondary font-mono">
-            <span>{t("created", { date: formatDate(document.createdAt) })}</span>
-            {document.lastQueuedAt && <span>{t("queued", { date: formatDate(document.lastQueuedAt) })}</span>}
-            {document.lastIngestionStartedAt && <span>{t("started", { date: formatDate(document.lastIngestionStartedAt) })}</span>}
-            {document.lastIngestedAt && <span>{t("fresh", { date: formatDate(document.lastIngestedAt) })}</span>}
-          </div>
-        </div>
-      </section>
+      <FactsList
+        className="border border-line px-5 py-4"
+        facts={[
+          {
+            label: t("storedEmbedding"),
+            value: (
+              <span className="flex flex-col gap-1">
+                <span className="font-semibold">{document.embeddingModelId || t("noStoredModel")}</span>
+                <span className="text-[12px] text-secondary break-all">{document.embeddingProviderModelId || t("noProviderModel")}</span>
+                <span className="text-[12px] text-muted">{document.embeddingDimensions ? t("dimensions", { count: document.embeddingDimensions }) : t("noDimensionsStored")}</span>
+              </span>
+            ),
+          },
+          {
+            label: t("activeEmbedding"),
+            value: (
+              <span className="flex flex-col gap-1">
+                <span className="font-semibold">{inspection.activeEmbeddingModel?.modelId || t("noActiveModel")}</span>
+                <span className="text-[12px] text-secondary break-all">{inspection.activeEmbeddingModel?.providerModelId || t("noProviderModel")}</span>
+                <span className="text-[12px] text-muted">{inspection.activeEmbeddingModel?.embeddingDimensions ? t("dimensions", { count: inspection.activeEmbeddingModel.embeddingDimensions }) : t("noDimensionsResolved")}</span>
+              </span>
+            ),
+          },
+          {
+            label: t("timeline"),
+            value: (
+              <span className="flex flex-col gap-1 text-[12px] text-secondary">
+                <span>{t("created", { date: formatDate(document.createdAt) })}</span>
+                {document.lastQueuedAt && <span>{t("queued", { date: formatDate(document.lastQueuedAt) })}</span>}
+                {document.lastIngestionStartedAt && <span>{t("started", { date: formatDate(document.lastIngestionStartedAt) })}</span>}
+                {document.lastIngestedAt && <span>{t("fresh", { date: formatDate(document.lastIngestedAt) })}</span>}
+              </span>
+            ),
+          },
+        ]}
+      />
 
-      <section className="rounded-[8px] border border-warning/20 bg-warning/10 px-4 py-3 flex gap-3 text-warning">
-        <Database className="w-4 h-4 mt-0.5 shrink-0" />
-        <p className="text-[13px] leading-relaxed">{inspection.safetyNotice}</p>
-      </section>
+      <Notice tone="warning">
+        <span className="flex items-start gap-3">
+          <Database className="w-4 h-4 mt-0.5 shrink-0 text-muted" aria-hidden="true" />
+          <span>{inspection.safetyNotice}</span>
+        </span>
+      </Notice>
 
       {inspection.embeddingDrift && (
-        <section className="rounded-[8px] border border-warning/20 bg-warning/10 px-4 py-4 flex flex-col gap-3 text-warning">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4" />
-            <h2 className="text-[14px] font-semibold">{t("driftDetected")}</h2>
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-[11px] font-mono text-warning/80">
-            <div>{t("driftStored", { model: inspection.embeddingDrift.storedModelId || t("unknown"), dims: inspection.embeddingDrift.storedDimensions || "?" })}</div>
-            <div>{t("driftActive", { model: inspection.embeddingDrift.activeModelId, dims: inspection.embeddingDrift.activeDimensions || "?" })}</div>
-          </div>
-        </section>
+        <Notice tone="warning">
+          <span className="flex flex-col gap-2">
+            <span className="font-medium">{t("driftDetected")}</span>
+            <span className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-[12px] text-secondary">
+              <span>{t("driftStored", { model: inspection.embeddingDrift.storedModelId || t("unknown"), dims: inspection.embeddingDrift.storedDimensions || "?" })}</span>
+              <span>{t("driftActive", { model: inspection.embeddingDrift.activeModelId, dims: inspection.embeddingDrift.activeDimensions || "?" })}</span>
+            </span>
+          </span>
+        </Notice>
       )}
 
-      <section className="rounded-[8px] border border-border-dim bg-white/[0.02] px-4 py-4 flex flex-col gap-3">
-        <div className="flex items-center gap-2 text-secondary">
-          <History className="w-4 h-4" />
-          <h2 className="text-[14px] font-semibold text-foreground">{t("historyTitle")}</h2>
-        </div>
+      <section className="flex flex-col gap-[22px]">
+        <SectionBar number={1} icon={<History />} title={t("historyTitle")} />
         {inspection.history.length === 0 ? (
           <div className="text-[13px] text-secondary">{t("noEvents")}</div>
         ) : (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-x-6">
             {inspection.history.map((event) => (
-              <div key={`${event.actionType}-${event.timestamp}`} className="rounded-[8px] border border-border-dim bg-black/20 px-3 py-2 flex flex-col gap-1">
+              <div key={`${event.actionType}-${event.timestamp}`} className="border-b border-line-faint py-2.5 flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-3">
-                  <div className="text-[12px] font-semibold text-foreground">{event.actionType.toLowerCase().replaceAll("_", " ")}</div>
+                  <div className="text-[13px] font-medium text-foreground first-letter:uppercase">{event.actionType.toLowerCase().replaceAll("_", " ")}</div>
                   <Clock3 className="w-3.5 h-3.5 text-muted shrink-0" />
                 </div>
-                <div className="flex flex-wrap gap-2 text-[10px] uppercase tracking-widest font-mono text-muted">
+                <div className="flex flex-wrap gap-2 text-[12px] text-muted">
                   <span>{formatDate(event.timestamp)}</span>
                   {event.actorEmail && <span>{event.actorEmail}</span>}
                 </div>
@@ -214,28 +211,25 @@ export function KnowledgeDocumentContent({
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-[14px] font-semibold text-foreground">{t("chunksTitle")}</h2>
-          <span className="text-[11px] uppercase tracking-widest font-mono text-muted">{t("chunksShown", { count: inspection.chunks.length })}</span>
-        </div>
+      <section className="flex flex-col gap-[22px]">
+        <SectionBar
+          number={2}
+          title={t("chunksTitle")}
+          action={<TagLabel>{t("chunksShown", { count: inspection.chunks.length })}</TagLabel>}
+        />
         {inspection.chunks.length === 0 ? (
-          <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-4 py-5 text-[13px] text-secondary">
+          <div className="text-[13px] text-secondary">
             {t("noChunks")}
           </div>
         ) : (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
             {inspection.chunks.map((chunk) => (
-              <div key={chunk.chunkId} className="rounded-[8px] border border-border-dim bg-black/20 px-4 py-3 flex flex-col gap-2 min-w-0">
-                <div className="flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-widest font-mono text-muted">
-                  <span>{t("chunkNumber", { number: chunk.index + 1 })}</span>
-                  <span>{t("chars", { count: chunk.characterCount })}</span>
-                  <span>{t("dimensions", { count: chunk.embeddingDimensions })}</span>
-                </div>
-                <pre className="text-[12px] text-secondary whitespace-pre-wrap break-words leading-relaxed max-h-52 overflow-auto">
-                  {chunk.preview}
-                </pre>
-              </div>
+              <CodeBlock
+                key={chunk.chunkId}
+                className="max-h-64 min-w-0"
+                label={`${t("chunkNumber", { number: chunk.index + 1 })} · ${t("chars", { count: chunk.characterCount })} · ${t("dimensions", { count: chunk.embeddingDimensions })}`}
+                value={chunk.preview}
+              />
             ))}
           </div>
         )}

@@ -118,6 +118,11 @@ export function less(row: ListRow, taken: ListRow): ListRow {
   for (const key of ["visits", "engaged", "seconds", "views", "purchases", "revenue", "people", "newPeople", "length"] as const) out[key] = minus(key);
   for (const [event, count] of row.counts) out.counts.set(event, Math.max(0, count - (taken.counts.get(event) ?? 0)));
   for (const [event, value] of row.values) out.values.set(event, Math.max(0, value - (taken.values.get(event) ?? 0)));
+  // Each event's own visits and times too, where the row keeps them: without them both were read from Google's one count,
+  // and a list didn't add up to its square on the conversions map (18 December 2026).
+  for (const unit of ["eventVisits", "eventTimes"] as const) {
+    for (const [event, count] of row[unit] ?? []) out[unit]!.set(event, Math.max(0, count - (taken[unit]?.get(event) ?? taken.counts.get(event) ?? 0)));
+  }
   return out;
 }
 

@@ -19,6 +19,7 @@ import { StoryKicker } from "../../news/_components/NewsStory";
 import { AskAboutArticle, HelpfulWhole, helpfulStory, type HelpfulArticle } from "../_components/HelpfulArticle";
 import { useCountReading } from "../../_learn/useReading";
 import { useOwnWebsite } from "../../_learn/useOwnWebsite";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * One Helpful content article on its own page (docs/plans/active/insights-
@@ -47,7 +48,7 @@ export default function HelpfulArticlePage() {
     return (
       <>
         <Header />
-        <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+        <LoadingBlock className="h-24" />
       </>
     );
   }

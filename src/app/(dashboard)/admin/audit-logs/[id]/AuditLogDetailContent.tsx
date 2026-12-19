@@ -1,10 +1,12 @@
 "use client";
 
-import { ArrowLeft, ShieldAlert } from "lucide-react";
-import Link from "next/link";
+import { ShieldAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { BackRow, PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { FactsList } from "@/src/ui/components/screens/FactsList";
+import { CodeBlock } from "@/src/ui/components/screens/CodeBlock";
+import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 
 export type AuditLogRow = {
   _id: string;
@@ -38,13 +40,7 @@ export default function AuditLogDetailContent({ id, logs }: { id: string; logs: 
 
   return (
     <div className="flex flex-col gap-6 w-full antialiased pb-20">
-      <Link
-        href="/admin/governance/audit-trail"
-        className="flex items-center gap-2 text-[13px] text-secondary hover:text-foreground transition-colors w-fit group"
-      >
-        <ArrowLeft className="w-4 h-4 group-hover:-translate-x-1 transition-transform" />
-        {t("back")}
-      </Link>
+      <BackRow label={t("back")} href="/admin/governance/audit-trail" />
 
       {log ? (
         <div className="flex flex-col gap-8 mt-4">
@@ -54,41 +50,24 @@ export default function AuditLogDetailContent({ id, logs }: { id: string; logs: 
             description={t("subtitle", { id: log._id })}
           />
 
-          <div className="p-8 rounded-[24px] bg-card/40 backdrop-blur-2xl border border-border-dim shadow-sm flex flex-col gap-6">
-            <div className="grid grid-cols-2 gap-8">
-              <div className="flex flex-col gap-1">
-                <span className="text-[11px] uppercase tracking-widest font-mono text-muted mb-1">{t("eventSignature")}</span>
-                <span className="text-[12px] font-mono tracking-widest text-foreground bg-foreground/5 w-fit px-2 py-1 rounded-[4px] border border-border-dim">{log.actionType}</span>
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-[11px] uppercase tracking-widest font-mono text-muted mb-1">{t("timestamp")}</span>
-                <span className="text-[14px] text-secondary font-medium mt-1">{new Date(log.timestamp).toUTCString().replace("GMT", "UTC")}</span>
-              </div>
-              <div className="flex flex-col gap-1 mt-2">
-                <span className="text-[11px] uppercase tracking-widest font-mono text-muted mb-1">{t("executionActor")}</span>
-                <span className="text-[14px] text-secondary font-medium">{log.actorName}</span>
-              </div>
-              <div className="flex flex-col gap-1 mt-2">
-                <span className="text-[11px] uppercase tracking-widest font-mono text-muted mb-1">{t("targetObject")}</span>
-                <span className="text-[13px] font-mono text-secondary mt-1">{log.entityId || t("unboundContext")}</span>
-              </div>
-            </div>
-            <div className="flex flex-col gap-2 mt-4 pt-6 border-t border-border-dim/50">
-              <span className="text-[11px] uppercase tracking-widest font-mono text-muted mb-1">{t("decryptedPayload")}</span>
-              <div className="bg-black/20 backdrop-blur-xl p-6 rounded-[16px] border border-border-dim/50 shadow-inner overflow-x-auto custom-scrollbar">
-                <pre className="text-[13px] text-secondary font-mono whitespace-pre-wrap leading-relaxed">
-                  {log.metadata ? JSON.stringify(JSON.parse(log.metadata), null, 2) : t("noMetadata")}
-                </pre>
-              </div>
-            </div>
-          </div>
+          {/* The record's facts, each name over its value, and the raw record in the kit's code block: no box behind
+              either (docs/design-system/components/CodeBlock). */}
+          <FactsList
+            columns={2}
+            facts={[
+              { label: t("eventSignature"), value: <span className="font-mono text-[12px]">{log.actionType}</span> },
+              { label: t("timestamp"), value: new Date(log.timestamp).toUTCString().replace("GMT", "UTC") },
+              { label: t("executionActor"), value: log.actorName },
+              { label: t("targetObject"), value: log.entityId ? <span className="font-mono text-[12px]">{log.entityId}</span> : t("unboundContext") },
+            ]}
+          />
+          <CodeBlock
+            label={t("decryptedPayload")}
+            value={log.metadata ? JSON.stringify(JSON.parse(log.metadata), null, 2) : t("noMetadata")}
+          />
         </div>
       ) : (
-        <div className="p-12 text-center flex flex-col items-center gap-4 border border-border-dim rounded-[24px] bg-card/40 mt-8">
-          <ShieldAlert className="w-12 h-12 text-muted" />
-          <span className="text-[14px] font-medium text-foreground">{t("error.title")}</span>
-          <p className="text-[13px] text-muted max-w-sm leading-relaxed">{t("error.message")}</p>
-        </div>
+        <HakkenEmptyState icon={ShieldAlert} title={t("error.title")} description={t("error.message")} />
       )}
     </div>
   );

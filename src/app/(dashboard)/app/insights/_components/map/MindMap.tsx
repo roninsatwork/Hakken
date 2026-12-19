@@ -143,7 +143,7 @@ export function MindMap({ model, siteId, keep }: { model: TopicsModel; siteId: s
 
             {/* You, in the middle. */}
             {/* You, in the middle: your pages open from it (Anthony, 6 December 2026: "always the detail"). */}
-            <Link href={yourPagesHref(siteId)} className="absolute flex items-center gap-2 rounded-[8px] bg-hover px-3 py-2 hover:bg-foreground/10" style={{ left: middle - CENTRE_W / 2, top: centreY - 20, width: CENTRE_W }}>
+            <Link href={yourPagesHref(siteId)} className="absolute flex items-center gap-2 bg-hover px-3 py-2 hover:bg-foreground/10" style={{ left: middle - CENTRE_W / 2, top: centreY - 20, width: CENTRE_W }}>
               <SiteMark host={host} owned small />
               <span className="truncate text-[13px] font-medium text-foreground">{host}</span>
             </Link>
@@ -168,7 +168,7 @@ export function MindMap({ model, siteId, keep }: { model: TopicsModel; siteId: s
                     {/* The box opens and closes its topics, as signed off; its name opens the group's own page. */}
                     <div
                       onClick={() => setOpen(toggled(open, subject.key))}
-                      className="absolute flex cursor-pointer flex-col gap-1.5 rounded-[8px] bg-hover px-3 py-2 text-left hover:bg-foreground/10"
+                      className="absolute flex cursor-pointer flex-col gap-1.5 bg-hover px-3 py-2 text-left hover:bg-foreground/10"
                       style={{ left: subjectX, top: y - 26, width: SUBJECT_W }}
                     >
                       <span className="flex items-center gap-1.5">
@@ -191,7 +191,7 @@ export function MindMap({ model, siteId, keep }: { model: TopicsModel; siteId: s
                             key="more"
                             variant="ghost"
                             onClick={() => setWhole((now) => new Set([...now, subject.key]))}
-                            className={`absolute flex items-center rounded-[6px] px-1.5 py-0 text-[13px] font-normal text-info hover:bg-hover hover:text-info ${left ? "justify-end" : ""}`}
+                            className={`absolute flex items-center px-1.5 py-0 text-[13px] font-normal text-info hover:bg-hover hover:text-info ${left ? "justify-end" : ""}`}
                             style={{ left: x, top: leafY - 11, width: leafW, height: 22 }}
                           >
                             {t("moreTopics", { count: leaf.more })}
@@ -205,7 +205,7 @@ export function MindMap({ model, siteId, keep }: { model: TopicsModel; siteId: s
                           {/* A topic has no page of its own since 9 December 2026: its group's name above opens the group. */}
                           <div
                             {...bind(topic.id)}
-                            className={`absolute flex items-center gap-2.5 rounded-[6px] px-1.5 ${left ? "text-right" : ""}`}
+                            className={`absolute flex items-center gap-2.5 px-1.5 ${left ? "text-right" : ""}`}
                             style={{ left: x, top: leafY - 11, width: leafW, height: 22, flexDirection: left ? "row-reverse" : "row" }}
                           >
                             <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">{topic.name}</span>

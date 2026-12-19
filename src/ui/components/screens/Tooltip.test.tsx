@@ -69,4 +69,30 @@ describe("Tooltip below a table's heading", () => {
     expect(tip.className).toContain("top-full");
     expect(tip.style.transform).toContain(", 0)");
   });
+
+  it("goes above in a table's last row, where the box would cut it off, and stays below where there's room", () => {
+    const original = HTMLElement.prototype.getBoundingClientRect;
+    const at = (top: number, height: number) => ({ left: 100, right: 300, width: 200, top, height, bottom: top + height, x: 100, y: top, toJSON: () => ({}) }) as DOMRect;
+    let controlTop = 460;
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      if (this.getAttribute("role") === "tooltip") return at(controlTop + 28, 80);
+      if (this.dataset.testid === "table") return at(0, 500);
+      return at(controlTop, 20);
+    };
+    try {
+      const tipAt = (top: number) => {
+        controlTop = top;
+        const { unmount } = render(
+          <div data-testid="table" style={{ overflowX: "auto" }}><Tooltip side="below" label="What the eye writes" shown><button type="button">i</button></Tooltip></div>,
+        );
+        const transform = screen.getByRole("tooltip").style.transform;
+        unmount();
+        return transform;
+      };
+      expect(tipAt(460)).toContain(", -100%)");
+      expect(tipAt(100)).toContain(", 0)");
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = original;
+    }
+  });
 });

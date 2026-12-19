@@ -176,9 +176,9 @@ function DistrictGame({
   return (
     <div
       ref={frame}
-      className={`${styles.frame} overflow-hidden rounded-2xl border border-border-dim bg-background`}
+      className={`${styles.frame} overflow-hidden border border-line bg-background`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-dim bg-card px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-sidebar px-4 py-3">
         <div>
           <p className="text-xs uppercase tracking-widest text-secondary">
             {t("firstPerson")}
@@ -245,7 +245,7 @@ function DistrictGame({
           className="h-full w-full outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand"
         />
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-2 sm:gap-4 sm:p-4">
-          <div className="rounded-xl border border-border-dim bg-background/85 px-3 py-2 text-foreground sm:px-4 sm:py-3 backdrop-blur-sm">
+          <div className="border border-line bg-background/85 px-3 py-2 text-foreground sm:px-4 sm:py-3 ">
             <p className="text-[10px] uppercase tracking-widest text-secondary">
               {state.seals === 3 ? heist("escapeObjective") : t("objective")}
             </p>
@@ -267,7 +267,7 @@ function DistrictGame({
               <div
                 role="status"
                 data-testid="pickup-confirmation"
-                className="pointer-events-none absolute left-1/2 top-28 max-w-sm sm:top-6 -translate-x-1/2 rounded-xl border border-border-dim bg-background/95 px-5 py-3 text-center text-sm font-semibold text-foreground shadow-lg"
+                className="pointer-events-none absolute left-1/2 top-28 max-w-sm sm:top-6 -translate-x-1/2 border border-line bg-background/95 px-5 py-3 text-center text-sm font-semibold text-foreground "
               >
                 {t(notice.kind, { count: state.seals })}
               </div>
@@ -275,7 +275,7 @@ function DistrictGame({
             {pickup && (
               <div
                 data-testid="pickup-label"
-                className={`pointer-events-none absolute left-1/2 top-[60%] max-w-xs -translate-x-1/2 rounded-xl border bg-background/90 px-4 py-2 text-center text-sm ${pickup === "spirit" ? "border-info text-info" : "border-success text-success"}`}
+                className={`pointer-events-none absolute left-1/2 top-[60%] max-w-xs -translate-x-1/2 border bg-background/90 px-4 py-2 text-center text-sm ${pickup === "spirit" ? "border-info text-info" : "border-success text-success"}`}
               >
                 <p className="font-semibold">
                   {t(
@@ -291,9 +291,9 @@ function DistrictGame({
                 </p>
               </div>
             )}
-            <span className="pointer-events-none absolute left-1/2 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/80" />
+            <span className="pointer-events-none absolute left-1/2 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 bg-foreground/80" />
             <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-3 p-4">
-              <div className="rounded-xl bg-background/85 px-4 py-3 text-sm text-foreground backdrop-blur-sm">
+              <div className="bg-background/85 px-4 py-3 text-sm text-foreground ">
                 <p className="flex items-center gap-2">
                   <Zap className="h-4 w-4 text-warning" />
                   {state.dashCooldown > 0
@@ -307,7 +307,7 @@ function DistrictGame({
               <div
                 data-testid="spirit-power-status"
                 role="status"
-                className={`max-w-xs rounded-xl border bg-background/90 px-4 py-3 ${state.spiritSeconds > 0 ? "border-info text-info" : "border-border-dim text-secondary"}`}
+                className={`max-w-xs border bg-background/90 px-4 py-3 ${state.spiritSeconds > 0 ? "border-info text-info" : "border-line text-secondary"}`}
               >
                 <p className="flex items-center gap-2">
                   <Flame className="h-5 w-5 shrink-0" />
@@ -333,11 +333,11 @@ function DistrictGame({
         )}
         {playing && !error && <TouchControls game={game} />}
         {(!playing || error) && (
-          <div className="absolute inset-0 flex items-center justify-center bg-background/35 p-4 backdrop-blur-[2px]">
+          <div className="absolute inset-0 flex items-center justify-center bg-background/35 p-4 ">
             <div
               role="region"
               aria-label={t("gameMenu")}
-              className="max-w-md rounded-2xl border border-border-dim bg-background/95 p-6 text-center shadow-2xl sm:p-8"
+              className="max-w-md border border-line bg-background/95 p-6 text-center sm:p-8"
             >
               <p className="mb-2 text-xs uppercase tracking-[0.25em] text-secondary">
                 {t("title")}
@@ -421,7 +421,7 @@ function DistrictGame({
           </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border-dim px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line px-4 py-3">
         <p className="text-xs text-secondary">{t("controls")}</p>
         <div className="flex flex-wrap items-center gap-4">
           <label className="flex items-center gap-2 text-xs text-secondary">
@@ -432,7 +432,7 @@ function DistrictGame({
               onChange={(e) =>
                 onPreferences({ quality: e.target.value as GraphicsQuality })
               }
-              className="rounded-lg border border-border-dim bg-card px-2 py-1 text-foreground"
+              className="border border-line bg-sidebar px-2 py-1 text-foreground"
             >
               <option value="quiet">{t("graphicsQuiet")}</option>
               <option value="balanced">{t("graphicsBalanced")}</option>
@@ -498,7 +498,7 @@ export default function FirstPersonCanvas() {
       {allEscaped && (
         <div
           role="status"
-          className="rounded-xl border border-success/40 bg-success/10 px-5 py-4 text-success"
+          className="border border-success/40 bg-success/10 px-5 py-4 text-success"
         >
           <p className="font-semibold">{t("campaignComplete")}</p>
           <p className="mt-1 text-sm">

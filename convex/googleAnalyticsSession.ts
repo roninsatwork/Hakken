@@ -29,6 +29,8 @@ export type Session = {
   stopped: string | null;
   /** What is left of the website's allowances, as Google counted them on its last answer (SF18); null before one. */
   quota: QuotaLeft | null;
+  /** What is left of the website's allowance for funnels, which Google counts apart from every other report's; unset before one. */
+  funnelQuota?: QuotaLeft | null;
 };
 
 /** A session's start: its sign-in, and what Google last said is left while it holds (`googleAnalyticsQuota.ts`). */
@@ -75,12 +77,15 @@ export async function askRealtime(session: Session, property: string, live: Real
 
 /**
  * Who did an event and then one of others (§18.6.5), asked as every report is: its sign-in renewed, Google waited for
- * when busy. A collection's funnel (`budgeted`, ga-conversions-visitors-plan.md CV4) keeps to the run's budget; one
- * asked from an event's screen does not: what is kept back is for it (SF17).
+ * when busy. A collection's funnel (`budgeted`, ga-conversions-visitors-plan.md CV4) keeps to the run's budget, and to the
+ * same share of the allowance Google gives funnels alone (18 December 2026).
  */
 export async function askFunnel(session: Session, property: string, funnel: FunnelAsk, budgeted = false): Promise<{ ok: true; did: number; then: number; narrowed?: true } | GoogleFailure> {
   return await retried(session, async (token) => {
+    const spent = budgeted ? overBudget(session.funnelQuota ?? null, false) : null;
+    if (spent) return { answer: { ok: false, reason: "BUDGET", status: 0, detail: spent } as GoogleFailure, requests: 0 };
     const answer = await runFunnelReport(token, property, funnel);
+    if (answer.ok && answer.quota) session.funnelQuota = answer.quota;
     // Asked again the old way when Google refused a step held to its own addresses: two asks.
     return { answer, requests: answer.ok && answer.narrowed ? 2 : 1 };
   }, { budgeted });

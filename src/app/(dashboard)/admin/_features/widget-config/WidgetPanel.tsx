@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 
 type WidgetPanelProps = {
   children: ReactNode;
@@ -8,12 +9,11 @@ type WidgetPanelProps = {
 
 export function WidgetPanel({ children, description, title }: WidgetPanelProps) {
   return (
-    <div className="flex flex-col gap-6 p-6 md:p-8 rounded-[20px] bg-sidebar/40 border border-border-dim shadow-sm backdrop-blur-xl">
-      <div className="border-b border-border-dim pb-4 mb-2">
-        <h2 className="text-[18px] font-bold text-foreground">{title}</h2>
-        <p className="text-[13px] text-secondary mt-1">{description}</p>
-      </div>
+    // The kit's settings section: its name in a bar between two thin lines, then what it holds, with no box behind it
+    // (docs/design-system/components/SettingsCard).
+    <SettingsCard title={title} className="gap-6">
+      <p className="-mt-3 text-[13px] text-secondary">{description}</p>
       {children}
-    </div>
+    </SettingsCard>
   );
 }

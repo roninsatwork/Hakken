@@ -4,17 +4,20 @@
 page-header: Volatility
 figures
   figure: Latest day, # Oct
-  figure: During Google's update
-  figure: Moved # places or more
-  figure: Clicks, last # days to # Oct
-chart-card: Volatility, day by day
+  figure: During update
+  figure: Big movers
+  figure: Clicks, # days
+chart-card
+  section-bar: Volatility, day by day
   filter: Show
+  filter: Google updates
+table-download
+  download: Download all (CSV)
+table-controls
+  search: Search keywords…
+  filter: Searches
+  filter: Up or down
 table: Keyword | Position | Moved | Clicks
   table-bar
-    download: Download all (CSV)
-  table-controls
-    search: Search keywords…
-    filter: Searches
-    filter: Up or down
   table-footer
     select: Rows per page

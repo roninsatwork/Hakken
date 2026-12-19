@@ -4,16 +4,16 @@
 page-header: Past lookups
 select: Keyword research
 figures
-  figure: Keywords looked up
+  figure: Looked up
   figure: Top #
   figure: Not in the top #
   figure: Easy to reach
+table-download
+  download: Download CSV
+table-controls
+  search: Find a keyword…
+  filter: Country
+  filter: Search intent
 table: Keyword | Volume | KD | Position | Looked up
-  table-bar
-    download: Download CSV
-  table-controls
-    search: Find a keyword…
-    filter: Country
-    filter: Search intent
   table-footer
     select: Rows per page

@@ -1,13 +1,14 @@
 "use client";
 
-import type { FunctionReturnType } from "convex/server";
+import type { FunctionArgs, FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
 import { useSiteParam } from "../../../sites/_components/useSiteParam";
-import type { api } from "@/convex/_generated/api";
+import { api } from "@/convex/_generated/api";
+import { together, updatesAsked, type UpdateLine } from "@/src/ui/components/charts/ChartUpdates";
 import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE } from "@/src/ui/components/charts/chartPalette";
 import { DaysChart, type DaysLine } from "@/src/ui/components/screens/DaysChart";
 import { formatDayInWords, formatNumber } from "../../../sites/_components/siteFormat";
-import type { ActionRead } from "../pages/useActionRead";
+import type { ActionRead } from "@/src/hooks/useActionRead";
 
 export type PairDaysRead = ActionRead<FunctionReturnType<typeof api.insightsCannibalisation.pairDays>>;
 /** What the chart draws, kept in the address (`show`) so a figure box can open it on its own figure. */
@@ -23,7 +24,9 @@ const DAY_STEP_MOST = 45;
  * two share or the ones `lead` says. When the lines cross, Google swapped one page for the other. It reads the days
  * Search Console keeps a day at a time, the last 90, and says so when the dates reach further back.
  */
-export function WhichPageChart({ title, lead, read, a, b, host, exportName }: {
+export function WhichPageChart({ ask, title, lead, read, a, b, host, exportName }: {
+  /** What the read was asked, for its Google updates. */
+  ask: FunctionArgs<typeof api.insightsCannibalisation.pairDays>;
   title: string;
   lead: string;
   read: PairDaysRead;
@@ -34,6 +37,7 @@ export function WhichPageChart({ title, lead, read, a, b, host, exportName }: {
   exportName: string;
 }) {
   const t = useTranslations("insights.cannibalisation.chart");
+  const tu = useTranslations("sites.googleUpdates");
   const tc = useTranslations("searchConsole.competing.chart");
   const [show, setShow] = useSiteParam<Show>("show", "impressions", SHOWS);
   const tColumns = useTranslations("insights.cannibalisation.columns");
@@ -54,11 +58,18 @@ export function WhichPageChart({ title, lead, read, a, b, host, exportName }: {
     ...(cutFrom ? [t("cut", { day: formatDayInWords(cutFrom) })] : []),
     ...(show === "position" ? [tc("positionHint")] : []),
   ].filter(Boolean).join(" ");
+  const updateLines: UpdateLine[] = ([["a", a], ["b", b]] as const).map(([side, noun]) => ({
+        key: side, noun, moves: show === "position" ? "places" : "count",
+        count: (parts) => parts[`${side}:${show === "position" ? "placed" : show}`] ?? 0,
+        ...(show === "position" ? { per: (parts: Record<string, number>) => parts[`${side}:impressions`] ?? 0 } : {}),
+        say: show === "position" ? (value) => value.toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : formatNumber,
+      }));
   return (
     <DaysChart
       title={title}
       hint={hint}
       exportName={exportName}
+      updates={{ source: updatesAsked(api.insightsUpdateChanges.pairUpdates, ask), lines: updateLines, together: together(updateLines, tu("together")) }}
       csvDay={tc("day")}
       host={host}
       step={days.length > DAY_STEP_MOST ? "week" : "day"}

@@ -45,6 +45,7 @@ import {
   CHART_STRENGTH,
 } from "@/src/ui/components/charts/chartPalette";
 import { GoogleUpdateFrame, GoogleUpdateMarkers, googleKeyEntry, googleLegend, useGoogleUpdates, type GoogleUpdates } from "./GoogleUpdateMarkers";
+import { apartFrom } from "@/src/lib/tellApart";
 import { formatCompact, formatLogMark, formatMonthName, formatNumber, formatShortMonth } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 
 /**
@@ -290,7 +291,7 @@ export function SiteLineChart({
     <GoogleUpdateFrame google={google}>
       <ChartReveal replay={revealKey(data, xKey)}>
         <ResponsiveContainer width="100%" height={height} debounce={50}>
-          <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <ComposedChart data={data} margin={{ top: google.top(8), right: 8, bottom: 0, left: 0 }}>
             {filled ? (
               <defs>
                 <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
@@ -379,7 +380,7 @@ export function SiteStackedAreaChart({
     <GoogleUpdateFrame google={google}>
       <ChartReveal replay={revealKey(data, xKey)}>
         <ResponsiveContainer width="100%" height={height} debounce={50}>
-          <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <AreaChart data={data} margin={{ top: google.top(8), right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="text-border-dim" />
             <XAxis {...AXIS_PROPS} minTickGap={24} {...google.axis(xKey)} />
             <YAxis width={48} allowDecimals={false} tickFormatter={formatCompact} {...AXIS_PROPS} />
@@ -580,7 +581,7 @@ export function SiteBarChart({
             layout={horizontal ? "vertical" : "horizontal"}
             barSize={horizontal ? ALONG_BAR : undefined}
             barGap={horizontal ? ALONG_BAR_GAP : undefined}
-            margin={{ top: labels && !horizontal && (!stacked || wholes.length > 0) ? 20 : 8, right: labels && horizontal ? (stacked ? BAR_LABEL_ROOM : labelRoom) : 8, bottom: 0, left: horizontal ? 8 : 0 }}
+            margin={{ top: google.top(labels && !horizontal && (!stacked || wholes.length > 0) ? 20 : 8), right: labels && horizontal ? (stacked ? BAR_LABEL_ROOM : labelRoom) : 8, bottom: 0, left: horizontal ? 8 : 0 }}
           >
             {rowLines ? (
               <CartesianGrid vertical={false} horizontal horizontalCoordinatesGenerator={rowLines} stroke="currentColor" className="text-border-dim" />
@@ -591,7 +592,7 @@ export function SiteBarChart({
               <>
                 <XAxis type="number" {...scale} {...AXIS_PROPS} hide={unscaled} />
                 {ownScales.map((own) => <XAxis key={own} xAxisId={own} type="number" hide />)}
-                <YAxis type="category" dataKey={xKey} width={ALONG_NAMES} {...AXIS_PROPS} tick={<AlongTick />} interval={0} />
+                <YAxis type="category" dataKey={xKey} width={ALONG_NAMES} {...AXIS_PROPS} tick={<AlongTick names={data.map((row) => String(row[xKey]))} />} interval={0} />
               </>
             ) : (
               <>
@@ -614,7 +615,7 @@ export function SiteBarChart({
             <Tooltip
               active={google.open ? false : undefined}
               cursor={CHART_CURSOR}
-              content={readout ? <ChartReadoutTooltip title={google.readoutTitle} render={readout} /> : <ChartTooltip title={google.readoutTitle} formatValue={formatValue} seriesLabel={seriesLabel} />}
+              content={readout ? <ChartReadoutTooltip title={google.readoutTitle} render={readout} /> : <ChartTooltip title={google.readoutTitle} formatValue={formatValue} seriesLabel={seriesLabel} colourOf={highlight ? (row) => (highlight.rows(row) ? highlight.colour : undefined) : undefined} />}
             />
             {!keyless && (series.length > 1 || (google.shown && updateKey)) ? (
               <Legend wrapperStyle={{ fontSize: 12 }} itemSorter={inSeriesOrder(series)} content={updateKey ? googleLegend(google, { seriesShown: series.length > 1 }) : undefined} />
@@ -684,10 +685,22 @@ export function wrapName(name: string, most: number = ALONG_NAME_LETTERS): strin
   return [name.slice(0, cut).trim(), rest.length <= most ? rest : `${rest.slice(0, most - 1)}…`];
 }
 
-/** A name beside its bars along, on one line or two (`wrapName`), centred on its row. */
-export function AlongTick({ x, y, payload }: { x?: number; y?: number; payload?: { value: unknown } }) {
+/**
+ * A name's lines beside the others in its chart: names cut to the same two lines keep their start on the first and say how
+ * each ends on the second, "Alexander and Wilks…" over "Antique Brass - 32mm" (`tellApart.ts`, 18 December 2026).
+ */
+export function wrapAmong(name: string, names: readonly string[]): string[] {
+  const lines = wrapName(name);
+  const drawn = lines.join("\n");
+  const alike = names.filter((other) => other === name || wrapName(other).join("\n") === drawn);
+  const apart = new Set(alike).size > 1 ? apartFrom(alike, ALONG_NAME_LETTERS).get(name) : undefined;
+  return apart ? [`${lines[0].replace(/[-–—·|/\s]+$/, "").slice(0, ALONG_NAME_LETTERS - 1)}…`, apart.end] : lines;
+}
+
+/** A name beside its bars along, on one line or two (`wrapAmong`), centred on its row. */
+export function AlongTick({ x, y, payload, names = [] }: { x?: number; y?: number; payload?: { value: unknown }; names?: readonly string[] }) {
   if (x === undefined || y === undefined || !payload) return null;
-  const lines = wrapName(String(payload.value ?? ""));
+  const lines = wrapAmong(String(payload.value ?? ""), names);
   return (
     <text x={x} y={y} textAnchor="end" fontSize={11} fill="currentColor">
       {lines.map((line, index) => (
@@ -812,7 +825,7 @@ function BarLineChart({ data, series, line, xKey, height, scale, google, formatV
     <GoogleUpdateFrame google={google}>
       <ChartReveal replay={revealKey(data, xKey)} motion="rise">
         <ResponsiveContainer width="100%" height={height} debounce={50}>
-          <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <ComposedChart data={data} margin={{ top: google.top(8), right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="text-border-dim" />
             <XAxis {...AXIS_PROPS} minTickGap={12} {...google.axis(xKey)} />
             <YAxis yAxisId="bars" width={48} {...scale} {...AXIS_PROPS} />

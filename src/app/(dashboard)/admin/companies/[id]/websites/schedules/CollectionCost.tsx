@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
+import { SectionLabel } from "@/src/ui/components/screens/SectionLabel";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { dollars } from "../money";
 
@@ -29,9 +30,7 @@ export function CollectionCost({ companyId }: { companyId: Id<"companies"> }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-1">
-        <h2 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">
-          {t("title")}
-        </h2>
+        <SectionLabel>{t("title")}</SectionLabel>
         <p className="max-w-3xl text-[13px] text-secondary">{t("subtitle")}</p>
       </div>
 
@@ -45,7 +44,6 @@ export function CollectionCost({ companyId }: { companyId: Id<"companies"> }) {
           label={t("standalone")}
           value={dollars(spend.standaloneUsd)}
           detail={<span className="text-muted">{t("standaloneHint")}</span>}
-          emphasis
         />
         <Figure
           label={t("saving")}

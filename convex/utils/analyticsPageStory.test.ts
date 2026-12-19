@@ -50,6 +50,13 @@ describe("a page's story", () => {
     expect(nextOf(0, 0, [])).toEqual([]);
   });
 
+  test("a busy page whose next pages leave no room for its repeats says left or saw it again in one, and still adds up", () => {
+    // A shop's home page in November 2026: its bars added up to 10,175 of 8,020 views, and nobody ever left (18 December 2026).
+    const next = nextOf(8020, 4153, [row("~7h1", { views: 5000 }), row("~2", { views: 1308 })]);
+    expect(next.map((one) => [one.kind, one.views])).toEqual([["page", 5000], ["stayed", 1712], ["page", 1308]]);
+    expect(next.reduce((sum, one) => sum + one.views, 0)).toBe(8020);
+  });
+
   test("each source on its own line, with its pages, time, reading, people back and conversions (PS2)", () => {
     const google = channelKey("Organic Search", "google");
     const typed = channelKey("Direct", "(direct)");
@@ -64,6 +71,20 @@ describe("a page's story", () => {
       { key: google, channel: "Organic Search", source: "google", visits: 500, pages: 1.04, time: 38, read: 238 / 500, back: 0.05, conversions: 0, value: 0 },
       { key: typed, channel: "Direct", source: "(direct)", visits: 70, pages: 2.4, time: 112, read: null, back: 1, conversions: 1, value: 2000 },
     ]);
+  });
+
+  test("a source with half its visits folded away, and the folded line itself, don't say how many came back", () => {
+    const paid = channelKey("Paid Shopping", "google");
+    const shop = channelKey("Paid Shopping", "bing");
+    const others = channelKey("Paid Shopping", "(other)");
+    const teams = channelKey("Referral", "teams.example");
+    const rows = [row(paid, { visits: 500 }), row(shop, { visits: 313 }), row(others, { visits: 90 }), row(teams, { visits: 40 })];
+    const lines = sourcesOf(rows, [], [
+      row(joined(paid, "new"), { visits: 400 }), row(joined(paid, "returning"), { visits: 100 }), row(joined(shop, "returning"), { visits: 313 }),
+      row(joined(others, ""), { visits: 90 }), row(joined(teams, "returning"), { visits: 40 }),
+    ], [], () => ({ conversions: 0, value: 0 }), true);
+    // Nothing was folded from Referral, so everyone from its one source really did come back.
+    expect(lines.map((one) => [one.source, one.back])).toEqual([["google", 0.2], ["bing", null], ["(other)", null], ["teams.example", 1]]);
   });
 
   test("age and gender where Google can tell: shares of the readers it placed, the website's beside them, conversions in each (PS7)", () => {

@@ -40,7 +40,7 @@ function WikiWeekFigures({ companyId, waitingHref }: { companyId?: Id<"companies
     <section aria-label={t("title")} className="flex flex-col gap-3 pb-12">
       <SectionLabel>{t("title")}</SectionLabel>
       <FigureRow columns={3}>
-        <Figure label={t("pages")} value={week.pagesNew + week.pagesImproved} />
+        <Figure label={t("pagesShort")} about={t("pages")} value={week.pagesNew + week.pagesImproved} />
         {companyId ? <Figure label={t("answered")} value={week.answered} /> : null}
         {companyId ? <Figure label={t("unanswered")} value={week.unanswered} /> : null}
         <Figure label={t("staffRuns")} value={week.staffRuns} />

@@ -1,6 +1,6 @@
-import { datedRow, type DatedRow } from "../../sites/_components/datedRows";
+import { datedRow, partMonth, type DatedRow } from "../../sites/_components/datedRows";
 import { formatMonth, formatShortDay } from "../../sites/_components/siteFormat";
-import { coarserThanStep, daysSpanned, stepKey } from "./stepScale";
+import { coarserThanStep, daysSpanned, splitAtMonths, stepKey } from "./stepScale";
 import type { Step } from "./useAnalytics";
 
 /**
@@ -55,7 +55,7 @@ export function beforeOver(points: readonly CostPoint[], from: string, to: strin
 /** The chart's rows: this period's points into the step chosen, dated by their first day, each with the days before's. */
 export function visitsPerConversion(now: readonly CostPoint[], before: readonly CostPoint[] | null, step: Step): CostRow[] {
   const buckets = new Map<string, { first: string; last: string; visits: number; conversions: number }>();
-  for (const point of [...now].sort((left, right) => left.day.localeCompare(right.day))) {
+  for (const point of splitAtMonths(step, now).sort((left, right) => left.day.localeCompare(right.day))) {
     const key = stepKey(step, point.day, point.lastDay);
     const bucket = buckets.get(key) ?? { first: point.day, last: point.day, visits: 0, conversions: 0 };
     const last = point.lastDay ?? point.day;
@@ -76,6 +76,6 @@ export function visitsPerConversion(now: readonly CostPoint[], before: readonly 
       conversionsBefore: laid ? Math.round(laid.conversions) : null,
       perConversionBefore: laid ? perConversion(laid.visits, laid.conversions) : null,
     };
-    return datedRow({ day: step === "month" ? `${key}-01` : bucket.first, lastDay: bucket.last }, values, step === "month" ? formatMonth(key) : formatShortDay(bucket.first)) as CostRow;
+    return datedRow({ day: step === "month" ? `${key}-01` : bucket.first, lastDay: bucket.last, ...partMonth(step, key, bucket.first, bucket.last) }, values, step === "month" ? formatMonth(key) : formatShortDay(bucket.first)) as CostRow;
   });
 }

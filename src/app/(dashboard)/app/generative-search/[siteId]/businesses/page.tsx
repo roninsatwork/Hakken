@@ -94,6 +94,7 @@ function sharesOf(data: Share, steps: readonly number[], engines: readonly numbe
  */
 export default function GenerativeBusinessesPage() {
   const t = useTranslations("generativeSearch.businesses");
+  const tChange = useTranslations("ui.change");
   const ts = useTranslations("generativeSearch.share");
   const tc = useTranslations("generativeSearch.mentions.chart");
   const tm = useTranslations("sites.aiApps.businesses.map");
@@ -198,10 +199,9 @@ export default function GenerativeBusinessesPage() {
     const was = first.get(you.websiteId)?.share ?? 0;
     const now = newest.get(you.websiteId)?.share ?? 0;
     const by = Math.round(now) - Math.round(was);
-    const words = by === 0
-      ? ts("boxes.same", { newest: dayWords(newestDay), first: dayWords(firstDay) })
-      : ts(by > 0 ? "boxes.up" : "boxes.down", { now: percent(now), was: percent(was), newest: dayWords(newestDay), first: dayWords(firstDay) });
-    return <ChangeLine by={by}>{words}</ChangeLine>;
+    // Under the number, only the move; the days it's set against go in the box's (i) (docs/design-system/components/Figure).
+    const words = by === 0 ? tChange("noChange") : tChange(by > 0 ? "upFrom" : "downFrom", { figure: percent(was) });
+    return <ChangeLine by={by} against={ts("boxes.against", { newest: dayWords(newestDay), first: dayWords(firstDay) })}>{words}</ChangeLine>;
   };
 
   // The chart: a line for you and each rival ticked, their share at each step, from the assistants ticked.
@@ -250,16 +250,16 @@ export default function GenerativeBusinessesPage() {
   const seen = useMemo(() => (voice && cards ? businessesSeen(voice, { answers: cards.answers, rows: cards.rows.map((row) => ({ name: row.name, shownIn: row.shownIn, you: row.you })) }, engineLabel) : undefined), [voice, cards, engineLabel]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Store className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       <SiteSees section="generativeSearch" screen="aiShare" eye="businesses" seen={voice && shareSees(voice)} data={seen} />
 
       {loaded && mine ? (
         <FigureRow>
-          <Figure emphasis label={ts("boxes.share")} value={percent(mine.share ?? 0)} detail={shareLine()} />
+          <Figure label={ts("boxes.share")} value={percent(mine.share ?? 0)} detail={shareLine()} />
           <Figure label={ts("boxes.place")} value={ts("boxes.placeValue", { place })} detail={ts("boxes.outOf", { count: watched.length })} />
-          <Figure label={t("boxes.cards")} value={cards.answers === 0 ? "–" : cards.showingYou} detail={cards.answers === 0 ? t("boxes.noCards") : t("boxes.cardsDetail", { count: cards.showingBusinesses })} />
-          <Figure label={t("boxes.mapBox")} value={cards.answers === 0 ? "–" : cards.inBoxSkipped} detail={cards.answers === 0 ? t("boxes.mapBoxNoCards") : t("boxes.mapBoxDetail", { count: cards.inBoxYou })} />
+          <Figure label={t("boxes.cardsShort")} about={t("boxes.cards")} value={cards.answers === 0 ? "–" : cards.showingYou} detail={cards.answers === 0 ? t("boxes.noCards") : t("boxes.cardsDetail", { count: cards.showingBusinesses })} />
+          <Figure label={t("boxes.mapBoxShort")} about={t("boxes.mapBox")} value={cards.answers === 0 ? "–" : cards.inBoxSkipped} detail={cards.answers === 0 ? t("boxes.mapBoxNoCards") : t("boxes.mapBoxDetail", { count: cards.inBoxYou })} />
         </FigureRow>
       ) : null}
 

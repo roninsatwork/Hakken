@@ -59,6 +59,7 @@ Cost components live under `src/app/(dashboard)/admin/ai/costs/_components/`:
 - `getCompanyModelDefaults`, `setCompanyModelDefault`, and `clearCompanyModelDefault` manage tenant overrides.
 - `resolveModelConfigForExecution` and `resolveModelForExecution` are internal runtime resolution paths.
 - `resolveEmbeddingModelConfigForExecution` handles embedding-specific resolution and enforces the current Google Vertex 768-dimension vector expectation.
+- `convex/modelSwap.ts` swaps one model for another everywhere it's named: the platform's jobs, companies' own choices and agents with a model of their own (Admin → Artificial Intelligence → Models → Defaults → Swap a model, 19 December 2026). `swapModel` writes the model alone, never a thinking level, and keeps what moved in `aiModelSwaps` so `undoModelSwap` can put it back for 7 days.
 - `toggleModelEnforcement`, `setDefaultModel`, `getModel`, and `updatePricingConfig` support admin catalog and detail workflows.
 
 `convex/aiModelsActions.ts` contains provider actions:

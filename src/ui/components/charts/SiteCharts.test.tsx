@@ -1,7 +1,7 @@
 import { render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/src/test/renderWithProviders";
-import { AlongTick, SiteBarChart, drawnRows, lineShading } from "./SiteCharts";
+import { AlongTick, SiteBarChart, drawnRows, lineShading, wrapAmong } from "./SiteCharts";
 
 vi.mock("convex/react", async () => (await import("@/src/test/screenMocks")).convexReact());
 
@@ -137,5 +137,20 @@ describe("a bar's figure", () => {
     } finally {
       measured.mockRestore();
     }
+  });
+});
+
+/** Two sizes of one product were cut to the same two lines, so three of a chart's ten bars read the same (18 December 2026). */
+describe("names beside bars that start the same", () => {
+  const names = ["Acme and Co - Waltz Round Cupboard Knob on Stepped Rose - Antique Brass - 32mm", "Acme and Co - Waltz Round Cupboard Knob on Stepped Rose - Antique Brass - 38mm", "Acme Cup Handle"];
+
+  it("keeps the start on one line and what tells them apart on the next", () => {
+    expect(wrapAmong(names[0], names)).toEqual(["Acme and Co - Waltz…", "Antique Brass - 32mm"]);
+    expect(wrapAmong(names[1], names)).toEqual(["Acme and Co - Waltz…", "Antique Brass - 38mm"]);
+  });
+
+  it("leaves a name like no other as it was", () => {
+    expect(wrapAmong(names[2], names)).toEqual(["Acme Cup Handle"]);
+    expect(drawn({ payload: { value: names[2] }, names }).map((line) => line.text)).toEqual(["Acme Cup Handle"]);
   });
 });

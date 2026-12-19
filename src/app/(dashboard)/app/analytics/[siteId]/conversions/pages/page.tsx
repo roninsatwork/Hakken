@@ -87,13 +87,13 @@ function Body({ status }: { status: AnalyticsStatus }) {
   const matching = rows?.filter((row) => !matches || matches(nameFor(row), pathOf(row.address), row.title));
   const { rows: sorted, tableSort } = useSiteSortedList(matching, SORTS, { opening: "did", name: nameFor });
   const pager = useSitePager(sorted, { isLoading: rows === undefined });
-  const periodName = tf(`periods.${periodWord(period)}`).toLowerCase();
+  const periodName = tf(`during.${periodWord(period)}`);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back ? { label: tm("conversions"), href: `/app/analytics/${args.siteId}/${back.path}` } : { label: tm("conversions"), href: hrefFor("conversions") }}
         icon={<FileText className="h-5 w-5 text-brand" />}
-        title={t("title", { event: nameOf(event), kind: columnName(key) })}
+        title={t("title", { event: nameOf(event), kind: columnName(by === "channel" ? answer?.name ?? key : key) })}
         description={t("description", { period: periodName })}
       />
       <AnalyticsSees screen="conversionPages" seen={answer?.seen} currency={status.connection?.currency} data={seesData} />

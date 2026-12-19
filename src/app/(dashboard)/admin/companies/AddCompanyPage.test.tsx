@@ -32,7 +32,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 const fillIn = () => {
-  fireEvent.change(screen.getByLabelText("Company Name"), { target: { value: " National Extension College " } });
+  fireEvent.change(screen.getByLabelText("Company name"), { target: { value: " National Extension College " } });
   fireEvent.change(screen.getByLabelText("Website address"), { target: { value: "https://www.nec.ac.uk" } });
 };
 

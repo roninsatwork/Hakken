@@ -261,8 +261,8 @@ export function PageMindMap({ centre, branches, opening, heads }: {
           <div className="relative" style={{ height }}>
             {heads ? (
               <>
-                <span className="absolute font-mono text-[11px] uppercase tracking-[0.15em] text-muted" style={{ left: 0, top: 0 }}>{heads[0]}</span>
-                <span className="absolute text-right font-mono text-[11px] uppercase tracking-[0.15em] text-muted" style={{ right: 0, top: 0 }}>{heads[1]}</span>
+                <span className="absolute text-[11px] font-medium uppercase tracking-[0.08em] text-muted" style={{ left: 0, top: 0 }}>{heads[0]}</span>
+                <span className="absolute text-right text-[11px] font-medium uppercase tracking-[0.08em] text-muted" style={{ right: 0, top: 0 }}>{heads[1]}</span>
               </>
             ) : null}
             <svg aria-hidden className="absolute inset-0" width={width} height={height}>
@@ -281,7 +281,7 @@ export function PageMindMap({ centre, branches, opening, heads }: {
                 return <path key={entry.node.key} d={curve(fromX, fromY, right ? x : x + widthOf(entry), top + entry.middle)} fill="none" stroke={CHART_COMPARATOR_GREY} strokeWidth={entry.depth === 1 ? 1.5 : 1.25} />;
               })}
             </svg>
-            <Link href={centre.href} className="absolute flex items-center gap-2 rounded-[8px] bg-hover px-3 py-2 hover:bg-foreground/10" style={{ left: middle - CENTRE_W / 2, top: centreY - 20, width: CENTRE_W }}>
+            <Link href={centre.href} className="absolute flex items-center gap-2 bg-hover px-3 py-2 hover:bg-foreground/10" style={{ left: middle - CENTRE_W / 2, top: centreY - 20, width: CENTRE_W }}>
               {centre.host ? <SiteMark host={centre.host} owned small /> : <StatusMark status={centre.status ?? null} />}
               <span className="truncate text-[13px] font-medium text-foreground">{centre.name}</span>
             </Link>
@@ -301,7 +301,7 @@ export function PageMindMap({ centre, branches, opening, heads }: {
                     <Link
                       href={node.href}
                       {...bind(node.key)}
-                      className="flex min-w-0 flex-1 items-center gap-2 rounded-[6px] px-1.5 hover:bg-hover"
+                      className="flex min-w-0 flex-1 items-center gap-2 px-1.5 hover:bg-hover"
                       style={{ height: h, flexDirection: right ? "row" : "row-reverse" }}
                     >
                       <StatusMark status={node.status} />
@@ -332,7 +332,7 @@ export function PageMindMap({ centre, branches, opening, heads }: {
                   key={node.key}
                   {...bind(node.key)}
                   onClick={() => { if (node.children.length) setOpen(toggled(open, node.key)); }}
-                  className={`absolute flex flex-col justify-center gap-0.5 rounded-[8px] bg-hover px-2.5 text-left hover:bg-foreground/10 ${node.children.length ? "cursor-pointer" : ""}`}
+                  className={`absolute flex flex-col justify-center gap-0.5 bg-hover px-2.5 text-left hover:bg-foreground/10 ${node.children.length ? "cursor-pointer" : ""}`}
                   style={{ left: x, top: y - boxH / 2, width: w, height: boxH }}
                 >
                   <span className="flex items-center gap-1.5">

@@ -136,7 +136,7 @@ export default function GenerativeMentionsPage() {
   const seen = useMemo(() => (eyeRows ? aiMentionsSeen(eyeRows, eyeSeries?.[0], engineLabel, { never: te("never"), warned: te("warned"), before: te("before") }) : undefined), [eyeRows, eyeSeries, engineLabel, te]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Sparkles className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       <SiteSees section="generativeSearch" screen="aiMentions" eye="mentions" seen={eyeRows && mentionsSees(eyeRows)} data={seen} />
 

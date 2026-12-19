@@ -14,7 +14,7 @@ import BillingSetup from "@/src/app/(dashboard)/admin/settings/billing/setup/pag
 import PlanBilling from "@/src/app/(dashboard)/admin/settings/plans/[id]/billing/page";
 
 vi.mock("convex/react", () => ({ useQuery: vi.fn(), useAction: vi.fn(), usePaginatedQuery: vi.fn() }));
-vi.mock("next/navigation", () => ({ useParams: () => ({ id: "plan_fixture" }) }));
+vi.mock("next/navigation", () => ({ useParams: () => ({ id: "plan_fixture" }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/src/lib/reportError", () => ({ reportError: vi.fn() }));
 
 const show = (ui: React.ReactNode) => render(<NextIntlClientProvider locale="en" messages={messages} timeZone="UTC"><ToastProvider>{ui}</ToastProvider></NextIntlClientProvider>);
@@ -98,14 +98,20 @@ describe("billing screens", () => {
 
   test("operator overview labels paid users separately and shows dated currency totals", async () => {
     show(<BillingOverview />);
-    const label = await screen.findByRole("heading", { name: "Users on paid subscriptions" });
-    expect(within(label.closest("section")!).getByText("12")).toBeInTheDocument();
+    // The kit's figure boxes, each its label over its figure.
+    const label = await screen.findByText("Users on paid subscriptions");
+    expect(within(label.closest("[data-part='figure']") ?? label.parentElement!.parentElement!).getByText("12")).toBeInTheDocument();
     expect(screen.getByText("£58.00")).toBeInTheDocument();
     expect(screen.getByText(/not synced successfully/)).toBeInTheDocument();
     expect(screen.getByText(/Report completed/)).toHaveTextContent("Test mode");
     expect(vi.mocked(usePaginatedQuery)).toHaveBeenCalledWith(expect.anything(), { searchTerm: "" }, { initialNumItems: 15 });
-    fireEvent.change(screen.getByRole("combobox", { name: "Filter subscription status" }), { target: { value: "past_due" } });
-    expect(vi.mocked(usePaginatedQuery)).toHaveBeenLastCalledWith(expect.anything(), { searchTerm: "", status: "past_due" }, { initialNumItems: 15 });
+    // A tick list beside the search: untick every status but one, and the list asks for that one.
+    fireEvent.click(screen.getByRole("button", { name: /Filter subscription status/ }));
+    const panel = screen.getByRole("group", { name: "Filter subscription status" });
+    for (const name of ["Subscription active", "Trial requires operator configuration", "Awaiting checkout", "Payment incomplete", "Checkout expired", "Payment required", "Subscription paused", "Billing needs operator review", "Subscription canceled", "No Stripe subscription"]) {
+      fireEvent.click(within(panel).getByRole("checkbox", { name }));
+    }
+    expect(vi.mocked(usePaginatedQuery).mock.calls.at(-1)?.[1]).toEqual({ searchTerm: "", statuses: ["past_due"] });
   });
 
   test("failed totals show an error instead of invented zero counts", async () => {

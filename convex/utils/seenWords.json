@@ -609,6 +609,12 @@
         "score": "Its page score is {a} of 100. A typical page on this website scores {b}.",
         "fix": "Fix {text} first."
       },
+      "auditLinkers": {
+        "none": "No link to {text} was found on the pages that could be read, leaving out your menu and footer.",
+        "links": "{count, plural, one {# page links} other {# pages link}} to {text}, leaving out your menu and footer.",
+        "typical": "A typical page of yours has {count, plural, one {# page} other {# pages}} linking to it.",
+        "easiest": "Of the pages that link to it, the easiest to get to is {text}."
+      },
       "websites": {
         "none": "No website is held yet.",
         "websites": "You have {count, plural, one {# website} other {# websites}} of your own and {countB, plural, one {# tracked website} other {# tracked websites}}.",
@@ -1091,6 +1097,15 @@
       },
       "channelsPage": {
         "none": "No visits in these dates."
+      },
+      "visitorGroup": {
+        "none": "This group had no visits in these dates."
+      },
+      "campaign": {
+        "none": "No visits came from this campaign in these dates."
+      },
+      "pageSource": {
+        "none": "This source sent no visits to this page in these dates."
       }
     },
     "searchConsole.seen": {
@@ -1874,6 +1889,12 @@
         "score": "Il suo punteggio è {a} su 100. Una pagina tipica di questo sito ottiene {b}.",
         "fix": "Sistema prima {text}."
       },
+      "auditLinkers": {
+        "none": "Nelle pagine lette non è stato trovato nessun link a {text}, senza menu e piè di pagina.",
+        "links": "{count, plural, one {# pagina rimanda} other {# pagine rimandano}} a {text}, senza menu e piè di pagina.",
+        "typical": "A una tua pagina tipica {count, plural, one {rimanda # pagina} other {rimandano # pagine}}.",
+        "easiest": "Tra le pagine che rimandano a lei, la più facile da raggiungere è {text}."
+      },
       "websites": {
         "none": "Non hai ancora nessun sito.",
         "websites": "Hai {count, plural, one {# sito tuo} other {# siti tuoi}} e {countB, plural, one {# sito seguito} other {# siti seguiti}}.",
@@ -2356,6 +2377,15 @@
       },
       "channelsPage": {
         "none": "Nessuna visita in queste date."
+      },
+      "visitorGroup": {
+        "none": "Questo gruppo non ha avuto visite in queste date."
+      },
+      "campaign": {
+        "none": "Nessuna visita è arrivata da questa campagna in queste date."
+      },
+      "pageSource": {
+        "none": "Questa fonte non ha portato visite a questa pagina in queste date."
       }
     },
     "searchConsole.seen": {

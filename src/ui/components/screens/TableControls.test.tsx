@@ -46,7 +46,7 @@ describe("TableFilterSelect", () => {
     // page's action; a filter only narrows what is on screen.
     const trigger = renderSelect({ value: "COLTEN CARE" });
 
-    expect(trigger).toHaveClass("bg-hover", "border-secondary/40", "text-foreground");
+    expect(trigger).toHaveClass("bg-foreground/[0.06]", "border-line-control", "text-foreground");
     expect(trigger.className).not.toMatch(/brand/);
   });
 

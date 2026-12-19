@@ -21,10 +21,10 @@ export function LowCtrBoxes({ summary, when }: { summary: ListSummary | null; wh
   const figure = (value: number | undefined) => (summary && value !== undefined ? formatNumber(value) : "…");
   return (
     <FigureRow>
-      <Figure label={t("pages")} value={figure(summary?.rows)} detail={quiet(t("outOf", { count: formatNumber(summary?.of ?? 0) }))} />
-      <Figure label={t("shown")} value={figure(summary?.impressions)} detail={quiet(when)} />
-      <Figure label={t("clicks")} value={figure(summary?.clicks)} detail={quiet(when)} />
-      <Figure label={t("usually")} value={figure(summary?.expected)} detail={quiet(t("more", { count: formatNumber(Math.max(0, (summary?.expected ?? 0) - (summary?.clicks ?? 0))) }))} />
+      <Figure label={t("pagesShort")} about={t("pages")} value={figure(summary?.rows)} detail={quiet(t("outOf", { count: formatNumber(summary?.of ?? 0) }))} />
+      <Figure label={t("shownShort")} about={t("shown")} value={figure(summary?.impressions)} detail={quiet(when)} />
+      <Figure label={t("clicksShort")} about={t("clicks")} value={figure(summary?.clicks)} detail={quiet(when)} />
+      <Figure label={t("usuallyShort")} about={t("usually")} value={figure(summary?.expected)} detail={quiet(t("more", { count: formatNumber(Math.max(0, (summary?.expected ?? 0) - (summary?.clicks ?? 0))) }))} />
     </FigureRow>
   );
 }

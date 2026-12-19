@@ -90,8 +90,10 @@ const UNTRIAGED_READ_THRESHOLD = 1000;
  *
  * Lowered to 115 on 2026-09-25, when the collection reliability work cleared
  * crawl detail in batches of five hundred and paged what had read in one go.
+ *
+ * Lowered to 111 on 2026-12-19, when the five copies of "every model switched on" became one (`getEnabledModels`).
  */
-const MID_SIZED_READ_CEILING = 115;
+const MID_SIZED_READ_CEILING = 111;
 
 const numericConstants = (() => {
   const constants = new Map<string, number>();

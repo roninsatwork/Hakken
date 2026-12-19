@@ -3,16 +3,17 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Local competitors
   select: Office
-chart-card: Posts and changes over time
+chart-card
+  section-bar: Posts and changes over time
   filter: Compare: Competitors
   filter: Show: Posts
   filter: Businesses
+table-download
+  download: Download CSV
+table-controls
+  search: Find a business…
+  filter: Show
+  filter: Category
 table: Business | Distance | Rating | Reviews | Local pack
-  table-bar
-    download: Download CSV
-  table-controls
-    search: Find a business…
-    filter: Show
-    filter: Category
   table-footer
     select: Rows per page

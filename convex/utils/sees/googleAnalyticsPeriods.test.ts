@@ -19,6 +19,8 @@ const organic = readFixture("moreHandlesOrganicSearch");
 const campaigns = readFixture("moreHandlesCampaigns");
 const funnel = readFixture("moreHandlesFunnel");
 const allPages = readFixture("moreHandlesAllPages");
+/** ronins.co.uk's own, 1 to 16 December 2026 against the same days of November: 94 visits, as the eye was handed them. */
+const roninsAllPages = readFixture("roninsAllPages");
 const cupboardHandles = readFixture("moreHandlesCupboardHandlesPage");
 const organicPurchases = readFixture("moreHandlesOrganicPurchasePages");
 const products = readFixture("moreHandlesProducts");
@@ -108,6 +110,15 @@ const overviewPage = overviewOf(overview, true, 100);
 const hurtwoodOverviewPage = overviewOf(hurtwoodOverview, false, 1000);
 const roninsOverviewPage = overviewOf(roninsOverview, false, 1000);
 
+test("Overview: a longer month's last day, which no chart draws, is still read out with the days before", () => {
+  const { lastMonth } = overview as unknown as { lastMonth: { before: { points: unknown[] } } };
+  const { points } = lastMonth.before;
+  const apart = { lastMonth: { ...lastMonth, before: { ...lastMonth.before, points: points.slice(0, -1), beyond: points.slice(-1) } } };
+  const days = overviewPage("lastMonth").daysBefore;
+  expect(days).toHaveLength(points.length);
+  expect(overviewOf(apart, true, 100)("lastMonth").daysBefore).toEqual(days);
+});
+
 // Channels (channels-new-page-plan-2026-11-06.md, step 8): every channel, Google's own total for the website, the squares by Classification and
 // by device, and the steps, as the page hands them. October is real; `moreHandlesChannels.json` says how the other periods were made.
 function channelsPage(period: Period) {
@@ -148,7 +159,7 @@ function funnelPage(period: Period) {
   return {
     rows: one.rows, total: one.total, page: 1, pages: Math.ceil(one.total / 25), website: one.website, names: NAMES,
     ...(one.landingLeft !== null ? { landingAll: { leftPercent: one.landingLeft } } : {}),
-    ...(one.flow ? { funnel: funnelFigures(one.flow, { shop: "Search and basket", notSorted: "Not sorted yet", otherPages: "Other pages", otherGroups: (count) => `${count} other groups`, pageNotKnown: "Page not known" }) } : {}),
+    ...(one.flow ? { funnel: funnelFigures(one.flow, { shop: "Search and basket", notSorted: "Unclassified", otherPages: "Other pages", otherGroups: (count) => `${count} other groups`, pageNotKnown: "Page not known" }) } : {}),
   };
 }
 
@@ -159,7 +170,7 @@ function allPagesPage(period: Period) {
   return {
     website: one.website, pagesGained: { rows: one.gained }, pagesLost: { rows: one.lost }, pagesConversionsLost: { rows: one.conversionsLost },
     bands: one.bands, concentration: one.concentration, shop: one.shop,
-    classifications: one.classifications.map((row) => ({ name: row.name ?? (row.kind === "SHOP_PAGES" ? "Search, basket and account" : "Not sorted yet"), views: row.views, viewsBefore: row.viewsBefore, pages: row.pages, shop: row.kind === "SHOP_PAGES", sorted: row.kind !== "NOT_SORTED" })),
+    classifications: one.classifications.map((row) => ({ name: row.name ?? (row.kind === "SHOP_PAGES" ? "Search, basket and account" : "Unclassified"), views: row.views, viewsBefore: row.viewsBefore, pages: row.pages, shop: row.kind === "SHOP_PAGES", sorted: row.kind !== "NOT_SORTED" })),
     names: NAMES,
   };
 }
@@ -262,6 +273,17 @@ describe("Google Analytics' pages find the biggest things on every period the da
   // The route between two pages ("193 visits went to /checkout/cart/ next") names the shop's pages by their addresses since
   // 16 December 2026, as the chart does: where people went, never a page that moved. Every other line still may not.
   describe("Funnel: the whole website's visits, and never the shop's own pages as a page that moved", () => everyPeriod("googleAnalytics.landing", funnelPage, (words, findings) => startsWith(`${NAMES.website}: visits`)(words) && !findings.filter((one) => one.kind !== "routeOn").map(findingWords).some((line) => /\/checkout|\/catalogsearch/.test(line) || /^(Basket|Checkout|Search results|Log in|Your account)[^:]*:/.test(line))));
+  test("All pages on a small website: a page that lost nearly all its views is said, near the top (19 December 2026)", () => {
+    const { words, findings } = said("googleAnalytics.allPages", roninsAllPages);
+    print("googleAnalytics.allPages · ronins", words);
+    const fall = findings.findIndex((one) => one.params.name === "/hub/kapferer-brand-identity-prism/");
+    expect(findings[fall]?.params, words.join("\n")).toMatchObject({ now: 3, before: 42, measure: "views" });
+    expect(fall).toBeLessThan(3);
+    expect(words.length, words.join("\n")).toBeGreaterThanOrEqual(4);
+    // A page that lost 7 views is still too little to say, even here.
+    expect(findings.some((one) => one.params.name === "/ai-agency/")).toBe(false);
+  });
+
   describe("All pages: the whole website's views", () => everyPeriod("googleAnalytics.allPages", allPagesPage, startsWith(`${NAMES.website}: views`)));
   describe("A page's own screen: its views", () => everyPeriod("googleAnalytics.page", pagePage, startsWith(`${NAMES.thisPage}: views`), { lastWeek: 3 }));
   describe("The pages behind a square: the pages that made most of its conversions", () => everyPeriod("googleAnalytics.conversionPages", conversionPagesPage, (_words, findings) => findings.some((one) => one.kind === "holdsMost"), { lastWeek: 2, last2Weeks: 3, lastMonth: 3, last3Months: 3, last6Months: 3 }, 1));
@@ -436,11 +458,11 @@ describe("Live: right now against a usual half hour last month, from saved figur
   });
   test("the Classifications furthest from their share of views last month are said, either way, and Not sorted never is", () => {
     // The real moment, 11:52 on 6 November: Cupboard Handles usually has a fifth of the views and has hardly any, on few views.
-    const kinds = [{ kind: "shop", name: "Search and basket", views: 39, pages: 11 }, { kind: "handles", name: "Handles", views: 19, pages: 8 }, { kind: "cupboard", name: "Cupboard Handles", views: 5, pages: 3 }, { kind: "NOT_SORTED", name: "Not sorted yet", views: 6, pages: 4 }];
+    const kinds = [{ kind: "shop", name: "Search and basket", views: 39, pages: 11 }, { kind: "handles", name: "Handles", views: 19, pages: 8 }, { kind: "cupboard", name: "Cupboard Handles", views: 5, pages: 3 }, { kind: "NOT_SORTED", name: "Unclassified", views: 6, pages: 4 }];
     const usualKinds = [
       { kind: "shop", name: "Search and basket", viewsShare: 0.2 }, { kind: "handles", name: "Handles", viewsShare: 0.126 }, { kind: "cupboard", name: "Cupboard Handles", viewsShare: 0.207 },
       // Usually a tenth of the views and none now: still news.
-      { kind: "locks", name: "Locks", viewsShare: 0.1 }, { kind: "NOT_SORTED", name: "Not sorted yet", viewsShare: 0.3 },
+      { kind: "locks", name: "Locks", viewsShare: 0.1 }, { kind: "NOT_SORTED", name: "Unclassified", viewsShare: 0.3 },
     ];
     const { findings, words } = said("googleAnalytics.live", { ...live.moments.real, views: 123, kinds, usual: { ...live.usual, kinds: usualKinds }, names: NAMES });
     const ids = findings.map((one) => one.id).filter((id) => id.includes(":kinds:"));

@@ -5,8 +5,6 @@ import { useState } from "react";
 import Link from "next/link";
 import { useAction, useMutation, useQuery } from "convex/react";
 import {
-  AlertTriangle,
-  CheckCircle2,
   ClipboardCheck,
   Loader2,
   Play,
@@ -17,7 +15,8 @@ import {
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
-import { RowIconButton, SearchBar } from "@/src/ui/components/screens/Table";
+import { RowIconButton } from "@/src/ui/components/screens/Table";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { useServerPagedTable } from "@/src/hooks/useServerPagedTable";
@@ -25,15 +24,22 @@ import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { formatDateTime } from "@/src/lib/dates";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 
 type CompanyEvalCase = Doc<"companyEvalCases">;
 
-const RESULT_FILTERS: Array<{ value: "ALL" | "PASSED" | "FAILED" | "NOT_RUN"; labelKey: string }> = [
-  { value: "ALL", labelKey: "filters.all" },
-  { value: "PASSED", labelKey: "filters.passing" },
-  { value: "FAILED", labelKey: "filters.failing" },
-  { value: "NOT_RUN", labelKey: "filters.notRun" },
-];
+/** Show's choices, in the words each result reads as in the table (`describeStatus`). */
+const RESULTS = [
+  { key: "PASSED", labelKey: "status.passing" },
+  { key: "FAILED", labelKey: "status.failing" },
+  { key: "NEEDS_REVIEW", labelKey: "status.notTested" },
+  { key: "NOT_RUN", labelKey: "status.notRun" },
+] as const;
+const RESULT_KEYS: string[] = RESULTS.map((result) => result.key);
+type ResultKey = (typeof RESULTS)[number]["key"];
 type CompanyEvalRun = Doc<"companyEvalRuns">;
 
 const loadEvalDialogs = () =>
@@ -51,11 +57,11 @@ const EvalDialogs = dynamic(loadEvalDialogs);
 function describeStatus(
   status: CompanyEvalRun["status"] | undefined,
   t: (key: string) => string
-) {
-  if (status === "PASSED") return { label: t("status.passing"), tone: "text-emerald-400" };
-  if (status === "FAILED") return { label: t("status.failing"), tone: "text-red-400" };
-  if (status === undefined) return { label: t("status.notRun"), tone: "text-muted" };
-  return { label: t("status.notTested"), tone: "text-amber-400" };
+): { label: string; tone: StatusTone } {
+  if (status === "PASSED") return { label: t("status.passing"), tone: "success" };
+  if (status === "FAILED") return { label: t("status.failing"), tone: "danger" };
+  if (status === undefined) return { label: t("status.notRun"), tone: "neutral" };
+  return { label: t("status.notTested"), tone: "warning" };
 }
 
 /**
@@ -116,13 +122,15 @@ export function EvalsScreen({ companyId }: { companyId?: Id<"companies"> }) {
   const batchMode = (unprovenEstimate?.selectedCount ?? 0) > 0 ? "FAILED_OR_NOT_RUN" : "ALL";
   const batchEstimate = useQuery(api.companyEvals.getBatchEstimate, { ...scopeArgs, mode: batchMode });
   const [search, setSearch] = useState("");
-  const [result, setResult] = useState<"ALL" | "PASSED" | "FAILED" | "NOT_RUN">("ALL");
+  // Show is a tick list, every result ticked to start (AGENTS.md: "Filters are tick lists").
+  const [results, setResults] = useState<string[]>(RESULT_KEYS);
+  const narrowed = results.length !== RESULT_KEYS.length;
   const searchTerm = search.trim();
   const cases = useServerPagedTable(api.companyEvals.getCasesForCompany, {
     ...scopeArgs,
     status: "ACTIVE" as const,
     ...(searchTerm ? { searchTerm } : {}),
-    ...(result === "ALL" ? {} : { result }),
+    ...(narrowed ? { results: results as ResultKey[] } : {}),
   });
 
   const [deleteTarget, setDeleteTarget] = useState<CompanyEvalCase | null>(null);
@@ -221,7 +229,7 @@ export function EvalsScreen({ companyId }: { companyId?: Id<"companies"> }) {
                 type="button"
                 onClick={openBatchDialog}
                 disabled={batchAction.isBusy() || runnableCount === 0}
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[8px] bg-brand px-4 text-[13px] font-semibold text-on-brand transition-colors hover:bg-brand/90 disabled:cursor-not-allowed disabled:opacity-50"
+                className={buttonClasses("brand", "shrink-0 disabled:cursor-not-allowed")}
               >
                 {batchAction.isBusy() ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
                 {t("runEvals")}
@@ -233,7 +241,7 @@ export function EvalsScreen({ companyId }: { companyId?: Id<"companies"> }) {
             {hasEvals && (
               <Link
                 href={`${evalsHref}/new?returnTo=${encodeURIComponent(evalsHref)}`}
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[8px] border border-border-dim px-4 text-[13px] font-semibold text-foreground transition-colors hover:bg-foreground/5"
+                className={buttonClasses("outline", "shrink-0")}
               >
                 <Plus className="h-4 w-4" />
                 {t("newEval")}
@@ -244,27 +252,20 @@ export function EvalsScreen({ companyId }: { companyId?: Id<"companies"> }) {
       </header>
 
       {(batchNotice || batchAction.error) && (
-        <section className={`rounded-[8px] border px-4 py-3 text-[13px] ${
-          batchAction.error ? "border-red-500/20 bg-red-500/10 text-red-200" : "border-emerald-500/20 bg-emerald-500/10 text-emerald-200"
-        }`}>
-          <div className="flex items-start gap-3">
-            {batchAction.error ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> : <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
-            <p>{batchAction.error || batchNotice}</p>
-          </div>
-        </section>
+        <Notice tone={batchAction.error ? "problem" : "done"}>{batchAction.error || batchNotice}</Notice>
       )}
 
       {/* The same table the Skill Center uses. This screen previously had a bespoke
           stack of rows carrying five uppercase machine constants each. */}
       {companyId && proposedCases.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-[16px] border border-brand/30 bg-brand/5 p-5">
+        <div className="flex flex-col gap-3 border border-line p-5">
           <span className="text-[14px] font-semibold text-foreground">
             {t("proposed.headline", { count: proposedCases.length })}
           </span>
           <p className="text-[12px] text-secondary">
             {t("proposed.description")}
           </p>
-          <ul className="flex flex-col divide-y divide-border-dim/60">
+          <ul className="flex flex-col divide-y divide-line-faint">
             {proposedCases.map((draft) => (
               <li key={draft.caseId} className="flex items-start justify-between gap-4 py-3">
                 <div className="flex flex-col gap-1 min-w-0">
@@ -274,13 +275,13 @@ export function EvalsScreen({ companyId }: { companyId?: Id<"companies"> }) {
                 <span className="flex items-center gap-2 shrink-0">
                   <WriteButton
                     onClick={() => void handleDecideProposed(draft.caseId, true)}
-                    className="px-3 py-1 rounded-[8px] bg-brand text-on-brand text-[12px] font-medium hover:opacity-90 transition-opacity"
+                    className={buttonClasses("accent")}
                   >
                     {t("proposed.approve")}
                   </WriteButton>
                   <WriteButton
                     onClick={() => void handleDecideProposed(draft.caseId, false)}
-                    className="px-3 py-1 rounded-[8px] border border-border-dim text-secondary text-[12px] font-medium hover:text-foreground transition-colors"
+                    className={buttonClasses("quiet")}
                   >
                     {t("proposed.reject")}
                   </WriteButton>
@@ -291,32 +292,19 @@ export function EvalsScreen({ companyId }: { companyId?: Id<"companies"> }) {
         </div>
       )}
 
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="flex-1 min-w-[240px]">
-          <SearchBar value={search} onChange={setSearch} placeholder={t("searchPlaceholder")} />
-        </div>
-        <div className="flex items-center gap-1 rounded-[12px] border border-border-dim bg-card/40 p-1">
-          {RESULT_FILTERS.map((option) => (
-            /* Raw: segmented filter — the active option swaps its colours; no kit variant is stateful. */
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => setResult(option.value)}
-              className={`px-3 py-1.5 rounded-[9px] text-[12px] font-medium transition-colors ${
-                result === option.value
-                  ? "bg-brand text-on-brand"
-                  : "text-secondary hover:text-foreground"
-              }`}
-            >
-              {t(option.labelKey)}
-            </button>
-          ))}
-        </div>
-      </div>
-
       <DataTable
         rows={cases.isLoading ? undefined : cases.rows}
         rowKey={(evalCase) => evalCase._id}
+        search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
+        filters={
+          <TickSelect
+            label={t("filters.show")}
+            everyWord={t("filters.every")}
+            choices={RESULTS.map((result) => ({ key: result.key, label: t(result.labelKey) }))}
+            ticked={results}
+            onChange={setResults}
+          />
+        }
         empty={{
           icon: <ClipboardCheck className="h-8 w-8 text-muted/30" />,
           label: t("empty.label"),
@@ -331,7 +319,7 @@ export function EvalsScreen({ companyId }: { companyId?: Id<"companies"> }) {
                     type="button"
                     onClick={handleAddStarters}
                     disabled={starterAction.isBusy()}
-                    className="inline-flex h-9 items-center justify-center gap-2 rounded-[8px] bg-brand px-4 text-[13px] font-semibold text-on-brand transition-colors hover:bg-brand/90 disabled:opacity-50"
+                    className={buttonClasses("brand")}
                   >
                     {starterAction.isBusy() ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                     {t("empty.addStarters")}
@@ -339,7 +327,7 @@ export function EvalsScreen({ companyId }: { companyId?: Id<"companies"> }) {
                 )}
                 <Link
                   href={`${evalsHref}/new?returnTo=${encodeURIComponent(evalsHref)}`}
-                  className="inline-flex h-9 items-center justify-center gap-2 rounded-[8px] border border-border-dim px-4 text-[13px] font-semibold normal-case tracking-normal text-foreground transition-colors hover:bg-foreground/5"
+                  className={buttonClasses("outline", "normal-case tracking-normal")}
                 >
                   <Plus className="h-4 w-4" />
                   {t("empty.writeOwn")}
@@ -382,7 +370,7 @@ export function EvalsScreen({ companyId }: { companyId?: Id<"companies"> }) {
             // to work out this one status and date per row.
             cell: (evalCase) => {
               const status = describeStatus(evalCase.lastRunStatus, t);
-              return <span className={`text-[13px] font-semibold ${status.tone}`}>{status.label}</span>;
+              return <StatusLabel tone={status.tone}>{status.label}</StatusLabel>;
             },
           },
           {
@@ -414,16 +402,15 @@ export function EvalsScreen({ companyId }: { companyId?: Id<"companies"> }) {
               const isRunning = runAction.isBusy(`run:${evalCase._id}`);
               return (
                 <div className="flex items-center justify-end gap-1">
-                  {/* Raw: borderless row action with a foreground/5 hover — quiet's border and fill match no pixel of it. */}
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
                     onClick={() => handleRunCheck(evalCase._id)}
                     disabled={isRunning}
-                    className="inline-flex h-8 items-center justify-center gap-1.5 rounded-[8px] px-2.5 text-[12px] font-semibold text-secondary transition-colors hover:bg-foreground/5 hover:text-foreground disabled:opacity-50"
+                    className="inline-flex h-7 items-center justify-center gap-1.5 px-2.5 py-0 text-[12px]"
                   >
                     {isRunning ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
                     {t("run")}
-                  </button>
+                  </Button>
                   <RowIconButton
                     label={t("deleteRow", { name: evalCase.name })}
                     tone="danger"

@@ -120,19 +120,19 @@ afterEach(() => {
 describe("the four boxes", () => {
   it("say what campaigns brought and their share of the whole website, against the dates before", () => {
     open();
-    expect(figure("Visits from campaigns")).toContain("5,597");
-    expect(figure("Share of all your visits")).toContain("56.0%");
-    expect(figure("Share of all your visits")).toContain("47.0%");
-    expect(figure("Bought from campaigns")).toContain("275");
-    expect(figure("Share of everything bought")).toContain("55.0%");
-    expect(figure("Share of everything bought")).toContain("66.0%");
+    expect(figure("Campaign visits")).toContain("5,597");
+    expect(figure("Share of visits")).toContain("56.0%");
+    expect(figure("Share of visits")).toContain("47.0%");
+    expect(figure("Campaign sales")).toContain("275");
+    expect(figure("Share of sales")).toContain("55.0%");
+    expect(figure("Share of sales")).toContain("66.0%");
   });
 
   it("speak in events for a website that has never sold anything, and the table has no Bought", () => {
     open("", { overview: { ...OVERVIEW, now: { ...OVERVIEW.now, purchases: 0 }, before: { ...OVERVIEW.before, purchases: 0 } } });
-    expect(screen.queryByText("Bought from campaigns")).toBeNull();
-    expect(figure("Events from campaigns")).toContain("5,505");
-    expect(figure("Share of all your events")).toContain("50.0%");
+    expect(screen.queryByText("Campaign sales")).toBeNull();
+    expect(figure("Campaign events")).toContain("5,505");
+    expect(figure("Share of events")).toContain("50.0%");
     expect(within(screen.getByRole("table")).queryByText("Bought")).toBeNull();
   });
 });
@@ -161,6 +161,11 @@ describe("the day chart", () => {
     expect(before()!.points.map((one) => one.day)).toEqual(["2026-10-01", "2026-10-02"]);
     fireEvent.change(within(screen.getByLabelText("the day chart")).getByLabelText("Compare with"), { target: { value: "none" } });
     expect(linesDrawn()).toEqual({ now: [100, 200] });
+  });
+
+  it("leaves out a longer month's last day, which has no day to be drawn on (18 December 2026)", () => {
+    open("", { chart: { ...CHART, before: { ...CHART.before, points: [...CHART.before.points, point("2026-09-03", 70, 60, 65, 4)] } } });
+    expect(linesDrawn()).toEqual({ now: [100, 200], before: [80, 90] });
   });
 
   it("offers no comparison when the dates before aren't held day by day", () => {
@@ -243,13 +248,15 @@ describe("what people did after they arrived", () => {
 });
 
 describe("Came from", () => {
-  it("holds the whole page to one place: the boxes, the chart, the map, the squares and the table all ask for it", () => {
+  it("holds the whole page to the places ticked: the boxes, the chart, the map, the squares and the table all ask for them", () => {
+    // An address saved while the menu picked one place still opens on it.
     open("cameFrom=googleAds");
+    const googleAds = (one: { args: Record<string, unknown> }) => JSON.stringify(one.args.cameFrom) === '["googleAds"]';
     const of = (name: string) => asked.filter((one) => one.path.endsWith(name));
     expect(of("analyticsListPage").length).toBeGreaterThanOrEqual(3);
-    expect(of("analyticsListPage").every((one) => one.args.cameFrom === "googleAds")).toBe(true);
-    expect(of("analyticsCampaignChart").every((one) => one.args.cameFrom === "googleAds")).toBe(true);
-    expect(of("analyticsCampaignActions").every((one) => one.args.cameFrom === "googleAds")).toBe(true);
+    expect(of("analyticsListPage").every(googleAds)).toBe(true);
+    expect(of("analyticsCampaignChart").every(googleAds)).toBe(true);
+    expect(of("analyticsCampaignActions").every(googleAds)).toBe(true);
     // The whole website's own figures stay the whole website's, for the share.
     expect(of("analyticsOverview").every((one) => !("cameFrom" in one.args))).toBe(true);
   });
@@ -257,19 +264,25 @@ describe("Came from", () => {
   it("asks for everywhere when nothing's chosen, and its menu lists the places in plain words", () => {
     open();
     expect(asked.filter((one) => one.path.endsWith("analyticsListPage")).every((one) => !("cameFrom" in one.args))).toBe(true);
-    const menu = screen.getByLabelText("Came from");
-    expect(within(menu).getAllByRole("option").map((option) => option.textContent)).toEqual(["Everywhere", "Google Ads", "Facebook ad"]);
+    // A tick list, every place ticked to start (18 December 2026).
+    fireEvent.click(screen.getByRole("button", { name: /Came from/ }));
+    const menu = screen.getByRole("group", { name: "Came from" });
+    expect(within(menu).getAllByRole("checkbox").map((box) => [(box as HTMLInputElement).labels?.[0]?.textContent, (box as HTMLInputElement).checked])).toEqual([["Google Ads", true], ["Facebook ad", true]]);
   });
 });
 
 describe("the table", () => {
-  it("says each campaign's name and where its link was in plain words, its visits against the dates before, what it sold and its conversions", () => {
+  it("says each campaign's name and where its link was in plain words, its visits and their move, what it sold and its conversions", () => {
     open();
     const table = screen.getByRole("table");
     expect(within(table).getByText("Facebook ad with no name")).toBeTruthy();
     expect(within(table).getAllByText("Google Ads")).toHaveLength(2);
     const zombies = within(table).getByText("Performance Max > Zombies").closest("tr")!;
-    for (const words of ["4,097", "4,135", "162", "3,542"]) expect(zombies.textContent).toContain(words);
+    for (const words of ["4,097", "38", "162", "3,542"]) expect(zombies.textContent).toContain(words);
+    // Lean (18 December 2026): the dates before's own visits are in the download, the name is cut to one line and whole on hover.
+    expect(zombies.textContent).not.toContain("4,135");
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Campaign", "Came from", "Visits", "Up or down", "Bought", "Conversions"]);
+    expect(within(table).getByText("Performance Max > Zombies")).toHaveAttribute("title", "Performance Max > Zombies");
   });
 
   it("Ad keywords reads the other list, with nothing about where a link was, and says how many visits had no keyword", () => {
@@ -322,9 +335,9 @@ describe("how many campaigns a website has", () => {
   it("none: four boxes at nought and one line in place of the charts, with no how-to", () => {
     const none = { visits: 0, visitsBefore: 0, engaged: 0, engagedBefore: 0, bought: 0, boughtBefore: 0, conversions: 0, conversionsBefore: 0 };
     open("", { rows: [], totals: none, chart: { live: false, points: [], before: null }, actions: { live: false, events: [], rows: [] } });
-    expect(figure("Visits from campaigns")).toContain("0");
-    expect(figure("Share of all your visits")).toContain("0.0%");
-    expect(figure("Visits from campaigns")).toMatch(/None in .* either/);
+    expect(figure("Campaign visits")).toContain("0");
+    expect(figure("Share of visits")).toContain("0.0%");
+    expect(figure("Campaign visits")).toMatch(/None in .* either/);
     expect(screen.queryByLabelText("the day chart")).toBeNull();
     expect(screen.queryByLabelText("the map")).toBeNull();
     expect(screen.queryByText("What people did after they arrived")).toBeNull();

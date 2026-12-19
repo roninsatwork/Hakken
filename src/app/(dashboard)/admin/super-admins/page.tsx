@@ -12,7 +12,8 @@ import {
   Plus, 
   Trash2,
   Edit2,
-  Loader2
+  Loader2,
+  Mail
 } from "lucide-react";
 import {
   DirectoryInviteRoleLabel,
@@ -27,6 +28,8 @@ import { DataTable, type DataTableColumn } from "@/src/ui/components/screens/Dat
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { usePagedRows } from "@/src/hooks/usePagedRows";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { useTranslations } from "next-intl";
 import type { SuperAdminFormData } from "./SuperAdminDialogs";
@@ -61,8 +64,9 @@ function buildDirectoryColumns(actions: {
       cell: (row) =>
         row.kind === "invite" ? (
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-black border border-brand/20 border-dashed flex items-center justify-center">
-              <span className="text-[9px] font-mono text-brand/50 uppercase tracking-widest">PND</span>
+            {/* Where the picture will be once they sign in: square and dashed, as every shape in the new look. */}
+            <div aria-hidden="true" className="flex h-8 w-8 items-center justify-center border border-dashed border-line-control">
+              <Mail className="h-3.5 w-3.5 text-muted" />
             </div>
             <div>
               <span className="font-medium text-[13px] text-foreground/70 block leading-tight">
@@ -82,7 +86,7 @@ function buildDirectoryColumns(actions: {
               width={32}
               height={32}
               unoptimized
-              className="w-8 h-8 rounded-full bg-card border border-border-dim"
+              className="h-8 w-8 border border-line"
             />
             <div>
               <span className="font-medium text-[13px] text-foreground group-hover:text-brand transition-colors block leading-tight">
@@ -110,9 +114,9 @@ function buildDirectoryColumns(actions: {
       cell: (row) =>
         row.kind === "invite" ? (
           <RowActions>
-            <span className="text-[11px] font-mono text-brand/50 uppercase tracking-widest mr-2">
+            <StatusLabel tone="neutral" icon="waiting" className="mr-2">
               {t("awaitingLogin")}
-            </span>
+            </StatusLabel>
             <span onPointerEnter={actions.onPrepareDialogs} onFocus={actions.onPrepareDialogs}>
               <RowIconButton
                 label={t("revokeInvitation")}
@@ -287,7 +291,7 @@ export default function ManageSuperAdminsPage() {
         action={
           <Link
             href="/admin/super-admins/invite"
-            className="flex items-center gap-2 px-3 py-1.5 rounded-[10px] text-[13px] bg-brand text-on-brand font-medium hover:opacity-90 transition-opacity"
+            className={buttonClasses("brand")}
           >
             <Plus className="w-4 h-4" />
             <span>{t("inviteUser")}</span>
@@ -316,7 +320,7 @@ export default function ManageSuperAdminsPage() {
         }}
         rowClickable={(row) => row.kind === "user"}
         rowClassName={(row) =>
-          row.kind === "invite" ? "bg-brand/[0.03] hover:bg-brand/[0.05] opacity-80" : ""
+          row.kind === "invite" ? "opacity-80" : ""
         }
         empty={{
           icon: <Users className="w-8 h-8 text-muted/30" />,

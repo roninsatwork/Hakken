@@ -5,16 +5,17 @@ detail-header
   back: Back to Pages
   page-header: ‹the record's name›
 figures
-  figure: Organic keywords
+  figure: Keywords
   figure: Best position
   figure: Organic traffic
-  figure: Referring domains
-chart-card: Keywords in the top #
+  figure: Ref. domains
+chart-card
+  section-bar: Keywords in the top #
   filter: Tracked websites
+section-bar: Organic keywords
+table-controls
+  search: Search keywords…
 table: Keyword | Position | Up or down | Volume | Traffic
-  table-bar: Organic keywords
-  table-controls
-    search: Search keywords…
   table-footer
     select: Rows per page
 settings-card: About this page

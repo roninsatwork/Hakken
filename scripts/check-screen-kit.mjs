@@ -663,11 +663,20 @@ export function countPills(text) {
  */
 export function countSingleFilters(text) {
   let count = 0;
-  for (const match of text.matchAll(/<Select\b[^>]*?\bchip=\{\{([\s\S]*?)\}\}/g)) {
-    const choice = match[1].match(/\bchoice:\s*([\s\S]*)$/);
-    if (choice && /\|\|\s*null|:\s*null\b/.test(choice[1])) count += 1;
+  // Each drop-down counts once: by a chip that can name nothing, or (17 December 2026, the admin audit found nine the
+  // chip rule missed) by a first choice of "all", "any" or "every" something.
+  const everyOption = /<option\s+value=(?:""|"all"|"ALL"|"any"|\{""\})\s*>\s*\{\s*t\w*\(\s*["'`](?:[\w.]*\.)?(?:all|any|every)(?:[A-Z]\w*)?["'`]/;
+  // Each drop-down from its opening tag to its own end: `</Select>`, or the `/>` that closes one with no options.
+  for (const piece of text.split(/<Select\b/).slice(1)) {
+    const closed = piece.indexOf("</Select>");
+    const body = closed >= 0 ? piece.slice(0, closed) : piece.slice(0, Math.max(piece.indexOf("/>"), 0) + 2);
+    const chip = body.match(/\bchip=\{\{([\s\S]*?)\}\}/);
+    const choice = chip?.[1].match(/\bchoice:\s*([\s\S]*)$/);
+    if ((choice && /\|\|\s*null|:\s*null\b/.test(choice[1])) || everyOption.test(body)) count += 1;
   }
-  return count + (text.match(/<TableFilterSelect\b/g) ?? []).length;
+  // The same written as `{ value, label }` choices handed to a drop-down of a screen's own.
+  const everyChoice = text.match(/\{\s*value:\s*["'](?:all|ALL|any|)["'],\s*label:\s*t\w*\(/g) ?? [];
+  return count + (text.match(/<TableFilterSelect\b/g) ?? []).length + everyChoice.length;
 }
 
 /** The components a file declares under a pill's name. */

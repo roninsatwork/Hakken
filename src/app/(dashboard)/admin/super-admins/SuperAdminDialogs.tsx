@@ -2,7 +2,8 @@
 
 import type { ClientInvite } from "@/convex/invites";
 import type { Doc } from "@/convex/_generated/dataModel";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { Select } from "@/src/ui/components/screens/Select";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
 import { ModalField, ModalFormField } from "@/src/ui/components/screens/ModalForm";
@@ -63,7 +64,7 @@ export function SuperAdminDialogs({
           <p className="text-secondary text-[15px]">
             {editingUser ? t("editSubtitle") : t("inviteSubtitle")}
           </p>
-          {submitError && <p className="text-red-500 text-[13px] font-medium">{submitError}</p>}
+          {submitError && <p className="text-[13px] font-medium text-destructive">{submitError}</p>}
         </div>
         <form onSubmit={onSubmit} className="flex flex-col gap-5">
           <ModalField
@@ -85,14 +86,16 @@ export function SuperAdminDialogs({
           />
 
           <ModalFormField label={t("roleLabel")} htmlFor="super-admin-role">
-            <select
+            <Select
               id="super-admin-role"
               value={formData.role}
+              onChange={() => {}}
               disabled
-              className="px-4 py-3 bg-background border border-border-dim rounded-[10px] text-foreground outline-none text-sm appearance-none opacity-50 cursor-not-allowed"
+              className="w-full"
+              selectClassName="cursor-not-allowed"
             >
               <option value="SUPER_ADMIN">{t("systemSuperAdmin")}</option>
-            </select>
+            </Select>
           </ModalFormField>
 
           <ModalField
@@ -105,18 +108,14 @@ export function SuperAdminDialogs({
             <p className="text-[11px] text-muted">{t("avatarHint")}</p>
           </ModalField>
 
-          <div className="flex justify-end gap-4 mt-6 pt-6 border-t border-border-dim">
-            <Button
-              variant="ghost"
-              onClick={onCloseEdit}
-              className="rounded-[10px] text-sm hover:bg-foreground/5"
-            >
+          <div className="mt-6 flex justify-end gap-4 border-t border-line pt-6">
+            <Button variant="outline" onClick={onCloseEdit}>
               {t("cancel")}
             </Button>
             <WriteButton
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-2.5 rounded-[10px] bg-foreground text-background font-medium hover:bg-foreground/90 transition-all shadow-xl shadow-foreground/10 text-sm disabled:opacity-50"
+              className={buttonClasses("brand")}
             >
               {isSubmitting ? t("saving") : editingUser ? t("updateUser") : t("sendInvite")}
             </WriteButton>

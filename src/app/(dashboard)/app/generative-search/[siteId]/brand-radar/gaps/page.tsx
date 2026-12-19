@@ -86,21 +86,21 @@ export default function BrandRadarGapsPage() {
   const before = data?.quotedBefore ?? null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<SearchIcon className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {/* The eye reads totals over every search: it keeps only a list's first rows (`eyeData/brandRadar.ts`). */}
       <SiteSees section="generativeSearch" screen="overviewGaps" eye="brandRadarGaps" seen={data?.seen} data={gapsSeen(data)} />
 
       {data ? (
         <FigureRow>
-          <Figure emphasis label={t("figures.withBox")} value={formatNumber(withBox.length)} detail={<span className="text-secondary">{t("figures.withBoxDetail", { count: data.searches })}</span>} />
+          <Figure label={t("figures.withBoxShort")} about={t("figures.withBox")} value={formatNumber(withBox.length)} detail={<span className="text-secondary">{t("figures.withBoxDetail", { count: data.searches })}</span>} />
           <Figure
             label={t("figures.citesYou")}
             value={formatNumber(citesYou.length)}
             detail={<span className="text-secondary">{before !== null && data.beforeDay ? t(before === citesYou.length ? "figures.citesYouSame" : "figures.citesYouBefore", { count: before, day: formatDay(data.beforeDay) }) : t("figures.citesYouFirst")}</span>}
           />
           <Figure
-            label={t("figures.pageOne")}
+            label={t("figures.pageOneShort")} about={t("figures.pageOne")}
             value={formatNumber(pageOne.length)}
             detail={<span className="text-secondary">{pageOne.length > 0 ? pageOne.slice(0, 3).map((row) => t("figures.pageOneRow", { search: row.keyword, place: row.position ?? 0 })).join(", ") : t("figures.pageOneNone")}</span>}
           />

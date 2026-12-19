@@ -684,7 +684,7 @@ export async function collectFlowLists(
   // page's routes are all in one group of asks.
   const setup = await ctx.runQuery(internal.pageKinds.pageKindSetupOf, { holdId: target.companyWebsiteId });
   const kindOf = pageKindOf(setup ? pageKindsFrom(setup) : null, target.addresses[0] ?? "");
-  const foldRoute = (rest: string, landing: string) => flowRowGroup(rest, landing, target.addresses, kindOf);
+  const foldRoute = (rest: string, landing: string) => flowRowGroup(rest, landingNamed(landing), target.addresses, kindOf);
   // Half a list's usual room while read: the flow's rows are the most a collection holds at once, and a year of More Handles
   // ran out of an action's 512 MB on the fuller room (2026-11-05). A page still keeps the 21 rows every list keeps.
   const flowHold = hold / 2;
@@ -696,7 +696,7 @@ export async function collectFlowLists(
     // website's address, or none, is never read.
     const onwardHeld = heldVisits((one) => {
       const before = beforeKey(one.keys[1] ?? "", target.addresses);
-      return before.startsWith("page:") ? channelKey(one.keys[0] ?? "", before) : null;
+      return before.startsWith("page:") ? channelKey(landingNamed(one.keys[0]), before) : null;
     }, hold);
     const [routes, onward] = await Promise.all([
       askList(session, asking, "landingFlow", [], range, { ...(device ? { device } : {}), ...(pages ? { landingPage: pages } : {}) }, { trim: trimTo((row) => row.visits, foldRoute, undefined, flowHold), hold: flowHold, visitsOnly: true }),
@@ -728,6 +728,15 @@ export async function collectFlowLists(
     }
   }));
   if (refused) return { result: failed(session, refused), ended: false };
+  // The visits that saw another page however they got there, which no link says: Left counted those as gone.
+  const busiest = steps.landingsSeenPast(MOST_SAW_ANOTHER);
+  if (busiest.length > 0) {
+    const saw = await ask(session, target.property!, { ...base, eventNames: ["page_view"], sawAnother: busiest, dimensions: ["landingPage"], metrics: ["sessions"] });
+    if (!saw.ok) return { result: failed(session, saw), ended: false };
+    const visitsOf = new Map(saw.rows.map((row) => [row.keys[0] ?? "", row.values[0] ?? 0]));
+    // A page Google gives no row for had no visit that saw another.
+    for (const landing of busiest) steps.sawAnother.set(landing, visitsOf.get(landing) ?? 0);
+  }
   const flow = await flowOf(ctx, target, steps, kindOf);
   const rows = flow.flow.length + flow.onward.length + flow.routes.length;
   const done = (ended: boolean) => ({ result: { ok: true as const, rows, requests: session.requests }, ended });
@@ -736,6 +745,12 @@ export async function collectFlowLists(
   if (!(await writeList(ctx, connectionId, target, "landingRoutes", keys[2], flow.routes, range, routeFlags, slots[keys[2]], target.events))) return done(true);
   return done(false);
 }
+
+/**
+ * Landing pages asked for their visits that saw another page, the busiest first: one ask for each date and device, whatever
+ * the website's size (18 December 2026). A page past them counts the visits that followed a link from it, as every page did.
+ */
+const MOST_SAW_ANOTHER = 100;
 
 /** A landing page's smallest routes from elsewhere, let go while its routes are read (RR2). */
 const DROPPED_ROUTES = "(dropped)";
@@ -780,6 +795,13 @@ function pageKindOf(kinds: PageKinds | null, host: string): (path: string) => st
   };
 }
 
+/**
+ * A flow's landing page as Google names it, one it left blank by its own name for that. A blank read as the home page with
+ * its slash left off, so whichever of the two was written last took both: one shop's home page showed nobody going on from
+ * 10,564 visits (18 December 2026).
+ */
+const landingNamed = (path: string | undefined) => path || NOT_SET;
+
 /** No conversions on a route: one map shared by every such route. */
 const NO_COUNTS: ReadonlyMap<string, number> = new Map();
 
@@ -793,6 +815,8 @@ class FlowSteps {
   readonly routes: Array<{ landing: string; before: string; page: string; visits: number; counts: ReadonlyMap<string, number> }> = [];
   readonly folded: Array<{ landing: string; before: string; page: string; visits: number; counts: ReadonlyMap<string, number> }> = [];
   readonly onward: Array<{ landing: string; before: string; visits: number }> = [];
+  /** Each asked landing page's visits that saw another page, each once. */
+  readonly sawAnother = new Map<string, number>();
 
   private once(text: string): string {
     const held = this.texts.get(text);
@@ -802,7 +826,8 @@ class FlowSteps {
   }
 
   addRoute(row: ListRow, addresses: readonly string[]): void {
-    const { channel: landing, source } = splitChannelKey(row.key);
+    const { channel, source } = splitChannelKey(row.key);
+    const landing = landingNamed(channel);
     const [referrer = "", page = "", more = ""] = factParts(source);
     if (referrer === FOLDED_ROUTE) {
       this.folded.push({ landing: this.once(landing), before: this.once(page), page: this.once(more), visits: row.visits, counts: row.counts.size > 0 ? row.counts : NO_COUNTS });
@@ -815,11 +840,26 @@ class FlowSteps {
     this.onward.push({ landing: this.once(landing), before: this.once(before), visits });
   }
 
+  /** The busiest landing pages whose visits saw another page, as far as their routes say; "(not set)" is no page. */
+  landingsSeenPast(most: number): string[] {
+    const bare = (path: string) => path.replace(/\/+$/, "");
+    const arrived = new Map<string, number>();
+    const past = new Set<string>(this.folded.map((one) => one.landing));
+    for (const route of this.routes) {
+      if (bare(route.page) !== bare(route.landing)) past.add(route.landing);
+      else if (!route.before.startsWith("page:")) arrived.set(route.landing, (arrived.get(route.landing) ?? 0) + route.visits);
+    }
+    past.delete(NOT_SET);
+    const visits = (landing: string) => arrived.get(landing) ?? 0;
+    return [...past].sort((left, right) => visits(right) - visits(left) || left.localeCompare(right)).slice(0, most);
+  }
+
   clear(): void {
     this.texts.clear();
     this.routes.length = 0;
     this.folded.length = 0;
     this.onward.length = 0;
+    this.sawAnother.clear();
   }
 }
 
@@ -855,10 +895,12 @@ async function flowOf(ctx: ActionCtx, target: CollectTarget, steps: FlowSteps, k
     ...steps.folded.map((one) => ({ landing: flowLanding(one.landing), before: one.before ? groupNode(one.before) : flowLanding(one.landing), page: groupNode(one.page), visits: one.visits, counts: one.counts })),
   ];
   const onward: Onward[] = asked.filter((one) => before(one.before) !== "").map((one) => ({ landing: flowLanding(one.landing), before: before(one.before), visits: one.visits }));
+  const sawAnother = new Map<string, number>();
+  for (const [landing, visits] of steps.sawAnother) sawAnother.set(flowLanding(landing), (sawAnother.get(flowLanding(landing)) ?? 0) + visits);
   // What's copied is let go before the flow is worked out: the most a collection holds at once.
   steps.clear();
   const pathOfRef = new Map([...pageRefs.entries()].map(([path, ref]) => [ref, path]));
-  const built = buildFlow(routes, onward, (ref) => kindOf(pathOfRef.get(ref) ?? ref));
+  const built = buildFlow(routes, onward, (ref) => kindOf(pathOfRef.get(ref) ?? ref), sawAnother);
   const flowRows = built.flow.map((row) => ({ ...emptyRow(channelKey(row.parts[0] ?? "", row.parts.slice(1).join(PAGE_FACT_JOIN))), visits: row.visits, times: row.times, counts: row.counts }));
   // Each landing page's onward row under its Landing pages number.
   const ownNumber = new Map(landingPaths.map((path) => [flowLanding(path), landingRefs.get(path) ?? path]));

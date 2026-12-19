@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/src/ui/components/screens/Select";
 import { useState } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -11,6 +12,8 @@ import { AiRuleSafetyWarningPanel } from "@/src/app/(dashboard)/admin/_component
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { Field, TextAreaField } from "@/src/ui/components/screens/Field";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 
 // Catalogue keys for the four priority tiers, relative to `ai.rules.form`.
@@ -55,19 +58,6 @@ export default function NewCompanyRulePage() {
     );
   };
 
-  const priorityClasses = {
-    LOW: "hover:bg-foreground/5 hover:border-border-dim",
-    NORMAL: "hover:bg-info/10 hover:border-info/20 hover:text-info",
-    HIGH: "hover:bg-warning/10 hover:border-warning/20 hover:text-warning",
-    CRITICAL: "hover:bg-destructive/10 hover:border-destructive/20 hover:text-destructive",
-  };
-  
-  const selectedClasses = {
-    LOW: "bg-foreground/10 border-foreground/30 text-foreground",
-    NORMAL: "bg-info/20 border-info/50 text-info",
-    HIGH: "bg-warning/20 border-warning/50 text-warning",
-    CRITICAL: "bg-destructive/20 border-destructive/50 text-destructive",
-  };
 
   return (
     <div className="flex flex-col gap-4 w-full pb-8">
@@ -81,13 +71,10 @@ export default function NewCompanyRulePage() {
       <form onSubmit={handleSubmit} className="flex flex-col gap-6 flex-1 relative max-w-4xl">
         
         {/* Name Block */}
-        <section className="flex flex-col gap-3">
-           <div className="flex items-center gap-3">
-             <div className="w-5 h-5 rounded-full bg-indigo-500 text-white text-[10px] flex items-center justify-center font-bold shadow-md shadow-indigo-500/20">1</div>
-             <span className="text-foreground text-[14px] font-bold tracking-wide">{t("sectionName")}</span>
-           </div>
+        <section className="flex flex-col gap-[22px]">
+           <SectionBar number={1} title={t("sectionName")} />
 
-           <div className="ml-1">
+           <div>
              <Field
                label={t("nameLabel")}
                autoFocus
@@ -99,13 +86,10 @@ export default function NewCompanyRulePage() {
         </section>
 
         {/* Trigger Block */}
-        <section className="flex flex-col gap-3">
-           <div className="flex items-center gap-3">
-             <div className="w-5 h-5 rounded-full bg-[#10b981] text-white text-[10px] flex items-center justify-center font-bold shadow-md shadow-[#10b981]/20">2</div>
-             <span className="text-foreground text-[14px] font-bold tracking-wide">{t("sectionTrigger")}</span>
-           </div>
+        <section className="flex flex-col gap-[22px]">
+           <SectionBar number={2} title={t("sectionTrigger")} />
 
-           <div className="ml-1">
+           <div>
              <Field
                label={t("triggerLabel")}
                value={trigger}
@@ -116,35 +100,27 @@ export default function NewCompanyRulePage() {
         </section>
 
         {/* Priority Block */}
-        <section className="flex flex-col gap-3">
-           <div className="flex items-center gap-3">
-             <div className="w-5 h-5 rounded-full bg-amber-500 text-white text-[10px] flex items-center justify-center font-bold shadow-md shadow-amber-500/20">3</div>
-             <span className="text-foreground text-[14px] font-bold tracking-wide">{t("sectionPriority")}</span>
-           </div>
+        <section className="flex flex-col gap-[22px]">
+           <SectionBar number={3} title={t("sectionPriority")} />
            
-           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 ml-1">
-              {(["LOW", "NORMAL", "HIGH", "CRITICAL"] as const).map(p => (
-                // Stays raw: a selected-state priority card with per-priority colours — matches no variant.
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPriority(p)}
-                  className={`flex flex-col items-start gap-1 p-3 rounded-[10px] border transition-all text-left ${p === priority ? selectedClasses[p] : `border-border-dim bg-transparent text-secondary ${priorityClasses[p]}`}`}
-                >
-                  <span className="text-[12px] font-bold tracking-widest uppercase font-mono">{t(PRIORITY_LABEL_KEYS[p])}</span>
-                </button>
-              ))}
-           </div>
+           {/* A drop-down, not a row of buttons (AGENTS.md, "No view switches": never a choice on a form). */}
+           <Select
+             aria-label={t("sectionPriority")}
+             value={priority}
+             onChange={(next) => setPriority(next as typeof priority)}
+             className="w-full max-w-[320px]"
+           >
+             {(["LOW", "NORMAL", "HIGH", "CRITICAL"] as const).map((p) => (
+               <option key={p} value={p}>{t(PRIORITY_LABEL_KEYS[p])}</option>
+             ))}
+           </Select>
         </section>
 
         {/* Instruction Block */}
-        <section className="flex flex-col gap-3 flex-1">
-           <div className="flex items-center gap-3">
-             <div className="w-5 h-5 rounded-full bg-brand text-on-brand text-[10px] flex items-center justify-center font-bold shadow-md shadow-brand/20">4</div>
-             <span className="text-foreground text-[14px] font-bold tracking-wide">{t("sectionInstruction")}</span>
-           </div>
+        <section className="flex flex-col gap-[22px] flex-1">
+           <SectionBar number={4} title={t("sectionInstruction")} />
 
-           <div className="ml-1">
+           <div>
              <TextAreaField
                label={t("instructionLabel")}
                value={instruction}
@@ -159,11 +135,11 @@ export default function NewCompanyRulePage() {
         <AiRuleSafetyWarningPanel trigger={trigger} instruction={instruction} />
 
         {/* Submit Actions */}
-        <div className="flex justify-end pt-4 border-t border-border-dim mt-2">
+        <div className="flex justify-end pt-4 border-t border-line mt-2">
           <WriteButton
              type="submit"
              disabled={!name.trim() || !trigger.trim() || !instruction.trim() || action.isBusy()}
-             className="flex items-center gap-2 px-8 py-3 rounded-full bg-foreground text-background font-bold tracking-wide text-[13px] hover:opacity-90 transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-[0_0_30px_rgba(255,255,255,0.05)]"
+             className={buttonClasses("brand", "disabled:cursor-not-allowed")}
           >
              {action.isBusy() ? <Loader2 className="w-4 h-4 animate-spin" /> : <BrainCircuit className="w-4 h-4" />}
              <span>{t("create")}</span>

@@ -845,6 +845,16 @@ describe("OWASP: Broken Access Control - AI Models", () => {
     });
 
     expect(searchedPage.page.map((model) => model.modelId)).toEqual(["openai:gpt-test"]);
+
+    // Ticks add up: two providers ticked list both, through the same paging.
+    const twoProviders = await client.query(api.aiModels.getPaginatedModels, {
+      providers: ["openai", "google"],
+      statusFilter: "active",
+      searchTerm: "",
+      paginationOpts: { numItems: 15, cursor: null },
+    });
+    expect(twoProviders.page.every((model) => ["openai", "google"].includes(model.providerKey ?? ""))).toBe(true);
+    expect(twoProviders.page.map((model) => model.modelId)).toEqual(expect.arrayContaining(["openai:gpt-test", "openai:vision-test"]));
     expect(providers.map((provider) => provider.providerKey)).toEqual(["google", "openai", "anthropic", "openrouter", "typesafe", "google-decisions"]);
   });
 
@@ -1535,6 +1545,24 @@ describe("the model doors nothing was calling", () => {
       globalUseCases: usage.globalUseCases,
       isPartial: usage.isPartial,
     }).toEqual({ picker: 1, active: 1, globalUseCases: ["chat"], isPartial: false });
+  });
+});
+
+describe("a job's picker opens on that job's model", () => {
+  test("Ask Hakken's own model is the one its screens send, and the rest keep the platform's (19 December 2026)", async () => {
+    const t = convexTest(schema, import.meta.glob("./**/*.*s"));
+    const adminId = await t.run(async (ctx) => {
+      const id = await ctx.db.insert("users", { email: "admin@test.com", role: "SUPER_ADMIN" });
+      await ctx.db.insert("aiModels", { modelId: "workhorse", providerKey: "google", providerModelId: "workhorse", displayName: "Workhorse", isEnabled: true, isDefault: true, supportedUseCases: ["chat", "agent"], lastSyncedAt: 1 });
+      await ctx.db.insert("aiModels", { modelId: "talker", providerKey: "google", providerModelId: "talker", displayName: "Talker", isEnabled: true, isDefault: false, supportedUseCases: ["chat", "agent"], lastSyncedAt: 1 });
+      await ctx.db.insert("aiModelDefaults", { scope: "global", useCase: "chat", providerKey: "google", modelId: "talker", updatedAt: 1 });
+      return id;
+    });
+    const client = t.withIdentity({ subject: adminId });
+    const opensOn = async (useCase?: string) => (await client.query(api.aiModels.getActiveModels, useCase ? { useCase } : {})).filter((model) => model.isDefault).map((model) => model.modelId);
+    expect(await opensOn("chat")).toEqual(["talker"]);
+    expect(await opensOn("agent")).toEqual(["workhorse"]);
+    expect(await opensOn()).toEqual(["workhorse"]);
   });
 });
 

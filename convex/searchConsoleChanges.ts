@@ -1,4 +1,6 @@
 import { v, type ObjectType } from "convex/values";
+import { siteSpan } from "./searchConsoleUpdateChanges";
+import { updateSpans } from "./utils/updateChanges";
 import { internalQuery } from "./_generated/server";
 import type { QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
@@ -20,6 +22,7 @@ import { readPeriod } from "./searchConsolePeriodReads";
 import { DEVICE_CURVES, DEVICE_PAIRS_CUT, curveOfRows, devicesValidator } from "./searchConsoleBreakdowns";
 import { BookNames } from "./searchConsolePeriodBooks";
 import { seenDaysBetween } from "./searchConsoleSeenDays";
+import { newestFinishedDay } from "./searchConsoleRunDays";
 import { checkedLongest, consoleLimitsOf, type ConsoleLimits } from "./searchConsoleLimits";
 import { periodOf } from "./searchConsoleLists";
 import { holdBrandNames } from "./holdProfiles";
@@ -233,8 +236,10 @@ export async function readNewLost(ctx: SiteReader, args: ObjectType<typeof readN
   const newest = held.newestDay;
   const oldest = held.oldestDay;
   const watched = watchedFrom(oldest, limits);
-  // The last day a keyword can have been shown and count as lost by now.
-  const lastLost = shiftDay(newest, -lostAfter);
+  // The last day a keyword can have been shown and count as lost by now: counted from the newest day Google has finished,
+  // as the register notes only those (Anthony's "A", 17 December 2026), so a search shown again on a day still settling
+  // isn't lost for a day.
+  const lastLost = shiftDay(await newestFinishedDay(ctx.db, holdId, country, newest), -lostAfter);
   const newFrom = args.from > watched ? args.from : watched;
   const lostFrom = shiftDay(args.from, -lostAfter);
   const lostTo = shiftDay(args.to, -lostAfter) < lastLost ? shiftDay(args.to, -lostAfter) : lastLost;
@@ -417,6 +422,7 @@ export async function readNewLost(ctx: SiteReader, args: ObjectType<typeof readN
   };
 }
 
+const spanValidator = v.object({ from: v.string(), to: v.string() });
 const figuresValidator = v.union(v.null(), v.object({ clicks: v.number(), impressions: v.number(), ctr: v.number(), position: v.number() }));
 
 const updateValidator = v.object({
@@ -437,6 +443,11 @@ const updateValidator = v.object({
    * country asked of Google.
    */
   volatility: v.optional(v.object({ before: v.union(v.number(), v.null()), during: v.union(v.number(), v.null()) })),
+  /**
+   * The website's figures while it ran, and on the same days of the week before, as the charts' Google updates say them
+   * (google-update-lengths-plan-2026-12-19.md): for Ask Hakken and the eye. The page's table keeps its own 14 days either side.
+   */
+  ran: v.optional(v.union(v.null(), v.object({ days: spanValidator, before: spanValidator, soFar: v.boolean(), during: figuresValidator, sameDaysBefore: figuresValidator }))),
 });
 
 export type UpdateWords = { id: Id<"googleUpdates">; title: string; description: string; startedOn: string; finishedOn: string | null; url: string };
@@ -545,7 +556,15 @@ export async function readUpdates(ctx: SiteReader, args: ObjectType<typeof readU
   // Each update's volatility, from the web day scores (search-console-volatility-plan.md §2.2).
   const days = figured.length > 0 ? await dayRowsOf(ctx, holdId, country, shiftDay(newest, 1 - DAYS_READ)) : [];
   const complete = completeDays(days);
-  const updates = figured.map((update) => ({ ...update, volatility: updateVolatility(days, update, newest, complete) }));
+  const over = async (span: { from: string; to: string }) => {
+    const parts = await siteSpan(ctx, holdId, args.searchType, country, span);
+    return parts && parts.impressions > 0 ? { clicks: parts.clicks, impressions: parts.impressions, ctr: parts.clicks / parts.impressions, position: parts.placed / parts.impressions } : null;
+  };
+  const updates = await Promise.all(figured.map(async (update) => {
+    const spans = updateSpans(update, newest);
+    const ran = spans && { days: spans.during, before: spans.before, soFar: spans.soFar, during: await over(spans.during), sameDaysBefore: await over(spans.before) };
+    return { ...update, volatility: updateVolatility(days, update, newest, complete), ran };
+  }));
   return { ...shown, updates, live: false, seen: updatesSees(newestUpdateFacts(updates), newest) };
 }
 

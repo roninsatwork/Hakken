@@ -63,6 +63,23 @@ day, beside the whole website (`ClarityScrollDaysChart`, shared with Clarity →
 own read (`clarityScreens.clarityPage`) for the page as Clarity names it (`clarityPage` on the page read). Nothing new
 is kept. The chart has no Compare with, as on Clarity's screen.
 
+## The scroll chart goes week by week (18 December 2026)
+
+Anthony, of the line a day: "Empty lines are a bad thing - what can we do to make this visually better - is there a bar
+chart or what else could happen". /ai-consultancy/ gets 0 to 3 Clarity visits a day, so the line had gaps on every day
+without a visit, and a day with one visit swung from 4% (3 December) to 100% (6 December). Three ways were drawn
+(https://claude.ai/artifact/B2rBii9oHdWLYDBd8kGDCU) and he picked the third: "WAY 3".
+
+- **Built**: upright bars a week from Monday, orange for this page beside grey for the whole website, no key under them
+  (the hover names each bar). A month a bar once the dates pass 186 days (`WEEKS_UP_TO_DAYS`).
+- **Each week is weighted by its visits**: the page's by its own, the website's by the website's (`scrollLines`), so one
+  visitor reading to the bottom doesn't make the week. The hover gives each one's visits beside how far down they read.
+- **New in the read**: Clarity's page read (`clarityPage.byDay`) now gives the website's visits each day
+  (`websiteVisits`), which it already worked out and left out. Nothing new is fetched or kept.
+- **Shared**: `DaysChart` takes `upright` and `perColumn`, and `ChartExplorer`'s bars take `keyless`. The same chart is on
+  Clarity → Pages → a page, which changes with it.
+- The website's line was dashed, which means an earlier period; the bars are solid.
+
 ## What it is
 
 - A new Insights menu item, **Pages**, under Topics Compared.
@@ -485,6 +502,13 @@ same day on dev. The drawing's source is in `docs/plans/assets/insights-page-mon
   figure's colour and the rest are grey. Show picks clicks, impressions, visits or conversions, from the sections
   switched on. Every bar has a hover, and the chart downloads.
 - **Always the last whole month**, whatever the Dates menu says, as the canvas's note said and he approved.
+- **Then the month still going, since 18 December 2026** (Anthony, of /ai-consultancy/ on This month with the bars
+  ending at November: "if the date range shows this month then surely we need show this month", then "Add December").
+  A 17th bar after the whole months, drawn lighter, its hover "1 to 17 December 2026". Its figures are the page's
+  boxes on This month (`soFar`, read through `pageDetail`), so the bar and the boxes agree: on dev, /ai-consultancy/'s
+  December so far is 6 clicks, 23,147 impressions, 5 visits and 2 conversions. It's never in colour and never set
+  against last December, as half a month beside a whole one would mislead. The hint's dates run to its last day
+  ("August 2025 to 17 December 2026"). The eye still reads the whole months only.
 - **Read from what the sections keep each night, for every page** (`pageMonths` in `insightsPageMonths.ts`): clicks
   and impressions from Search Console's months (`searchConsolePageMonths`), the main home country's as the Clicks box
   (every country's until 16 December, when the bars read 99 clicks beside a box of 60: Anthony, "Fix them"), and visits and conversions

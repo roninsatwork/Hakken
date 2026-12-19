@@ -9,6 +9,8 @@ import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { toneForStatus } from "@/src/ui/components/screens/statusTone";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { SectionLabel } from "@/src/ui/components/screens/SectionLabel";
 import {
   purgePipelineKeys,
   type PurgeHistoryRow,
@@ -29,8 +31,12 @@ const HISTORY_STATUSES: HistoryStatus[] = ["RUNNING", "SUCCESS", "FAILED", "CANC
 export function PurgeHistorySection() {
   const t = useTranslations("admin.settings");
 
-  const [pipelineFilter, setPipelineFilter] = useState<PurgePipelineKey | "all">("all");
-  const [statusFilter, setStatusFilter] = useState<HistoryStatus | "all">("all");
+  // Tick lists, every choice ticked to start. With one ticked the server narrows the ledger, as the old one-choice
+  // drop-downs did; with some ticked, what has loaded is narrowed here, as the search is.
+  const [pipelinesTicked, setPipelinesTicked] = useState<string[]>([...purgePipelineKeys]);
+  const [statusesTicked, setStatusesTicked] = useState<string[]>([...HISTORY_STATUSES]);
+  const pipelineFilter = pipelinesTicked.length === 1 ? (pipelinesTicked[0] as PurgePipelineKey) : "all";
+  const statusFilter = statusesTicked.length === 1 ? (statusesTicked[0] as HistoryStatus) : "all";
   const [searchTerm, setSearchTerm] = useState("");
   const [page, setPage] = useState(1);
 
@@ -45,6 +51,11 @@ export function PurgeHistorySection() {
 
   const needle = searchTerm.trim().toLowerCase();
   const rows = (history.results as PurgeHistoryRow[]).filter((log) => {
+    // A list with every choice ticked narrows nothing, so a row of a kind it doesn't name still shows.
+    const pipelinesNarrowed = pipelinesTicked.length < purgePipelineKeys.length;
+    const statusesNarrowed = statusesTicked.length < HISTORY_STATUSES.length;
+    if (pipelinesNarrowed && !pipelinesTicked.includes(log.pipelineKey)) return false;
+    if (statusesNarrowed && !statusesTicked.includes(log.status)) return false;
     if (!needle) return true;
     const haystack = `${t(`purges.categories.${log.pipelineKey}.title`)} ${log.actorName ?? ""} ${log.status}`.toLowerCase();
     return haystack.includes(needle);
@@ -67,15 +78,12 @@ export function PurgeHistorySection() {
 
   const resetPaging = () => setPage(1);
 
-  const selectClassName =
-    "bg-sidebar/30 border border-border-dim rounded-[10px] px-3 py-2 text-[12px] font-semibold text-foreground outline-none focus:border-brand transition-colors appearance-none cursor-pointer";
-
   return (
     <section className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1 ml-2">
-        <h3 className="text-[11px] font-mono tracking-[0.2em] text-muted uppercase flex items-center gap-2">
-          <History className="w-3.5 h-3.5" /> {t("purges.history.title")}
-        </h3>
+      <div className="flex flex-col gap-1">
+        <SectionLabel as="h3" className="flex items-center gap-2">
+          <History className="w-3.5 h-3.5" aria-hidden="true" /> {t("purges.history.title")}
+        </SectionLabel>
         <p className="text-[13px] text-secondary mt-1">{t("purges.history.subtitle")}</p>
       </div>
 
@@ -92,34 +100,26 @@ export function PurgeHistorySection() {
         }}
         filters={
           <>
-            <select
-              value={pipelineFilter}
-              onChange={(event) => {
-                setPipelineFilter(event.target.value as PurgePipelineKey | "all");
+            <TickSelect
+              label={t("purges.history.table.pipeline")}
+              everyWord={t("purges.history.allPipelines")}
+              choices={purgePipelineKeys.map((key) => ({ key, label: t(`purges.categories.${key}.title`) }))}
+              ticked={pipelinesTicked}
+              onChange={(next) => {
+                setPipelinesTicked(next);
                 resetPaging();
               }}
-              className={selectClassName}
-              aria-label={t("purges.history.table.pipeline")}
-            >
-              <option value="all">{t("purges.history.allPipelines")}</option>
-              {purgePipelineKeys.map((key) => (
-                <option key={key} value={key}>{t(`purges.categories.${key}.title`)}</option>
-              ))}
-            </select>
-            <select
-              value={statusFilter}
-              onChange={(event) => {
-                setStatusFilter(event.target.value as HistoryStatus | "all");
+            />
+            <TickSelect
+              label={t("purges.history.table.status")}
+              everyWord={t("purges.history.allStatuses")}
+              choices={HISTORY_STATUSES.map((status) => ({ key: status, label: t(`purges.history.table.${status.toLowerCase()}`) }))}
+              ticked={statusesTicked}
+              onChange={(next) => {
+                setStatusesTicked(next);
                 resetPaging();
               }}
-              className={selectClassName}
-              aria-label={t("purges.history.table.status")}
-            >
-              <option value="all">{t("purges.history.allStatuses")}</option>
-              {HISTORY_STATUSES.map((status) => (
-                <option key={status} value={status}>{t(`purges.history.table.${status.toLowerCase()}`)}</option>
-              ))}
-            </select>
+            />
           </>
         }
         empty={{

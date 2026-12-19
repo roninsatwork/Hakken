@@ -85,7 +85,7 @@ function answer(list: unknown = LIST, detail: unknown = DETAIL, oneKeyword: unkn
 }
 const actions: Record<string, () => Promise<unknown>> = {
   "insightsCannibalisation:pairDays": async () => DAYS,
-  "insightsCannibalisationReads:pairSays": async () => ({ mapped: false, read: 0, a: null, b: null }),
+  "insightsCannibalisationReads:pairSays": async () => ({ mapped: false, a: null, b: null }),
 };
 const idle = () => new Promise(() => undefined);
 function at(path: string, search = "") {
@@ -151,10 +151,10 @@ describe("a pair's own page", () => {
     atPair();
     render(<PairPage />);
     await screen.findByText("web design agency");
-    const pageOne = screen.getByRole("link", { name: /^Keywords on page one/ }).getAttribute("href") ?? "";
+    const pageOne = screen.getByRole("link", { name: /^Page one/ }).getAttribute("href") ?? "";
     expect(query(pageOne).get("google")).toBe("one");
     expect(pageOne.endsWith("#keywords")).toBe(true);
-    const above = screen.getByRole("link", { name: /^Keywords where a tracked website ranks above you/ }).getAttribute("href") ?? "";
+    const above = screen.getByRole("link", { name: /^Outranked/ }).getAttribute("href") ?? "";
     expect(query(above).get("tracked")).toBe("above");
   });
 

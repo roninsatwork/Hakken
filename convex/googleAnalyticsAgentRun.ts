@@ -2,7 +2,7 @@ import { collectPageDays } from "./googleAnalyticsPageSeries";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { companyHasFeature, featureOffCheck } from "./utils/featureSwitchReads";
 import { collectPageLists, pageListJobs, type PageListsJob } from "./googleAnalyticsPageLists";
-import { collectActionFunnels, type FunnelsJob } from "./googleAnalyticsActionFunnels";
+import { collectActionFunnels, collectEventFunnels, eventFunnelJobs, type EventFunnelsJob, type FunnelsJob } from "./googleAnalyticsActionFunnels";
 import { v, type ObjectType } from "convex/values";
 import { internal } from "./_generated/api";
 import { STEP_MEMORY_MB, memoryMb, memoryNow } from "./utils/stepMemory";
@@ -23,6 +23,7 @@ import {
   collectDays,
   collectPeriod,
   dueJobs,
+  failed,
   finishedDue,
   insightsYearJobs,
   newestWholeDayIn,
@@ -30,6 +31,8 @@ import {
   type PeriodJob,
   type StepResult,
 } from "./googleAnalyticsCollect";
+import { fetchedWithout } from "./googleAnalyticsJobs";
+import { collectLateDays, lateDays } from "./googleAnalyticsLateDays";
 import { COUNTED_WITH, LISTED_WITH } from "./googleAnalyticsSchema";
 import { RUN_DAY_MS, afterTheHour } from "./googleAnalyticsBudget";
 import { countriesKeptReady } from "./searchConsoleCountries";
@@ -366,6 +369,11 @@ export const collectSiteStepArgs = {
   recount: v.optional(v.boolean()),
   /** Each other home country's first day to fetch (SF7), worked out as the run starts so every step agrees. */
   countryFrom: v.optional(v.array(v.object({ country: v.string(), from: v.string() }))),
+  /**
+   * Days held with no visits that Google has sent visits for since (`googleAnalyticsLateDays.ts`), and how many of the spans
+   * are collected again: asked for once, after the run's own days.
+   */
+  late: v.optional(v.object({ spans: v.array(v.object({ from: v.string(), to: v.string() })), at: v.number() })),
   /** When the run began, for the hours it may take (`RUN_DAY_MS`). */
   begunAt: v.optional(v.number()),
   /** Waiting for the hour to turn (SF17, SF20): nothing is asked of Google before this time. */
@@ -392,8 +400,10 @@ export function runStepKey(connectionId: Id<"googleAnalyticsConnections">): stri
 }
 
 /** Where a run is, in plain words: the same place started again is another try at it (RR1). */
-function placeOf(args: Pick<CollectSiteStepArgs, "to" | "jobAt">, jobs: readonly Job[]): string {
+function placeOf(args: Pick<CollectSiteStepArgs, "to" | "jobAt" | "late">, jobs: readonly Job[]): string {
   if (args.to !== null) return `the days to ${args.to}`;
+  const late = args.late?.spans[args.late.at];
+  if (late) return `the days Google sent late, to ${late.to}`;
   const job = jobs[args.jobAt];
   return job ? `list ${args.jobAt + 1} of ${jobs.length} (${jobName(job)})` : "the run's end";
 }
@@ -402,6 +412,7 @@ function placeOf(args: Pick<CollectSiteStepArgs, "to" | "jobAt">, jobs: readonly
 function jobName(job: Job): string {
   const of = "country" in job && job.country ? `, ${job.country.toUpperCase()}` : "";
   if ("days" in job) return `${job.country.toUpperCase()} days ${job.from} to ${job.to}`;
+  if ("eventFunnels" in job) return `who converted after each event, ${job.period}, ${job.device || "every device"}${of}`;
   if ("funnels" in job) return "what people did before converting, 12 months";
   if ("pages" in job) return `the page lists, ${job.period} days, ${job.device || "every device"}${of}`;
   return `${job.list}, ${job.period} days, ${job.which === "NOW" ? "now" : job.which === "BEFORE" ? "the span before" : "a year before"}${of}`;
@@ -461,7 +472,7 @@ export async function collectSiteStepHandler(ctx: ActionCtx, args: CollectSiteSt
   // list it had reached, so the same lists are never the ones left out.
   if (args.closeOnly) {
     const target = args.to === null ? await ctx.runQuery(internal.googleAnalyticsCollect.collectTarget, { connectionId: args.connectionId }) : null;
-    const reached = target ? jobsFor(args.weekly, target.others, target.shop, countryDayJobs(args.countryFrom ?? [], args.top), args.listsFrom, args.top, args.recount ? [] : target.periodsFetched)[args.jobAt] : undefined;
+    const reached = target ? jobsFor(args.weekly, target.others, target.shop, countryDayJobs(args.countryFrom ?? [], args.top), args.listsFrom, args.top, args.recount ? [] : fetchedWithout(target.periodsFetched, args.late?.spans ?? [], args.top))[args.jobAt] : undefined;
     await close(
       "FAILED",
       `The platform kept stopping ${args.host}'s run, so it ended with what it had collected; the next run starts again from there.`,
@@ -499,10 +510,13 @@ export async function collectSiteStepHandler(ctx: ActionCtx, args: CollectSiteSt
     let weekly = args.weekly;
     let jobAt = args.jobAt;
     let rows = args.rows;
+    let late = args.late;
     const countryDays = countryDayJobs(args.countryFrom ?? [], args.top);
-    let jobs: Job[] = to === null ? jobsFor(weekly, target.others, target.shop, countryDays, args.listsFrom, args.top, args.recount ? [] : target.periodsFetched) : [];
+    // The lists left to ask. A finished period fetched without a day Google sent late is asked again with it.
+    const listsDue = () => jobsFor(weekly, target.others, target.shop, countryDays, args.listsFrom, args.top, args.recount ? [] : fetchedWithout(target.periodsFetched, late?.spans ?? [], args.top));
+    let jobs: Job[] = to === null ? listsDue() : [];
     const { resumeAt: _waited, ...going } = args;
-    const now = (): CollectSiteStepArgs => ({ ...going, to, weekly, jobAt, rows, requests: args.requests + open.requests, ...(skipped.length > 0 ? { skipped } : {}) });
+    const now = (): CollectSiteStepArgs => ({ ...going, to, weekly, jobAt, rows, requests: args.requests + open.requests, ...(late ? { late } : {}), ...(skipped.length > 0 ? { skipped } : {}) });
     // The place saved as the step goes, at most every `SAVE_EVERY_MS` (RR1): a step the platform stops is started again
     // from within that of where it died, without a write after every one of a run's few hundred small jobs.
     let savedAt = Date.now();
@@ -511,7 +525,7 @@ export async function collectSiteStepHandler(ctx: ActionCtx, args: CollectSiteSt
       if (!now_ && Date.now() - savedAt < SAVE_EVERY_MS) return true;
       savedAt = Date.now();
       return await ctx.runMutation(internal.collectionSteps.notePlace, { ...memoryNow(),
-        key, ...(args.booking !== undefined ? { booking: args.booking } : {}), args: now(), place: placeOf({ to, jobAt }, jobs),
+        key, ...(args.booking !== undefined ? { booking: args.booking } : {}), args: now(), place: placeOf({ to, jobAt, late }, jobs),
       });
     };
     const line = async (heading: string, detail: string, failed = false) =>
@@ -550,7 +564,7 @@ export async function collectSiteStepHandler(ctx: ActionCtx, args: CollectSiteSt
     // once a day"), the 90 days and 12 months, the page titles and tracking health's weekly checks too (SF17).
     const daysDone = () => {
       weekly = true;
-      jobs = jobsFor(weekly, target.others, target.shop, countryDays, args.listsFrom, args.top, args.recount ? [] : target.periodsFetched);
+      jobs = listsDue();
     };
 
     // Stopped by the platform three times at one place: that place is left out, saying so, and the run goes on (RR1).
@@ -562,6 +576,10 @@ export async function collectSiteStepHandler(ctx: ActionCtx, args: CollectSiteSt
         await line(days(stepFrom, to), "Left out: the platform stopped this week's step three times. The next run fetches these days again.", true);
         to = stepFrom > args.from ? shiftDay(stepFrom, -1) : null;
         if (to === null) daysDone();
+      } else if (late?.spans[late.at]) {
+        const { from, to: last } = late.spans[late.at];
+        await line(days(from, last), "Left out: the platform stopped this step three times. Google sent these days late, and the next run asks for them again.", true);
+        late = { ...late, at: late.at + 1 };
       } else if (jobAt < jobs.length) {
         await line("Left out", `${jobName(jobs[jobAt])}: the platform stopped it three times, so it keeps what was built before, and the next run asks it first.`, true);
         skipped.push(jobKey(jobs[jobAt]));
@@ -605,6 +623,32 @@ export async function collectSiteStepHandler(ctx: ActionCtx, args: CollectSiteSt
         await line(days(stepFrom, to), pages ? `The totals and channels by device: ${count(result.rows)} rows; each page by device: ${count(pages.rows)} rows.` : `The totals and channels by device: ${count(result.rows)} rows.`);
         to = stepFrom > args.from ? shiftDay(stepFrom, -1) : null;
         if (to === null) daysDone();
+        done += 1;
+        if (!(await saved())) return null;
+        continue;
+      }
+      // The run's own days are in: the days held with no visits that Google has some for now, before any list is asked.
+      if (late === undefined && jobAt === 0) {
+        const found = await lateDays(ctx, open, target, args.from);
+        if (!found.ok) {
+          await stop(failed(open, found));
+          return null;
+        }
+        late = { spans: found.spans, at: 0 };
+        jobs = listsDue();
+        if (!(await saved(found.spans.length > 0))) return null;
+        continue;
+      }
+      const lateSpan = late?.spans[late.at];
+      if (late && lateSpan) {
+        const result = await collectLateDays(ctx, open, args.connectionId, target, lateSpan);
+        if (!result.ok) {
+          await stop(result);
+          return null;
+        }
+        rows += result.rows;
+        await line(days(lateSpan.from, lateSpan.to), `Google had no visits for ${lateSpan.from === lateSpan.to ? "this day" : "these days"} when first asked and has sent some since, so collected again: ${count(result.rows)} rows.`);
+        late = { ...late, at: late.at + 1 };
         done += 1;
         if (!(await saved())) return null;
         continue;
@@ -666,6 +710,8 @@ export async function collectSiteStepHandler(ctx: ActionCtx, args: CollectSiteSt
       }
       const result = "funnels" in job
         ? await collectActionFunnels(ctx, open, target, args.top)
+        : "eventFunnels" in job
+          ? await collectEventFunnels(ctx, open, target, job)
         : "pages" in job
           ? await collectPageLists(ctx, open, args.connectionId, target, job, args.top, { careful, slots: pageSlots, groups: pageGroups })
           : await collectPeriod(ctx, open, args.connectionId, target, job, args.top, { careful });
@@ -683,7 +729,7 @@ export async function collectSiteStepHandler(ctx: ActionCtx, args: CollectSiteSt
       if (!(await saved())) return null;
     }
     // The step's few minutes are up, or its careful job done: the rest in a step of its own.
-    await handOn(now(), placeOf({ to, jobAt }, jobs));
+    await handOn(now(), placeOf({ to, jobAt, late }, jobs));
   } catch (error: unknown) {
     await close("FAILED", failureSummary(error), reachedSoFar(args.to));
   }
@@ -694,7 +740,7 @@ const LONG_FLOW_PERIODS: ReadonlySet<string> = new Set(["last6Months", "last12Mo
 
 /** Another home country's days, a step's worth (ga-stored-figures-plan.md SF7). */
 type CountryDaysJob = { days: true; country: string; from: string; to: string };
-type Job = PeriodJob | PageListsJob | CountryDaysJob | FunnelsJob;
+type Job = PeriodJob | PageListsJob | CountryDaysJob | FunnelsJob | EventFunnelsJob;
 
 /** Each other home country's days, newest first, a week at a time: from the run's start, so the same every step. */
 function countryDayJobs(countryFrom: ReadonlyArray<{ country: string; from: string }>, top: string): CountryDaysJob[] {
@@ -735,6 +781,9 @@ function jobsFor(
     ...(weekly ? [{ funnels: true } as const] : []),
     // Insights' 12 months, after everything else (calendar-periods-plan.md, phase 6, option C).
     ...(weekly ? insightsYearJobs() : []),
+    // Who converted after each event, for every period an event's own screen offers (Anthony, 18 December 2026: "move to overnight").
+    // Last of all: they're the most asks for one figure, so an hour's allowance running out keeps no other list waiting.
+    ...eventFunnelJobs(weekly, others, finished, top),
   ];
   return [...countryDays, ...startingAt(lists, listsFrom)];
 }

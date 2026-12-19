@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 
 import { TextAreaField } from "@/src/ui/components/screens/Field";
+import { Switch } from "@/src/ui/components/screens/SettingsCard";
 import { WidgetPanel } from "./WidgetPanel";
 
 type WidgetGreetingSectionProps = {
@@ -39,26 +40,10 @@ export function WidgetGreetingSection({
             </span>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2 transition-opacity">
+          <div className="flex items-center gap-2">
             <span className="text-[12px] text-secondary">{enableGreeting ? t("on") : t("off")}</span>
-            <div
-              className={`flex h-5 w-10 items-center rounded-full p-0.5 transition-colors ${
-                enableGreeting ? "bg-brand" : "bg-border-dim"
-              }`}
-            >
-              <div
-                className={`h-4 w-4 rounded-full transition-transform ${
-                  enableGreeting ? "translate-x-5 bg-on-brand" : "translate-x-0 bg-white"
-                }`}
-              />
-            </div>
-            <input
-              type="checkbox"
-              className="hidden"
-              checked={enableGreeting}
-              onChange={(event) => setEnableGreeting(event.target.checked)}
-            />
-          </label>
+            <Switch label={t("defaultGreeting")} checked={enableGreeting} onChange={setEnableGreeting} />
+          </div>
         </div>
 
         <TextAreaField

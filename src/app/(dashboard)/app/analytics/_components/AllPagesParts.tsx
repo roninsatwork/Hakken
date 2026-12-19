@@ -1,7 +1,8 @@
 "use client";
 
+import { analyticsLine, inSentence, partOf, useAnalyticsUpdates } from "./analyticsUpdates";
 import { useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
@@ -14,12 +15,12 @@ import { DaysChart, type DaysLine } from "@/src/ui/components/screens/DaysChart"
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { MapCard } from "@/src/ui/components/screens/MapCard";
 import { PageMap, arrowMove, type PageMapBox } from "@/src/ui/components/screens/PageMap";
-import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { useSeesPart } from "@/src/ui/components/screens/hakkenSeesStore";
 import { classificationName, classificationsForEye, pageMapForEye, pageMapRows, pageNameWith, viewsADayForEye, type ClassificationForEye, type LinesShow, type MapCount } from "@/convex/utils/sees/eyeData/googleAnalyticsAllPages";
 import { usePageKinds } from "../../_components/usePageKinds";
 import { formatNumber, toCsv } from "../../sites/_components/siteFormat";
-import { useSiteParam } from "../../sites/_components/useSiteParam";
+import { useSiteParam, useTickFilter } from "../../sites/_components/useSiteParam";
 import type { ListPageAnswer } from "./AnalyticsListScreen";
 import { BeforeLine } from "./AnalyticsFigures";
 import { formatPerVisit } from "./analyticsFormat";
@@ -34,25 +35,26 @@ import { spansOfList, useSpanInWords, useSpanWords } from "./VisitsCharts";
  * `ChartExplorer`); what's here is what they show on this page.
  */
 
-/** The Classification menu's two choices that aren't a classification. The page opens with the shop's own pages left out. */
-const LEFT_OUT = "leftOut";
-const EVERY = "every";
-
+/** The Classification ticks, read and set from two menus: the map's and the table's. */
 export type ClassificationChoice = {
-  value: string;
-  set: (next: string) => void;
-  /** The menu's choices, as they read. Each classification with views in these dates, most first. */
-  options: ReadonlyArray<{ value: string; label: string }>;
-  /** What the lists ask for. */
-  group: string | undefined;
+  /** Each classification with views in these dates, most first, and the shop's own pages as one. */
+  choices: ReadonlyArray<{ key: string; label: string }>;
+  ticked: string[];
+  set: (next: readonly string[]) => void;
+  /** What the menu says while nobody has touched it: "All but search and basket". Null otherwise. */
+  said: string | null;
+  /** What the lists ask for: the classifications ticked, undefined for every one, and whether only the shop's own pages are left out. */
+  group: string[] | undefined;
   leaveOut: boolean;
   /** Each classification's views now and before, for the eye. */
   kinds: readonly ClassificationForEye[] | undefined;
 };
 
+const CLASSIFICATION_KEY = "classification";
+
 /**
- * One choice, read and set from two menus: the map's and the table's. The boxes, map, table, filters and download follow
- * it. A website with no search, basket or account pages never says "All but search and basket".
+ * The boxes, map, table, filters and download follow the ticks. The page opens with every classification but the shop's own
+ * pages. A website with no search, basket or account pages never says "All but search and basket".
  */
 export function useClassificationChoice(): ClassificationChoice {
   const t = useTranslations("googleAnalytics.allPages.classification");
@@ -63,39 +65,31 @@ export function useClassificationChoice(): ClassificationChoice {
   const leftOutWord = shopWord === "shop" ? "leftOut" : "leftOutService";
   const pageKinds = usePageKinds(useAnalyticsSiteId());
   const answer = useQuery(api.googleAnalyticsPageKindViews.analyticsPageKindViews, status?.connection?.newestDay ? { ...args, against: true } : "skip");
-  const [raw, set] = useSiteParam<string>("classification", LEFT_OUT);
+  const untouched = useSearchParams().get(CLASSIFICATION_KEY) === null;
   const nameOf = useMemo(() => (kind: { kind: string; name: string | null }) => classificationName(kind, { shop: t(shopWord), notSorted: t("notSorted") }), [t, shopWord]);
   const found = answer?.kinds;
   const hasShop = found?.some((kind) => kind.kind === SHOP_PAGES_KIND) ?? true;
-  const special = raw === LEFT_OUT || raw === EVERY;
-  const named = (found ?? []).map((kind) => ({ value: kind.kind, label: nameOf(kind) }));
+  const keys = (found ?? []).map((kind) => kind.kind);
+  const filter = useTickFilter<string>(CLASSIFICATION_KEY, keys, { opening: keys.filter((key) => key !== SHOP_PAGES_KIND) });
   // A classification with no views in these dates, or one from a saved link, still says what it is.
-  const missing = !special && !named.some((option) => option.value === raw) ? [{ value: raw, label: raw === SHOP_PAGES_KIND ? t(shopWord) : raw === NOT_SORTED_KIND ? t("notSorted") : pageKinds.label(raw) }] : [];
+  const missing = filter.ticked.filter((key) => !keys.includes(key)).map((key) => ({ key, label: key === SHOP_PAGES_KIND ? t(shopWord) : key === NOT_SORTED_KIND ? t("notSorted") : pageKinds.label(key) }));
   // The eye's Classifications, built by the same function a chat app's question builds them with (chatAppEyes/googleAnalytics.ts).
   const kinds = useMemo(() => classificationsForEye(found, nameOf), [found, nameOf]);
   return {
-    value: raw === LEFT_OUT && !hasShop ? EVERY : raw,
-    set: (next) => set(next === EVERY && !hasShop ? LEFT_OUT : next),
-    options: [...(hasShop ? [{ value: LEFT_OUT, label: t(leftOutWord) }] : []), { value: EVERY, label: t("every") }, ...named, ...missing],
-    group: special ? undefined : raw,
-    leaveOut: raw === LEFT_OUT,
+    choices: [...(found ?? []).map((kind) => ({ key: kind.kind, label: nameOf(kind) })), ...missing],
+    ticked: filter.ticked,
+    set: filter.set,
+    said: untouched && hasShop ? t(leftOutWord) : null,
+    group: untouched ? undefined : filter.picked,
+    leaveOut: untouched,
     kinds,
   };
 }
 
 /** The menu on the table's search row, the same choices as the map's. */
-export function ClassificationSelect({ choice }: { choice: ClassificationChoice }) {
+export function ClassificationSelect({ choice, align = "end" }: { choice: ClassificationChoice; align?: "start" | "end" }) {
   const t = useTranslations("googleAnalytics.allPages.classification");
-  return (
-    <Select
-      aria-label={t("label")}
-      value={choice.value}
-      onChange={choice.set}
-      chip={{ label: t("label"), choice: choice.options.find((option) => option.value === choice.value)?.label ?? null, changed: false }}
-    >
-      {choice.options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-    </Select>
-  );
+  return <TickSelect align={align} label={t("label")} everyWord={t("every")} said={choice.said} choices={choice.choices} ticked={choice.ticked} onChange={choice.set} changed={false} />;
 }
 
 /**
@@ -125,12 +119,12 @@ export function AllPagesBoxes({ answer, choice }: { answer: ListPageAnswer | und
         detail={<span className="text-secondary">{one ? t("wholeWebsite", { words: beforeWords }) : beforeWords}</span>}
       />
       <Figure
-        label={t("busyFewer")}
+        label={t("busyFewerShort")} about={t("busyFewer")}
         value={bands ? formatNumber(bands.busyFewer) : "–"}
         detail={bands ? <span className="text-secondary">{t("busyOutOf", { count: formatNumber(bands.busy), visits: formatNumber(bands.busyVisits) })}</span> : undefined}
       />
       <Figure
-        label={t("quietMore")}
+        label={t("quietMoreShort")} about={t("quietMore")}
         value={bands ? formatNumber(bands.quietMore) : "–"}
         detail={bands ? <span className="text-secondary">{t("quietOutOf", { count: formatNumber(bands.quiet), visits: formatNumber(bands.busyVisits) })}</span> : undefined}
       />
@@ -218,16 +212,16 @@ export function PagesMapCard({ choice, answer }: { choice: ClassificationChoice;
   const held = rows.reduce((sum, row) => sum + row.views, 0);
   const whole = choice.group !== undefined ? read?.groupTotals?.views ?? null : website?.views ?? null;
   const share = whole ? Math.round((held / whole) * 100) : null;
-  const leftOut = choice.leaveOut && choice.options.some((option) => option.value === LEFT_OUT);
+  const leftOut = choice.said !== null;
   const under = [
     count === "visits" ? t("cantAdd")
-      : share !== null && rows.length < (list?.total ?? 0) ? t(choice.group !== undefined ? "shareOfClassification" : "share", { count: rows.length, share: `${share}%` })
+      : share !== null && rows.length < (list?.total ?? 0) ? t(choice.group !== undefined ? "shareOfClassification" : "share", { count: rows.length, share: `${share}%`, kinds: choice.group?.length ?? 0 })
         : null,
     leftOut ? t("leftOut") : null,
   ].filter(Boolean).join(" ");
   const controls: ExplorerControl[] = [
     { kind: "select", key: "count", label: t("count"), value: count, options: COUNTS.map((one) => ({ value: one, label: t(`measure.${one}`) })), onChange: (next) => setCount(next as Count) },
-    { kind: "select", key: "classification", label: tk("label"), value: choice.value, options: choice.options, onChange: choice.set },
+    { kind: "ticks", key: "classification", label: tk("label"), everyWord: tk("every"), said: choice.said, choices: choice.choices, ticked: choice.ticked, onChange: choice.set },
     { kind: "select", key: "colour", label: t("colourShows"), value: colour, options: MEASURES.map((one) => ({ value: one, label: t(`measure.${one}`) })), onChange: (next) => setColour(next === count ? FOLLOWS_COUNT : next as Measure) },
   ];
   return (
@@ -281,6 +275,7 @@ export function PagesLinesCard({ pages, answer }: { pages: readonly string[]; an
     const page = daily?.pages.find((one) => one.ref === ref);
     return page?.points ? [{ ...page, points: page.points, colour: PLOTTED_COLOURS[index] ?? CHART_SERIES_SLATE }] : [];
   });
+  const updatesOf = useAnalyticsUpdates();
   const websiteOn = whole === "on" && Boolean(website);
   const pointsOf = (points: readonly Point[]) => points.map((point) => ({ day: point.day, ...(point.lastDay ? { lastDay: point.lastDay } : {}), value: point[show] }));
   const lines: DaysLine[] = [
@@ -296,6 +291,9 @@ export function PagesLinesCard({ pages, answer }: { pages: readonly string[]; an
       title={t(`title.${show}.${step}`)}
       hint={(coarse) => `${t("hint", { count: pages.length, when: inWords.now })}${coarse ? ` ${tc(`coarse.${step}`)}` : ""}`}
       exportName="google-analytics-pages-daily"
+      updates={updatesOf(drawn.length === 0
+        ? { lines: { of: "site" }, drawn: [analyticsLine({ key: "website", noun: inSentence(tm(`measure.${show}`)), count: partOf(0, show) })] }
+        : { lines: { of: "pages", list: "page", lines: drawn.map((page) => [page.ref]) }, drawn: drawn.map((page, at) => analyticsLine({ key: `page${at}`, noun: drawn.length === 1 ? inSentence(tm(`measure.${show}`)) : pageName(page.address, page.title), count: partOf(at, show) })) })}
       csvDay={t("csvDay")}
       host={status?.host ?? ""}
       step={step}

@@ -1,0 +1,15 @@
+import fs from "node:fs";
+const K=(p)=>p.replace(/\/+$/,"")||"/";
+export function ronins(){
+  const pages=JSON.parse(fs.readFileSync(new URL("./ronins.json",import.meta.url))); const at=new Map(pages.map((p,i)=>[K(p.page),i]));
+  pages.forEach((p)=>{p.from=p.from.filter(([f])=>at.has(f)).map(([f,w])=>[at.get(f),w]); p.links=p.from.length;});
+  // Clicks from every other page to this one, following the links in the pages' own words.
+  pages.forEach((p,i)=>{const d=new Map([[i,0]]);let edge=[i];while(edge.length){const next=[];for(const n of edge)for(const [f] of pages[n].from)if(!d.has(f)){d.set(f,d.get(n)+1);next.push(f)}edge=next}d.delete(i);p.dist=d;p.score=[...d.values()].reduce((a,x)=>a+1/x,0);});
+  const s=pages.map((p)=>p.score).sort((a,b)=>b-a); pages.forEach((p)=>{p.rank=s.findIndex((x)=>Math.abs(x-p.score)<1e-9)+1});
+  return pages;
+}
+if(process.argv[1].endsWith("metrics.mjs")){const P=ronins();const top=[...P].sort((a,b)=>a.rank-b.rank);
+ console.log(top.slice(0,15).map((p)=>[p.rank,p.page,p.links,p.depth,p.clicks,p.kind].join(" | ")).join("\n"));
+ const me=P.find((p)=>p.page==="/ai-agency/");const c={};me.dist.forEach((d)=>c[d]=(c[d]??0)+1);console.log("ai-agency rank",me.rank,"links",me.links,"by clicks",c,"read",P.filter((p)=>p.read).length,"is read",me.read);
+ console.log("zero links",P.filter((p)=>!p.links).length,"read zero",P.filter((p)=>!p.links&&p.read).length,"clicks total",P.reduce((a,p)=>a+p.clicks,0)); console.log(me.from.map(([f,w])=>P[f].page+" · "+w).join("\n"));
+ const med=P.map((p)=>p.links).sort((a,b)=>a-b)[71];console.log("median links",med)}

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { motion } from "framer-motion";
+import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 
 type SettingBlockProps = {
   title: string;
@@ -7,22 +8,18 @@ type SettingBlockProps = {
   children: ReactNode;
 };
 
+/**
+ * A System Settings section: the kit's settings bar, one line on what it holds, then its rows. It was a rounded,
+ * see-through card with a glow (the new look, docs/design-system/components/SettingsCard, 17 December 2026).
+ */
 export function SettingBlock({ title, sub, children }: SettingBlockProps) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 15 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="flex flex-col gap-6 p-8 rounded-[24px] bg-card/40 backdrop-blur-2xl border border-border-dim shadow-sm relative overflow-hidden group hover:border-brand/30 transition-colors"
-    >
-      <div className="absolute top-0 right-0 w-64 h-64 bg-brand/5 blur-[60px] rounded-full pointer-events-none -translate-y-20 translate-x-20 group-hover:bg-brand/10 transition-colors" />
-      <div className="flex flex-col gap-1 relative z-10">
-        <h2 className="text-[16px] font-bold text-foreground">{title}</h2>
-        <p className="text-[12px] text-muted tracking-wide">{sub}</p>
-      </div>
-      <div className="relative z-10 w-full">
+    <SettingsCard title={title}>
+      <p className="-mt-2.5 text-[13px] text-secondary">{sub}</p>
+      <div className="w-full">
         {children}
       </div>
-    </motion.div>
+    </SettingsCard>
   );
 }
 
@@ -63,10 +60,10 @@ export function ColorInput({ label, sub, value, onChange, defaultValue, alpha, r
   const displayValue = value ? value.toUpperCase() : "";
 
   return (
-    <div className="flex items-center justify-between gap-3 bg-background/50 border border-border-dim p-2 rounded-[16px]">
-      <div className="flex flex-col ml-3 min-w-0 py-1">
-        <span className="text-[13px] font-mono tracking-tight text-secondary">{label}</span>
-        {sub ? <span className="text-[11px] text-muted leading-snug mt-0.5">{sub}</span> : null}
+    <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-col min-w-0 py-1">
+        <span className="text-[13px] text-foreground">{label}</span>
+        {sub ? <span className="text-[12px] text-secondary leading-snug mt-0.5">{sub}</span> : null}
       </div>
       <div className="flex items-center gap-3 pr-2 flex-shrink-0">
         {defaultValue && value && value.toUpperCase() !== defaultValue.toUpperCase() ? (
@@ -74,7 +71,7 @@ export function ColorInput({ label, sub, value, onChange, defaultValue, alpha, r
           <button
             type="button"
             onClick={() => onChange(defaultValue.toUpperCase())}
-            className="text-[10px] font-semibold text-muted hover:text-foreground transition-colors underline decoration-dotted underline-offset-2"
+            className="text-[12px] text-muted hover:text-foreground transition-colors underline decoration-dotted underline-offset-2"
           >
             {resetLabel ?? "Reset"}
           </button>
@@ -85,20 +82,20 @@ export function ColorInput({ label, sub, value, onChange, defaultValue, alpha, r
              carries a name. The house field stacks a label above a full-width
              box, which would break one line into three. Same call as the money
              view's two boxes. */
-          <label className="flex items-center gap-1 text-[11px] font-mono text-muted">
+          <label className="flex items-center gap-1 text-[12px] font-mono text-muted">
             <input
               type="number"
               min={0}
               max={100}
               value={alphaPercent}
               onChange={(event) => onChange(composeAlphaHex(rgb, Number(event.target.value)))}
-              className="w-[52px] bg-transparent border border-border-dim rounded-[6px] px-1.5 py-0.5 text-right text-foreground outline-none focus:border-brand"
+              className="w-[52px] bg-transparent border border-line-control px-1.5 py-0.5 text-right text-foreground outline-none focus:border-brand"
               aria-label={`${label} opacity`}
             />
             %
           </label>
         ) : null}
-        <span className="text-[13px] font-mono text-foreground tracking-widest uppercase">{displayValue}</span>
+        <span className="text-[13px] font-mono text-foreground uppercase">{displayValue}</span>
         <label className="cursor-pointer relative flex items-center justify-center">
           <input
             type="color"
@@ -106,14 +103,31 @@ export function ColorInput({ label, sub, value, onChange, defaultValue, alpha, r
             onChange={(event) => onChange(
               alpha ? composeAlphaHex(event.target.value, alphaPercent) : event.target.value.toUpperCase()
             )}
-            className="w-8 h-8 rounded-[6px] cursor-pointer opacity-0 absolute inset-0 z-10"
+            className="w-8 h-8 cursor-pointer opacity-0 absolute inset-0 z-10"
           />
           <div
-            className="w-8 h-8 rounded-[6px] shadow-sm border border-border-dim/50 pointer-events-none"
+            className="w-8 h-8 border border-line-control pointer-events-none"
             style={{ backgroundColor: value ? value : "transparent" }}
           />
         </label>
       </div>
     </div>
+  );
+}
+
+/**
+ * A group of colour rows: the kit's divided list, one `ColorInput` a row.
+ * The list draws the lines between rows, so a colour row never draws its own.
+ */
+export function ColorList({ rows }: { rows: Array<{ key: string; colour: ColorInputProps }> }) {
+  return (
+    <CompactList
+      framed
+      density="tight"
+      rows={rows}
+      rowKey={(row) => row.key}
+      empty={null}
+      columns={[{ key: "colour", cell: (row) => <ColorInput {...row.colour} /> }]}
+    />
   );
 }

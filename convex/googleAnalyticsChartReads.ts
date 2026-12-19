@@ -1,3 +1,4 @@
+import { isPicked, picksValidator, type Picks } from "./utils/picks";
 import { v, type ObjectType } from "convex/values";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
@@ -10,6 +11,7 @@ import { UNTAGGED, splitChannelKey, unpackPart, type ListRow, type PackedPart } 
 import { analyticsPeriodValidator, type AnalyticsPeriod } from "./googleAnalyticsSchema";
 import type { Id } from "./_generated/dataModel";
 import { blank, connectionOf, conversionsOf, countedOf, readSlot } from "./googleAnalyticsReads";
+import { eventUnits } from "./googleAnalyticsRows";
 import { merged, readDayPoints } from "./googleAnalyticsHistory";
 import { coverageOf } from "./googleAnalyticsCoverage";
 import { dayDevice } from "./utils/analyticsHistory";
@@ -72,13 +74,14 @@ export async function readChart(ctx: SiteReader, args: ObjectType<typeof analyti
   const counted = connection ? countedOf(connection) : [];
   const events = counted.map((event) => event.eventName);
   if (!connection?.newestDay) return { points: [], events };
+  const unitsOf = eventUnits(connection);
   const point = (day: string, row: ListRow, lastDay?: string) => {
     const { conversions } = conversionsOf(row, counted);
     return {
       day, ...(lastDay && lastDay !== day ? { lastDay } : {}), visits: row.visits, engaged: row.engaged, views: row.views, length: row.length, conversions,
       events: events.map((event) => row.counts.get(event) ?? 0),
-      eventVisits: events.map((event) => row.eventVisits?.get(event) ?? row.counts.get(event) ?? 0),
-      eventTimes: events.map((event) => row.eventTimes?.get(event) ?? row.counts.get(event) ?? 0),
+      eventVisits: events.map((event) => unitsOf(row, event).visits),
+      eventTimes: events.map((event) => unitsOf(row, event).times),
     };
   };
   // The website's totals stored a day, then a week, then a month (ga-stored-figures-plan.md SF12): any dates.
@@ -104,13 +107,21 @@ export async function readChart(ctx: SiteReader, args: ObjectType<typeof analyti
 /** The periods whose span before is drawn day for day (calendar-periods-plan.md, phase 6): `DAY_BEFORE_PERIODS`. */
 const PERIODS_DRAWN_BEFORE = DAY_BEFORE_PERIODS;
 
+const beforePointValidator = v.object({
+  day: v.string(), visits: v.number(), engaged: v.number(), views: v.number(), length: v.number(), conversions: v.number(),
+  events: v.array(v.number()), eventVisits: v.optional(v.array(v.number())), eventTimes: v.optional(v.array(v.number())),
+});
+
 /**
  * Conversions' "Visits needed for one conversion" (Anthony, 2026-10-20): the
  * website's visits and counted conversions a day over the span the period is
  * set against — the period before, or its same days for one still going, as
  * the figures at the top compare with — each day laid over the same day of the
  * period (its first over the first), so the two lines share the chart's days
- * whatever the months' lengths. Only for the weeks and months, whose span
+ * whatever the months' lengths. A longer month's last days have no day here to
+ * be laid over: 31 October drew a 31st day, with no visits, onto November
+ * (18 December 2026). They come apart, as `beyond`, for a total of the whole
+ * span before, and no chart draws them. Only for the weeks and months, whose span
  * before is held as days; `held` is false for the longer periods and while
  * those days are not held. Each counted kind's own count beside them, for the
  * chart's tick boxes. Nothing is asked of Google.
@@ -122,8 +133,9 @@ export const analyticsPeriodBeforeChart = moduleQuery({
     held: v.boolean(),
     /** The days each point is moved forward by: the period's length. */
     shift: v.number(),
-    points: v.array(v.object({ day: v.string(), visits: v.number(),
-      engaged: v.number(), views: v.number(), length: v.number(), conversions: v.number(), events: v.array(v.number()), eventVisits: v.optional(v.array(v.number())), eventTimes: v.optional(v.array(v.number())) })),
+    points: v.array(beforePointValidator),
+    /** A longer month's last days, which have no day of the period to be laid over: for a total, never drawn. */
+    beyond: v.array(beforePointValidator),
     /** The counted events, in the order of each point's `events`: the chart's own order. */
     events: v.array(v.string()),
   }),
@@ -147,31 +159,28 @@ export async function readPeriodBeforeChart(ctx: SiteReader, args: ObjectType<ty
     const before = connection?.newestDay ? totalBefore ?? periodRange(args.period, "BEFORE", connection.newestDay) : null;
     // The days each point moves forward by: from the span before's first day to the period's.
     const shift = total && before ? daysBetween(before.from, total.from) : 0;
-    const none = { held: false, shift, points: [], events };
+    const none = { held: false, shift, points: [], beyond: [], events };
     if (!connection || !total || !before) return none;
     const held = await readDayPoints(ctx, connection, "total", args.device, before.from, before.to, country);
     // Every point a day: anything coarser is not the day-for-day line this is.
     if (!held || held.some((point) => point.grain !== "day")) return none;
-    return {
-      held: true,
-      shift,
-      points: held.map((point) => {
-        const row = merged(point.rows)[0] ?? blank("");
-        return {
-          // Its place in the span before, laid over the same place in the period.
-          day: shiftDay(total.from, daysBetween(before.from, point.start)),
-          visits: row.visits,
-          engaged: row.engaged,
-          views: row.views,
-          length: row.length,
-          conversions: conversionsOf(row, counted).conversions,
-          events: events.map((event) => row.counts.get(event) ?? 0),
-          eventVisits: events.map((event) => row.eventVisits?.get(event) ?? row.counts.get(event) ?? 0),
-          eventTimes: events.map((event) => row.eventTimes?.get(event) ?? row.counts.get(event) ?? 0),
-        };
-      }),
-      events,
-    };
+    const unitsOf = eventUnits(connection);
+    // Its place in the span before, laid over the same place in the period.
+    const laid = held.map((point) => {
+      const row = merged(point.rows)[0] ?? blank("");
+      return {
+        day: shiftDay(total.from, daysBetween(before.from, point.start)),
+        visits: row.visits,
+        engaged: row.engaged,
+        views: row.views,
+        length: row.length,
+        conversions: conversionsOf(row, counted).conversions,
+        events: events.map((event) => row.counts.get(event) ?? 0),
+        eventVisits: events.map((event) => unitsOf(row, event).visits),
+        eventTimes: events.map((event) => unitsOf(row, event).times),
+      };
+    });
+    return { held: true, shift, points: laid.filter((point) => point.day <= total.to), beyond: laid.filter((point) => point.day > total.to), events };
 }
 
 const campaignPointValidator = v.object({ day: v.string(), lastDay: v.optional(v.string()), visits: v.number(), engaged: v.number(), conversions: v.number(), bought: v.number() });
@@ -188,7 +197,7 @@ const campaignPointValidator = v.object({ day: v.string(), lastDay: v.optional(v
  */
 export const analyticsCampaignChart = moduleQuery({
   module: MENU_FEATURES.googleAnalytics,
-  args: { siteId: v.id("companyWebsites"), period: analyticsPeriodValidator, device: v.string(), country: v.optional(v.string()), cameFrom: v.optional(v.string()) },
+  args: { siteId: v.id("companyWebsites"), period: analyticsPeriodValidator, device: v.string(), country: v.optional(v.string()), cameFrom: picksValidator, campaign: v.optional(v.string()) },
   returns: v.object({
     live: v.boolean(),
     points: v.array(campaignPointValidator),
@@ -197,8 +206,8 @@ export const analyticsCampaignChart = moduleQuery({
   handler: async (ctx, args) => await readCampaignChart(ctx, args),
 });
 
-/** Its read, for the screen and Ask Hakken alike: the caller's own website only. Never money. */
-export async function readCampaignChart(ctx: SiteReader, args: { siteId: Id<"companyWebsites">; period: AnalyticsPeriod; device: string; country?: string; cameFrom?: string }) {
+/** Its read, for the screen and Ask Hakken alike: the caller's own website only. Never money. `campaign` is one campaign by its key, for its own page. */
+export async function readCampaignChart(ctx: SiteReader, args: { siteId: Id<"companyWebsites">; period: AnalyticsPeriod; device: string; country?: string; cameFrom?: Picks; campaign?: string }) {
   const site = await requireMySite(ctx, args.siteId);
   const holdId = site.hold._id;
   const country = await keptCountry(ctx, site.hold, args.country);
@@ -212,7 +221,8 @@ export async function readCampaignChart(ctx: SiteReader, args: { siteId: Id<"com
     const figures = { visits: 0, engaged: 0, conversions: 0, bought: 0 };
     for (const row of one.rows) {
       if (row.key === UNTAGGED) continue;
-      if (args.cameFrom && cameFromOf(splitChannelKey(row.key).source) !== args.cameFrom) continue;
+      if (args.campaign !== undefined && row.key !== args.campaign) continue;
+      if (!isPicked(args.cameFrom, cameFromOf(splitChannelKey(row.key).source))) continue;
       figures.visits += row.visits;
       figures.engaged += row.engaged;
       figures.conversions += conversionsOf(row, counted).conversions;

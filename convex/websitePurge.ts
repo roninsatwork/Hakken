@@ -177,7 +177,7 @@ export const purgeWebsiteCollectedDataInternal = internalMutation({
     }
     if (pulls.length === PULL_PURGE_BATCH) more = true;
 
-    const byWebsite = async (rows: Array<{ _id: Id<"seoWebsiteMetrics"> | Id<"websiteSearchStats"> | Id<"websiteQuestionStats"> | Id<"aiCitations"> | Id<"siteKeywordRanks"> | Id<"sitePageRanks"> | Id<"siteSections"> | Id<"siteDaySummaries"> | Id<"siteCitedPages"> | Id<"sitePageTypes"> | Id<"siteBacklinks"> | Id<"sitePaidKeywords"> | Id<"siteCrawls"> | Id<"siteListAiDays"> | Id<"siteKeywordFeatures"> | Id<"siteCrawlPages"> | Id<"siteCrawlLinks"> | Id<"siteCrawlPageHistory"> }>) => {
+    const byWebsite = async (rows: Array<{ _id: Id<"seoWebsiteMetrics"> | Id<"websiteSearchStats"> | Id<"websiteQuestionStats"> | Id<"aiCitations"> | Id<"siteKeywordRanks"> | Id<"sitePageRanks"> | Id<"siteSections"> | Id<"siteDaySummaries"> | Id<"siteCitedPages"> | Id<"sitePageTypes"> | Id<"siteBacklinks"> | Id<"sitePaidKeywords"> | Id<"siteCrawls"> | Id<"siteListAiDays"> | Id<"siteKeywordFeatures"> | Id<"siteCrawlPages"> | Id<"siteCrawlLinks"> | Id<"siteCrawlPageHistory"> | Id<"siteLinkRuns"> | Id<"sitePageLinks"> | Id<"sitePageLinkers"> }>) => {
       for (const row of rows) await ctx.db.delete(row._id);
       if (rows.length === ENTRY_PURGE_BATCH) more = true;
     };
@@ -227,6 +227,13 @@ export const purgeWebsiteCollectedDataInternal = internalMutation({
       .withIndex("by_site", (q) => q.eq("websiteId", args.websiteId)).take(ENTRY_PURGE_BATCH));
     await byWebsite(await ctx.db.query("siteCrawlPageHistory")
       .withIndex("by_site", (q) => q.eq("websiteId", args.websiteId)).take(ENTRY_PURGE_BATCH));
+    // Which page links to which, and how easy each is to get to (`sitePageLinks.ts`).
+    await byWebsite(await ctx.db.query("siteLinkRuns")
+      .withIndex("by_website", (q) => q.eq("websiteId", args.websiteId)).take(ENTRY_PURGE_BATCH));
+    await byWebsite(await ctx.db.query("sitePageLinks")
+      .withIndex("by_site_built_page", (q) => q.eq("websiteId", args.websiteId)).take(ENTRY_PURGE_BATCH));
+    await byWebsite(await ctx.db.query("sitePageLinkers")
+      .withIndex("by_site_built_page", (q) => q.eq("websiteId", args.websiteId)).take(ENTRY_PURGE_BATCH));
     await byWebsite(await ctx.db.query("siteKeywordFeatures")
       .withIndex("by_site_day", (q) => q.eq("websiteId", args.websiteId)).take(ENTRY_PURGE_BATCH));
     await byWebsite(await ctx.db.query("sitePageTypes")

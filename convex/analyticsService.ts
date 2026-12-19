@@ -193,6 +193,18 @@ export function createTimelineMap<T>(
   return timelineMap;
 }
 
+/** The first and last day of each group a timeline is drawn in, by the group's words, so its chart knows its dates. */
+export function daysOfGroups(start: Date, end: Date, aggregationType: AnalyticsAggregation): Map<string, { day: string; lastDay: string }> {
+  const groups = new Map<string, { day: string; lastDay: string }>();
+  const dayOf = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  for (const date = new Date(start.getTime()); date.getTime() <= end.getTime(); date.setDate(date.getDate() + 1)) {
+    const group = formatAnalyticsDateGroup(date, aggregationType);
+    const held = groups.get(group);
+    groups.set(group, { day: held?.day ?? dayOf(date), lastDay: dayOf(date) });
+  }
+  return groups;
+}
+
 export function buildModelCostContext(aiModelsFetch: AiModelCostConfig[]) {
   const modelMap: ModelCostMap = new Map();
   for (const model of aiModelsFetch) {

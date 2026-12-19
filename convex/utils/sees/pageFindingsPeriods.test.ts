@@ -4,6 +4,7 @@ import { readFixture } from "@/src/test/readFixture";
 import { findingWords } from "./findings";
 import { pageDataFor } from "./pageData";
 import { pageFindings } from "./pageFindings";
+import { visitorGroupEyeData } from "./eyeData/googleAnalyticsVisits";
 
 const moreHandles = readFixture("moreHandlesVisits");
 
@@ -30,6 +31,38 @@ function visitsPage(period: Period) {
   }, "googleAnalytics.visitors");
 }
 
+/**
+ * A group of visitors' own page (Seven tables made lean, 17 December 2026), handed as `visits/group/page.tsx` hands it,
+ * from the group's row: its visits before worked back from the table's change. Engagement and conversions aren't in
+ * More Handles' saved groups, so they're left empty here.
+ */
+function groupPage(row: Group, name: string) {
+  const change = row.visitsBefore !== null && row.visitsBefore > 0 ? row.visits / row.visitsBefore - 1 : null;
+  const data = visitorGroupEyeData(
+    { label: row.key, visits: row.visits, people: row.visits, engagementRate: row.visits > 0 ? row.engaged / row.visits : null, conversions: 0, conversionRate: null, change, landsMost: null },
+    { list: "New or returning", group: name, landsMost: null, before: "the dates before" },
+    { visits: "Visits", engaged: "Engaged", conversions: "Conversions", landsMost: "Lands most on" },
+  );
+  return pageDataFor(data, "googleAnalytics.visitorGroup");
+}
+
+describe("a group of visitors' own page says its visits moved on every period (More Handles, 3 November 2026)", () => {
+  for (const period of ["thisWeek", "lastWeek", "last2Weeks", "thisMonth", "lastMonth", "last3Months", "last6Months", "last12Months"]) {
+    test(period, () => {
+      for (const row of PERIODS[period].groups.visitorType ?? []) {
+        const name = NAMES[row.key] ?? row.key;
+        expectEyeHolds("googleAnalytics.visitorGroup", groupPage(row, name));
+        const said = pageFindings("googleAnalytics.visitorGroup", groupPage(row, name)).map(findingWords);
+        if (row.visitsBefore !== null && row.visitsBefore > 0 && row.visits !== row.visitsBefore) {
+          expect(said.some((line) => line.startsWith(`${name}: visits`)), said.join("\n")).toBe(true);
+        }
+        // Its Engaged box too, once there are visits enough to trust a share.
+        if (row.visits >= 10) expect(said.some((line) => line.startsWith("Engaged: ")), said.join("\n")).toBe(true);
+      }
+    });
+  }
+});
+
 describe("Visits finds the biggest things on every period the date menu offers (More Handles, 3 November 2026)", () => {
   // A whole period of days and its span before: always the headline, new against returning, and the groups that moved
   // and that leave at once, from different lists.
@@ -41,7 +74,7 @@ describe("Visits finds the biggest things on every period the date menu offers (
       // Its headline: the whole website's visits against the span before.
       expect(said.some((line) => line.startsWith("The whole website: visits")), said.join("\n")).toBe(true);
       // Never Hakken's housekeeping, never a browser's market move.
-      expect(said.some((line) => line.includes("Not sorted yet")), said.join("\n")).toBe(false);
+      expect(said.some((line) => line.includes("Unclassified")), said.join("\n")).toBe(false);
       expect(said.some((line) => /^(Chrome|Safari|Edge|Firefox)[^,]*: visits (up|down)/.test(line)), said.join("\n")).toBe(false);
     });
   }

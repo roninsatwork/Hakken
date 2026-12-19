@@ -18,6 +18,13 @@ type DaysRead = { points: readonly DayPoint[] } | null | undefined;
 type KindsRead = { kinds: ReadonlyArray<{ kind: string; name: string | null; views: number; pages: number }> } | null | undefined;
 type ListRead = { preparing?: boolean } | null | undefined;
 
+/** The table's rows with no conversions where Google held them back: not known, as the table's "–" says, never nought. */
+function withoutHidden<List>(list: List): List {
+  const { rows } = list as { rows?: ReadonlyArray<{ conversionsHidden?: boolean }> };
+  if (!rows?.some((row) => row.conversionsHidden)) return list;
+  return { ...list, rows: rows.map((row) => (row.conversionsHidden ? { ...row, conversions: null } : row)), conversionsHiddenByGoogle: "Where conversions is null, Google hid them because the numbers are small. It isn't nought." };
+}
+
 /** An interest by its last part: Google's "Travel/Travel Buffs" is "Travel Buffs". */
 export const shortInterest = (label: string) => label.split("/").at(-1)?.trim() || label;
 /** A group as the eye names it: an interest by its last part, an age with its dash; the rest as Google keeps them. */
@@ -35,7 +42,7 @@ export function visitsSeesData<List>(answer: VisitorsRead, list: List | undefine
       { name: names.returning, visits: figures.returningVisits, visitsBefore: figures.returningVisitsBefore },
     ],
     visitsAPerson: figures.people > 0 ? Math.round((figures.visits / figures.people) * 10) / 10 : null,
-    ...(list ? { table: list } : {}),
+    ...(list ? { table: withoutHidden(list) } : {}),
   };
 }
 
@@ -97,4 +104,60 @@ export function visitsEyeData(reads: VisitsEyeReads, words: VisitsEyeWords) {
     days: visitsDaysForEye(reads.days, words.days),
     whatPeopleLookedAt: pageKindsForEye(reads.kinds, words.notSortedName),
   });
+}
+
+/** The row a group's own page reads from Visits' saved list (`analyticsListPage`), as much of it as the page shows. */
+type VisitorGroupRow = {
+  label: string; visits: number; people: number; engagementRate: number | null; conversions: number; conversionsHidden?: boolean; conversionRate: number | null;
+  change: number | null; visitsBefore?: number | null; landsMost?: { share: number; visits?: number } | null;
+};
+
+/**
+ * How a group's own page, and a chat app's question about it, find the group's row in Visits' saved list: its name
+ * searched, A to Z, so the group named exactly comes before the longer names that start with it ("Shoppers" before
+ * "Shoppers/Value shoppers"), on one page of the most rows a page holds (`SITE_PAGE_MAX`). The page audit,
+ * 17 December 2026: by visits, a small group beside 25 bigger matches was missed.
+ */
+export const GROUP_LOOKUP = { sort: "name", direction: "asc", page: 1, rows: 100 } as const;
+
+/** The visits the dates before held: the row's own count, or worked back from its change where an older row has none. */
+export function groupVisitsBefore(row: VisitorGroupRow): number | null {
+  if (row.visitsBefore !== undefined) return row.visitsBefore;
+  return row.change !== null && row.change > -1 ? Math.round(row.visits / (1 + row.change)) : null;
+}
+
+/**
+ * What a group's own page hands its eye (`visits/group/page.tsx`; Seven tables made lean, 17 December 2026), and a chat
+ * app's question about it: the four boxes, the visits now and before as the table's change gives them, and the names the
+ * page says them in. `before` names the dates set against ("November"); `list` the list the group is in ("Browsers").
+ * Read by its own rules (`own/googleAnalyticsVisitorGroup.ts`).
+ */
+export function visitorGroupEyeData(
+  row: VisitorGroupRow | null | undefined,
+  context: { list: string; group: string; landsMost: string | null; before: string },
+  names: { visits: string; engaged: string; conversions: string; landsMost: string },
+) {
+  if (!row) return row === undefined ? undefined : null;
+  const visitsBefore = groupVisitsBefore(row);
+  return {
+    names: { group: context.group, list: context.list, before: context.before, ...names },
+    group: {
+      name: context.group,
+      visits: row.visits,
+      visitsBefore,
+      people: row.people,
+      engagementRatePercent: row.engagementRate === null ? null : Math.round(row.engagementRate * 1000) / 10,
+      // Held back by Google, so not known: the page's box says "–".
+      conversions: row.conversionsHidden ? null : row.conversions,
+      // Conversions for every 100 visits, never a percentage: the list counts conversions as times, so it can pass 100.
+      conversionsPerHundred: row.conversionRate === null ? null : Math.round(row.conversionRate * 1000) / 10,
+    },
+    // The visits counted where it lands, and the group's visits in that count, when kept (17 December 2026). They come
+    // from the landing grid, whose visits can differ a little from the list's, so its share is never multiplied out.
+    landsMost: context.landsMost === null || !row.landsMost ? null : {
+      name: context.landsMost,
+      sharePercent: Math.round(row.landsMost.share * 1000) / 10,
+      ...(row.landsMost.visits !== undefined && row.landsMost.share > 0 ? { visits: row.landsMost.visits, of: Math.round(row.landsMost.visits / row.landsMost.share) } : {}),
+    },
+  };
 }

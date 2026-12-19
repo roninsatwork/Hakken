@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown } from "lucide-react";
 import type { Translate } from "./types";
 import { THINKING_LEVELS, type ThinkingLevelId } from "./assistantWelcomeUtils";
+import { MENU_PANEL } from "@/src/ui/components/screens/ControlFace";
 
 type AssistantThinkingSelectorProps = {
   isOpen: boolean;
@@ -29,8 +30,8 @@ export function AssistantThinkingSelector({
         type="button"
         onClick={() => onOpenChange(!isOpen)}
         disabled={isRecording}
-        className={`h-10 px-4 flex items-center gap-2 rounded-full transition-colors disabled:opacity-50 ${
-          isOpen ? "bg-foreground/5 dark:bg-white/10 text-foreground" : "hover:bg-foreground/5 dark:hover:bg-white/10 text-muted"
+    className={`h-10 px-4 flex items-center gap-2 transition-colors disabled:opacity-50 ${
+          isOpen ? "bg-foreground/[0.08] text-foreground" : "hover:bg-hover text-muted"
         }`}
       >
         <span className="text-[14px] font-medium">{t(`controls.reasoning.levels.${selectedThinkingId}`)}</span>
@@ -44,9 +45,9 @@ export function AssistantThinkingSelector({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.15 }}
-            className="absolute bottom-full right-0 mb-3 w-[240px] bg-card dark:bg-[#1a1a1c] border border-border-dim dark:border-white/10 rounded-[14px] shadow-2xl p-1.5 z-50 flex flex-col"
+            className={`absolute bottom-full right-0 mb-3 w-[240px] ${MENU_PANEL} p-1.5 z-50 flex flex-col`}
           >
-            <div className="px-3 py-2 border-b border-border-dim dark:border-white/5 mb-1">
+            <div className="px-3 py-2 border-b border-line mb-1">
               <span className="text-[11px] font-medium text-muted tracking-widest uppercase">
                 {t("controls.reasoning.title")}
               </span>
@@ -56,10 +57,10 @@ export function AssistantThinkingSelector({
                 key={level.id}
                 type="button"
                 onClick={() => onSelectThinking(level.id)}
-                className={`flex items-center justify-between w-full px-3 py-2 rounded-[10px] text-left transition-colors ${
+                className={`flex items-center justify-between w-full px-3 py-2 text-left transition-colors ${
                   selectedThinkingId === level.id
-                    ? "bg-foreground/5 dark:bg-white/10"
-                    : "hover:bg-foreground/5 dark:hover:bg-white/5"
+                    ? "bg-foreground/[0.08]"
+                    : "hover:bg-hover"
                 }`}
               >
                 <div className="flex flex-col min-w-0 pr-3">

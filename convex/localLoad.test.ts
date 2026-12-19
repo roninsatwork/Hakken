@@ -143,6 +143,7 @@ describe("Local at five times a large client", () => {
       ["map rankings", api.siteLocalMaps.mapRankings, { siteId, officeId }],
       ["map rankings months", api.siteLocalMaps.rankingMonths, { siteId, officeId }],
       ["one search on the map", api.siteLocalMaps.mapSearch, { siteId, officeId, keyword: "search 7" }],
+      ["one search's ratings and reviews", api.siteLocalMaps.mapSearchProfileMonths, { siteId, officeId, keyword: "search 7" }],
       ["local market", api.siteLocalMarket.localMarket, { siteId, officeId }],
       ["local market months", api.siteLocalMarket.competitorMonths, { siteId, officeId }],
       ["your listings", api.siteLocalListings.localListings, { siteId }],

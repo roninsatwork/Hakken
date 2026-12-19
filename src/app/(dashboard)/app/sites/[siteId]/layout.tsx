@@ -26,6 +26,7 @@ import { useListBack } from "../_components/siteRecordLinks";
 import { OpeningPeriodContext } from "../_components/useCalendarPeriod";
 import { useSite, useSiteId } from "../_components/useSite";
 import { sharedSiteQuery } from "../_components/useSiteParam";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * One site: the header every page draws — its name is the switcher
@@ -67,7 +68,7 @@ function SiteFrame({ children }: { children: React.ReactNode }) {
     return (
       <>
         <Header />
-        <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+        <LoadingBlock className="h-24" />
       </>
     );
   }
@@ -83,10 +84,10 @@ function SiteFrame({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    // A website first checked this month opens on This month until the 1st (agreed 2026-10-20).
-    <OpeningPeriodContext.Provider value={openingPeriod(site.heldFrom, ukDay())}>
+    // This month once the website has a check day in it, else Last month (Anthony, 17 December 2026; `openingPeriod`).
+    <OpeningPeriodContext.Provider value={openingPeriod(site.latestDay, site.heldFrom, ukDay())}>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         {/* The standard website header (2026-10-30): the name on its own row; the status, the place it is
             measured from and the dates on the row under it. The place was the description line before. */}
         <DetailHeader

@@ -106,14 +106,17 @@ describe("the Keywords page", () => {
     expect(lastListArgs()).toMatchObject({ band: "p01_03", intent: "BUYING" });
   });
 
-  it("puts the count, the comparison and the download in the table's own top bar", () => {
+  it("puts the count and the comparison in the table's own top bar, and the download above the search", () => {
+    // Anthony, 17 December 2026: "lets put download CSV above the search and filter bar".
     openAt();
 
     const card = screen.getByRole("table").parentElement?.parentElement as HTMLElement;
     expect(within(card).getByText("ui.tableBar.keywords 807")).toBeInTheDocument();
     expect(within(card).getByRole("combobox", { name: "sites.compare.label" })).toBeInTheDocument();
     expect(within(card).getByText("sites.compare.chipPrevious")).toBeInTheDocument();
-    expect(within(card).getByRole("button", { name: "sites.downloads.all" })).toBeInTheDocument();
+    const download = screen.getByRole("button", { name: "sites.downloads.all" });
+    expect(card.contains(download)).toBe(false);
+    expect(download.closest('[data-part="table-download"]')).not.toBeNull();
   });
 
   it("opens on the best position first, and a heading orders the list its best first", () => {

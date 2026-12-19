@@ -330,6 +330,18 @@ describe("a whole run, with the page reader, the web and the model stood in for"
     expect(run?.costUsd ?? 0).toBeGreaterThan(0);
   });
 
+  // Only Insights uses key topics (key-topics-hidden-without-insights-plan-2026-12-19.md).
+  test("with Insights switched off it looks for no key topics, and fills in the rest", async () => {
+    const { t, admin, companyId, own } = await setUp();
+    await t.run(async (ctx) => { await ctx.db.insert("featureSwitches", { companyId, featuresOff: ["insights"], updatedAt: Date.now() }); });
+    await admin.mutation(api.autoSetupStart.startAutoSetup, { companyId });
+    await finishScheduled(t);
+    expect((await runRow(t, companyId))?.status).toBe("DONE");
+    expect(generate.mock.calls.filter(([args]) => args.systemInstruction === FIND_INSTRUCTION)).toEqual([]);
+    expect(await t.run(async (ctx) => await ctx.db.query("keyTopics").collect())).toEqual([]);
+    expect((await admin.query(api.holdProfiles.getHoldProfile, { companyWebsiteId: own }))?.written.brandNames).toBe("PAGES_WEB:nec.ac.uk");
+  });
+
   test("it gives a website's counted events everyday names, only once, and a person's page reads them (overview plan, step 4)", async () => {
     const { t, admin, companyId, own, ownSite } = await setUp();
     const connectionId = await t.run(async (ctx) => await ctx.db.insert("googleAnalyticsConnections", {

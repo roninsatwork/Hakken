@@ -157,9 +157,10 @@ export async function closeConnection(ctx: MutationCtx, args: CloseArgs): Promis
     ...(whole ? { problem: undefined, problemAt: undefined, problemDetail: undefined } : {}),
     updatedAt: now,
   });
-  // The past rolled on (ga-stored-figures-plan.md SF2): days past 90 into weeks, weeks past a year into months;
-  // each week, the pages quiet for two years cleared (SF5).
-  if (connection.newestDay) await ctx.scheduler.runAfter(0, internal.googleAnalyticsHistory.rollHistory, { companyWebsiteId: connection.companyWebsiteId, newest: connection.newestDay });
+  // Each finished Google update's two totals saved, and then the past rolled on (ga-stored-figures-plan.md SF2): days past
+  // 90 into weeks, weeks past a year into months. One after the other, so no day goes before the totals that need it are in
+  // (google-update-lengths-plan-2026-12-19.md). Each week, the pages quiet for two years cleared (SF5).
+  if (connection.newestDay) await ctx.scheduler.runAfter(0, internal.googleAnalyticsUpdateSpans.saveUpdateSpans, { companyWebsiteId: connection.companyWebsiteId, newest: connection.newestDay });
   if (connection.newestDay && whole && args.weekly) await ctx.scheduler.runAfter(0, internal.googleAnalyticsPageSeries.dropOldPageSeries, { companyWebsiteId: connection.companyWebsiteId, newest: connection.newestDay });
   // What screens asked of Google live is held until now (GA23): the ready-made lists are fresher.
   await ctx.scheduler.runAfter(0, internal.googleAnalyticsCollect.dropLive, { companyWebsiteId: connection.companyWebsiteId });

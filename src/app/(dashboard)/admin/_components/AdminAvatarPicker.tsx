@@ -106,22 +106,17 @@ export function AdminAvatarPicker({ avatar, labels, onUploaded }: {
             width={64}
             height={64}
             unoptimized
-            className="h-16 w-16 shrink-0 rounded-full border border-white/10 bg-card object-cover"
+            className="h-16 w-16 shrink-0 border border-line object-cover"
           />
         ) : (
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-dashed border-white/20 bg-white/5">
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center border border-dashed border-line-control">
             <Bot className="h-6 w-6 text-muted" />
           </div>
         )}
         <div className="flex flex-col items-start gap-1.5">
-          {/* Stays raw: a foreground-tinted chip (bg-foreground/10, bright text) whose colours match no variant. */}
-          <button
-            type="button"
-            onClick={() => setIsOpen(true)}
-            className="rounded-[10px] border border-border-dim bg-foreground/10 px-4 py-2 text-[12px] font-medium text-foreground transition-colors hover:bg-foreground/20"
-          >
+          <Button variant="outline" onClick={() => setIsOpen(true)}>
             {labels.updateButton}
-          </button>
+          </Button>
           {labels.hint ? <p className="text-[11px] text-muted">{labels.hint}</p> : null}
         </div>
       </div>
@@ -141,8 +136,8 @@ export function AdminAvatarPicker({ avatar, labels, onUploaded }: {
             onDragOver={handleDrag}
             onDrop={handleDrop}
             className={cn(
-              "w-full h-[200px] border-2 border-dashed rounded-[20px] flex flex-col items-center justify-center gap-4 transition-all relative overflow-hidden",
-              dragActive ? "border-brand bg-brand/5" : "border-border-dim bg-background/50",
+              "w-full h-[200px] border border-dashed flex flex-col items-center justify-center gap-4 transition-colors relative overflow-hidden",
+              dragActive ? "border-foreground/50 bg-foreground/[0.03]" : "border-line-control",
               isUploading ? "opacity-50 pointer-events-none" : "",
             )}
           >
@@ -153,12 +148,12 @@ export function AdminAvatarPicker({ avatar, labels, onUploaded }: {
               </div>
             ) : (
               <>
-                <div className="w-12 h-12 rounded-full bg-foreground/5 flex items-center justify-center pointer-events-none">
+                <div className="flex items-center justify-center pointer-events-none">
                   <ImagePlus className="w-5 h-5 text-secondary" />
                 </div>
                 <div className="flex flex-col items-center gap-1 pointer-events-none text-center px-4">
                   <span className="text-[14px] font-medium text-foreground">{labels.dropText}</span>
-                  <span className="text-[11px] text-muted font-mono uppercase tracking-widest mt-1">
+                  <span className="text-[12px] text-muted mt-1">
                     {labels.dropHint}
                   </span>
                 </div>
@@ -177,12 +172,11 @@ export function AdminAvatarPicker({ avatar, labels, onUploaded }: {
             )}
           </div>
 
-          <div className="flex justify-end gap-3 pt-6 mt-4 border-t border-border-dim/50">
+          <div className="flex justify-end gap-3 pt-6 mt-4 border-t border-line">
             <Button
               variant="ghost"
               onClick={() => !isUploading && setIsOpen(false)}
               disabled={isUploading}
-              className="rounded-[10px]"
             >
               {labels.cancel}
             </Button>

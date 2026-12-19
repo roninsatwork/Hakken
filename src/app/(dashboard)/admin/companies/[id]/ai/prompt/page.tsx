@@ -15,6 +15,9 @@ import { AiRuleSafetyWarningPanel } from "@/src/app/(dashboard)/admin/_component
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { TextAreaField } from "@/src/ui/components/screens/Field";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 import { useTranslations } from "next-intl";
 
 const DeferredSaveFeedback = lazy(async () => {
@@ -74,7 +77,7 @@ export default function CompanySystemPromptPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6 pb-12 w-full h-full">
+    <div className="flex flex-col gap-9 pb-12 w-full h-full">
       <PageHeader
         icon={<TerminalSquare className="w-6 h-6 text-brand" />}
         title={t("title")}
@@ -83,10 +86,10 @@ export default function CompanySystemPromptPage() {
           <div className="flex items-center gap-3">
             {hasUnsavedChanges && (
               <WriteButton
-
+                type="button"
                 onClick={handleRevert}
                 disabled={isSaving}
-                className="flex items-center gap-2 px-3 py-2 rounded-full border border-border-dim text-secondary text-[12px] font-medium tracking-wide hover:bg-hover transition-colors disabled:opacity-50"
+                className={buttonClasses("outline")}
               >
                 <RefreshCcw className="w-3.5 h-3.5" />
                 <span>{t("revert")}</span>
@@ -94,14 +97,10 @@ export default function CompanySystemPromptPage() {
             )}
 
             <WriteButton
-
+              type="button"
               onClick={handleSave}
               disabled={!hasUnsavedChanges || isSaving}
-              className={`flex items-center gap-2 px-5 py-2 rounded-full font-medium tracking-wide text-[12px] transition-all duration-300 shadow-sm ${
-                hasUnsavedChanges
-                  ? "bg-foreground text-background hover:opacity-90 dark:shadow-black/30"
-                  : "bg-card border border-border-dim text-muted cursor-not-allowed"
-              }`}
+              className={buttonClasses("brand", "disabled:cursor-not-allowed")}
             >
               {isSaving ? (
                 <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
@@ -126,42 +125,37 @@ export default function CompanySystemPromptPage() {
         </Suspense>
       ) : null}
 
-      {/* Flat Content Flow Section */}
-      <div className="w-full h-[1px] bg-border-dim my-2" />
+      <section className="flex flex-col gap-[22px] flex-1 min-h-[40vh] h-full relative">
+        <SectionBar
+          number={1}
+          title={t("sectionTitle")}
+          action={
+            <StatusLabel tone={hasUnsavedChanges ? "warning" : "neutral"}>
+              {hasUnsavedChanges ? t("unsaved") : t("synced")}
+            </StatusLabel>
+          }
+        />
 
-      <section className="flex flex-col gap-6 flex-1 min-h-[40vh] h-full relative">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-             <div className="w-5 h-5 rounded-full bg-brand text-on-brand text-[10px] flex items-center justify-center font-bold shadow-md shadow-brand/20">1</div>
-             <span className="text-foreground text-[14px] font-bold tracking-wide">{t("sectionTitle")}</span>
-          </div>
-           
-           <StatusLabel tone={hasUnsavedChanges ? "warning" : "neutral"}>
-             {hasUnsavedChanges ? t("unsaved") : t("synced")}
-           </StatusLabel>
-        </div>
+        <div className="flex flex-col flex-1 relative">
+          {!isLoaded ? (
+            <div className="absolute inset-0 flex items-center justify-center bg-background z-20">
+               <div className="flex flex-col items-center gap-3 text-muted">
+                 <RefreshCcw className="w-5 h-5 animate-spin opacity-50" />
+                 <span className="text-[12px]">{t("connecting")}</span>
+               </div>
+            </div>
+          ) : null}
 
-        <div className="flex flex-col gap-2 flex-1 relative group">
-          <label className="text-[10px] font-mono tracking-[0.2em] text-muted uppercase ml-1">{t("instructionsLabel")}</label>
-          <div className="relative flex-1 w-full bg-transparent border border-border-dim rounded-[10px] overflow-hidden transition-colors group-focus-within:border-foreground/30 shadow-sm dark:bg-[#111111]/30">
-            {!isLoaded ? (
-              <div className="absolute inset-0 flex items-center justify-center bg-transparent backdrop-blur-sm z-20">
-                 <div className="flex flex-col items-center gap-3 text-muted">
-                   <RefreshCcw className="w-5 h-5 animate-spin opacity-50" />
-                   <span className="text-[11px] font-mono tracking-widest uppercase">{t("connecting")}</span>
-                 </div>
-              </div>
-            ) : null}
-
-            <textarea
-              value={promptValue}
-              onChange={(e) => setPromptValue(e.target.value)}
-              disabled={!isLoaded || isSaving}
-              className="absolute inset-0 w-full h-full resize-none p-5 bg-transparent text-foreground/90 font-mono text-[13px] leading-relaxed tracking-wide placeholder:text-muted/50 focus:outline-none custom-scrollbar"
-              placeholder={t("placeholder")}
-              spellCheck={false}
-            />
-          </div>
+          <TextAreaField
+            label={t("instructionsLabel")}
+            wrapperClassName="flex-1"
+            value={promptValue}
+            onChange={(e) => setPromptValue(e.target.value)}
+            disabled={!isLoaded || isSaving}
+            className="min-h-[40vh] p-5 custom-scrollbar"
+            placeholder={t("placeholder")}
+            spellCheck={false}
+          />
         </div>
 
         <AiRuleSafetyWarningPanel trigger="" instruction={promptValue} subject="prompt" />

@@ -117,7 +117,7 @@ export default function TrackedSearchesPage() {
   }), [rows, room?.limit, tn]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<Crosshair className="h-5 w-5 text-brand" />}
         title={t("title")}

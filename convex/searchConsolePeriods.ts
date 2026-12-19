@@ -1,4 +1,5 @@
 import { v, type ObjectType } from "convex/values";
+import { savePageSpans } from "./searchConsoleUpdatePages";
 import { internalMutation, internalQuery } from "./_generated/server";
 import type { ActionCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
@@ -39,6 +40,7 @@ import {
   type Row,
 } from "./utils/searchConsolePacks";
 import { pageWithoutSection } from "./utils/searchConsoleViews";
+import { longTailClicks } from "./utils/freshness";
 import { VOLATILITY_IMPRESSIONS, completeDays } from "./utils/searchConsoleVolatility";
 import { moduleQuery } from "./tenantFunctions";
 import { MENU_FEATURES } from "./utils/coreModules";
@@ -172,6 +174,15 @@ export const writeWeeks = internalMutation({
     return null;
   },
 });
+
+/** Work the night can do without: a failure is logged, and tomorrow's run does it again. */
+async function orLater(companyWebsiteId: Id<"companyWebsites">, what: string, work: Promise<unknown>): Promise<void> {
+  try {
+    await work;
+  } catch (error) {
+    console.error(`${what} not saved for ${companyWebsiteId}; the next run tries again.`, error);
+  }
+}
 
 /** Rows one read returns: more than the most a kind of result holds — 90 days, 52 weeks and 13 months. */
 const WEEKS_READ = 200;
@@ -423,6 +434,7 @@ export type PartToWrite = Packed & {
   tops?: string[];
   kinds?: string[];
   volumes?: number[];
+  longTail?: number[];
   firstKey?: string;
   shown?: number;
 };
@@ -564,7 +576,7 @@ export async function buildSitePeriods(
     }
     while (await ctx.runMutation(internal.searchConsolePeriods.clearPeriodSlot, { ...where, before: builtAt })) { /* until none is left */ }
   };
-  const write = async (searchType: SearchType, list: SearchConsolePeriodList, slot: Slot, rows: Row[] | null, counts?: Counts, facts?: Facts) => {
+  const write = async (searchType: SearchType, list: SearchConsolePeriodList, slot: Slot, rows: Row[] | null, counts?: Counts, facts?: Facts, longTail?: ReadonlyMap<string, number>) => {
     if (rows === null) return await writeParts(searchType, list, slot, null);
     await writeParts(searchType, list, slot, pack(rows, list === "pair" || list === "competing").map((packed) => ({
       ...packed,
@@ -572,6 +584,7 @@ export async function buildSitePeriods(
         counts: packed.keys.map((key) => counts.get(key)?.count ?? 0),
         tops: packed.keys.map((key) => counts.get(key)?.top ?? ""),
       } : {}),
+      ...(longTail ? { longTail: packed.keys.map((key) => longTail.get(key) ?? 0) } : {}),
       // Sites' facts, on the periods the screens list (the ones before are read for the change alone). The home country's
       // own pages carry their page type both sides, as Demand by Classification adds each side up by it without classifications.
       ...(facts && list === "countryPage" ? { kinds: packed.keys.map((key) => facts.get(key)?.kind ?? "UNJUDGED") } : facts && slot.which === "NOW" ? {
@@ -638,6 +651,8 @@ export async function buildSitePeriods(
     const lists = LISTS_OF[searchType];
     settled = await settledOf(searchType);
     const pageCounts = new Map<string, Counts>();
+    // Each page's clicks from long-tail searches, both sides of a period, where its searches were added up (Insights, Freshness).
+    const pageLongTail = new Map<string, Map<string, number>>();
     // Each search's own figures from its own lines where they cover the pairs' days; else from its pairs (`searchLinesCover`).
     const fromSearches = !onlyLong && await searchLinesCover(ctx, companyWebsiteId, country, searchType, newest);
     const fanOutSpans = searchType === "web" && country === undefined ? FAN_OUT_PERIODS.map((period) => daysSpan(period, newest, oldest)) : [];
@@ -659,6 +674,9 @@ export async function buildSitePeriods(
     const queryFacts = anyPairs ? await factsOf("query", [...(streamed?.keys.texts ?? []), ...(searchLines?.keys.texts ?? []), ...keysAsked(pairsAsked, "key"), ...keysAsked(searchesAsked, "key")]) : undefined;
     // The charts are written by the nightly build alone, never the long periods'.
     const weeks = keywordStream ? keywordStream.weeks() : [];
+    // Each finished Google update's two totals, from the days held before tonight's are written, as writing clears the old
+    // ones (google-update-lengths-plan-2026-12-19.md). One that fails is tried again tomorrow, weeks before its days go.
+    if (!onlyLong) await orLater(companyWebsiteId, "Google update totals for the charts", ctx.runMutation(internal.searchConsoleUpdateChanges.saveChartSpans, { companyWebsiteId, ...scope, searchType }));
     if (!onlyLong) await ctx.runMutation(internal.searchConsolePeriods.writeWeeks, {
       companyWebsiteId,
       ...scope,
@@ -730,6 +748,8 @@ export async function buildSitePeriods(
         queryFacts,
       );
       pageCounts.set(slotKey(slot), pagesCounted);
+      // A long span before has no searches asked of Google for it (`nowOnly`), so nothing to add up: none rather than 0.
+      if (searchType === "web" && country === undefined && !(isLong(slot) && slot.which === "BEFORE" && searchesAsked !== null)) pageLongTail.set(slotKey(slot), longTailClicks(pairs));
     }
     // Fan-out's 14 and 28 days (§15, decision 4): web keywords for all countries, no period before.
     if (searchType === "web" && country === undefined && !onlyLong) {
@@ -772,9 +792,12 @@ export async function buildSitePeriods(
       const monthSpans = list === "appearance" && !onlyLong ? lookMonthSpans(newest).filter((month) => month.from >= dayLine).map((month) => ({ from: month.from, to: month.to })) : [];
       // The SEO Report's page weeks (7 December 2026): web results, every country, each Monday week the lines cover.
       const weekSpans = list === "page" && searchType === "web" && country === undefined && !onlyLong ? pageWeekSpans(newest) : [];
-      const listSpans = uniqueSpans([...slots.filter((slot) => !isLong(slot) && !asNinety(slot) && slot.span && (slot.which === "NOW" || keepsBefore)).map((slot) => slot.span!), ...monthSpans, ...weekSpans]);
+      // Each finished Google update's days not saved yet (google-update-lengths-plan-2026-12-19.md): the same pages, once each.
+      const updateSpans = weekSpans.length > 0 ? await ctx.runQuery(internal.searchConsoleUpdatePages.pageSpansDue, { companyWebsiteId, newest, dayLine }) : [];
+      const listSpans = uniqueSpans([...slots.filter((slot) => !isLong(slot) && !asNinety(slot) && slot.span && (slot.which === "NOW" || keepsBefore)).map((slot) => slot.span!), ...monthSpans, ...weekSpans, ...updateSpans]);
       const listed = wanted && !onlyLong ? await streamList(ctx, companyWebsiteId, country, searchType, list, newest, listSpans) : null;
       if (listed && weekSpans.length > 0) await keepReportWeeks(ctx, { companyWebsiteId, newest, dayLine, listed, spans: weekSpans, google, builtAt });
+      if (listed && updateSpans.length > 0) await orLater(companyWebsiteId, "Google update totals for pages", savePageSpans(ctx, { companyWebsiteId, dayLine, listed, spans: updateSpans }));
       // Each page's whole months, for Insights (16 December 2026): the months a website lacks asked of Google in a job of their own.
       if (listed && weekSpans.length > 0 && google) await keepPageMonthsOf(ctx, { companyWebsiteId, newest, google, builtAt });
       const anyKept = listed !== null || (wanted && onlyLong && await anyKeptOf(searchType, list));
@@ -818,7 +841,7 @@ export async function buildSitePeriods(
         if (rows === undefined) continue;
         // Each page's keywords and top one, from this build's pairs (the country's), for Pages' download (18 November 2026). A
         // settled period asked again here has no pairs added up in this build: its download leaves the two columns empty.
-        await write(searchType, "countryPage", slot, rows, slot.which === "NOW" ? pageCounts.get(slotKey(slot)) : undefined, facts);
+        await write(searchType, "countryPage", slot, rows, slot.which === "NOW" ? pageCounts.get(slotKey(slot)) : undefined, facts, pageLongTail.get(slotKey(slot)));
       }
     }
     // Click rate by position on mobile and on desktop (20 November 2026, search-console-breakdowns-plan-2026-11-20.md):
@@ -904,6 +927,7 @@ export const writePeriodPart = internalMutation({
     tops: v.optional(v.union(v.array(v.string()), v.string())),
     kinds: v.optional(v.array(v.string())),
     volumes: v.optional(v.array(v.number())),
+    longTail: v.optional(v.array(v.number())),
     firstKey: v.optional(v.string()),
     shown: v.optional(v.number()),
     builtAt: v.number(),

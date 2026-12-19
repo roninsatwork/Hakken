@@ -10,8 +10,12 @@ type Figures = { views: unknown; viewsBefore: unknown; visits: unknown; visitsBe
 
 export type ViewsCounted = { pagesAVisit: number; pagesAVisitBefore: number };
 
-/** Fewer visits than this in either span, and pages a visit moves by chance. */
-const LEAST_VISITS = 500;
+/**
+ * Fewer visits than this in either span, and pages a visit moves by chance. It was 500 until 18 December 2026 (Anthony:
+ * "Build all five"): one website's views fell 45.7% in November on 245 and 288 visits, 2.5 pages a visit then 1.2, and
+ * the page said nothing.
+ */
+export const LEAST_VISITS = 200;
 /** People rarely change how many pages they look at by a quarter in one go. */
 const JUMP = 0.25;
 /** A smaller jump counts when views and visits went opposite ways, as no change in what people do explains that. */

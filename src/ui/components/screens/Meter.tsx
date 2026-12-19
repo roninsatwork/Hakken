@@ -71,7 +71,7 @@ type MeterInParts = MeterLook & {
 export function Meter({ value, then, colour, size = "sm", className, parts, lit, bind }: MeterOneShare | MeterInParts) {
   const track = cn(
     "flex overflow-hidden bg-hover",
-    size === "sm" ? "h-1.5 w-40 rounded-full" : size === "md" ? "h-2.5 w-full rounded-full" : "h-7 w-full rounded-lg",
+    size === "sm" ? "h-1.5 w-40" : size === "md" ? "h-2.5 w-full" : "h-7 w-full",
     parts ? "gap-[2px]" : "",
     className,
   );

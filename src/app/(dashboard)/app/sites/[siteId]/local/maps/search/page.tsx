@@ -1,13 +1,14 @@
 "use client";
 
 import { useQuery } from "convex/react";
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { MapPin } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { Change } from "@/src/ui/components/screens/Change";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
-import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
@@ -73,6 +74,9 @@ export default function LocalSearchPage() {
   const officeId = useOfficeId();
   const officeName = useOfficeName();
   const data = useQuery(api.siteLocalMaps.mapSearch, keyword ? { siteId, keyword, ...(officeId ? { officeId } : {}) } : "skip");
+  // The businesses' ratings and reviews by month, asked for only once the chart's Show menu draws one of them.
+  const [profileDrawn, setProfileDrawn] = useState(false);
+  const profiles = useQuery(api.siteLocalMaps.mapSearchProfileMonths, keyword && profileDrawn ? { siteId, keyword, ...(officeId ? { officeId } : {}) } : "skip");
   const [search, setSearch, term] = useSiteSearch();
   const [showTicks, setShows] = useSiteTicks("show");
   const shows = showTicks ?? [...SHOWS];
@@ -89,11 +93,16 @@ export default function LocalSearchPage() {
 
   const lines = data?.lines ?? [];
   const months = lines[0]?.months.map((entry) => entry.month) ?? [];
-  const rankAt = (key: string, month: string) => lines.find((line) => line.key === key)?.months.find((entry) => entry.month === month)?.rank ?? null;
+  // A business's local rank, star rating or reviews held in a month: the chart's Show menu (Seven tables made lean,
+  // 17 December 2026).
+  const figureAt = (key: string, month: string, measure: string) => {
+    if (measure === "rating" || measure === "reviews") return profiles?.find((line) => line.key === key)?.months.find((one) => one.month === month)?.[measure] ?? null;
+    return lines.find((line) => line.key === key)?.months.find((one) => one.month === month)?.rank ?? null;
+  };
   const youKey = lines.find((line) => line.you)?.key ?? "";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={<MapPin className="h-6 w-6 text-brand" />}
@@ -113,10 +122,9 @@ export default function LocalSearchPage() {
         <FigureRow>
           <Figure
             label={t("figures.rank")}
-            emphasis
             value={data.place > 0 ? String(data.place) : "–"}
             detail={data.place > 0
-              ? (data.change === null ? <span className="text-secondary">{t("figures.firstCheck")}</span> : <><Change by={data.change} kind="places" same /> <span className="text-secondary">{t("figures.sinceBefore")}</span></>)
+              ? (data.change === null ? <span className="text-secondary">{t("figures.firstCheck")}</span> : <><Change by={data.change} kind="places" same /><FigureNote>{t("figures.againstBefore")}</FigureNote></>)
               : <span className="text-secondary">{t("figures.notInFirst", { count: data.businesses.length })}</span>}
           />
           <Figure label={t("figures.position")} value={data.googlePosition === null ? "–" : String(data.googlePosition)} detail={<span className="text-secondary">{data.googlePosition === null ? t("figures.positionNone") : t("figures.positionDetail")}</span>} />
@@ -133,12 +141,13 @@ export default function LocalSearchPage() {
           exportName={`${site?.host ?? "site"}-${keyword.replace(/\s+/g, "-")}-local-rank`}
           host={officeName(data.office)}
           months={months}
-          measures={[{ key: "rank", name: tm("columns.rank") }]}
+          measures={[{ key: "rank", name: tm("columns.rank") }, { key: "rating", name: t("columns.rating") }, { key: "reviews", name: t("columns.reviews") }]}
           opening={["rank"]}
           openingLines="tracked"
           reversed={["rank"]}
-          own={(month) => rankAt(youKey, month)}
-          tracked={{ websites: lines.map((line) => ({ key: line.key, name: line.name, isYou: line.you })), measures: ["rank"], value: (key, month) => rankAt(key, month) }}
+          onMeasuresChange={(drawn) => setProfileDrawn(drawn.some((measure) => measure !== "rank"))}
+          own={(month, measure) => figureAt(youKey, month, measure)}
+          tracked={{ websites: lines.map((line) => ({ key: line.key, name: line.name, isYou: line.you })), measures: ["rank", "rating", "reviews"], value: (key, month, measure) => figureAt(key, month, measure) }}
         />
       ) : null}
 
@@ -149,7 +158,7 @@ export default function LocalSearchPage() {
           onRowClick={(row) => router.push(hrefOf(row))}
           search={{ value: search, onChange: setSearch, placeholder: t("searchPlaceholder") }}
           filters={<TickSelect label={t("showFilter")} everyWord={t("showEvery")} choices={SHOWS.map((entry) => ({ key: entry, label: t(`shows.${entry}`) }))} ticked={shows} onChange={setShows} />}
-          cardHeader={<TableBar footer={pager.footer} noun="businesses" actions={<ListDownload fileName={`${site?.host ?? "site"}-${keyword.replace(/\s+/g, "-")}-on-maps`} rows={sorted ?? []} columns={[{ header: t("columns.business"), value: (row) => row.name }, { header: t("columns.rank"), value: (row) => row.place }, { header: t("columns.change"), value: (row) => (row.before === null ? null : row.before - row.place) }, { header: t("columns.rating"), value: (row) => row.rating }, { header: t("columns.reviews"), value: (row) => row.reviews }]} />} />}
+          cardHeader={<TableBar footer={pager.footer} noun="businesses" title={t("tableTitle")} description={t("tableDescription")} actions={<ListDownload fileName={`${site?.host ?? "site"}-${keyword.replace(/\s+/g, "-")}-on-maps`} rows={sorted ?? []} columns={[{ header: t("columns.business"), value: (row) => row.name }, { header: t("columns.rank"), value: (row) => row.place }, { header: t("columns.change"), value: (row) => (row.before === null ? null : row.before - row.place) }, { header: t("columns.rating"), value: (row) => row.rating }, { header: t("columns.reviews"), value: (row) => row.reviews }]} />} />}
           empty={{ icon: <MapPin className="h-8 w-8 text-muted/30" />, label: term || showTicks ? t("noMatch") : t("empty") }}
           footer={pager.footer}
           sort={tableSort}

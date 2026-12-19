@@ -19,7 +19,7 @@ import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { CUT_COLUMN, ExternalUrlCell, IntentLabel, PageLinkCell, PositionCell, RecordLinkCell, useFeatureLabel } from "../../../_components/SiteCells";
-import { Sparkline } from "@/src/ui/components/screens/Sparkline";
+import { DayBars } from "@/src/ui/components/screens/DayBars";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { CHART_SERIES_BLUE } from "@/src/ui/components/charts/chartPalette";
 import { SiteChartCard } from "../../../_components/SiteChartCard";
@@ -27,7 +27,7 @@ import { SITE_SERIES_COLOURS, SiteLineChart, rivalColour, type SiteSeries } from
 import { useSiteRange } from "../../../_components/SiteDateRange";
 import { SiteFacts, type SiteFact } from "../../../_components/SiteRecordParts";
 import { datedRow, overTheDates } from "../../../_components/datedRows";
-import { formatDay, formatDayInWords, formatMonthInWords, formatNumber, toCsv } from "../../../_components/siteFormat";
+import { formatDay, formatDayInWords, formatMonthInWords, formatNumber, formatVisits, toCsv } from "../../../_components/siteFormat";
 import { useRecordBack, useRecordKey, useSiteRecordHref } from "../../../_components/siteRecordLinks";
 import { useSitePager } from "../../../_components/useSitePagedTable";
 import { useSiteSortedList, type SiteSortColumns } from "../../../_components/useSiteSort";
@@ -41,12 +41,13 @@ import { pagePath } from "@/convex/utils/siteShapes";
 import { pageAddress } from "@/convex/utils/urlParts";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { SearchAnswers } from "./SearchAnswers";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
- * A search's last year of monthly searches as the kit's small line, at a fact's size: it was drawn by hand here, thinner
+ * A search's last year of monthly searches as the kit's small bars (`DayBars`, a line until 18 December 2026), at a fact's size: drawn by hand here, thinner
  * and in another blue, until 2 December 2026 (Anthony: "replace them"). Nothing for fewer than two months.
  *
- * Pointing along it shows each month's searches, as every chart does (Anthony, 6 December 2026: "every chart needs a
+ * Pointing at a bar shows that month's searches, as every chart does (Anthony, 6 December 2026: "every chart needs a
  * hover"). Google gives the months oldest first and the line keeps no dates, so a month is named by how far it sits
  * before the newest, never by a calendar month it can't be sure of.
  */
@@ -56,7 +57,7 @@ function TrendLine({ trend, label }: { trend: readonly number[]; label: string }
   const months = trend.map((_, at) => (at === trend.length - 1 ? t("trendNewest") : t("trendBefore", { count: trend.length - 1 - at })));
   return (
     <span className="block w-16">
-      <Sparkline values={trend} colour={CHART_SERIES_BLUE} height={18} label={label} hover={{ days: months, figure: formatNumber, name: t("trendSearches") }} />
+      <DayBars values={trend} colour={CHART_SERIES_BLUE} height={18} label={label} hover={{ days: months, figure: formatNumber, name: t("trendSearches") }} />
     </span>
   );
 }
@@ -76,6 +77,8 @@ type Standing = {
   page: string | null;
   /** The day its page and visits were read, its own newest check: the "only known" hover names it. */
   pageDay: string | null;
+  /** Visits a month the search brings it, as Content gap's Traffic (Seven tables made lean, 17 December 2026). */
+  traffic: number | null;
   checked: boolean;
 };
 
@@ -83,9 +86,10 @@ type Standing = {
  * The tracked websites' columns that sort (docs/plans/active/sites-table-sorting-plan.md): the website A to Z, the
  * position top first, the order it opens on, and the page A to Z. A website with no position comes last either way.
  */
-const STANDING_COLUMNS: SiteSortColumns<Standing, "website" | "position" | "page"> = {
+const STANDING_COLUMNS: SiteSortColumns<Standing, "website" | "position" | "traffic" | "page"> = {
   website: { value: (row) => row.host, first: "asc" },
   position: { value: (row) => row.position, first: "asc" },
+  traffic: { value: (row) => row.traffic, first: "desc" },
   page: { value: (row) => row.page, first: "asc" },
 };
 const hostOf = (row: Standing) => row.host;
@@ -112,6 +116,7 @@ const lastOfMonth = (day: string) => new Date(Date.UTC(Number(day.slice(0, 4)), 
  */
 export default function SiteKeywordPage() {
   const t = useTranslations("sites.keywordRecord");
+  const tChange = useTranslations("ui.change");
   const tv = useTranslations("sites.aiSearched.pageVerdict");
   const engineLabel = useEngineLabel();
   const tr = useTranslations("sites.record");
@@ -190,10 +195,12 @@ export default function SiteKeywordPage() {
     if (newestCheck.lastDay === rank?.day && rank.status === "NEW" && checks.length === 1) return <span className="text-muted">{t("figures.newAtCheck")}</span>;
     if (!firstCheck || firstCheck.lastDay === newestCheck.lastDay) return <span className="text-muted">{t("figures.checkedOnce", { day: formatDayInWords(newestCheck.lastDay) })}</span>;
     const moved = firstCheck.position - newestCheck.position;
-    if (moved === 0) return <span className="text-muted">{t("figures.unchangedSince", { day: formatDayInWords(firstCheck.lastDay) })}</span>;
+    // Under the number, only the move; the check it's set against goes in the box's (i) (docs/design-system/components/Figure).
+    const against = t("figures.againstCheck", { day: formatDayInWords(firstCheck.lastDay) });
+    if (moved === 0) return <ChangeLine by={0} against={against}>{tChange("noChange")}</ChangeLine>;
     return (
-      <ChangeLine by={moved}>
-        {t(moved > 0 ? "figures.upSince" : "figures.downSince", { count: Math.abs(moved), day: formatDayInWords(firstCheck.lastDay) })}
+      <ChangeLine by={moved} against={against}>
+        {tChange(moved > 0 ? "better" : "worse", { change: formatNumber(Math.abs(moved)), count: Math.abs(moved) })}
       </ChangeLine>
     );
   })();
@@ -294,6 +301,7 @@ export default function SiteKeywordPage() {
         day: newestCheck?.lastDay ?? null,
         page: newestCheck && newestCheck.lastDay === newestDay ? (rank && rank.status !== "LOST" && rank.page !== "" ? rank.page : checkedPage) : null,
         pageDay: newestDay,
+        traffic: newestCheck && newestCheck.lastDay === newestDay && rank && rank.status !== "LOST" ? rank.traffic : null,
         checked: false,
       },
       ...record.rivals.map((rival) => {
@@ -308,6 +316,7 @@ export default function SiteKeywordPage() {
           day: at?.day ?? null,
           page: at && at.day === rival.day ? rival.page : null,
           pageDay: rival.day,
+          traffic: at && at.day === rival.day ? rival.traffic : null,
           checked: rival.checked,
         };
       }),
@@ -423,7 +432,7 @@ export default function SiteKeywordPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={<SearchIcon className="h-5 w-5 text-brand" />}
@@ -447,12 +456,12 @@ export default function SiteKeywordPage() {
 
       {/* Until every website's checks are in, the figures, chart and table would read as "not checked". */}
       {record === undefined || (record !== null && lines === undefined) ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" aria-label={tr("loading")} />
+        <LoadingBlock className="h-40" label={tr("loading")} />
       ) : (
         <>
           <FigureRow columns={3}>
-            <Figure emphasis label={t("figures.position")} value={positionValue} detail={positionDetail} />
-            <Figure label={t("figures.volume")} value={formatNumber(search?.volume ?? bought?.volume)} detail={<span className="text-muted">{t("figures.volumeDetail")}</span>} />
+            <Figure label={t("figures.position")} value={positionValue} detail={positionDetail} />
+            <Figure label={t("figures.volumeShort")} about={t("figures.volume")} value={formatNumber(search?.volume ?? bought?.volume)} detail={<span className="text-muted">{t("figures.volumeDetail")}</span>} />
             <Figure
               label={t("figures.traffic")}
               value={visitsKnown ? formatNumber(rank?.traffic) : "–"}
@@ -517,6 +526,16 @@ export default function SiteKeywordPage() {
                   : <span className="font-mono text-[12px] text-foreground">{row.position}</span>),
               },
               {
+                key: "traffic",
+                header: <span title={t("rivals.trafficHover")}>{t("rivals.traffic")}</span>,
+                align: "right",
+                sortable: true,
+                className: "w-px whitespace-nowrap",
+                cell: (row) => (row.traffic === null
+                  ? <span className="text-[12px] text-muted">–</span>
+                  : <span className="font-mono text-[12px] text-foreground">{formatVisits(row.traffic)}</span>),
+              },
+              {
                 key: "page",
                 header: t("rivals.page"),
                 sortable: true,
@@ -561,6 +580,7 @@ export default function SiteKeywordPage() {
                 <CompactList
                   rows={record.serp.related}
                   rowKey={(related) => related}
+                  searchText={(related) => related}
                   empty="–"
                   columns={[{
                     key: "related",

@@ -9,10 +9,11 @@ figures
   figure: Beside you
   figure: Questions
   figure: Its pages cited
-chart-card: Who it's cited beside
+chart-card
+  section-bar: Who it's cited beside
+section-bar: The questions it's cited for
+table-controls
+  search: Search questions…
 table: Question | Searched | Its page
-  table-bar: The questions it's cited for
-  table-controls
-    search: Search questions…
   table-footer
     select: Rows per page

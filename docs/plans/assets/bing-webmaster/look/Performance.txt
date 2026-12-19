@@ -5,11 +5,15 @@ page-header: Performance
 figures
   figure: Clicks
   figure: Impressions
-  figure: Click-through rate
-  figure: Bing's share of your search clicks
-chart-card: Clicks and impressions over time
-  checkbox: Clicks
-  checkbox: Impressions
-  checkbox: Click-through rate (%)
-chart-card: Bing's share of your search clicks, week by week
-chart-card: Clicks each week, Bing against Google
+  figure: CTR
+  figure: Bing's share
+chart-card
+  section-bar: Clicks and impressions over time
+  filter: Show
+  filter: Google updates
+chart-card
+  section-bar: Bing's share of your search clicks, week by week
+  filter: Google updates
+chart-card
+  section-bar: Clicks each week, Bing against Google
+  filter: Google updates

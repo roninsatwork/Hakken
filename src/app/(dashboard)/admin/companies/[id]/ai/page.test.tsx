@@ -92,7 +92,8 @@ describe("CompanyAiOverviewPage", () => {
 
     expect(await screen.findByText("· 1 of 8 areas")).toBeInTheDocument();
 
-    const table = screen.getByRole("table");
+    // The ranked list is the kit's compact list, so the table of every area is the last one.
+    const table = screen.getAllByRole("table").at(-1) as HTMLElement;
     expect(within(table).getAllByText("Needs attention")).toHaveLength(1);
     expect(screen.getByText("Fix these first")).toBeInTheDocument();
     // Once in the ranked list, once in the table of everything.

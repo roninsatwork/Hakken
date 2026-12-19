@@ -9,11 +9,12 @@ import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
+import { CodeBlock } from "@/src/ui/components/screens/CodeBlock";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
 import {
   ModalField,
   ModalFormError,
-  ModalFormField,
-  modalTextareaClassName,
+  ModalTextAreaField,
 } from "@/src/ui/components/screens/ModalForm";
 import {
   CompanyAiFormActions,
@@ -89,7 +90,7 @@ export default function ChatMemoryCandidateContent({
   };
 
   return (
-    <div className="flex w-full flex-col gap-6 pb-12">
+    <div className="flex w-full flex-col gap-9 pb-12">
       <CompanyAiFormPageHeader
         backHref={backHref}
         title={t("title")}
@@ -97,24 +98,17 @@ export default function ChatMemoryCandidateContent({
         icon={<BrainCircuit className="h-6 w-6 text-brand" />}
       />
 
-      <section className="rounded-[8px] border border-border-dim bg-sidebar/30 p-5">
-        <div className="flex items-start gap-3">
-          <MessageSquareText className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-          <div className="min-w-0">
-            <h2 className="text-[14px] font-semibold text-foreground">{threadTitle || t("evidenceTitle")}</h2>
-            <p className="mt-2 text-[12px] leading-relaxed text-secondary whitespace-pre-wrap">
-              {selectedMessage.content || t("noContent")}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-mono uppercase tracking-widest text-muted">
-              <span>{selectedMessage.role || t("message")}</span>
-              <span>{isWidgetThread ? t("surfaceWidget") : t("surfaceCompanyChat")}</span>
-              <span>{threadId}</span>
-            </div>
-          </div>
+      <section className="flex flex-col gap-[22px]">
+        <SectionBar number={1} icon={<MessageSquareText />} title={threadTitle || t("evidenceTitle")} />
+        <CodeBlock label={selectedMessage.role || t("message")} value={selectedMessage.content || t("noContent")} />
+        <div className="flex flex-wrap gap-3 text-[12px] text-muted">
+          <span>{isWidgetThread ? t("surfaceWidget") : t("surfaceCompanyChat")}</span>
+          <span className="font-mono">{threadId}</span>
         </div>
       </section>
 
-      <form onSubmit={handleSubmit} className="rounded-[8px] border border-border-dim bg-sidebar/30 p-5">
+      <form onSubmit={handleSubmit} className="flex flex-col gap-[22px]">
+        <SectionBar number={2} icon={<BrainCircuit />} title={t("formTitle")} />
         <div className="flex flex-col gap-5">
           <ModalFormError>{action.error}</ModalFormError>
           <ModalField
@@ -133,14 +127,13 @@ export default function ChatMemoryCandidateContent({
             value={formData.applyMode}
             onChange={(applyMode) => setFormData((current) => ({ ...current, applyMode }))}
           />
-          <ModalFormField label={t("whyLabel")} hint={t("whyHint")}>
-            <textarea
-              value={formData.reason}
-              onChange={(event) => setFormData((current) => ({ ...current, reason: event.target.value }))}
-              className={modalTextareaClassName}
-              placeholder={t("whyPlaceholder")}
-            />
-          </ModalFormField>
+          <ModalTextAreaField
+            label={t("whyLabel")}
+            hint={t("whyHint")}
+            value={formData.reason}
+            onChange={(event) => setFormData((current) => ({ ...current, reason: event.target.value }))}
+            placeholder={t("whyPlaceholder")}
+          />
           <CompanyAiFormActions
             backHref={backHref}
             submitLabel={action.isBusy() ? t("saving") : t("suggest")}

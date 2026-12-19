@@ -1,5 +1,6 @@
 "use client";
 
+import { useConsoleLines, useConsoleUpdates } from "./consoleUpdates";
 import { useTranslations } from "next-intl";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
@@ -7,7 +8,8 @@ import { SITE_SERIES_COLOURS, SiteLineChart } from "@/src/ui/components/charts/S
 import { datedRow } from "../../sites/_components/datedRows";
 import { formatDay, formatMonth, formatShortDay, toCsv } from "../../sites/_components/siteFormat";
 import { shiftDay } from "../../sites/_components/siteRange";
-import { useSeriesTicks } from "./SearchConsoleChartCard";
+import { useSeriesTicks } from "@/src/ui/components/screens/SeriesTicks";
+import { useDates } from "@/src/hooks/useSpanName";
 
 type Day = { day: string; clicks: number; impressions: number; ctr: number; position: number };
 type Measure = "clicks" | "impressions" | "ctr" | "position";
@@ -120,14 +122,17 @@ export function SearchConsoleChart({ title, hint, measures = MEASURES, days, ran
   const t = useTranslations("searchConsole.chart");
   const tr = useTranslations("sites.range");
   const { platformName } = useSystemSettings();
+  const sourceOf = useConsoleUpdates();
+  const updateLine = useConsoleLines();
+  const datesOf = useDates();
   const data = chartPoints(days, range, held, (first, last, count, part) => {
     const dates = `${formatShortDay(first)} – ${formatShortDay(last)}`;
     return part ? t("partDays", { dates, days: count }) : dates;
   });
   const names: Record<Measure, string> = { clicks: t("clicks"), impressions: t("impressions"), ctr: `${t("ctr")} (%)`, position: t("position") };
-  const { shown: series, controls } = useSeriesTicks(
+  const { shown: series, menu, nothing } = useSeriesTicks(
     measures.map((measure) => ({ key: measure, name: names[measure], colour: COLOURS[measure], reversed: measure === "position" })),
-    UNTICKED,
+    { hidden: UNTICKED },
   );
   const steps = { day: tr("daily"), week: tr("weekly"), month: tr("monthly") } as const;
   const caption = [host, `${formatDay(range.from)} – ${formatDay(range.to)}`, steps[range.step], platformName].filter(Boolean).join(" · ");
@@ -135,8 +140,8 @@ export function SearchConsoleChart({ title, hint, measures = MEASURES, days, ran
   return (
     <ChartCard
       title={title}
-      hint={hint ?? t("hint")}
-      controls={<div className="flex flex-wrap gap-x-5 gap-y-2">{controls}</div>}
+      hint={hint ?? t("hint", { dates: datesOf(range.from, range.to) })}
+      controls={menu}
       exportName={exportName}
       csv={() => toCsv(
         [t("day"), ...measures.map((measure) => names[measure])],
@@ -144,9 +149,10 @@ export function SearchConsoleChart({ title, hint, measures = MEASURES, days, ran
       )}
       caption={caption}
       enoughData={anything}
+      updates={{ source: sourceOf(), lines: series.map((line) => updateLine(line.key)) }}
       emptyText={t("nothing")}
     >
-      <SiteLineChart data={data} series={series} {...(height ? { height } : {})} />
+      {nothing ?? <SiteLineChart data={data} series={series} {...(height ? { height } : {})} />}
     </ChartCard>
   );
 }

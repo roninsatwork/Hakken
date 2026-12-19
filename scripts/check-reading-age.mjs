@@ -1,6 +1,6 @@
 // npm run check:reading: every line a client reads has a reading age of 14 or under (scripts/reading-age.mjs).
 //
-// Reads messages/en.json, all but the platform's own admin screens. The lines
+// Reads every line in messages/en.json, the admin screens' too since 17 December 2026. The lines
 // already over 14 the day this was added are frozen in
 // scripts/reading-age-allowlist.json, which may shrink, never grow: a new line
 // over 14 fails, and so does an entry that's since been fixed or gone, until it's
@@ -11,8 +11,12 @@ import { fileURLToPath } from "node:url";
 import { readingAge, readOut, tooHard } from "./reading-age.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-/** Read only by the people who run the platform, who may be more exact. */
-export const ADMIN_ONLY = new Set(["admin", "billingAdmin"]);
+/**
+ * Sections the word checks leave out. The admin screens were left out until 17 December 2026, when they took the new
+ * look and its words (Anthony: "words too"; docs/plans/active/admin-new-look-plan-2026-12-17.md), so none is now.
+ * Admin lines already at fault that day are frozen on the allowlists like the client's were.
+ */
+export const ADMIN_ONLY = new Set();
 
 /** Every message in a dictionary, by its dotted key. */
 export function* messagesOf(node, at = "") {

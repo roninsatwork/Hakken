@@ -1,20 +1,23 @@
 "use client";
 
+import { Select } from "@/src/ui/components/screens/Select";
 import type { FormEvent, ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import {
-  AlertCircle,
-  AlertTriangle,
   Database,
   Loader2,
   Search,
   TestTube2,
   Wrench,
 } from "lucide-react";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
 import { Field } from "@/src/ui/components/screens/Field";
+import { Figure } from "@/src/ui/components/screens/Figure";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { formatDate } from "@/src/lib/dates";
@@ -33,6 +36,14 @@ export type RenderInspectAction = (
   label?: string,
 ) => ReactNode;
 
+/**
+ * A row's small icon button here: square, 28px, a thin line when pointed at and never a fill, as the kit's
+ * `RowIconButton` draws it (docs/design-system/components/RowActions). Kept as classes because these buttons are
+ * `WriteButton`s and the inspect action's link, which `RowIconButton` can't be.
+ */
+export const KNOWLEDGE_ICON_BUTTON =
+  "flex h-7 w-7 shrink-0 items-center justify-center border border-transparent text-secondary transition-colors hover:border-line-control hover:text-foreground disabled:opacity-40 [&_svg]:h-3.5 [&_svg]:w-3.5";
+
 function formatCoveragePercent(value: number) {
   return `${Math.round(value * 100)}%`;
 }
@@ -50,10 +61,7 @@ export function KnowledgeStatsGrid({ totals }: { totals: QualitySummary["totals"
         { label: t("stats.drift"), value: totals ? totals.embeddingDrift.toLocaleString() : "...", tone: "text-warning" },
         { label: t("stats.chunks"), value: totals ? totals.sampledChunks.toLocaleString() : "...", tone: "text-secondary" },
       ].map((item) => (
-        <div key={item.label} className="rounded-[8px] border border-border-dim bg-sidebar/30 px-4 py-3">
-          <div className="text-[10px] uppercase tracking-widest font-mono text-muted">{item.label}</div>
-          <div className={`text-[20px] font-semibold mt-1 ${item.tone}`}>{item.value}</div>
-        </div>
+        <Figure key={item.label} label={item.label} value={<span className={item.tone}>{item.value}</span>} />
       ))}
     </div>
   );
@@ -67,7 +75,7 @@ export function KnowledgeCoveragePanel({
   const t = useTranslations("ai.knowledge.manager");
 
   return (
-    <div className="rounded-[8px] border border-border-dim bg-sidebar/30 px-4 py-4 flex flex-col gap-3">
+    <div className="border border-line px-4 py-4 flex flex-col gap-3">
       <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 text-foreground">
@@ -78,9 +86,8 @@ export function KnowledgeCoveragePanel({
             {t("coverage.description")}
           </p>
         </div>
-        <div className="rounded-[8px] border border-border-dim bg-black/20 px-3 py-2 text-right min-w-[120px]">
-          <div className="text-[10px] uppercase tracking-widest font-mono text-muted">{t("coverage.label")}</div>
-          <div className="text-[20px] font-semibold text-foreground">{formatCoveragePercent(coverage.score)}</div>
+        <div className="min-w-[120px]">
+          <Figure label={t("coverage.label")} value={formatCoveragePercent(coverage.score)} />
         </div>
       </div>
       {/* Each topic ticked when a ready document covers it, flagged when none does. */}
@@ -125,7 +132,7 @@ export function KnowledgeRetrievalPanel({
   const t = useTranslations("ai.knowledge.manager");
 
   return (
-    <div className="rounded-[8px] border border-border-dim bg-sidebar/30 px-4 py-4 flex flex-col gap-4">
+    <div className="border border-line px-4 py-4 flex flex-col gap-4">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <TestTube2 className="w-4 h-4 text-brand" />
@@ -142,12 +149,11 @@ export function KnowledgeRetrievalPanel({
             placeholder={t("retrieval.searchLabel")}
             labelHidden
             wrapperClassName="flex-1"
-            className="h-9 bg-background px-3 text-[13px] focus:border-brand"
           />
           <WriteButton
             type="submit"
             disabled={!query.trim()}
-            className="h-9 px-4 rounded-[8px] bg-foreground text-background font-medium text-[13px] flex items-center justify-center gap-2 hover:opacity-90 transition-all disabled:opacity-50"
+            className={buttonClasses("outline")}
           >
             <Search className="w-3.5 h-3.5" />
             {t("retrieval.test")}
@@ -155,12 +161,7 @@ export function KnowledgeRetrievalPanel({
         </form>
       </div>
 
-      {actionError && (
-        <div className="p-3 bg-destructive/10 border border-destructive/20 text-destructive rounded-lg text-[13px] flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 flex-shrink-0" />
-          <span className="font-medium">{actionError}</span>
-        </div>
-      )}
+      <SaveError>{actionError}</SaveError>
 
       {submittedQuery.trim() && result === undefined && (
         <div className="py-4 flex items-center gap-2 text-[13px] text-secondary">
@@ -171,13 +172,13 @@ export function KnowledgeRetrievalPanel({
 
       {result && (
         <div className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-3 text-[11px] uppercase tracking-widest font-mono text-muted">
+          <div className="flex flex-wrap items-center gap-3 text-[12px] text-muted">
             <span>{t("retrieval.found", { count: result.found })}</span>
             <span>{t("retrieval.read", { count: result.matches.length })}</span>
             {result.leftOut.length > 0 && <span>{t("retrieval.leftOut", { count: result.leftOut.length })}</span>}
           </div>
           {result.matches.length === 0 && result.leftOut.length === 0 ? (
-            <div className="rounded-[8px] border border-border-dim bg-black/20 px-4 py-3 text-[13px] text-secondary">
+            <div className="border border-line px-4 py-3 text-[13px] text-secondary">
               {t("retrieval.noMatches")}
             </div>
           ) : (
@@ -194,30 +195,27 @@ export function KnowledgeRetrievalPanel({
               ].map(({ passage, leftOut, label }) => (
                 <div
                   key={passage.chunkId}
-                  className={`rounded-[8px] border border-border-dim bg-black/20 px-4 py-3 flex flex-col gap-2${leftOut ? " opacity-60" : ""}`}
+                  className={`border border-line px-4 py-3 flex flex-col gap-2${leftOut ? " opacity-60" : ""}`}
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-[13px] font-semibold text-foreground truncate">{passage.title}</div>
-                      <div className="text-[10px] uppercase tracking-widest font-mono text-muted mt-1">{label}</div>
+                      <div className="text-[12px] text-muted mt-1">{label}</div>
                     </div>
                     {renderInspectAction(
                       passage.documentId,
                       documents.find((entry) => entry._id === passage.documentId),
-                      "p-2 rounded-lg border border-transparent text-secondary hover:text-brand hover:bg-brand/10 transition-colors shrink-0 disabled:opacity-40",
+                      KNOWLEDGE_ICON_BUTTON,
                     )}
                   </div>
-                  <pre className="text-[12px] text-secondary whitespace-pre-wrap break-words leading-relaxed max-h-28 overflow-auto">
+                  <pre className="font-mono text-[12px] text-secondary whitespace-pre-wrap break-words leading-relaxed max-h-28 overflow-auto">
                     {passage.preview}
                   </pre>
                 </div>
               ))}
             </div>
           )}
-          <div className="rounded-[8px] border border-warning/20 bg-warning/10 px-4 py-3 flex gap-3 text-warning">
-            <Database className="w-4 h-4 mt-0.5 shrink-0" />
-            <p className="text-[13px] leading-relaxed">{result.safetyNotice}</p>
-          </div>
+          <Notice tone="warning">{result.safetyNotice}</Notice>
         </div>
       )}
     </div>
@@ -244,30 +242,25 @@ export function KnowledgeFlaggedPanel({
   const t = useTranslations("ai.knowledge.manager");
 
   return (
-    <div className="rounded-[8px] border border-warning/20 bg-warning/10 px-4 py-3 flex flex-col gap-3">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div className="flex items-center gap-2 text-warning">
-          <AlertTriangle className="w-4 h-4" />
-          <span className="text-[13px] font-semibold">{t("flagged.title")}</span>
-        </div>
-        {/* Raw: warning-toned repair chip — the kit has no warning variant. */}
-        <button
-          type="button"
-          onClick={onRepairAll}
-          disabled={isBulkRepairing}
-          className="h-8 px-3 rounded-[8px] border border-warning/20 bg-black/20 text-warning text-[12px] font-semibold flex items-center justify-center gap-2 w-fit disabled:opacity-50"
-        >
-          {isBulkRepairing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wrench className="w-3.5 h-3.5" />}
-          {t("flagged.repairAll")}
-        </button>
-      </div>
+    <div className="flex flex-col gap-3">
+      <Notice
+        tone="warning"
+        action={(
+          <Button variant="outline" onClick={onRepairAll} disabled={isBulkRepairing} className="w-fit">
+            {isBulkRepairing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wrench className="w-3.5 h-3.5" />}
+            {t("flagged.repairAll")}
+          </Button>
+        )}
+      >
+        <span className="font-semibold">{t("flagged.title")}</span>
+      </Notice>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
         {flaggedDocuments.map((item) => (
-          <div key={item.documentId} className="rounded-[8px] border border-border-dim bg-black/20 px-3 py-2 flex items-center justify-between gap-3">
+          <div key={item.documentId} className="border border-line px-3 py-2 flex items-center justify-between gap-3">
             <div className="min-w-0">
               <div className="text-[13px] text-foreground font-semibold truncate">{item.title}</div>
-              <div className="flex flex-wrap gap-2 text-[10px] uppercase tracking-widest font-mono text-muted mt-1">
-                <span>{item.flag.toLowerCase().replaceAll("_", " ")}</span>
+              <div className="flex flex-wrap gap-2 text-[12px] text-muted mt-1">
+                <span className="first-letter:uppercase">{item.flag.toLowerCase().replaceAll("_", " ")}</span>
                 <span>{item.status}</span>
                 <span>{t("flagged.chunks", { count: item.chunkCount })}</span>
                 {item.lastIngestedAt && <span>{t("flagged.fresh", { date: formatDate(item.lastIngestedAt) })}</span>}
@@ -286,14 +279,14 @@ export function KnowledgeFlaggedPanel({
             {renderInspectAction(
               item.documentId,
               documents.find((entry) => entry._id === item.documentId),
-              "px-3 py-1.5 rounded-[8px] border border-warning/20 bg-warning/10 text-warning text-[12px] font-semibold flex items-center gap-2 shrink-0 disabled:opacity-40",
+              buttonClasses("quiet", "flex shrink-0 items-center gap-2 disabled:opacity-40"),
               t("flagged.inspect"),
             )}
             <WriteButton
               type="button"
               onClick={() => onRetryDocument(item.documentId)}
               disabled={repairingDocumentIds[item.documentId]}
-              className="px-3 py-1.5 rounded-[8px] border border-warning/20 bg-black/20 text-warning text-[12px] font-semibold flex items-center gap-2 shrink-0 disabled:opacity-50"
+              className={buttonClasses("quiet", "flex shrink-0 items-center gap-2")}
             >
               {repairingDocumentIds[item.documentId] ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wrench className="w-3.5 h-3.5" />}
               {t("flagged.repair")}
@@ -315,23 +308,16 @@ export function KnowledgeTabSwitcher({
   const t = useTranslations("ai.knowledge.manager");
 
   return (
-    <div className="flex items-center bg-background border border-border-dim rounded-[10px] w-fit p-1">
-      {(
-        [
-          { tab: "Website", label: t("tabs.website") },
-          { tab: "File", label: t("tabs.file") },
-          { tab: "Text", label: t("tabs.text") },
-        ] as const
-      ).map(({ tab, label }) => (
-        /* Raw: segmented tab — the active option swaps its colours; no kit variant is stateful. */
-        <button
-          key={tab}
-          onClick={() => onTabChange(tab)}
-          className={`px-8 py-2 text-[13px] font-medium rounded-md transition-colors ${activeTab === tab ? "bg-brand text-on-brand shadow-sm" : "text-secondary hover:text-foreground"}`}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+    // A drop-down, not a row of tabs to press (AGENTS.md, "No view switches": never a choice on a form).
+    <Select
+      aria-label={t("tabs.label")}
+      value={activeTab}
+      onChange={(next) => onTabChange(next as KnowledgeTab)}
+      className="w-full max-w-[320px]"
+    >
+      <option value="Website">{t("tabs.website")}</option>
+      <option value="File">{t("tabs.file")}</option>
+      <option value="Text">{t("tabs.text")}</option>
+    </Select>
   );
 }

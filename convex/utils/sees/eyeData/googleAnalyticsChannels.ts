@@ -1,7 +1,7 @@
 import { channelBoxes, type ChannelBoxRow } from "../../channelBoxes";
 import { NOT_SORTED_KIND } from "../../pageKinds";
 import type { ChartStep } from "../../searchConsolePacks";
-import { stepKey } from "../../stepScale";
+import { splitAtMonths, stepKey } from "../../stepScale";
 import { NO_PAGE_KIND, OTHER_KIND } from "../analyticsChannel";
 
 /**
@@ -95,7 +95,7 @@ export type ChannelsEachDay = {
  */
 function daysForEye(points: readonly DayPoint[], channels: readonly string[], step: ChartStep) {
   const steps = new Map<string, { day: string; lastDay: string; sums: number[] }>();
-  for (const point of points) {
+  for (const point of splitAtMonths(step, points)) {
     const key = stepKey(step, point.day, point.lastDay);
     const held = steps.get(key) ?? { day: point.day, lastDay: point.lastDay ?? point.day, sums: channels.map(() => 0) };
     if ((point.lastDay ?? point.day) > held.lastDay) held.lastDay = point.lastDay ?? point.day;
@@ -143,7 +143,7 @@ export function channelSquaresForEye(read: ChannelSquares | null | undefined, na
   };
 }
 
-/** A Classification column's name as the squares say it: Other groups, Not sorted yet, No page recorded, else its own or its group's words. */
+/** A Classification column's name as the squares say it: Other groups, Unclassified, No page recorded, else its own or its group's words. */
 export function squareKindName(words: { otherGroups: string; notSorted: string; noPage: string }, kindName: (kind: string) => string) {
   return (key: string, own: string | null) => (key === OTHER_KIND ? words.otherGroups : key === NOT_SORTED_KIND ? words.notSorted : key === NO_PAGE_KIND ? words.noPage : own ?? kindName(key));
 }

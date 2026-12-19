@@ -22,11 +22,13 @@ import {
 import "@xyflow/react/dist/style.css";
 import { AgentNode, type AgentNodeType } from "@/src/ui/components/workflows/AgentNode";
 import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { Notice } from "@/src/ui/components/screens/Notice";
 import { AgentEditorModal } from "@/src/ui/components/workflows/AgentEditorModal";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { ArrowLeft, Play, Save, Loader2, Plus } from "lucide-react";
+import { WorkflowDeleteButton } from "../WorkflowDeleteButton";
 import { GenericNode } from "@/src/ui/components/workflows/GenericNode";
 import { WorkflowSidebar } from "@/src/ui/components/workflows/WorkflowSidebar";
 import { ConfigDrawer } from "@/src/ui/components/workflows/ConfigDrawer";
@@ -169,16 +171,16 @@ function FlowCanvasWithProvider({ workflow, isSaving, isRunning, feedbackMessage
   };
 
   return (
-    <div className="flex flex-col h-full bg-background rounded-l-[32px] overflow-hidden -m-8 mr-0" style={{ height: 'calc(100vh - 80px)' }}>
+    <div className="flex flex-col h-full bg-background overflow-hidden -m-8 mr-0" style={{ height: 'calc(100vh - 80px)' }}>
       {/* Header Bar */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-border-dim bg-sidebar/50 backdrop-blur-3xl z-10 shrink-0">
+      <div className="flex items-center justify-between px-6 py-4 border-b border-line z-10 shrink-0">
         <div className="flex items-center gap-4">
-          <Link href="/admin/workflows" className="p-2 rounded-full hover:bg-foreground/5 text-secondary hover:text-foreground transition-colors">
-            <ArrowLeft className="w-5 h-5" />
+          <Link href="/admin/workflows" aria-label={t('header.back')} className="flex h-8 w-8 items-center justify-center border border-transparent text-secondary transition-colors hover:border-line-control hover:text-foreground">
+            <ArrowLeft className="h-4 w-4" />
           </Link>
           <div className="flex flex-col">
-            <h1 className="text-xl font-bold tracking-tight text-foreground">{workflow.name}</h1>
-            <span className="text-[11px] text-muted tracking-widest uppercase">{t('header.trigger', { type: workflow.triggerType })}</span>
+            <h1 className="text-[16px] font-semibold text-foreground">{workflow.name}</h1>
+            <span className="text-[12px] text-secondary">{t('header.trigger', { type: workflow.triggerType })}</span>
           </div>
         </div>
 
@@ -186,16 +188,16 @@ function FlowCanvasWithProvider({ workflow, isSaving, isRunning, feedbackMessage
            <WriteButton
               onClick={() => handleSave(nodes, edges)}
               disabled={isSaving}
-              className="flex items-center gap-2 px-4 py-1.5 rounded-[10px] text-[13px] bg-brand text-brand-foreground font-medium hover:bg-brand/90 transition-all shadow-xl shadow-brand/20 disabled:opacity-50"
+              className={buttonClasses("brand")}
            >
               <Save className="w-4 h-4" />
               <span>{isSaving ? t('header.saving') : t('header.saveGraph')}</span>
            </WriteButton>
            <Button
-              variant="primary"
+              // The page's one cream button is Save; running it is the second button (docs/design-system).
+              variant="outline"
               onClick={handleManualRun}
               disabled={isRunning}
-              className="flex items-center gap-2 px-4 py-1.5 text-[13px] shadow-foreground/20"
            >
               {isRunning ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -204,14 +206,16 @@ function FlowCanvasWithProvider({ workflow, isSaving, isRunning, feedbackMessage
               )}
               <span>{isRunning ? t('header.dispatching') : t('header.manualRun')}</span>
            </Button>
+           <WorkflowDeleteButton workflowId={workflow._id} name={workflow.name} />
         </div>
       </div>
 
 	      <div className="flex w-full flex-1 relative">
           {feedbackMessage && (
-            <div className="absolute top-4 left-1/2 z-20 w-[min(560px,calc(100%-2rem))] -translate-x-1/2 rounded-[10px] border border-red-500/20 bg-red-500/10 px-4 py-3 text-[13px] font-medium text-red-400 backdrop-blur-xl">
+            // It floats over the canvas, so it takes the fill a pop-up has.
+            <Notice tone="problem" className="absolute top-4 left-1/2 z-20 w-[min(560px,calc(100%-2rem))] -translate-x-1/2 bg-sidebar">
               {feedbackMessage}
-            </div>
+            </Notice>
           )}
 	        <div className="flex-1 h-full w-full custom-react-flow react-flow-wrapper" onDragOver={onDragOver} onDrop={onDrop}>
           <ReactFlow
@@ -231,8 +235,8 @@ function FlowCanvasWithProvider({ workflow, isSaving, isRunning, feedbackMessage
             colorMode="dark"
             className="bg-background"
           >
-            <Background gap={24} size={2} color="#ffffff10" />
-            <Controls className="!bg-card !border-border-dim !fill-foreground [&>button]:!border-border-dim [&>button]:hover:!bg-foreground/5" />
+            <Background gap={24} size={2} color="var(--color-line-faint)" />
+            <Controls className="!bg-sidebar !border-line-control !fill-foreground [&>button]:!border-line [&>button]:hover:!bg-foreground/5" />
           </ReactFlow>
         </div>
 
@@ -241,12 +245,13 @@ function FlowCanvasWithProvider({ workflow, isSaving, isRunning, feedbackMessage
         {/* Floating Library Toggle Button right */}
         <div className="absolute top-4 right-4 z-10 flex gap-2">
            <Button
-              variant="quiet"
+              variant="outline"
               onClick={() => {
                  setIsSidebarOpen(true);
                  setEditingNode(null);
               }}
-              className="flex items-center gap-2 px-4 py-2 rounded-[10px] text-[13px] bg-sidebar text-foreground hover:bg-foreground/5 shadow-xl"
+              // Over the canvas, so it has the side menu's fill behind it.
+              className="bg-sidebar"
            >
               <Plus className="w-4 h-4" />
               <span>{t('library.title')}</span>
@@ -264,7 +269,6 @@ function FlowCanvasWithProvider({ workflow, isSaving, isRunning, feedbackMessage
             <Button
               variant="primary"
               onClick={() => setIsManualRunModalOpen(false)}
-              className="px-5 shadow-md"
             >
               {t('runModal.acknowledge')}
             </Button>
@@ -346,7 +350,7 @@ export default function WorkflowCanvas({ params }: { params: Promise<{ id: strin
     };
 
 	    if (hasCycle()) {
-	      setFeedbackMessage("Cycle Detected: Infinite loops are not supported. Please use the Iterator (Loop) node for iteration instead of routing edges backwards.");
+	      setFeedbackMessage(t('alerts.cycleDetected'));
 	      return;
     }
 

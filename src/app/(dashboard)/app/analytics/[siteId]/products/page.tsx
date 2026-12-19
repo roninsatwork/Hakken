@@ -7,32 +7,35 @@ import type { FunctionReturnType } from "convex/server";
 import { ShoppingBag } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
+import { NO_CATEGORY } from "@/convex/utils/productCategories";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
+import { tellApart } from "@/src/lib/tellApart";
 import { useCanWriteHere } from "@/src/ui/components/screens/AccessLevel";
 import { useSeesPart } from "@/src/ui/components/screens/hakkenSeesStore";
 import { DownloadButton, saveTextFile } from "@/src/ui/components/screens/DownloadButton";
-import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figure";
 import { Meter } from "@/src/ui/components/screens/Meter";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { ListTable } from "@/src/ui/components/screens/ListTable";
 import { CUT_COLUMN } from "../../../sites/_components/SiteCells";
 import { SiteViewSwitch } from "../../../sites/_components/SiteViewSwitch";
 import { formatNumber, toCsv } from "../../../sites/_components/siteFormat";
 import { useSiteListPage } from "../../../sites/_components/useSitePagedTable";
-import { useSiteParam, useSiteSearch } from "../../../sites/_components/useSiteParam";
+import { useSiteParam, useSiteSearch, useTickFilter } from "../../../sites/_components/useSiteParam";
 import { useSiteSort } from "../../../sites/_components/useSiteSort";
 import { AnalyticsGate } from "../../_components/AnalyticsNotices";
 import { AnalyticsSees } from "../../_components/AnalyticsSees";
 import { FigureCell } from "../../_components/AnalyticsCells";
 import { BeforeLine, PerVisitLine } from "../../_components/AnalyticsFigures";
 import { formatPercent } from "../../_components/analyticsFormat";
+import { readListInParts } from "../../_components/readListInParts";
 import { useEventName } from "../../_components/useEventName";
 import { leftWithout } from "@/convex/utils/sees/analyticsProducts";
 import { periodWord, useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, useDevice, usePageHref, usePeriod, type AnalyticsStatus } from "../../_components/useAnalytics";
 import { eventFigures, productsSeesData, productsTableForEye } from "@/convex/utils/sees/eyeData/googleAnalyticsProducts";
-import { BoughtOrLeftChart, ProductsChart, type ShopChoice } from "./_components/ProductsCharts";
+import { BoughtOrLeftChart, ProductsChart, type CategoryChoice, type ShopChoice } from "./_components/ProductsCharts";
 
 type Answer = NonNullable<FunctionReturnType<typeof api.googleAnalyticsProductReads.analyticsProducts>>;
 type Shown = FunctionReturnType<typeof api.googleAnalyticsProductReads.analyticsProductList>["rows"][number];
@@ -41,7 +44,7 @@ type Shown = FunctionReturnType<typeof api.googleAnalyticsProductReads.analytics
 const FIRSTS = { name: "asc", itemsBought: "desc", share: "desc", itemsAdded: "desc" } as const;
 const TABLE_VIEWS = ["products", "categories"] as const;
 type TableView = (typeof TABLE_VIEWS)[number];
-const SHOWS = ["all", "selling", "notBought"] as const;
+const SHOWS = ["selling", "notBought", "looked"] as const;
 type Show = (typeof SHOWS)[number];
 
 /** Google's own names for a basket, a checkout and a purchase: the steps whose boxes are named so. */
@@ -62,7 +65,7 @@ export default function AnalyticsProductsPage() {
   const status = useAnalyticsStatus();
   const siteId = useAnalyticsSiteId();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<ShoppingBag className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {status ? (
         <AnalyticsGate status={status} siteId={siteId}>
@@ -106,18 +109,24 @@ function ProductsBody({ status }: { status: AnalyticsStatus }) {
     { label: tm("channels"), href: hrefFor("channels") },
     { label: tm("conversions"), href: hrefFor("conversions") },
   ], [hrefFor, tm]);
+  // Each category to tick, and the products without one together, last.
+  const categories = useMemo<CategoryChoice[]>(() => [
+    ...(answer?.categories ?? []).map((name) => ({ key: name, label: name })),
+    ...(answer?.uncategorised ? [{ key: NO_CATEGORY, label: t("table.noCategory") }] : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `t` changes only with the language, which reloads the page.
+  ], [answer]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <AnalyticsSees screen="products" seen={answer?.seen} currency={null} data={seesData} links={links} />
       {answer?.preparing ? <Notice>{t("preparing")}</Notice> : null}
       {answer && choice ? (
         <>
           <ShopBoxes answer={answer} choice={choice} />
           <BoughtOrLeftChart answer={answer} choice={choice} onPick={pick} host={status.host} />
-          <ProductsChart categories={answer.categories} host={status.host} />
+          <ProductsChart categories={categories} host={status.host} />
         </>
       ) : null}
-      <ProductsTable categories={answer?.categories ?? []} host={status.host} />
+      <ProductsTable categories={categories} host={status.host} />
     </div>
   );
 }
@@ -141,14 +150,18 @@ function ShopBoxes({ answer, choice }: { answer: Answer; choice: ShopChoice }) {
     const share = leftWithout(step.visits, sale.visits);
     const before = step.visitsBefore !== null && sale.visitsBefore !== null ? leftWithout(step.visitsBefore, sale.visitsBefore) : null;
     const rate = share === null ? "–" : formatPercent(share);
-    const label = step.eventName === BASKET ? t("basketsLeft") : step.eventName === CHECKOUT ? t("checkoutsLeft") : t("stepLeft", { step: nameOf(step.eventName) });
+    // Baskets and checkouts are said short, with the whole name in the (i); another step is named from the shop's own data.
+    const label = step.eventName === BASKET ? t("basketsLeftShort") : step.eventName === CHECKOUT ? t("checkoutsLeftShort") : t("stepLeft", { step: nameOf(step.eventName) });
+    const whole = step.eventName === BASKET ? t("basketsLeft") : step.eventName === CHECKOUT ? t("checkoutsLeft") : undefined;
     const words = step.eventName === BASKET ? t("basketsLeftDetail", { rate }) : step.eventName === CHECKOUT ? t("checkoutsLeftDetail", { rate }) : t("stepLeftDetail", { rate, step: nameOf(step.eventName), sale: saleName });
     return (
       <Figure
         key={step.eventName}
         label={label}
+        about={whole}
+        nameFromData={whole === undefined}
         value={formatNumber(Math.max(0, step.visits - sale.visits))}
-        detail={<span className="flex flex-col"><span className="text-secondary">{words}</span><PerVisitLine now={share} before={before} format={inPoints} points lowerIsBetter /></span>}
+        detail={<><FigureNote>{words}</FigureNote><PerVisitLine now={share} before={before} format={inPoints} points lowerIsBetter /></>}
       />
     );
   };
@@ -158,40 +171,43 @@ function ShopBoxes({ answer, choice }: { answer: Answer; choice: ShopChoice }) {
     <FigureRow columns={steps.length > 1 ? 4 : 3}>
       {steps.slice(0, 2).map(left)}
       <Figure
-        label={sale.eventName === PURCHASE ? t("boughtVisits") : t("saleVisits", { sale: saleName })}
+        label={sale.eventName === PURCHASE ? t("boughtVisitsShort") : t("saleVisits", { sale: saleName })}
+        about={sale.eventName === PURCHASE ? t("boughtVisits") : undefined}
+        nameFromData={sale.eventName !== PURCHASE}
         value={formatNumber(sale.visits)}
         detail={(
           <span className="flex flex-col">
-            <span className="text-secondary">{first.eventName === BASKET ? t("boughtOfBasket", { rate: of(sale.visits, first.visits) }) : t("boughtDetail", { rate: of(sale.visits, first.visits), step: nameOf(first.eventName) })}</span>
+            <FigureNote>{first.eventName === BASKET ? t("boughtOfBasket", { rate: of(sale.visits, first.visits) }) : t("boughtDetail", { rate: of(sale.visits, first.visits), step: nameOf(first.eventName) })}</FigureNote>
             <BeforeLine now={sale.visits} before={sale.visitsBefore} />
           </span>
         )}
       />
       <Figure
-        label={t("neverBought")}
+        label={t("neverBoughtShort")} about={t("neverBought")}
         value={t("neverBoughtValue", { count: never.count })}
-        detail={<span className="flex flex-col"><span className="text-secondary">{t("neverBoughtDetail", { rate: of(never.count, never.of) })}</span><BeforeLine now={never.count} before={never.countBefore} lowerIsBetter /></span>}
+        detail={<><FigureNote>{t("neverBoughtDetail", { rate: of(never.count, never.of) })}</FigureNote><BeforeLine now={never.count} before={never.countBefore} lowerIsBetter /></>}
       />
     </FigureRow>
   );
 }
 
 /** The products table, by product or by category: items bought, the share of every item sold, and items added. */
-function ProductsTable({ categories, host }: { categories: readonly string[]; host: string }) {
+function ProductsTable({ categories, host }: { categories: readonly CategoryChoice[]; host: string }) {
   const t = useTranslations("googleAnalytics.products.table");
+  const tl = useTranslations("googleAnalytics.table");
   const tf = useTranslations("googleAnalytics.filters");
   const args = useAnalyticsArgs();
   const [period] = usePeriod();
   const [device] = useDevice();
   const [view, setView] = useSiteParam<TableView>("table", "products", TABLE_VIEWS);
-  const [show, setShow] = useSiteParam<Show>("show", "all", SHOWS);
+  const shows = useTickFilter<Show>("show", SHOWS, { fixed: true });
   // Any category in the address: the list holds it to the shop's own (`analyticsProductList`).
-  const [category, setCategory] = useSiteParam<string>("category", "");
+  const picks = useTickFilter<string>("category", categories.map((one) => one.key));
   const [search, setSearch, settled] = useSiteSearch();
   const order = useSiteSort(FIRSTS, "itemsBought");
   const byCategory = view === "categories";
   const listArgs = {
-    ...args, view, show, ...(category ? { category } : {}), ...(settled ? { q: settled } : {}), sort: order.key, direction: order.direction,
+    ...args, view, ...(shows.picked ? { show: shows.picked } : {}), ...(picks.picked ? { category: picks.picked } : {}), ...(settled ? { q: settled } : {}), sort: order.key, direction: order.direction,
   };
   const paged = useSiteListPage(api.googleAnalyticsProductReads.analyticsProductList, listArgs);
   // Its own query, so the page's eye is handed its rows here (sees-every-page-plan-2026-10-31.md): the page on screen,
@@ -202,6 +218,8 @@ function ProductsTable({ categories, host }: { categories: readonly string[]; ho
   useSeesPart("productsTable", seen);
   const bar = [tf(`periods.${periodWord(period)}`), tf(`devices.${device}`).toLowerCase()].join(" · ");
   const most = Math.max(0, ...(paged.pageRows ?? []).map((row) => row.share));
+  // Two finishes of one knob are cut alike, so a name that starts as another's keeps its end (18 December 2026).
+  const apart = useMemo(() => tellApart((paged.pageRows ?? []).map((row) => row.name)), [paged.pageRows]);
   // A product opens the page it is sold on, and its screen's Back returns here as it was (Anthony, 2026-11-02:
   // "click through and click back"); with no page near enough its name, All pages searched for it.
   const convex = useConvex();
@@ -223,20 +241,13 @@ function ProductsTable({ categories, host }: { categories: readonly string[]; ho
       search={{ value: search, onChange: setSearch, placeholder: byCategory ? t("findCategory") : t("findProduct") }}
       filters={(
         <div className="flex flex-wrap items-center gap-3">
-          <Select chip={{ label: t("showLabel"), choice: show === "all" ? null : t(`show.${show}`) }} value={show} onChange={(value) => setShow(value as Show)}>
-            {SHOWS.map((value) => <option key={value} value={value}>{t(`show.${value}`)}</option>)}
-          </Select>
-          {categories.length > 0 ? (
-            <Select chip={{ label: t("categoryLabel"), choice: category || null }} value={category} onChange={setCategory}>
-              <option value="">{t("everyCategory")}</option>
-              {categories.map((entry) => <option key={entry} value={entry}>{entry}</option>)}
-            </Select>
-          ) : null}
+          <TickSelect label={t("showLabel")} everyWord={t("show.all")} choices={SHOWS.map((value) => ({ key: value, label: t(`show.${value}`) }))} ticked={shows.ticked} onChange={shows.set} />
+          {categories.length > 1 || picks.picked ? <TickSelect align="end" label={t("categoryLabel")} everyWord={t("everyCategory")} choices={picks.all.map((key) => categories.find((one) => one.key === key) ?? { key, label: key })} ticked={picks.ticked} onChange={picks.set} /> : null}
         </div>
       )}
       sort={order.tableSort}
       onRowClick={byCategory ? undefined : (row) => void openProduct(row)}
-      empty={{ icon: <ShoppingBag className="h-8 w-8 text-muted/30" />, label: settled || category || show !== "all" ? t("noMatch") : t("empty") }}
+      empty={{ icon: <ShoppingBag className="h-8 w-8 text-muted/30" />, label: settled ? t("noMatch") : picks.picked || shows.picked ? tl("noTicked") : t("empty") }}
       footer={paged.footer}
       columns={[
         {
@@ -246,7 +257,10 @@ function ProductsTable({ categories, host }: { categories: readonly string[]; ho
           className: CUT_COLUMN.first,
           cell: (row: Shown) => (
             <span className="flex min-w-0 flex-col">
-              <span className="block truncate text-[13px] text-foreground" title={row.name}>{row.name}</span>
+              <span className="flex min-w-0 gap-0.5 text-[13px] text-foreground" title={row.name}>
+                <span className="truncate whitespace-pre">{apart.get(row.name)?.start ?? row.name}</span>
+                {apart.has(row.name) ? <span className="shrink-0 whitespace-pre">{apart.get(row.name)?.end}</span> : null}
+              </span>
               {!byCategory && row.category && !/^\(.*\)$/.test(row.category) ? <span className="block truncate text-[12px] text-muted">{row.category}</span> : null}
             </span>
           ),
@@ -271,14 +285,12 @@ function ProductsTable({ categories, host }: { categories: readonly string[]; ho
   );
 }
 
-/** Every product or category, in the order on screen, as CSV: read when pressed. */
+/** Every product or category, in the order on screen, as CSV: read a part at a time when pressed. */
 function ProductsDownload({ args, host }: {
   args: Parameters<typeof useSiteListPage<typeof api.googleAnalyticsProductReads.analyticsProductList>>[1];
   host: string;
 }) {
   const t = useTranslations("googleAnalytics.products.table");
-  const tf = useTranslations("googleAnalytics.filters");
-  const [period] = usePeriod();
   const convex = useConvex();
   const { run, isBusy } = useAdminAction({ scope: "google-analytics-products-download" });
   if (args === "skip") return null;
@@ -288,14 +300,14 @@ function ProductsDownload({ args, host }: {
       busyLabel={t("downloading")}
       busy={isBusy()}
       onClick={async () => {
-        const outcome = await run(() => convex.query(api.googleAnalyticsProductReads.analyticsProductListAll, args), { fallbackMessage: t("downloadFailed") });
+        const outcome = await run(() => readListInParts((part) => convex.query(api.googleAnalyticsProductReads.analyticsProductListAll, { ...args, part })), { fallbackMessage: t("downloadFailed") });
         if (!outcome.ok) return;
         const byCategory = args.view === "categories";
         const headers = [
           byCategory ? t("columns.category") : t("columns.product"), ...(byCategory ? [] : [t("columns.category")]),
-          t("csv.itemsBought"), t("csv.itemsAdded"), t("csv.itemsLeft"), t("csv.share"), t("csv.itemsBoughtBefore", { before: tf(`before.${periodWord(period)}`) }),
+          t("csv.itemsBought"), t("csv.itemsAdded"), t("csv.itemsLeft"), t("csv.share"), t(byCategory ? "csv.categoryBoughtBefore" : "csv.itemsBoughtBefore"),
         ];
-        const rows = outcome.data.rows.map((row) => [
+        const rows = outcome.data.map((row) => [
           row.name, ...(byCategory ? [] : [row.category]), row.itemsBought, row.itemsAdded, row.itemsLeft, Math.round(row.share * 1000) / 10, row.itemsBoughtBefore,
         ]);
         saveTextFile(toCsv(headers, rows), `${host}-google-analytics-${byCategory ? "product-categories" : "products"}.csv`);

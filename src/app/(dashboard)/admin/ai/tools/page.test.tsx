@@ -18,6 +18,15 @@ vi.mock("convex/react", () => ({
   usePaginatedQuery: vi.fn(),
 }));
 
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+/** The group is a drop-down now, not a side menu of buttons. */
+const openGroup = (name: string) => {
+  const option = screen.getByRole("option", { name }) as HTMLOptionElement;
+  fireEvent.change(option.closest("select") as HTMLSelectElement, { target: { value: option.value } });
+};
+
 vi.mock("next/link", () => ({
   default: ({ children, href, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { children: React.ReactNode; href: string }) => (
     <a href={href} {...props}>{children}</a>
@@ -91,16 +100,16 @@ describe("ToolsPage", () => {
    */
   it("lists the built-in tools and the tools already set up", () => {
     render(<ToolsPage />);
-    fireEvent.click(screen.getByRole("button", { name: /^Knowledge/ }));
+    openGroup("Knowledge");
 
     expect(screen.getByRole("heading", { name: "Tools" })).toBeInTheDocument();
     expect(screen.getByText("Lets an agent search the documents you have uploaded.")).toBeInTheDocument();
-    expect(screen.getByText("Searches your approved documents.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Knowledge Search" })).toBeInTheDocument();
   });
 
   it("offers Add for a connection not yet added, and Settings for one already added", () => {
     render(<ToolsPage />);
-    fireEvent.click(screen.getByRole("button", { name: /^Knowledge/ }));
+    openGroup("Knowledge");
 
     expect(screen.getByRole("button", { name: /Add/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Settings" }))
@@ -109,7 +118,7 @@ describe("ToolsPage", () => {
 
   it("adds a built-in tool when asked", async () => {
     render(<ToolsPage />);
-    fireEvent.click(screen.getByRole("button", { name: /^Knowledge/ }));
+    openGroup("Knowledge");
 
     fireEvent.click(screen.getByRole("button", { name: /Add/ }));
 
@@ -120,31 +129,24 @@ describe("ToolsPage", () => {
 
   it("says who can use each tool and how far it reaches, in words", () => {
     render(<ToolsPage />);
-    fireEvent.click(screen.getByRole("button", { name: /^Knowledge/ }));
+    openGroup("Knowledge");
 
     expect(screen.getByText("Admins")).toBeInTheDocument();
     expect(screen.getByText("Reads only")).toBeInTheDocument();
   });
 
-  it("asks before removing a tool", async () => {
+  it("opens a tool's own page from its row, where it's deleted", () => {
     render(<ToolsPage />);
-    fireEvent.click(screen.getByRole("button", { name: /^Knowledge/ }));
+    openGroup("Knowledge");
 
-    fireEvent.click(screen.getByRole("button", { name: "Remove Knowledge Search" }));
-    expect(screen.getByText("Remove it?")).toBeInTheDocument();
-    expect(mutationMock).not.toHaveBeenCalled();
-
-    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-
-    await waitFor(() => {
-      expect(mutationMock).toHaveBeenCalledWith({ id: "tool_1" });
-    });
+    expect(screen.getByRole("link", { name: "Knowledge Search" })).toHaveAttribute("href", "/admin/ai/tools/tool_1");
+    expect(screen.queryByRole("button", { name: /Remove/ })).not.toBeInTheDocument();
   });
 
   it("shows an empty state rather than a bare table", () => {
     toolsFixture = [];
     render(<ToolsPage />);
-    fireEvent.click(screen.getByRole("button", { name: /^Knowledge/ }));
+    openGroup("Knowledge");
 
     expect(screen.getAllByText("Nothing here yet. Add a connection above, or build your own tool.").length).toBeGreaterThan(0);
   });
@@ -152,8 +154,8 @@ describe("ToolsPage", () => {
   it("shows a loading state while the first page arrives", () => {
     paginationStatus = "LoadingFirstPage";
     render(<ToolsPage />);
-    fireEvent.click(screen.getByRole("button", { name: /^Knowledge/ }));
+    openGroup("Knowledge");
 
-    expect(screen.queryByText("Searches your approved documents.")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Knowledge Search" })).not.toBeInTheDocument();
   });
 });

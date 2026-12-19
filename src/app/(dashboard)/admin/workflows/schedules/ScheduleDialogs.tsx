@@ -6,17 +6,18 @@ import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
 import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
 
 type ScheduleDialogsProps = {
-  deletingSchedule: { name?: string } | null;
-  isSubmitting: boolean;
-  onCloseDelete: () => void;
-  onConfirmDelete: () => Promise<void>;
+  /** The yes or no before Delete, on a schedule's own page. The list has no Delete (docs/design-system/components/RowActions). */
+  deletingSchedule?: { name?: string } | null;
+  isSubmitting?: boolean;
+  onCloseDelete?: () => void;
+  onConfirmDelete?: () => void | Promise<void>;
   messageModal: { title: string; body: string } | null;
   onCloseMessage: () => void;
 };
 
 export function ScheduleDialogs({
-  deletingSchedule,
-  isSubmitting,
+  deletingSchedule = null,
+  isSubmitting = false,
   onCloseDelete,
   onConfirmDelete,
   messageModal,
@@ -26,6 +27,7 @@ export function ScheduleDialogs({
 
   return (
     <>
+      {onCloseDelete && onConfirmDelete ? (
       <ConfirmationModal
         isOpen={!!deletingSchedule}
         onClose={onCloseDelete}
@@ -39,6 +41,7 @@ export function ScheduleDialogs({
           {t("modals.delete.confirm", { name: deletingSchedule?.name ?? "" })}
         </p>
       </ConfirmationModal>
+      ) : null}
 
       <HakkenModal
         isOpen={!!messageModal}
@@ -48,12 +51,8 @@ export function ScheduleDialogs({
         <div className="text-secondary mb-6 text-[15px] leading-relaxed flex flex-col gap-4">
           <p>{messageModal?.body}</p>
         </div>
-        <div className="flex justify-end mt-8 pt-6 border-t border-border-dim">
-          <Button
-            variant="primary"
-            onClick={onCloseMessage}
-            className="px-8 py-3 font-bold tracking-widest uppercase shadow-none"
-          >
+        <div className="flex justify-end mt-8 pt-6 border-t border-line">
+          <Button variant="outline" onClick={onCloseMessage}>
             {t("modals.error.dismiss")}
           </Button>
         </div>

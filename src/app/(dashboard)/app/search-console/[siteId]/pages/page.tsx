@@ -84,6 +84,7 @@ export default function SearchConsolePagesPage() {
           { header: t("table.position"), field: "position" },
           { header: t("table.keywords"), field: "count" },
           { header: t("table.topKeyword"), field: "top" },
+          { header: t("pages.longTailColumn"), field: "longTail" },
           { header: t("track.column"), field: "tracked" },
         ],
         columns: [
@@ -95,6 +96,7 @@ export default function SearchConsolePagesPage() {
     >
       {list.summary ? (
         <TickedDaysCard
+            dimension="page"
           words="searchConsole.pages.chart"
           ticked={ticked}
           host={host}

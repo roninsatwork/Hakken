@@ -5,20 +5,23 @@ page-header: Classifications
 figures
   figure: Clicks
   figure: Impressions
-  figure: Click-through rate
+  figure: CTR
   figure: Average position
-chart-card: What Google shows, and what gets clicked
+chart-card
+  section-bar: What Google shows, and what gets clicked
 filter: Show
 hundred-strips
-chart-card: Out of every # clicks
+chart-card
+  section-bar: Out of every # clicks
 filter: Show
 filter: Compare with
 hundred-grid
-table: Category | Shown | Up or down | Clicks | Up or down | Pages
+table-download
+  download: Download CSV
+table-controls
+  search: Find a Classification…
+  filter: Show
+table: Category | ImpsImpressions | Up or down | Clicks | Up or down | Pages
   table-bar
-    download: Download CSV
-  table-controls
-    search: Find a Classification…
-    filter: Show
   table-footer
     select: Rows per page

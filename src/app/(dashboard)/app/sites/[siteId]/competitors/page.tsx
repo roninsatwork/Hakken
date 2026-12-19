@@ -197,7 +197,7 @@ export default function SiteSideBySidePage() {
   const filtered = Boolean(term) || ways.length < WAYS.length;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<Swords className="h-5 w-5 text-brand" />}
         title={t("title")}

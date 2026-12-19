@@ -46,7 +46,7 @@ describe("CompanyAiSkillsPage", () => {
       },
       sampleRows: skills,
       sampleRowText: "Research Briefing",
-      emptyText: "No skills yet — add one from the Skill Center",
+      emptyText: "No skills yet. Add one from the Skill Center.",
       searchPlaceholder: "Search skills by name",
     });
   });

@@ -272,8 +272,9 @@ describe("asking the days kept again for every search (the keep rule went on 18 
     // Its asks in the run log; each day's totals Google's own, and the clicks its searches name noted again.
     expect(state.runs.map((run) => run.requests)).toEqual([2]);
     expect(state.days.map((day) => `${day.day} ${day.clicks} ${day.namedClicks}`)).toEqual([`${EARLIER} 20 2`, `${NEWEST} 20 3`]);
-    // New and lost's register widened by the searches come back.
-    expect(state.seen).toEqual([`deep and lonely ${EARLIER} ${NEWEST}`, `plumber leeds ${EARLIER} ${NEWEST}`]);
+    // New and lost's register widened by the searches come back, from the days Google has finished: the 26th, still
+    // settling the morning after, is noted once the nightly run fetches it again (`listsSettled`, 17 December 2026).
+    expect(state.seen).toEqual([`deep and lonely ${EARLIER} ${EARLIER}`, `plumber leeds ${EARLIER} ${EARLIER}`]);
     // The periods built again from every search: last week, as far as it is held, the 20th's two searches.
     expect(state.connection?.settling).toBeUndefined();
     const lastWeek = await t.run(async (ctx) => await periodPartAsText(ctx, state.lastWeek!));

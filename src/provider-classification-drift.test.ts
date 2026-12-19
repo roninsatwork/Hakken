@@ -108,6 +108,8 @@ describe('Provider Classification Drift', () => {
       // engines is the subject.
       'convex/utils/sees/visibilityPeriods.test.ts',
       'src/test/fixtures/moreHandlesVisibility.json',
+      // Where a website's visits came from, as Google Analytics named it: people do arrive from Gemini.
+      'src/test/fixtures/moreHandlesHomeSources.json',
       // Insights' AI search reads the same answers and the assistants' visits, each by its name; its rules are tested on
       // More Handles' saved figures (the same plan, section 9).
       'convex/utils/sees/insightsPageFindings.test.ts',
@@ -152,6 +154,10 @@ describe('Provider Classification Drift', () => {
       'convex/vertexDecisionsService.ts',
       'convex/vertexDecisionsService.test.ts',
       'docs/plans/active/gemini-decision-replaces-jev-2026-12-16.md',
+      // Share of voice in AI answers counts each tracked assistant's answers by name: its eye test holds More Handles'
+      // counts per assistant, and the Dashboard's plan records Ronins' (17 December 2026). Naming them is the subject.
+      'convex/chatAppEyes/visibility.test.ts',
+      'docs/plans/active/dashboard-way-1-plan-2026-11-21.md',
     ]);
 
     const files = walkRepoFiles(repoRoot, repoTextExtensions);

@@ -3,12 +3,15 @@
 import { useTranslations } from "next-intl";
 import { outOfTotal } from "@/convex/utils/outOfTotal";
 import { BarsCard } from "@/src/ui/components/screens/BarsCard";
-import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { Figure, FigureNote, FigureRow } from "@/src/ui/components/screens/Figure";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
 import { formatMonth, formatNumber, toCsv } from "../../sites/_components/siteFormat";
+import { monthRow } from "../../sites/_components/datedRows";
 import { useSiteParam } from "../../sites/_components/useSiteParam";
+import { useConsoleLines, useConsoleUpdates } from "./consoleUpdates";
 import { MoveLine } from "./PlacesParts";
 import { readerLanguage } from "./searchConsoleFormat";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * Rich results, as Anthony chose it on the canvas (20 November 2026: "lets go with way 3 for rich snippets";
@@ -29,7 +32,7 @@ export function LookBoxes({ looks, all, against, pagesShown }: {
   pagesShown: number | null;
 }) {
   const t = useTranslations("searchConsole.appearance.boxes");
-  if (!looks || !all) return <div className="h-[104px] animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />;
+  if (!looks || !all) return <LoadingBlock className="h-[104px]" />;
   const clicks = looks.reduce((sum, look) => sum + look.clicks, 0);
   const held = looks.length > 0 && looks.every((look) => look.previousClicks !== null);
   const before = held ? looks.reduce((sum, look) => sum + (look.previousClicks ?? 0), 0) : null;
@@ -45,7 +48,7 @@ export function LookBoxes({ looks, all, against, pagesShown }: {
         value={share === null ? "–" : formatNumber(share)}
         detail={(
           <>
-            <span className="block text-secondary">{t("fromRich")}</span>
+            <FigureNote>{t("fromRich")}</FigureNote>
             {share !== null ? <MoveLine now={share} before={shareBefore} against={against} count /> : null}
           </>
         )}
@@ -55,8 +58,8 @@ export function LookBoxes({ looks, all, against, pagesShown }: {
         value={most ? formatNumber(most.pages) : "–"}
         detail={(
           <>
-            {most ? <span className="block text-secondary">{t("shownAs", { kind: most.name })}</span> : null}
-            {pagesShown !== null ? <span className="block text-secondary">{t("outOf", { count: formatNumber(pagesShown) })}</span> : null}
+            {most ? <FigureNote>{t("shownAs", { kind: most.name })}</FigureNote> : null}
+            {pagesShown !== null ? <FigureNote>{t("outOf", { count: formatNumber(pagesShown) })}</FigureNote> : null}
           </>
         )}
       />
@@ -87,6 +90,8 @@ export function LookMonthsCard({ months, newestMonth, nameOf, host, exportName }
   exportName: string;
 }) {
   const t = useTranslations("searchConsole.appearance.months");
+  const updatesOf = useConsoleUpdates();
+  const lineOf = useConsoleLines();
   const [count, setCount] = useSiteParam<Count>("count", "clicks", COUNTS);
   const counted = (months ?? []).filter((month) => month.looks !== null);
   const totals = new Map<string, number>();
@@ -109,7 +114,7 @@ export function LookMonthsCard({ months, newestMonth, nameOf, host, exportName }
     const parts = [...named.map(of), ...(others ? [rich - named.reduce((sum, key) => sum + of(key), 0)] : []), Math.max(0, month.clicks - rich)];
     const shown = count === "share" ? outOfTotal(parts) : parts;
     const label = month.month.slice(0, 7) === newestMonth ? t("soFar", { month: monthName(month.month) }) : monthName(month.month);
-    return { label, ...Object.fromEntries(series.map((entry, at) => [entry.key, shown[at] ?? 0])) };
+    return { ...monthRow(month.month.slice(0, 7), Object.fromEntries(series.map((entry, at) => [entry.key, shown[at] ?? 0]))), readout: undefined, label };
   });
   const left = (months ?? []).length - counted.length;
   const hint = [t("hint"), ...(left > 0 ? [t("notCounted", { count: left })] : [])].join(" ");
@@ -118,6 +123,9 @@ export function LookMonthsCard({ months, newestMonth, nameOf, host, exportName }
       title={t("title")}
       hint={hint}
       exportName={exportName}
+      // The rich results' own clicks are kept a month at a time: the change is every click's, the whole bar. Out of every
+      // 100, every bar is 100 and no part of it is held by the day.
+      updates={count === "share" ? { source: "noDays", lines: [] } : { source: updatesOf(), lines: [lineOf("clicks")] }}
       csvHeading={t("month")}
       csv={() => toCsv([t("month"), ...series.map((entry) => entry.name)], rows.map((row) => [row.label, ...series.map((entry) => Number((row as Record<string, unknown>)[entry.key] ?? 0))]))}
       host={host}

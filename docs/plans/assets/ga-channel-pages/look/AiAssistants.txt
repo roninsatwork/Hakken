@@ -7,17 +7,22 @@ detail-header
 figures
   figure: Visits
   figure: Conversions
-  figure: Conversions it started
+  figure: Started
   figure: Filed elsewhere
-chart-card: AI assistants a day
-chart-card: Where AI assistants land, by page classification
-chart-card: Each assistant's visits, by how Google Analytics filed them
+chart-card
+  section-bar: AI assistants a day
+  filter: Google updates
+chart-card
+  section-bar: Where AI assistants land, by page classification
+chart-card
+  section-bar: Each assistant's visits, by how Google Analytics filed them
+table-download
+  download: Download CSV
+table-controls
+  search: Find an assistant…
+  filter: Filed as
+  filter: Show
 table: Assistant | Visits | Filed elsewhere | Engaged | Conversions | Change
   table-bar
-    download: Download CSV
-  table-controls
-    search: Find an assistant…
-    filter: Filed as
-    choice: Show: Assistants | Landing pages | Classifications | Key events
   table-footer
     select: Rows per page

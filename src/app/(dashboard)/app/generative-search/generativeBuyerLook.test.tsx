@@ -140,10 +140,10 @@ describe("Buyer questions, as picked on 4 December 2026", () => {
   it("counts only the assistants ticked", async () => {
     open();
     await screen.findByText(VENTURES);
-    expect(screen.getByText("Questions where an assistant named you").closest("[data-part='figure']")).toHaveTextContent("2");
+    expect(within(document.querySelector<HTMLElement>("[data-part='figures']")!).getByText("Named you").closest("[data-part='figure']")).toHaveTextContent("2");
     fireEvent.click(screen.getByRole("button", { name: /Assistants/ }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Claude" }));
-    await waitFor(() => expect(screen.getByText("Questions where an assistant named you").closest("[data-part='figure']")).toHaveTextContent("1"));
+    await waitFor(() => expect(within(document.querySelector<HTMLElement>("[data-part='figures']")!).getByText("Named you").closest("[data-part='figure']")).toHaveTextContent("1"));
     expect(screen.queryByRole("img", { name: "Claude" })).toBeNull();
   });
 

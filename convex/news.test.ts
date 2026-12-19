@@ -115,6 +115,19 @@ describe("News", () => {
       .toEqual([expect.objectContaining({ startedOn: "2026-09-30" })]);
   });
 
+  test("an update filed on the day Google posted about it moves to the day Google's words name, and is never filed twice", async () => {
+    const t = harness();
+    const { superAdmin } = await people(t);
+    const { finishedOn: _finish, ...december } = { ...UPDATE, titleEn: "December 2026 core update", url: "https://status.search.google.com/incidents/Dec2026" };
+    // As the feed filed it before 19 December 2026: 16 to 18 December, 2 days of an update that ran for 16.
+    await t.mutation(internal.googleUpdates.fileFeedUpdate, { ...december, startedOn: "2026-12-16", finishedOn: "2026-12-18" });
+    const read = { ...december, startedOn: "2026-12-02", finishedOn: "2026-12-18", postedOn: "2026-12-16" };
+    expect(await t.mutation(internal.googleUpdates.fileFeedUpdate, read)).toBe("CHANGED");
+    expect(await t.mutation(internal.googleUpdates.fileFeedUpdate, read)).toBe("SAME");
+    const [held, ...others] = await superAdmin.query(api.googleUpdates.listGoogleUpdates, {});
+    expect([held.startedOn, held.finishedOn, others.length]).toEqual(["2026-12-02", "2026-12-18", 0]);
+  });
+
   test("refuses an update that finishes before it starts, or links nowhere", async () => {
     const t = harness();
     const { superAdmin } = await people(t);

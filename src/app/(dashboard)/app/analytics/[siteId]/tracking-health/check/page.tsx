@@ -9,14 +9,14 @@ import { CompactList } from "@/src/ui/components/screens/CompactList";
 import { ListTable } from "@/src/ui/components/screens/ListTable";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { Notice } from "@/src/ui/components/screens/Notice";
-import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { formatLongDate } from "@/src/lib/dates";
 import { HEALTH_CHECKS_WITH_STEPS } from "@/convex/utils/sees/analytics";
 import { trackingCheckEyeData } from "@/convex/utils/sees/eyeData/googleAnalyticsTrackingHealth";
 import { PageLinkCell } from "../../../../sites/_components/SiteCells";
 import { useSitePager } from "../../../../sites/_components/useSitePagedTable";
-import { useSiteParam, useSiteSearch } from "../../../../sites/_components/useSiteParam";
+import { useSiteSearch, useTickFilter } from "../../../../sites/_components/useSiteParam";
 import { formatNumber } from "../../../../sites/_components/siteFormat";
 import { AnalyticsGate } from "../../../_components/AnalyticsNotices";
 import { AnalyticsSees } from "../../../_components/AnalyticsSees";
@@ -62,7 +62,7 @@ function CheckBody({ status }: { status: AnalyticsStatus }) {
   const shown = check ? healthResult(check) : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={{ label: t("screen.back"), href: hrefFor("tracking-health") }}
         icon={<Activity className="h-5 w-5 text-brand" />}
@@ -126,22 +126,27 @@ function WhatItNames({ check, status }: { check: Check; status: AnalyticsStatus 
 }
 
 type EventRow = { name: string; words: string; times: number | null };
-const SHOW = ["named", "all"] as const;
+const SHOW = ["named", "others"] as const;
 type Show = (typeof SHOW)[number];
+/** It opens on the events the check names. */
+const OPENING_SHOW: readonly Show[] = ["named"];
 
-/** A check's events (Anthony, 2026-11-06: "can we have show all and empty"): those it names, or every counted event beside them. */
+/** A check's events (Anthony, 2026-11-06: "can we have show all and empty"): those it names, and the others that count a tick away. */
 function NamedEvents({ check, status }: { check: Check; status: AnalyticsStatus }) {
   const t = useTranslations("googleAnalytics.health.screen.events");
   const router = useRouter();
   const siteId = useAnalyticsSiteId();
   const hrefFor = useAnalyticsHref(siteId);
   const nameOf = useEventName();
-  const [show, setShow] = useSiteParam<Show>("show", "named", SHOW);
+  const shows = useTickFilter<Show>("show", SHOW, { opening: OPENING_SHOW, fixed: true });
   const [text, setText, term] = useSiteSearch();
   const held = status.connection?.events ?? [];
   const named = [...new Set([...(check.names ?? []), ...(check.check === "COUNTED_TWICE" ? check.others ?? [] : [])])];
   const timesOf = (name: string) => held.find((event) => event.eventName === name)?.lastThirtyDays ?? null;
-  const names = show === "named" ? named : [...new Set([...named, ...held.filter((event) => event.counted).map((event) => event.eventName)])];
+  const names = [
+    ...(shows.ticked.includes("named") ? named : []),
+    ...(shows.ticked.includes("others") ? held.filter((event) => event.counted && !named.includes(event.eventName)).map((event) => event.eventName) : []),
+  ];
   const search = term.toLowerCase();
   const rows: EventRow[] = names
     .map((name) => ({ name, words: nameOf(name), times: timesOf(name) }))
@@ -159,10 +164,7 @@ function NamedEvents({ check, status }: { check: Check; status: AnalyticsStatus 
       actions={canChoose ? <Button variant="quiet" className="px-3 py-2 text-[12px]" onClick={() => router.push(hrefFor("connection", { change: "1" }))}>{t("choose")}</Button> : undefined}
       search={{ value: text, onChange: setText, placeholder: t("search") }}
       filters={(
-        <Select aria-label={t("show")} value={show} onChange={(next) => setShow(next as Show)} chip={{ label: t("show"), choice: show === "all" ? t("all") : t(`named.${check.check}`) }}>
-          <option value="named">{t(`named.${check.check}`)}</option>
-          <option value="all">{t("all")}</option>
-        </Select>
+        <TickSelect align="end" label={t("show")} everyWord={t("all")} said={shows.ticked.length === 1 && shows.ticked[0] === "named" ? t(`named.${check.check}`) : null} choices={[{ key: "named", label: t(`named.${check.check}`) }, { key: "others", label: t("others") }]} ticked={shows.ticked} onChange={shows.set} />
       )}
       empty={{ icon: <Activity className="h-8 w-8 text-muted/30" />, label: t("empty") }}
       footer={pager.footer}

@@ -3,14 +3,15 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Topical Maps
 figures
-  figure: Searches you cover →
+  figure: Covered →
   figure: You have →
   figure: To write →
-  figure: Changed by you →
-chart-card: Your website's map
+  figure: Changed →
+chart-card
+  section-bar: Your website's map
+section-bar: Your key topics
+table-controls
+  search: Find a key topic…
 table: Key topic | You cover | Pages | You have | To write | Searches
-  table-bar: Your key topics
-  table-controls
-    search: Find a key topic…
   table-footer
     select: Rows per page

@@ -1,8 +1,9 @@
 "use client";
 
+import { cn } from "@/src/ui/lib/utils";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bot, Building2, Gamepad2, Gauge, GraduationCap, LayoutDashboard, ListChecks, ListTodo, User, Settings, LogOut, Sidebar, ShieldCheck, ChevronsUpDown, Phone, Globe, SearchCheck, ChartColumn, MousePointerClick, ScanSearch, Sparkles, Lightbulb } from "lucide-react";
+import { Bot, Building2, Gamepad2, Gauge, GraduationCap, LayoutDashboard, ListChecks, ListTodo, User, LogOut, Sidebar, ShieldCheck, ChevronsUpDown, Phone, Globe, SearchCheck, ChartColumn, MousePointerClick, ScanSearch, Sparkles, Lightbulb } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useQuery, useMutation } from "convex/react";
@@ -84,6 +85,9 @@ function getAppHeaderSegments(pathname: string, t: HeaderTranslator, askLabel: s
   if (pathname.startsWith("/app/arcade/ronins-run")) return [t("arcade"), t("roninsRun")];
   return [dashboardLabel];
 }
+
+/** A row of the account menu: square, 38px, split from the next by a line (docs/design-system/components/AccountMenu). */
+const ACCOUNT_ROW = "flex items-center gap-2.5 w-full h-[38px] px-3.5 border-t border-line text-[13px] text-foreground hover:bg-foreground/[0.04] transition-colors text-left";
 
 export default function Header({ onOpenModal }: HeaderProps) {
   void onOpenModal;
@@ -210,7 +214,7 @@ export default function Header({ onOpenModal }: HeaderProps) {
   };
 
   return (
-    <header className={`sticky top-0 ${LAYER.HEADER} -mx-8 -mt-8 px-8 py-4 mb-8 bg-sidebar/40 backdrop-blur-xl border-b border-border-dim flex items-center justify-between shadow-sm transition-all duration-300`}>
+    <header className={`sticky top-0 ${LAYER.HEADER} -mx-8 -mt-8 px-8 h-16 shrink-0 mb-8 bg-background border-b border-line flex items-center justify-between`}>
       <nav className="flex items-center gap-4 text-[13px]">
         <AnimatePresence mode="wait">
           {!isSidebarOpen && (
@@ -219,15 +223,16 @@ export default function Header({ onOpenModal }: HeaderProps) {
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -20 }}
               onClick={() => setIsSidebarOpen(true)}
-              className="p-1.5 rounded-md text-muted hover:text-foreground hover:bg-foreground/5 border border-transparent hover:border-border-dim transition-all mr-2"
+              className="p-1.5 text-muted hover:text-foreground hover:bg-foreground/5 border border-transparent hover:border-line-control transition-colors mr-2"
             >
-              <Sidebar className="w-[18px] h-[18px]" />
+              <Sidebar className="w-4 h-4" />
             </motion.button>
           )}
         </AnimatePresence>
 
-        <div className="flex items-center gap-2 text-foreground font-medium" aria-label={headerSegments.join(" / ")}>
-          <HeaderIcon className="w-[18px] h-[18px] opacity-80" />
+        {/* The page's name in small spaced capitals, the new look's top bar (docs/design-system/components/Header). */}
+        <div className="flex items-center gap-2.5 text-[11px] font-medium uppercase tracking-[0.08em] text-foreground" aria-label={headerSegments.join(" / ")}>
+          <HeaderIcon className="w-[15px] h-[15px] text-secondary" />
           <div className="flex min-w-0 items-center gap-2">
             {headerSegments.map((segment, index) => (
               <span key={`${segment}-${index}`} className="flex min-w-0 items-center gap-2">
@@ -241,7 +246,7 @@ export default function Header({ onOpenModal }: HeaderProps) {
       </nav>
 
       {/* Profile & Utility Actions */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2.5">
         {/* What Hakken sees opens from here, before the bell (Anthony, 2026-10-30, on the Conversions canvas:
             the eye left the page titles for the top bar, where it has the page's context and clutters no header). */}
         <HakkenSeesEye />
@@ -252,54 +257,60 @@ export default function Header({ onOpenModal }: HeaderProps) {
               the kit's button recipes. */}
           <button
             onClick={() => setIsProfileOpen(!isProfileOpen)}
-            className="flex items-center gap-4 p-1 rounded-full hover:bg-foreground/5 transition-colors group"
+            aria-expanded={isProfileOpen}
+            className="ml-2 flex items-center gap-2.5 text-left group"
           >
-            <div className="relative">
+            {/* The person's own picture, square; a person icon while they have none (Anthony, 17 December 2026: "Will
+                show the profile image"). Never their initials. */}
+            {user?.image ? (
               <Image
-                src={user?.image || "https://api.dicebear.com/7.x/notionists/svg?seed=Aman"}
-                alt={user?.name || "Aman"}
-                width={40}
-                height={40}
+                src={user.image}
+                alt={user.name || ""}
+                width={34}
+                height={34}
                 unoptimized
-                className="w-10 h-10 rounded-full bg-sidebar border border-border-dim group-hover:border-foreground/20 transition-all object-cover"
+                className="w-[34px] h-[34px] bg-hover object-cover"
               />
-              <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-[#10b981] border-2 border-[#161616] rounded-full" />
+            ) : (
+              <span className="flex w-[34px] h-[34px] items-center justify-center bg-hover text-secondary" aria-hidden="true">
+                <User className="w-[18px] h-[18px]" />
+              </span>
+            )}
+
+            <div className="flex flex-col items-start min-w-[120px] leading-[1.3]">
+              <span className="text-[13px] text-foreground">{user?.name || tc('loading')}</span>
+              <span className="text-[11.5px] text-secondary">{user?.email || tc('authenticating')}</span>
             </div>
 
-            <div className="flex flex-col items-start min-w-[120px]">
-              <span className="text-[15px] font-light text-foreground tracking-[0.12em] leading-tight">{user?.name || tc('loading')}</span>
-              <span className="text-[12px] text-secondary/70 font-normal">{user?.email || tc('authenticating')}</span>
-            </div>
-
-            <ChevronsUpDown className={`w-4 h-4 text-secondary/50 group-hover:text-secondary transition-colors transition-transform duration-300 ${isProfileOpen ? 'scale-y-[-1]' : ''}`} />
+            <ChevronsUpDown className="ml-1.5 w-4 h-4 text-secondary group-hover:text-foreground transition-colors" />
           </button>
 
           {/* Profile Dropdown */}
           <AnimatePresence>
             {isProfileOpen && (
               <motion.div
-                initial={{ opacity: 0, scale: 0.95, y: 10 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.95, y: 10 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-                className="absolute right-0 top-full mt-4 w-52 bg-card border border-border-dim rounded-[24px] shadow-[0_10px_40px_rgba(0,0,0,0.8)] overflow-hidden"
+                initial={{ opacity: 0, y: -4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.15, ease: "easeOut" }}
+                className="absolute right-0 top-full mt-[15px] w-60 bg-sidebar border border-line-control border-t-0 shadow-[0_12px_32px_rgba(0,0,0,0.45)] overflow-hidden"
               >
-                <div className="p-2 flex flex-col gap-0.5">
+                <div className="flex flex-col">
                   <Link
                     href="/app/profile"
                     onClick={() => setIsProfileOpen(false)}
-                    className="flex items-center gap-3 w-full px-3 py-2 rounded-[10px] text-[13px] text-secondary hover:text-foreground hover:bg-foreground/5 transition-all text-left"
+                    className={ACCOUNT_ROW}
                   >
-                    <User className="w-4 h-4" />
+                    <User className="w-4 h-4 text-secondary" />
                     <span>{tc('profile')}</span>
                   </Link>
 
                   <Link
                     href="/app"
                     onClick={() => setIsProfileOpen(false)}
-                    className="flex items-center gap-3 w-full px-3 py-2 rounded-[10px] text-[13px] text-secondary hover:text-foreground hover:bg-foreground/5 transition-all text-left"
+                    className={ACCOUNT_ROW}
                   >
-                    <LayoutDashboard className="w-4 h-4" />
+                    <LayoutDashboard className="w-4 h-4 text-secondary" />
                     <span>{tc('dashboard')}</span>
                   </Link>
 
@@ -307,20 +318,17 @@ export default function Header({ onOpenModal }: HeaderProps) {
                     <Link
                       href="/admin"
                       onClick={() => setIsProfileOpen(false)}
-                      className="flex items-center gap-3 w-full px-3 py-2 rounded-[10px] text-[13px] text-secondary hover:text-foreground hover:bg-foreground/5 transition-all text-left"
+                      className={ACCOUNT_ROW}
                     >
-                      <Settings className="w-4 h-4" />
+                      <ShieldCheck className="w-4 h-4 text-secondary" />
                       <span>{tc('admin')}</span>
                     </Link>
                   )}
 
-                  <div className="h-px bg-border-dim my-1 mx-2" />
-
-                  {/* Raw on purpose: a menu row matching the Links above it —
-                      not a standalone button recipe. */}
+                  {/* Raw on purpose: a menu row matching the Links above it, in red as it signs you out. */}
                   <button
                     onClick={handleLogout}
-                    className="flex items-center gap-3 w-full px-3 py-2 rounded-[10px] text-[13px] text-[#f43f5e] hover:bg-[#f43f5e]/10 transition-all text-left font-medium"
+                    className={cn(ACCOUNT_ROW, "text-destructive")}
                   >
                     <LogOut className="w-4 h-4" />
                     <span>{tc('logout')}</span>

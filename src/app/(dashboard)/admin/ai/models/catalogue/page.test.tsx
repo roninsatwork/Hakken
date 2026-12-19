@@ -1,4 +1,5 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
+import { getFunctionName } from "convex/server";
 import { renderWithProviders as render } from "@/src/test/renderWithProviders";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
@@ -47,19 +48,41 @@ describe("AIModelCataloguePage", () => {
     expect(latestModelQueryArgs()).toMatchObject({
       searchTerm: "",
       statusFilter: "active",
-      providerFilter: "all",
+      providers: undefined,
     });
   });
 
-  it("sends active and inactive status filters exactly when selected", () => {
+  it("sends the statuses ticked: on, off, or both as no status at all", () => {
     render(<AIModelCataloguePage />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Active" }));
-    expect(latestModelQueryArgs()).toMatchObject({ statusFilter: "active" });
+    // A tick list, not a row of buttons that switches the list.
+    fireEvent.click(screen.getByRole("button", { name: /^Show/ }));
+    const show = screen.getByRole("group", { name: "Show" });
+    fireEvent.click(within(show).getByRole("checkbox", { name: "Off" }));
+    expect(latestModelQueryArgs()).toMatchObject({ statusFilter: undefined });
 
-    fireEvent.click(screen.getByRole("button", { name: "Inactive" }));
+    fireEvent.click(within(show).getByRole("checkbox", { name: "On" }));
     expect(latestModelQueryArgs()).toMatchObject({ statusFilter: "inactive" });
-    expect(screen.queryByRole("button", { name: "All" })).not.toBeInTheDocument();
+  });
+
+  it("sends the providers ticked, and none at all while every one is ticked", () => {
+    vi.mocked(useQuery).mockImplementation(((query: unknown) =>
+      getFunctionName(query as never) === "aiModels:getProviders"
+        ? [
+          { _id: "p1", providerKey: "openai", displayName: "OpenAI" },
+          { _id: "p2", providerKey: "google", displayName: "Google" },
+          { _id: "p3", providerKey: "anthropic", displayName: "Anthropic" },
+        ]
+        : undefined) as never);
+    render(<AIModelCataloguePage />);
+
+    fireEvent.click(screen.getByRole("button", { name: /^Provider/ }));
+    const provider = screen.getByRole("group", { name: "Provider" });
+    fireEvent.click(within(provider).getByRole("checkbox", { name: "Google" }));
+    expect(latestModelQueryArgs()).toMatchObject({ providers: ["openai", "anthropic"] });
+
+    fireEvent.click(within(provider).getByRole("checkbox", { name: "Google" }));
+    expect(latestModelQueryArgs()).toMatchObject({ providers: undefined });
   });
 
   it("no longer filters by capability or use case", () => {

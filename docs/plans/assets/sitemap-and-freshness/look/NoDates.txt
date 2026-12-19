@@ -1,0 +1,14 @@
+# Insights → Freshness, with no sitemap — the approved look (board "NoDates" of docs/plans/assets/sitemap-and-freshness/).
+# Its kit parts top to bottom, each with its title, and each table's headings.
+# Change it only after Anthony approves a redrawn look: design-drift-plan D4.
+page-header: Freshness
+  dates-menu: Dates
+notice (warning)
+section-bar: Pages
+  table-download
+    download: Download
+table-controls
+  search: Search pages…
+table: Page | Last changed | Clicks | Up or down | ImpsImpressions | Long-tail
+  table-footer
+    select: Rows per page

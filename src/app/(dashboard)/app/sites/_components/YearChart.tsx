@@ -31,7 +31,7 @@ export function lastTwelveMonths(today: string): string[] {
  * picked in a Show tick list; one figure for the website and its competitors, the websites it tracks, on one scale,
  * the websites picked in a tick list; and this year against last year, January to December.
  */
-export function YearChart({ title, exportName, host, months, measures, opening, openingLines = "you", own, tracked, notChecked, years, onLinesChange, dated = true, businesses = false, reversed = [] }: {
+export function YearChart({ title, exportName, host, months, measures, opening, openingLines = "you", own, tracked, notChecked, years, onLinesChange, onMeasuresChange, dated = true, businesses = false, reversed = [] }: {
   title: string;
   exportName: string;
   /** The website the chart is about, for its own line among the tracked websites: "example.co.uk (you)". */
@@ -61,6 +61,12 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
   /** Told when the Compare menu changes, so a page asks for the tracked websites' figures only once they're drawn. */
   onLinesChange?: (lines: YearLines) => void;
   /**
+   * Told the figures drawn whenever the Show menu or Compare changes, so a page asks for a figure's months only once it's
+   * drawn: a search's own page on Local reads its businesses' ratings and reviews only then (Seven tables made lean,
+   * 17 December 2026).
+   */
+  onMeasuresChange?: (drawn: readonly string[]) => void;
+  /**
    * Whether the screen has a Dates menu. Without one (Top pages, 30 November 2026), the hint can't say "whatever dates
    * you choose".
    */
@@ -89,9 +95,22 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
   const nameOf = (key: string) => measures.find((measure) => measure.key === key)?.name ?? key;
   const colourOf = (key: string) => SITE_SERIES_COLOURS[Math.max(0, measures.findIndex((measure) => measure.key === key)) % SITE_SERIES_COLOURS.length];
   const thisMonth = months[months.length - 1];
+  // The figures drawn: the ticked ones on the website alone, else the one Show picks (a tracked chart's falling back to
+  // its first when the pick isn't counted for every website).
+  const drawnOf = (view: YearLines, pick: string, ticks: readonly string[]) =>
+    view === "you" ? [...ticks] : [view === "tracked" && tracked && !tracked.measures.includes(pick) ? tracked.measures[0] : pick];
   const choose = (next: YearLines) => {
     setLines(next);
     onLinesChange?.(next);
+    onMeasuresChange?.(drawnOf(next, picked, shown));
+  };
+  const pick = (next: string) => {
+    setPicked(next);
+    onMeasuresChange?.(drawnOf(lines, next, shown));
+  };
+  const tick = (next: string[]) => {
+    setShown(next);
+    onMeasuresChange?.(drawnOf(lines, picked, next));
   };
 
   let headers: string[];
@@ -128,7 +147,7 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
     );
     menus = (
       <>
-        <Select chip={{ label: `${t("show")}: ${nameOf(measure)}` }} aria-label={t("show")} value={measure} onChange={setPicked}>
+        <Select chip={{ label: `${t("show")}: ${nameOf(measure)}` }} aria-label={t("show")} value={measure} onChange={pick}>
           {tracked.measures.map((key) => <option key={key} value={key}>{nameOf(key)}</option>)}
         </Select>
         <TickSelect
@@ -161,7 +180,7 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
       />
     );
     menus = (
-      <Select chip={{ label: `${t("show")}: ${nameOf(picked)}` }} aria-label={t("show")} value={picked} onChange={setPicked}>
+      <Select chip={{ label: `${t("show")}: ${nameOf(picked)}` }} aria-label={t("show")} value={picked} onChange={pick}>
         {measures.map((measure) => <option key={measure.key} value={measure.key}>{measure.name}</option>)}
       </Select>
     );
@@ -178,7 +197,7 @@ export function YearChart({ title, exportName, host, months, measures, opening, 
         changed={false}
         choices={measures.map((measure) => ({ key: measure.key, label: measure.name }))}
         ticked={shown}
-        onChange={setShown}
+        onChange={tick}
       />
     );
   }

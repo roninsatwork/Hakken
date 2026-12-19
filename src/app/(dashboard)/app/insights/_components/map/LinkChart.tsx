@@ -58,18 +58,18 @@ export function LinkChart({ page, into, out }: { page: { name: string; status: M
           );
         }}>
           <div className="relative" style={{ height }}>
-            <span className="absolute font-mono text-[11px] uppercase tracking-[0.15em] text-muted" style={{ left: 0, top: 0 }}>{t("toIt")}</span>
-            <span className="absolute text-right font-mono text-[11px] uppercase tracking-[0.15em] text-muted" style={{ right: 0, top: 0 }}>{t("fromIt")}</span>
+            <span className="absolute text-[11px] font-medium uppercase tracking-[0.08em] text-muted" style={{ left: 0, top: 0 }}>{t("toIt")}</span>
+            <span className="absolute text-right text-[11px] font-medium uppercase tracking-[0.08em] text-muted" style={{ right: 0, top: 0 }}>{t("fromIt")}</span>
             <svg aria-hidden className="absolute inset-0" width={width} height={height}>
               {into.map((end, at) => <path key={end.key} d={curve(boxW, yOf(into.length, at), middle - MIDDLE_W / 2, centreY)} fill="none" stroke={stroke(end.have)} strokeWidth={1.5} />)}
               {out.map((end, at) => <path key={end.key} d={curve(middle + MIDDLE_W / 2, centreY, width - boxW, yOf(out.length, at))} fill="none" stroke={stroke(end.have)} strokeWidth={1.5} />)}
             </svg>
-            <div className="absolute flex items-center gap-2 rounded-[8px] bg-hover px-3 py-2" style={{ left: middle - MIDDLE_W / 2, top: centreY - 18, width: MIDDLE_W }}>
+            <div className="absolute flex items-center gap-2 bg-hover px-3 py-2" style={{ left: middle - MIDDLE_W / 2, top: centreY - 18, width: MIDDLE_W }}>
               <StatusMark status={page.status} />
               <span className="truncate text-[13px] font-medium text-foreground">{page.name}</span>
             </div>
             {boxes.map(({ end, key, left, y }) => (
-              <Link key={key} href={end.href} {...bind(key)} className="absolute flex items-center gap-2 rounded-[6px] bg-hover px-2.5 hover:bg-foreground/10" style={{ left, top: y - 14, width: boxW, height: 28 }}>
+              <Link key={key} href={end.href} {...bind(key)} className="absolute flex items-center gap-2 bg-hover px-2.5 hover:bg-foreground/10" style={{ left, top: y - 14, width: boxW, height: 28 }}>
                 <StatusMark status={end.status} />
                 <span className="min-w-0 flex-1 truncate text-[13px] text-foreground">{end.name}</span>
               </Link>

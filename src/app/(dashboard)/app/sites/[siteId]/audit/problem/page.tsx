@@ -167,7 +167,7 @@ export default function SiteAuditProblemPage() {
     ];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={<Stethoscope className="h-6 w-6 text-brand" />}

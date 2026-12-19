@@ -73,7 +73,7 @@ export default function AnalyticsLivePage() {
   const status = useAnalyticsStatus();
   const siteId = useAnalyticsSiteId();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Radio className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       {status ? (
         <AnalyticsGate status={status} siteId={siteId}>
@@ -295,7 +295,7 @@ function LiveBoxes({ answer, live }: { answer: Answer; live: boolean }) {
   const pageWord = page ? (page.address ? pathOf(page.address) : page.name) : null;
   return (
     <FigureRow columns={4}>
-      <Figure label={t("now")} {...(live ? { mark: <LiveDot /> } : {})} value={formatNumber(answer.now)} detail={quiet(t("lastFive"))} />
+      <Figure label={t("nowShort")} about={t("now")} {...(live ? { mark: <LiveDot /> } : {})} value={formatNumber(answer.now)} detail={quiet(t("lastFive"))} />
       <Figure
         label={t("busiestPage")}
         value={pageWord ? <span className={page?.address ? "block truncate" : "line-clamp-2"} title={page?.address ? `${page.name}\n${pageWord}` : page?.name}>{pageWord}</span> : <NoFigure />}
@@ -307,7 +307,7 @@ function LiveBoxes({ answer, live }: { answer: Answer; live: boolean }) {
         detail={quiet(town ? t("busiestTownDetail", { people: town.people, all: answer.people }) : t("noTown"))}
       />
       <Figure
-        label={t("newest")}
+        label={t("newestShort")} about={t("newest")}
         value={conversions.eventName ? <span className="line-clamp-2">{nameOfEvent(conversions.eventName)}</span> : <NoFigure />}
         detail={quiet(conversions.eventName ? t("newestAgo", { minutes: conversions.minutesAgo ?? 0 }) : t("noConversion"))}
       />

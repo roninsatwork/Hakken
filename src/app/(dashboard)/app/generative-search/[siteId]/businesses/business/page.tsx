@@ -51,6 +51,7 @@ const keyOf = (row: Answer) => `${row.engine} ${row.prompt}`;
  */
 export default function GenerativeBusinessPage() {
   const t = useTranslations("generativeSearch.business");
+  const tChange = useTranslations("ui.change");
   const tb = useTranslations("generativeSearch.businesses");
   const ts = useTranslations("generativeSearch.share");
   const tc = useTranslations("generativeSearch.mentions.chart");
@@ -107,10 +108,9 @@ export default function GenerativeBusinessPage() {
     const was = sharesAt([0], everyEngine).get(itId)?.share ?? 0;
     const now = sharesAt([steps.length - 1], everyEngine).get(itId)?.share ?? 0;
     const by = Math.round(now) - Math.round(was);
-    const words = by === 0
-      ? ts("boxes.same", { newest: dayWords(newestDay), first: dayWords(firstDay) })
-      : ts(by > 0 ? "boxes.up" : "boxes.down", { now: percent(now), was: percent(was), newest: dayWords(newestDay), first: dayWords(firstDay) });
-    return <ChangeLine by={by}>{words}</ChangeLine>;
+    // Under the number, only the move; the days it's set against go in the box's (i) (docs/design-system/components/Figure).
+    const words = by === 0 ? tChange("noChange") : tChange(by > 0 ? "upFrom" : "downFrom", { figure: percent(was) });
+    return <ChangeLine by={by} against={ts("boxes.against", { newest: dayWords(newestDay), first: dayWords(firstDay) })}>{words}</ChangeLine>;
   };
 
   // What the eye reads: each assistant's answers and every website's count, as Businesses hands it.
@@ -160,7 +160,7 @@ export default function GenerativeBusinessPage() {
 
       {data && share ? (
         <FigureRow>
-          <Figure emphasis label={t("boxes.share")} value={itId ? percent(all.get(itId)?.share ?? 0) : "–"} detail={itId ? shareLine() : t("boxes.notWatched")} />
+          <Figure label={t("boxes.share")} value={itId ? percent(all.get(itId)?.share ?? 0) : "–"} detail={itId ? shareLine() : t("boxes.notWatched")} />
           <Figure label={t("boxes.named")} value={itId ? (all.get(itId)?.named ?? 0) : "–"} detail={itId ? t("boxes.namedDetail", { when }) : undefined} />
           <Figure label={t("boxes.cards")} value={data.cardAnswers === 0 ? "–" : data.cards} detail={data.cardAnswers === 0 ? tb("boxes.noCards") : tb("boxes.cardsDetail", { count: data.cardAnswers })} />
           <Figure label={t("boxes.rating")} value={data.rating === null ? "–" : data.rating.toFixed(1)} detail={data.rating === null ? t("boxes.noRating") : t("boxes.ratingDetail", { count: data.reviews ?? 0 })} />

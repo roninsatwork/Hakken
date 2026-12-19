@@ -389,16 +389,21 @@ export function addUpList(
   rows: ReadonlyArray<Pick<Doc<"siteListQuestions">, "prompt" | "engines">>,
 ): ListEngine[] {
   const byPrompt = new Map(rows.map((row) => [row.prompt, row]));
-  const perEngine = new Map<AiEngine, { asked: number; lastDay: string; named: Map<Id<"websites">, number>; newestNamed: Set<Id<"websites">> }>();
+  const perEngine = new Map<AiEngine, { asked: number; answered: number; lastDay: string; named: Map<Id<"websites">, number>; latest: Map<Id<"websites">, number>; newestNamed: Set<Id<"websites">> }>();
   for (const question of questions) {
     for (const entry of byPrompt.get(question.prompt)?.engines ?? []) {
       if (!question.engines.includes(entry.engine)) continue;
-      const held = perEngine.get(entry.engine) ?? { asked: 0, lastDay: entry.lastDay, named: new Map(), newestNamed: new Set() };
+      const held = perEngine.get(entry.engine) ?? { asked: 0, answered: 0, lastDay: entry.lastDay, named: new Map(), latest: new Map(), newestNamed: new Set() };
       held.asked += entry.asked;
+      held.answered += 1;
       if (entry.lastDay > held.lastDay) held.lastDay = entry.lastDay;
       for (const site of entry.sites) {
         if (site.named > 0) held.named.set(site.websiteId, (held.named.get(site.websiteId) ?? 0) + site.named);
-        if (site.newest) held.newestNamed.add(site.websiteId);
+        // The question's newest answer named it: counted once, however often the question was asked.
+        if (site.newest) {
+          held.newestNamed.add(site.websiteId);
+          held.latest.set(site.websiteId, (held.latest.get(site.websiteId) ?? 0) + 1);
+        }
       }
       perEngine.set(entry.engine, held);
     }
@@ -411,9 +416,10 @@ export function addUpList(
       asked: held.asked,
       lastDay: held.lastDay,
       named: [...held.named.entries()]
-        .map(([websiteId, times]) => ({ websiteId, times }))
+        .map(([websiteId, times]) => ({ websiteId, times, latest: held.latest.get(websiteId) ?? 0 }))
         .sort((left, right) => left.websiteId.localeCompare(right.websiteId)),
       newestNamed: [...held.newestNamed].sort(),
+      answered: held.answered,
     }];
   });
 }
@@ -626,6 +632,26 @@ export async function purgeHoldListAi(ctx: MutationCtx, holdId: Id<"companyWebsi
     .take(batch);
   for (const row of summaries) await ctx.db.delete(row._id);
   return questions.length < batch && summaries.length < batch;
+}
+
+/**
+ * Every company's list added up again from its question rows, once, when each website's count of the questions whose
+ * newest answer named it arrived (17 December 2026). The question rows already say which website the newest answer
+ * named, so nothing is counted again from the answers.
+ */
+export async function summariseEveryList(
+  ctx: MutationCtx,
+  cursor: string | null,
+  batchSize: number,
+): Promise<{ cursor: string | null; isDone: boolean; processed: number; updated: number }> {
+  const page = await ctx.db.query("companyWebsites").paginate({ numItems: batchSize, cursor });
+  let updated = 0;
+  for (const hold of page.page) {
+    if (isTrackedHold(hold)) continue;
+    await requestListSummary(ctx, hold._id);
+    updated += 1;
+  }
+  return { cursor: page.isDone ? null : page.continueCursor, isDone: page.isDone, processed: page.page.length, updated };
 }
 
 /** Every company's list counted from the answers already held, once, when the summaries arrived. */

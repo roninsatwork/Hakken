@@ -3,13 +3,16 @@
 import { useAction, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
-import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { Button } from "@/src/ui/components/screens/Button";
+import { CodeBlock } from "@/src/ui/components/screens/CodeBlock";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { formatDateTime } from "@/src/lib/dates";
-import { ArrowLeft, CheckCircle2, History, XCircle } from "lucide-react";
-import Link from "next/link";
+import { CheckCircle2, History, XCircle } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { lazy, Suspense, useState } from "react";
@@ -18,7 +21,6 @@ const loadConfirmationModal = () => import("@/src/ui/components/screens/Confirma
 const DeferredConfirmationModal = lazy(() =>
   loadConfirmationModal().then((module) => ({ default: module.ConfirmationModal })),
 );
-
 
 function safeFormatJson(value?: string) {
   if (!value) return null;
@@ -29,11 +31,12 @@ function safeFormatJson(value?: string) {
   }
 }
 
-function stepToneClass(status: string) {
-  if (status === "FAILED") return "text-red-500 bg-red-500/10 border-red-500/20";
-  if (status === "SUCCESS") return "text-green-500 bg-green-500/10 border-green-500/20";
-  if (status === "PENDING_APPROVAL") return "text-[#f59e0b] bg-[#f59e0b]/10 border-[#f59e0b]/20";
-  return "text-secondary bg-foreground/5 border-border-dim";
+/** A step's state as a tone: an icon and words, never a coloured chip. */
+function stepTone(status: string): StatusTone {
+  if (status === "FAILED") return "danger";
+  if (status === "SUCCESS") return "success";
+  if (status === "PENDING_APPROVAL") return "warning";
+  return "neutral";
 }
 
 /**
@@ -77,7 +80,8 @@ export default function WorkflowExecutionDetailPage() {
 
   return (
     <div className="flex flex-col gap-6 w-full pb-12 animate-in fade-in slide-in-from-bottom-2">
-      <PageHeader
+      <DetailHeader
+        back={{ label: t("detail.back"), href: "/admin/workflows/executions" }}
         icon={<History className="w-6 h-6 text-brand" />}
         title={execution?.workflowName ?? t("detail.loadingTitle")}
         description={execution
@@ -86,15 +90,6 @@ export default function WorkflowExecutionDetailPage() {
               started: formatDateTime(execution.startedAt),
             })
           : undefined}
-        action={(
-          <Link
-            href="/admin/workflows/executions"
-            className="flex items-center gap-2 px-3 py-1.5 rounded-[10px] border border-border-dim text-[13px] text-secondary hover:text-foreground"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            {t("detail.back")}
-          </Link>
-        )}
       />
 
       <SaveError>{action.error}</SaveError>
@@ -136,19 +131,13 @@ export default function WorkflowExecutionDetailPage() {
                     <p className="text-[12px] text-secondary leading-relaxed">{String(parsedOutput.message)}</p>
                   ) : null}
                   {isHalted && parsedOutput?.previewData !== undefined ? (
-                    <pre className="max-h-[160px] overflow-auto rounded-[8px] border border-border-dim bg-background/60 p-3 text-[11px] leading-relaxed text-secondary">
-                      {typeof parsedOutput.previewData === "string"
-                        ? parsedOutput.previewData
-                        : JSON.stringify(parsedOutput.previewData, null, 2)}
-                    </pre>
+                    <CodeBlock label={t("detail.previewLabel")} value={parsedOutput.previewData} className="max-h-[200px]" />
                   ) : null}
                   {!isHalted && output ? (
-                    <pre className="max-h-[140px] overflow-auto rounded-[8px] border border-border-dim bg-background/60 p-3 text-[11px] leading-relaxed text-muted">
-                      {output}
-                    </pre>
+                    <CodeBlock label={t("detail.outputLabel")} value={output} className="max-h-[180px]" />
                   ) : null}
                   {step.error ? (
-                    <p className="text-[12px] text-red-400 leading-relaxed">{step.error}</p>
+                    <p className="text-[12px] text-destructive leading-relaxed">{step.error}</p>
                   ) : null}
                 </div>
               );
@@ -158,9 +147,9 @@ export default function WorkflowExecutionDetailPage() {
             key: "status",
             header: t("detail.columns.status"),
             cell: (step) => (
-              <span className={`px-2 py-0.5 rounded-[6px] text-[9px] font-bold tracking-[0.1em] uppercase border ${stepToneClass(step.status)}`}>
+              <StatusLabel tone={stepTone(step.status)} icon={step.status === "PENDING_APPROVAL" ? "approval" : undefined}>
                 {t(`stepStatus.${step.status}`)}
-              </span>
+              </StatusLabel>
             ),
           },
           {
@@ -178,19 +167,17 @@ export default function WorkflowExecutionDetailPage() {
             cell: (step) =>
               step.status === "PENDING_APPROVAL" ? (
                 <div className="flex items-center justify-end gap-2">
-                  {/* Stays raw: a brand fill with theme-background text — `brand` wears white text, so no variant is this. */}
-                  <button
-                    type="button"
+                  <Button
+                    variant="brand"
                     onClick={() => decide(step.nodeId, "APPROVED")}
                     disabled={action.isBusy(step.nodeId)}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-[8px] bg-brand text-background text-[12px] font-semibold hover:opacity-90 disabled:opacity-50"
+                    className="min-h-[30px] px-3 text-[12px]"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     {t("detail.approve")}
-                  </button>
-                  {/* Stays raw: a compact red row chip — destructive's confirm recipe is a big uppercase pill. */}
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="destructive"
                     onPointerEnter={() => void loadConfirmationModal()}
                     onPointerDown={() => void loadConfirmationModal()}
                     onFocus={() => void loadConfirmationModal()}
@@ -199,11 +186,11 @@ export default function WorkflowExecutionDetailPage() {
                       setPendingRejection({ nodeId: step.nodeId });
                     }}
                     disabled={action.isBusy(step.nodeId)}
-                    className="flex items-center gap-2 px-3 py-1.5 rounded-[8px] border border-red-500/30 bg-red-500/10 text-red-500 text-[12px] font-semibold hover:bg-red-500/15 disabled:opacity-50"
+                    className="min-h-[30px] px-3 text-[12px]"
                   >
                     <XCircle className="w-3.5 h-3.5" />
                     {t("detail.reject")}
-                  </button>
+                  </Button>
                 </div>
               ) : null,
           },

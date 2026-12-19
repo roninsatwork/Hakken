@@ -158,7 +158,7 @@ describe("AgentMemoryPage", () => {
       },
       sampleRows: memories,
       sampleRowText: "Returns are accepted within 30 days.",
-      emptyText: "No memories yet — add what the agent should know",
+      emptyText: "No memories yet. Add what the agent should know",
       searchPlaceholder: "Search memories",
     });
   });
@@ -177,7 +177,7 @@ describe("AgentMemoryPage", () => {
 
     expect(screen.getByText("Escalation summaries should include owner, blocker, and next action.")).toBeInTheDocument();
     expect(screen.getByText("Add escalation summary guidance")).toBeInTheDocument();
-    expect(screen.getByText("Skill attribution")).toBeInTheDocument();
+    expect(screen.getByText("From a skill")).toBeInTheDocument();
     expect(screen.getByText("Escalation Workflow")).toBeInTheDocument();
     expect(screen.getByText("failed tool overlap: client.escalations.read")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Open run detail/ })).toHaveAttribute(

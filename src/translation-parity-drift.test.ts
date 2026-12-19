@@ -37,13 +37,18 @@ describe('the Italian catalogue is translated, not copied', () => {
    *     to translate.
    */
   const IDENTICAL_ON_PURPOSE: ReadonlyMap<string, string> = new Map([
+  ['ui.change.up', 'Only an arrow and a figure under a box\'s number, "▲ 12%", the same in both languages (docs/design-system/components/Figure)'],
+  ['ui.change.down', 'Only an arrow and a figure under a box\'s number, "▼ 12%", the same in both languages (docs/design-system/components/Figure)'],
+  ['googleAnalytics.filters.devices.smart tv', 'Italian says it the same way (Smart TV), as it does Desktop and Tablet beside it: a device on a page\'s own screen'],
   ['googleAnalytics.conversionExplorer.compared', 'Only a line\'s name and its dates, joined as both languages join them: "Organic Search, October"'],
+  ['sites.googleUpdates.figure', 'Only a figure\'s name and its dates, joined as both languages join them: "clicks, 10 to 24 November"'],
   ['usage.kinds.brandRadar', 'Product name (Brand radar): a kind of work in Usage, priced on its own since 26 November 2026'],
   ['ui.hakkenSees.measures.pageRank', 'SEO term Italian tools keep in English (page rank): the Backlinks pages, visibility-seo-terms-2026-11-30.md rule 4'],
   ['sites.local.profile.figures.localPack', 'SEO term Italian tools keep in English (Local pack): Local, visibility-seo-terms-2026-11-30.md and local-redo-plan-2026-12-01.md'],
   ['sites.local.profile.measures.inPack', 'SEO term Italian tools keep in English (Local pack): Local, visibility-seo-terms-2026-11-30.md and local-redo-plan-2026-12-01.md'],
   ['sites.local.profile.columns.pack', 'SEO term Italian tools keep in English (Local pack): Local, visibility-seo-terms-2026-11-30.md and local-redo-plan-2026-12-01.md'],
   ['sites.local.offices.columns.mapBox', 'SEO term Italian tools keep in English (Local pack): Local, visibility-seo-terms-2026-11-30.md and local-redo-plan-2026-12-01.md'],
+  ['sites.local.offices.columns.inTop3', 'SEO term Italian tools keep in English (Local pack): Local, visibility-seo-terms-2026-11-30.md and local-redo-plan-2026-12-01.md'],
   ['sites.local.maps.measures.inPack', 'SEO term Italian tools keep in English (Local pack): Local, visibility-seo-terms-2026-11-30.md and local-redo-plan-2026-12-01.md'],
   ['sites.local.maps.packFilter', 'SEO term Italian tools keep in English (Local pack): Local, visibility-seo-terms-2026-11-30.md and local-redo-plan-2026-12-01.md'],
   ['sites.local.maps.columns.pack', 'SEO term Italian tools keep in English (Local pack): Local, visibility-seo-terms-2026-11-30.md and local-redo-plan-2026-12-01.md'],
@@ -107,8 +112,6 @@ describe('the Italian catalogue is translated, not copied', () => {
     ['clarity.common.secondsOn', 'an arrow, seconds and the comparison\'s own words, filled in: nothing of its own to translate (Clarity\'s change lines)'],
     ['clarity.common.plainOn', 'an arrow, a number and the comparison\'s own words, filled in: nothing of its own to translate (Clarity\'s change lines)'],
     ['clarity.recordings.kindCount', 'a kind of recording, already translated, and its count in brackets'],
-    ['searchConsole.figures.up', 'an arrow, a change and the comparison\'s own words, filled in: nothing of its own to translate (Search Console\'s change lines, calendar-periods-plan.md)'],
-    ['searchConsole.figures.down', 'an arrow, a change and the comparison\'s own words, filled in: nothing of its own to translate (Search Console\'s change lines, calendar-periods-plan.md)'],
     ['googleAnalytics.seen.links.googleAnalytics', 'Product name (Google Analytics): a tracking health step\'s link to it'],
     ['googleAnalytics.channelsPage.squares.hover.head', 'two names joined by a comma, nothing of its own to translate: the top line of a square\'s hover on Channels'],
     ['googleAnalytics.menu.landingPages', '"Funnel" is the word Italian marketing uses too (Anthony, 2026-10-14: Landing pages renamed Funnel)'],

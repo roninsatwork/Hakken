@@ -246,7 +246,7 @@ describe("AgentEvalsPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Remove Assess whether a new adverse event should be escalated." }));
 
-    expect(await screen.findByText("This stops the check counting towards going live. Its past results stay in the audit record.")).toBeInTheDocument();
+    expect(await screen.findByText("The eval stops counting towards going live. Its past results stay on record.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
   });
 });

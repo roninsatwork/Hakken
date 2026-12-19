@@ -26,7 +26,7 @@ describe("AiFrame", () => {
 
     expect(screen.getByRole("heading", { name: "Artificial Intelligence" })).toBeInTheDocument();
     // One rule, the frame's: the screen inside wears its header without one.
-    expect(container.querySelectorAll(".border-b.border-border-dim.pb-6")).toHaveLength(1);
+    expect(container.querySelectorAll(".border-b.border-line.pb-6")).toHaveLength(1);
     const menu = screen.getByRole("navigation", { name: "Artificial Intelligence pages" });
     expect(within(menu).getByRole("link", { name: "Running costs" })).toHaveAttribute("aria-current", "page");
     expect(within(menu).getByRole("link", { name: "Wiki pages" })).toHaveAttribute("href", "/admin/ai/knowledge");

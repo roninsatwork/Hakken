@@ -6,7 +6,17 @@ detail-header
   page-header: ‹the record's name›
 select: Keyword research
 settings-card: The answer
-chart-card: Brands named
-compact-list: Place | Brand | Who
-chart-card: AI citations
-compact-list: Place | Page | Who
+chart-card
+  section-bar: Brands named
+table-controls
+  search: Search
+table: Place | Brand | Who
+  table-footer
+    select: Rows per page
+chart-card
+  section-bar: AI citations
+table-controls
+  search: Search
+table: Place | Page | Who
+  table-footer
+    select: Rows per page

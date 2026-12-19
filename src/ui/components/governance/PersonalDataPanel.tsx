@@ -106,7 +106,7 @@ export function PersonalDataPanel() {
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-[16px] border border-border-dim bg-sidebar/40 p-5">
+    <div className="flex flex-col gap-3 border border-line p-5">
       <div>
         <p className="text-[14px] font-medium text-foreground">{t("title")}</p>
         <p className="mt-1 text-[13px] leading-relaxed text-secondary">{t("description")}</p>
@@ -131,7 +131,7 @@ export function PersonalDataPanel() {
           variant="quiet"
           onClick={handleRead}
           disabled={action.isBusy() || !email.trim()}
-          className="flex items-center gap-2 rounded-[10px] px-4 py-2 text-[13px] text-foreground bg-transparent hover:bg-foreground/5"
+          className="flex items-center gap-2 px-4 py-2 text-[13px] text-foreground bg-transparent hover:bg-foreground/5"
         >
           {action.isBusy("read") ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -142,23 +142,18 @@ export function PersonalDataPanel() {
         </Button>
 
         {canErase ? (
-          // Stays raw: a solid rose fill with white text — no variant is a filled red.
-          <button
-            type="button"
-            onClick={() => setConfirming(true)}
-            disabled={action.isBusy() || !email.trim()}
-            className="flex items-center gap-2 rounded-[10px] bg-rose-500/90 px-4 py-2 text-[13px] font-medium text-white transition-colors hover:bg-rose-500 disabled:opacity-50"
-          >
+          // The outlined red Danger button: a removal is never a filled red (the new look).
+          <Button variant="destructive" onClick={() => setConfirming(true)} disabled={action.isBusy() || !email.trim()}>
             <Trash2 className="h-4 w-4" aria-hidden="true" />
             {t("erase")}
-          </button>
+          </Button>
         ) : null}
       </div>
 
       <SaveError>{displayedError}</SaveError>
 
       {displayedSummary.length > 0 ? (
-        <div className="rounded-[10px] border border-border-dim bg-background/60 p-4">
+        <div className="border border-line p-4">
           <p className="text-[13px] font-medium text-foreground">
             {erasureIsRunning ? t("working") : t("done")}
           </p>

@@ -37,6 +37,7 @@ import { NO_PAGE_KIND, OTHER_KIND } from "./utils/sees/analyticsChannel";
 import { leftWithout } from "./utils/sees/analyticsProducts";
 import { NOT_SORTED_KIND } from "./utils/pageKinds";
 import { calendarPeriodValidator } from "./utils/calendarPeriods";
+import { datesRead } from "./utils/assistantDates";
 
 /**
  * Every Google Analytics screen, as the Assistant reads it
@@ -98,7 +99,7 @@ function viewsWarning(now: { views: number; visits: number } | null | undefined,
  */
 const FUNNEL_NAMES: BoxNames = {
   shop: "Search and basket",
-  notSorted: "Not sorted yet",
+  notSorted: "Unclassified",
   otherPages: "Other pages",
   otherGroups: (count) => `${count} other ${count === 1 ? "group" : "groups"}`,
   pageNotKnown: "Page not known",
@@ -300,7 +301,7 @@ const SHOP_PAGES_NAME = "Search, basket and account";
 /** A classification by the name it was asked for: its id, or the names there are to choose from. */
 async function classificationNamed(ctx: Pick<QueryCtx, "db">, holdId: Id<"companyWebsites">, asked: string): Promise<{ id: string; name: string } | { problem: string }> {
   const wanted = asked.trim().toLowerCase();
-  if (wanted === "not sorted" || wanted === "not sorted yet") return { id: NOT_SORTED_KIND, name: "Not sorted yet" };
+  if (wanted === "not sorted" || wanted === "not sorted yet" || wanted === "unclassified") return { id: NOT_SORTED_KIND, name: "Unclassified" };
   const all = (await readPageKinds(ctx, holdId))?.choices ?? [];
   const found = all.find((one) => one.name.trim().toLowerCase() === wanted);
   const close = all.filter((one) => one.name.toLowerCase().includes(wanted));
@@ -308,7 +309,7 @@ async function classificationNamed(ctx: Pick<QueryCtx, "db">, holdId: Id<"compan
   if (match) return { id: match.id, name: match.name };
   // Not a classification, but a choice in the screen's menu all the same.
   if (/\b(search|basket|cart|checkout|account)/.test(wanted)) return { id: SHOP_PAGES_KIND, name: SHOP_PAGES_NAME };
-  return { problem: all.length === 0 ? "This website's pages have no classifications yet." : `There is no classification called "${asked}". There are: ${all.map((one) => one.name).join(", ")}, ${SHOP_PAGES_NAME}, and Not sorted yet.` };
+  return { problem: all.length === 0 ? "This website's pages have no classifications yet." : `There is no classification called "${asked}". There are: ${all.map((one) => one.name).join(", ")}, ${SHOP_PAGES_NAME}, and Unclassified.` };
 }
 
 function rowOf(row: ShownRow) {
@@ -337,6 +338,9 @@ function kindWords(kind: string, name: string | null): string {
   return kind.toLowerCase().replace(/_/g, " ");
 }
 
+/** A group's conversions, null where Google left some unplaced and this group shows none: a nought there isn't known to be one. */
+const saidIn = (who: { conversions: number; conversionsPlaced: number }, conversions: number) => (conversions === 0 && who.conversionsPlaced < who.conversions ? null : conversions);
+
 /**
  * A page's story as its redone screen shows it (page-screen-redo-plan-2026-11-03.md, step 5): the visits that started
  * on it, how far its readers got, its visitors by where they came from, who looks at it and its busiest days. A read of
@@ -358,13 +362,13 @@ function pageStoryParts(story: NonNullable<Awaited<ReturnType<typeof readPageSto
       source: row.name ?? (row.source === "(direct)" ? "typed in or a bookmark" : "not known"), channel: row.channel, visits: row.visits,
       pagesAVisit: row.pages, scrolledToTheBottomPercent: percent(row.read), cameBackPercent: percent(row.back), conversionsCountedEachTime: row.conversions,
     })),
-    wentNext: story.next.slice(0, ROWS).map((row) => ({ went: row.kind === "again" ? "this page again" : row.kind === "left" ? "left the website" : pathOfAddress(row.address), views: row.views, sharePercent: percent(row.share) })),
+    wentNext: story.next.slice(0, ROWS).map((row) => ({ went: row.kind === "again" ? "this page again" : row.kind === "left" ? "left the website" : row.kind === "stayed" ? "left the website or saw this page again, which Google can't tell apart" : row.kind === "others" ? "other pages" : pathOfAddress(row.address), views: row.views, sharePercent: percent(row.share) })),
     whoLooks: {
       devices: story.devices.map((row) => ({ device: row.device, percentOfViews: percent(row.share), wholeWebsitePercent: percent(row.websiteShare) })),
       countries: story.countries.slice(0, ROWS).map((row) => ({ country: row.code, people: row.people })),
-      ages: { googleKnowsTheAgeOf: story.ages.readersPlaced, of: story.ages.readers, groups: story.ages.rows.map((row) => ({ age: row.key, percent: percent(row.share), wholeWebsitePercent: percent(row.websiteShare), conversions: row.conversions })) },
-      genders: { googleKnowsTheGenderOf: story.genders.readersPlaced, of: story.genders.readers, groups: story.genders.rows.map((row) => ({ gender: row.key, percent: percent(row.share), wholeWebsitePercent: percent(row.websiteShare), conversions: row.conversions })) },
-      note: "Shares are of the people Google could place, not of every visitor.",
+      ages: { googleKnowsTheAgeOf: story.ages.readersPlaced, of: story.ages.readers, groups: story.ages.rows.map((row) => ({ age: row.key, percent: percent(row.share), wholeWebsitePercent: percent(row.websiteShare), conversions: saidIn(story.ages, row.conversions) })) },
+      genders: { googleKnowsTheGenderOf: story.genders.readersPlaced, of: story.genders.readers, groups: story.genders.rows.map((row) => ({ gender: row.key, percent: percent(row.share), wholeWebsitePercent: percent(row.websiteShare), conversions: saidIn(story.genders, row.conversions) })) },
+      note: "Shares are of the people Google could place, not of every visitor. Conversions of null: Google didn't say how many, so never call them none.",
     },
     busiestDaysOfTheWeek: story.weekdays.map((row) => ({ day: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][Number(row.day)] ?? row.day, views: row.views })),
   };
@@ -449,6 +453,7 @@ export const googleAnalyticsInternal = internalQuery({
     const device = args.device ?? "";
     const common = { siteId, period, device, ...(args.country ? { country: args.country } : {}) };
     const currency = connection.currency ?? null;
+    const dates = datesRead(period, connection.newestDay);
     const query = new URLSearchParams({ period, ...(args.device ? { device: args.device } : {}), ...(args.country ? { country: args.country } : {}) });
     const linkTo = (segment: string, extra: Record<string, string> = {}) => {
       const withExtra = new URLSearchParams(query);
@@ -460,7 +465,7 @@ export const googleAnalyticsInternal = internalQuery({
       website: host,
       screen: args.screen,
       period,
-      figuresTo: connection.newestDay,
+      ...dates,
       currency,
       rule: "These are the figures the screen shows. Give them with the link, in plain words; money is in the currency given, never hundredths.",
     };
@@ -500,7 +505,7 @@ export const googleAnalyticsInternal = internalQuery({
     // Campaigns has no money at all, so nothing it hands over speaks of any. Its boxes, chart and squares are reads of their own.
     const place = args.screen === "campaigns" && args.cameFrom ? cameFromAsked(args.cameFrom) : undefined;
     const noMoney = {
-      ok: true, website: host, screen: args.screen, period, figuresTo: connection.newestDay,
+      ok: true, website: host, screen: args.screen, period, ...dates,
       rule: "These are the figures the screen shows. Give them with the link, in plain words. Campaigns counts visits, what was bought and conversions, never money. Say each campaign's name and each thing people did just as they're given here, never Google's own words for them, such as (not set), add_to_cart, session or bounce rate. Say dates as a person would, such as October, never lastMonth.",
     };
     if (args.screen === "campaigns" && args.part === "boxes") {
@@ -521,17 +526,17 @@ export const googleAnalyticsInternal = internalQuery({
 
     // Overview has no money either, and reads what the page draws, through what the eye reads (`assistantOverviewReads.ts`).
     if (args.screen === "overview") {
-      return await overviewForAssistant(site, common, { part: args.part, linkTo }, { ok: true, website: host, screen: args.screen, period, figuresTo: connection.newestDay ?? "" });
+      return await overviewForAssistant(site, common, { part: args.part, linkTo }, { ok: true, website: host, screen: args.screen, period, ...dates });
     }
 
     // Channels has no money either, and its boxes, chart, squares, devices and steps are reads of their own (`assistantChannelReads.ts`).
     if (args.screen === "channels") {
-      return await channelsForAssistant(site, common, { part: args.part, key: args.key, search: args.search, order: args.order, rows: ROWS, linkTo }, { ok: true, website: host, screen: args.screen, period, figuresTo: connection.newestDay });
+      return await channelsForAssistant(site, common, { part: args.part, key: args.key, search: args.search, order: args.order, rows: ROWS, linkTo }, { ok: true, website: host, screen: args.screen, period, ...dates });
     }
 
     // Services speaks in events and has no money either; its groups are named by their numbers (`assistantServiceReads.ts`).
     if (args.screen === "services") {
-      return await servicesForAssistant(site, common, { key: args.key, search: args.search, order: args.order, rows: ROWS, linkTo }, { ok: true, website: host, screen: args.screen, period, figuresTo: connection.newestDay });
+      return await servicesForAssistant(site, common, { key: args.key, search: args.search, order: args.order, rows: ROWS, linkTo }, { ok: true, website: host, screen: args.screen, period, ...dates });
     }
 
     const list = LISTS[args.screen];
@@ -731,7 +736,8 @@ export const googleAnalyticsInternal = internalQuery({
         if (answer.live) return { ...base, ...asked, link: linkTo("conversions") };
         return {
           ...base,
-          events: answer.rows.slice(0, 50).map((row) => ({ event: row.eventName, kind: row.kind, countsAsConversion: row.counted, times: row.times, people: row.people, visits: row.visits, timesBefore: row.timesBefore })),
+          events: answer.rows.slice(0, 50).map((row) => ({ event: row.eventName, kind: row.kind, countsAsConversion: row.counted, times: row.times, people: row.people, visits: row.visits, timesBefore: row.timesBefore, ...(row.counted ? { conversions: row.conversions, conversionsBefore: row.conversionsBefore } : {}) })),
+          conversionsRule: "`conversions` is how many count, as the Conversions screen says them: once a visit, or every time it happens, as the event is set in Google Analytics. `times` is every time it happened.",
           link: linkTo("conversions"),
         };
       }
@@ -775,10 +781,12 @@ export const googleAnalyticsInternal = internalQuery({
           } : null,
           googleSignals: answer.signals,
           whoVisits: bars && !bars.waiting ? bars.rows.slice(0, ROWS).map((row) => ({ name: row.key, visits: row.visits, visitsBefore: row.visitsBefore })) : null,
+          ...(bars?.apart ? { whoVisitsRule: `Google knew the ${view === "interest" ? "interests" : view} for a far smaller share of the visits in ${bars.apart === "now" ? "these dates" : "the dates before"}, so the two aren't compared. Never say they rose or fell.` } : {}),
           whatPeopleLookedAt: looked && !looked.waiting && looked.sorted
             ? looked.kinds.map((kind) => ({ pageGroup: kind.name ?? "not sorted yet", views: kind.views, pages: kind.pages }))
             : null,
-          [view]: listed.live ? null : listed.rows.map((row) => ({ name: row.label, people: row.people, visits: row.visits, engagedPercent: percent(row.engagementRate), conversions: row.conversions, landsMostOn: landsOf.get(row.key) ?? null })),
+          [view]: listed.live ? null : listed.rows.map((row) => ({ name: row.label, people: row.people, visits: row.visits, engagedPercent: percent(row.engagementRate), conversions: row.conversionsHidden ? null : row.conversions, landsMostOn: landsOf.get(row.key) ?? null })),
+          ...(listed.rows.some((row) => row.conversionsHidden) ? { conversionsRule: "Where conversions is null, Google hid them because the numbers are small, so nobody can be picked out. Say they're hidden, never that there were none." } : {}),
           ...(answer.missing.length > 0 || listed.live ? asked : {}),
           link: linkTo("visits", { view }),
         };
@@ -882,7 +890,7 @@ export const googleAnalyticsLiveInternal = internalAction({
         ? answer.kinds.map((kind) => {
           const usualShare = usual?.kindShares.find((one) => one.kind === kind.kind)?.share;
           return {
-            classification: kind.kind === NOT_SORTED_KIND ? "Not sorted yet" : kind.kind === SHOP_PAGES_KIND ? "Search and basket" : kind.name ?? kind.kind,
+            classification: kind.kind === NOT_SORTED_KIND ? "Unclassified" : kind.kind === SHOP_PAGES_KIND ? "Search and basket" : kind.name ?? kind.kind,
             views: kind.views,
             pages: kind.pages,
             sharePercentNow: answer.views > 0 ? Math.round((1000 * kind.views) / answer.views) / 10 : 0,

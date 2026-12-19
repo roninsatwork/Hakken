@@ -714,6 +714,13 @@ export const listCallsForCompany = adminQuery({
         v.literal("FAILED")
       )
     ),
+    // A tick list of statuses (Calls' Show filter, 17 December 2026); `status` stays for one.
+    statuses: v.optional(v.array(v.union(
+      v.literal("RINGING"),
+      v.literal("IN_PROGRESS"),
+      v.literal("COMPLETED"),
+      v.literal("FAILED")
+    ))),
   },
   returns: governanceShapes.callListShape,
   handler: async (ctx, args) => {
@@ -736,8 +743,9 @@ export const listCallsForCompany = adminQuery({
         .order("desc")
         .paginate(args.paginationOpts);
 
-    const filtered = args.status
-      ? page.page.filter((call) => call.status === args.status)
+    const wanted = args.statuses ?? (args.status ? [args.status] : null);
+    const filtered = wanted
+      ? page.page.filter((call) => (wanted as string[]).includes(call.status))
       : page.page;
 
     return {

@@ -1,3 +1,5 @@
+import { isPicked, picksValidator } from "./utils/picks";
+import { NO_CATEGORY, productCategoryOf } from "./utils/productCategories";
 import { v, type ObjectType } from "convex/values";
 import type { QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
@@ -14,6 +16,7 @@ import { productsSees } from "./utils/sees/analyticsProducts";
 import { connectionOf, readFor, type Held } from "./googleAnalyticsRows";
 import { decodePages } from "./holdPageRefs";
 import { AUTOMATIC_EVENTS, shopChoiceOf } from "./googleAnalyticsShopSteps";
+import { DOWNLOAD_PART } from "./googleAnalyticsReads";
 
 /**
  * What Products reads (docs/plans/active/products-screen-4-plan-2026-11-02.md, phase 2; drawn as board 4 of the
@@ -138,6 +141,8 @@ export const analyticsProducts = moduleQuery({
     /** Products put in a basket and none bought: how many, of how many added, and the period before's. */
     neverBought: v.object({ count: v.number(), of: v.number(), countBefore: v.union(v.number(), v.null()) }),
     categories: v.array(v.string()),
+    /** Whether any product has no category, for the menu to offer them. */
+    uncategorised: v.boolean(),
     seen: seenValidator,
   })),
   handler: async (ctx, args) => await readProducts(ctx, args),
@@ -152,7 +157,7 @@ export async function readProducts(ctx: SiteReader, args: ObjectType<typeof anal
   if (!connection?.newestDay) return null;
   const none = {
     shop: false, preparing: false, missing: [], events: [], choice: { steps: [], sale: null, saved: false },
-    journey: { steps: [], sale: null }, neverBought: { count: 0, of: 0, countBefore: null }, categories: [], seen: { says: [], steps: [] },
+    journey: { steps: [], sale: null }, neverBought: { count: 0, of: 0, countBefore: null }, categories: [], uncategorised: false, seen: { says: [], steps: [] },
   };
   if (!isShop(connection)) return none;
   const eventsList = await readFor(ctx, holdId, "event", args.period, "NOW", args.device, undefined, country);
@@ -188,6 +193,7 @@ export async function readProducts(ctx: SiteReader, args: ObjectType<typeof anal
     journey,
     neverBought,
     categories: categoriesOf(products.rows),
+    uncategorised: products.rows.some((row) => productCategoryOf(row) === NO_CATEGORY),
     seen: missing.length === 0 && !products.preparing
       ? productsSees(journey, products.rows.map((row) => shownOf(row, total)))
       : { says: [], steps: [] },
@@ -196,7 +202,7 @@ export async function readProducts(ctx: SiteReader, args: ObjectType<typeof anal
 
 /** The shop's own categories, named; Google's "(not set)" and the like left out. */
 function categoriesOf(rows: readonly ProductRow[]): string[] {
-  return [...new Set(rows.map((row) => row.category).filter((category) => category && !/^\(.*\)$/.test(category)))].sort();
+  return [...new Set(rows.map(productCategoryOf).filter((category) => category !== NO_CATEGORY))].sort();
 }
 
 // ---------------------------------------------------------------------------
@@ -206,7 +212,7 @@ function categoriesOf(rows: readonly ProductRow[]): string[] {
 /** Each view's bars: ten products, picked from the whole list. */
 const CHART_ROWS = 10;
 
-const chartArgs = { ...filterArgs, category: v.optional(v.string()) };
+const chartArgs = { ...filterArgs, category: picksValidator };
 
 /** The products chart's four views (board "The products chart, ready to reuse"), for one category or all. */
 export const analyticsProductChart = moduleQuery({
@@ -236,7 +242,7 @@ export async function productChart(ctx: Reader, hold: Doc<"companyWebsites">, ar
   if (!connection?.newestDay || !isShop(connection)) return empty;
   const products = await productsOf(ctx, hold._id, args, country);
   const total = itemsBoughtIn(products.rows);
-  const inCategory = (row: ProductRow) => args.category === undefined || row.category === args.category;
+  const inCategory = (row: ProductRow) => isPicked(args.category, productCategoryOf(row));
   const now = products.rows.filter(inCategory).map((row) => shownOf(row, total));
   const gone = products.gone.filter(inCategory).map((row) => shownOf(row, total));
   const top = (rows: readonly Shown[], figure: (row: Shown) => number) => rows
@@ -265,14 +271,19 @@ const SHOWN_SORTS: ListSorts<Shown, "name" | "itemsBought" | "share" | "itemsAdd
   itemsAdded: { value: (row) => row.itemsAdded, first: "desc" },
 };
 
+/** What became of a product in the dates: between them these cover every row. */
+const PRODUCT_KINDS = ["selling", "notBought", "looked"] as const;
+const productKindValidator = v.union(...PRODUCT_KINDS.map((kind) => v.literal(kind)));
+const productKindOf = (row: ProductRow): (typeof PRODUCT_KINDS)[number] => (row.bought > 0 ? "selling" : row.basket > 0 ? "notBought" : "looked");
+
 const listArgs = {
   ...filterArgs,
   /** Products, or the shop's categories added up. */
   view: v.optional(v.union(v.literal("products"), v.literal("categories"))),
-  /** Every product, those that sold, or those added and never bought. */
-  show: v.optional(v.union(v.literal("all"), v.literal("selling"), v.literal("notBought"))),
-  /** Only one category's products. */
-  category: v.optional(v.string()),
+  /** Only the products that sold, those added and never bought, or those only looked at: every one, left out. */
+  show: v.optional(v.union(v.literal("all"), productKindValidator, v.array(productKindValidator))),
+  /** Only these categories' products. */
+  category: picksValidator,
   q: v.optional(v.string()),
   sort: v.optional(v.union(...(Object.keys(SHOWN_SORTS) as (keyof typeof SHOWN_SORTS)[]).map((key) => v.literal(key)))),
   direction: sortDirectionArg,
@@ -286,9 +297,8 @@ export async function shownProductList(ctx: Reader, hold: Doc<"companyWebsites">
   const products = await productsOf(ctx, hold._id, args, country);
   const total = itemsBoughtIn(products.rows);
   const matches = wordStartMatcher(args.q);
-  const show = args.show ?? "all";
-  const kept = products.rows.filter((row) => (args.category === undefined || row.category === args.category)
-    && (show === "all" || (show === "selling" ? row.bought > 0 : row.basket > 0 && row.bought === 0)));
+  const show = args.show === "all" ? undefined : args.show;
+  const kept = products.rows.filter((row) => isPicked(args.category, productCategoryOf(row)) && isPicked(show, productKindOf(row)));
   const shown = args.view === "categories" ? categoriesAddedUp(kept, total) : kept.map((row) => shownOf(row, total));
   const rows = shown
     .filter((row) => !matches || matches(row.name))
@@ -300,7 +310,7 @@ export async function shownProductList(ctx: Reader, hold: Doc<"companyWebsites">
 function categoriesAddedUp(rows: readonly ProductRow[], total: number): Shown[] {
   const byCategory = new Map<string, Shown>();
   for (const row of rows) {
-    const name = row.category && !/^\(.*\)$/.test(row.category) ? row.category : "(not set)";
+    const name = productCategoryOf(row);
     const held = byCategory.get(name) ?? { key: name, name, category: "", itemsBought: 0, itemsAdded: 0, itemsLeft: 0, itemsBoughtBefore: row.boughtBefore === null ? null : 0, share: 0 };
     held.itemsBought += row.bought;
     held.itemsAdded += row.basket;
@@ -337,14 +347,20 @@ export async function readProductList(ctx: SiteReader, args: ObjectType<typeof l
   return { ...pageOfList(list.rows, page, size), cut: null, live: list.live, preparing: list.preparing };
 }
 
-/** Every product or category, in the order on screen: its download. */
+/**
+ * One part of the products' or categories' download, in the order on screen, and how many the whole list holds: the browser
+ * asks for each in turn (`readListInParts`), as All pages' does. One answer holds 8,192 rows at most, and a shop of 13,021
+ * products sold in a year got no file at all (18 December 2026).
+ */
 export const analyticsProductListAll = moduleQuery({
   module: MENU_FEATURES.googleAnalytics,
-  args: listArgs,
-  returns: v.object({ rows: v.array(shownValidator) }),
-  handler: async (ctx, args) => {
+  args: { ...listArgs, part: v.number() },
+  returns: v.object({ rows: v.array(shownValidator), total: v.number() }),
+  handler: async (ctx, { part, ...args }) => {
     const site = await requireMySite(ctx, args.siteId);
-    return { rows: (await shownProductList(ctx, site.hold, args)).rows };
+    const { rows } = await shownProductList(ctx, site.hold, args);
+    const start = Math.max(0, Math.floor(part)) * DOWNLOAD_PART;
+    return { rows: rows.slice(start, start + DOWNLOAD_PART), total: rows.length };
   },
 });
 

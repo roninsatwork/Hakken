@@ -3,6 +3,7 @@ import { Handle, Position, NodeProps, Node } from '@xyflow/react';
 import Image from 'next/image';
 import { Bot } from 'lucide-react';
 import { cn } from '@/src/ui/lib/utils';
+import { HANDLE_IN, HANDLE_OUT, NODE_TAG } from './nodeLooks';
 import { useTranslations } from 'next-intl';
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
@@ -64,31 +65,32 @@ export const AgentNode = memo(({ data, isConnectable, selected }: NodeProps<Agen
   }
 
   return (
+    // A step is one of the canvas's own marks: square, in a thin line (the new look, docs/design-system).
     <div className={cn(
-      "w-[260px] rounded-[16px] border backdrop-blur-2xl bg-sidebar/80 shadow-2xl transition-all duration-200",
-      selected ? "border-brand/50 shadow-brand/10" : "border-border-dim/50 hover:border-border-dim"
+      "w-[260px] border bg-background transition-colors duration-200",
+      selected ? "border-brand/50" : "border-line hover:border-line-control"
     )}>
       {/* Dynamic Target Handle for inputs */}
       <Handle
         type="target"
         position={Position.Left}
         isConnectable={isConnectable}
-        className="!w-5 !h-5 !bg-card !border-[4px] !border-border-dim !rounded-full !-ml-[10px] transition-transform hover:scale-125"
+        className={HANDLE_IN}
       />
 
       <div className="flex flex-col">
         {/* Header */}
-        <div className="flex items-center gap-3 p-3 border-b border-border-dim/30">
+        <div className="flex items-center gap-3 p-3 border-b border-line-faint">
           {data.avatar ? (
-            <Image src={data.avatar} alt={t('avatarAlt')} width={32} height={32} unoptimized className="w-8 h-8 rounded-full border border-border-dim object-cover" />
+            <Image src={data.avatar} alt={t('avatarAlt')} width={32} height={32} unoptimized className="w-8 h-8 border border-line object-cover" />
           ) : (
-            <div className="w-8 h-8 rounded-full bg-card border border-border-dim flex items-center justify-center text-foreground">
+            <div className="w-8 h-8 border border-line flex items-center justify-center text-foreground">
               <Bot className="w-4 h-4 text-brand" />
             </div>
           )}
           <div className="flex flex-col flex-1 min-w-0">
             <span className="font-semibold text-[13px] text-foreground truncate">{data.label}</span>
-            <span className="text-[11px] tracking-wide text-muted font-mono truncate">
+            <span className="text-[12px] text-secondary truncate">
               {displayModelName || t('agent')}
             </span>
           </div>
@@ -98,10 +100,10 @@ export const AgentNode = memo(({ data, isConnectable, selected }: NodeProps<Agen
         <div className="p-3 flex flex-col gap-3">
           {inputProps.length > 0 && (
             <div className="flex flex-col gap-1">
-              <span className="text-[10px] font-medium text-secondary uppercase tracking-widest">{t('inputs')}</span>
+              <span className="text-[10px] font-medium text-secondary uppercase tracking-[0.08em]">{t('inputs')}</span>
               <div className="flex flex-wrap gap-1">
                 {inputProps.map(prop => (
-                  <span key={prop} className="px-1.5 py-0.5 rounded-[4px] bg-background border border-border-dim text-[10px] font-mono text-muted">
+                  <span key={prop} className={`${NODE_TAG} text-secondary`}>
                     {prop}
                   </span>
                 ))}
@@ -111,10 +113,10 @@ export const AgentNode = memo(({ data, isConnectable, selected }: NodeProps<Agen
 
           {outputProps.length > 0 && (
             <div className="flex flex-col gap-1">
-              <span className="text-[10px] font-medium text-secondary uppercase tracking-widest">{t('outputs')}</span>
+              <span className="text-[10px] font-medium text-secondary uppercase tracking-[0.08em]">{t('outputs')}</span>
               <div className="flex flex-wrap gap-1">
                 {outputProps.map(prop => (
-                  <span key={prop} className="px-1.5 py-0.5 rounded-[4px] bg-brand/10 border border-brand/20 text-[10px] font-mono text-brand/80">
+                  <span key={prop} className={`${NODE_TAG} text-brand`}>
                     {prop}
                   </span>
                 ))}
@@ -129,24 +131,24 @@ export const AgentNode = memo(({ data, isConnectable, selected }: NodeProps<Agen
           )}
           {skillNames.length ? (
             <div className="flex flex-col gap-1">
-              <span className="text-[10px] font-medium text-secondary uppercase tracking-widest">{t('skills')}</span>
+              <span className="text-[10px] font-medium text-secondary uppercase tracking-[0.08em]">{t('skills')}</span>
               <div className="flex flex-wrap gap-1">
                 {skillNames.slice(0, 3).map((name) => (
-                  <span key={name} className="px-1.5 py-0.5 rounded-[4px] bg-emerald-500/10 border border-emerald-500/20 text-[10px] font-mono text-emerald-300">
+                  <span key={name} className="border border-line px-1.5 py-0.5 text-[11px] text-success">
                     {name}
                   </span>
                 ))}
                 {skillNames.length > 3 ? (
-                  <span className="px-1.5 py-0.5 rounded-[4px] bg-background border border-border-dim text-[10px] font-mono text-muted">
+                  <span className={`${NODE_TAG} text-secondary`}>
                     +{skillNames.length - 3}
                   </span>
                 ) : null}
               </div>
             </div>
           ) : skillCount ? (
-            <div className="flex items-center justify-between rounded-[6px] border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[10px] font-mono text-emerald-300">
+            <div className="flex items-center justify-between border border-line px-2 py-1 text-[11px] text-success">
               <span>{t('skills')}</span>
-              <span>{skillCount}</span>
+              <span className="font-mono">{skillCount}</span>
             </div>
           ) : null}
         </div>
@@ -157,7 +159,7 @@ export const AgentNode = memo(({ data, isConnectable, selected }: NodeProps<Agen
         type="source"
         position={Position.Right}
         isConnectable={isConnectable}
-        className="!w-5 !h-5 !bg-brand/80 !border-[4px] !border-brand/50 !rounded-full !-mr-[10px] shadow-[0_0_12px_rgba(var(--brand),0.6)] transition-transform hover:scale-125"
+        className={HANDLE_OUT}
       />
     </div>
   );

@@ -29,6 +29,7 @@ import {
   useSearchConsoleStatus,
   type SearchConsolePageId,
 } from "../_components/useSearchConsole";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * One website in the Search Console section: its header, the switch between
@@ -55,7 +56,7 @@ export default function SearchConsoleSiteLayout({ children }: { children: React.
     return (
       <>
         <Header />
-        <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+        <LoadingBlock className="h-24" />
       </>
     );
   }
@@ -80,10 +81,11 @@ export default function SearchConsoleSiteLayout({ children }: { children: React.
   const state = !connection || connection.status === "CONNECTING" ? "NOT_CONNECTED" : connection.status;
 
   return (
-    // A website whose days begin this month opens on This month until the 1st (agreed 2026-10-20).
-    <OpeningPeriodContext.Provider value={openingPeriod(connection?.daysFrom, ukDay())}>
+    // This month on every screen, once Google has sent a day of it (Anthony, 17 December 2026); before, Last month, or This
+    // month for a website whose days begin this month (agreed 2026-10-20).
+    <OpeningPeriodContext.Provider value={openingPeriod(connection?.newestDay, connection?.daysFrom, ukDay())}>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <DetailHeader
           layout="compact"
           back={{ label: t("back"), href: `/app/search-console${sharedSiteQuery(params)}` }}

@@ -224,6 +224,11 @@ export type ReportAsk = {
    * website's home country being collected (google-analytics-plan.md §18.6.1).
    */
   countries?: string[];
+  /**
+   * Only what visits that started on one of these landing pages did on any other page: asked by landing page, the visits
+   * that saw another page, each once, however they got there (Funnel's Left; 18 December 2026).
+   */
+  sawAnother?: string[];
 };
 
 export type ReportRow = { keys: string[]; values: number[] };
@@ -278,6 +283,12 @@ export function referrerPattern(hosts: readonly string[]): string {
   return `https?://(${escaped.join("|")})([/:?#].*)?`;
 }
 
+/** A page's address with and without its last slash; the home page has one spelling. */
+function bothSpellings(path: string): string[] {
+  const bare = path.replace(/\/+$/, "");
+  return bare === "" ? ["/"] : [bare, `${bare}/`];
+}
+
 function filterOf(ask: ReportAsk) {
   const filters: unknown[] = [];
   if (ask.hostNames?.length) {
@@ -297,6 +308,13 @@ function filterOf(ask: ReportAsk) {
   }
   if (ask.countries?.length) {
     filters.push({ filter: { fieldName: "countryId", inListFilter: { values: ask.countries, caseSensitive: false } } });
+  }
+  if (ask.sawAnother?.length) {
+    // Each landing page beside its own address, with and without its slash: Google names a landing page without it.
+    filters.push({ orGroup: { expressions: ask.sawAnother.map((landing) => ({ andGroup: { expressions: [
+      { filter: { fieldName: "landingPage", stringFilter: { matchType: "EXACT", value: landing, caseSensitive: true } } },
+      { notExpression: { filter: { fieldName: "pagePath", inListFilter: { values: bothSpellings(landing), caseSensitive: false } } } },
+    ] } })) } });
   }
   if (filters.length === 0) return undefined;
   return filters.length === 1 ? filters[0] : { andGroup: { expressions: filters } };
@@ -428,7 +446,7 @@ export async function runFunnelReport(
   accessToken: string,
   property: string,
   ask: FunnelAsk,
-): Promise<{ ok: true; did: number; then: number; narrowed?: true } | GoogleFailure> {
+): Promise<{ ok: true; did: number; then: number; narrowed?: true; quota: QuotaLeft | null } | GoogleFailure> {
   // With conversion addresses, each step holds to its own addresses and the whole funnel to none.
   const apart = ask.thenHostNames !== undefined && ask.hostNames !== undefined && ask.hostNames.length > 0;
   const answer = await askFunnelOnce(accessToken, property, ask, apart);
@@ -442,7 +460,7 @@ export async function runFunnelReport(
 }
 
 /** One funnel ask of Google: each step held to its own addresses (`apart`), or the whole funnel to the website's. */
-async function askFunnelOnce(accessToken: string, property: string, ask: FunnelAsk, apart: boolean): Promise<{ ok: true; did: number; then: number } | GoogleFailure> {
+async function askFunnelOnce(accessToken: string, property: string, ask: FunnelAsk, apart: boolean): Promise<{ ok: true; did: number; then: number; quota: QuotaLeft | null } | GoogleFailure> {
   const filter = filterOf({ ...ask, ...(apart ? { hostNames: undefined } : {}), dimensions: [], metrics: [] });
   const then = ask.then.length === 1 ? eventStep(ask.then[0]) : { orGroup: { expressions: ask.then.map(eventStep) } };
   const answer = await callGoogle(`${FUNNEL}/${property}:runFunnelReport`, accessToken, {
@@ -458,15 +476,18 @@ async function askFunnelOnce(accessToken: string, property: string, ask: FunnelA
       ],
     },
     ...(filter ? { dimensionFilter: filter } : {}),
+    // Google counts funnels in an allowance of their own, apart from every other report's, and says what's left of it.
+    returnPropertyQuota: true,
   });
   if (!answer.ok) return answer;
+  const quota = quotaLeftOf((answer.json as { propertyQuota?: Record<string, QuotaStatus | undefined> }).propertyQuota);
   const table = (answer.json as { funnelTable?: { rows?: { dimensionValues?: { value?: string }[]; metricValues?: { value?: string }[] }[] } }).funnelTable;
   // Each step's row is named by its number and name ("1. did"); its first figure is the people who reached it.
   const people = (step: string) => {
     const row = (table?.rows ?? []).find((one) => (one.dimensionValues?.[0]?.value ?? "").endsWith(step));
     return Number(row?.metricValues?.[0]?.value ?? 0) || 0;
   };
-  return { ok: true, did: people("did"), then: people("then") };
+  return { ok: true, did: people("did"), then: people("then"), quota };
 }
 
 export type SiteAddresses = {

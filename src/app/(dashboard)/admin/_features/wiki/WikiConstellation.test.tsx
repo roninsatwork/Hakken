@@ -60,9 +60,9 @@ describe("WikiConstellation", () => {
     for (const name of ["aiPages.map.zoomIn", "aiPages.map.zoomOut", "aiPages.map.zoomReset"]) {
       expect(screen.getByRole("button", { name })).toBeTruthy();
     }
-    const turn = screen.getByRole("button", { name: "aiPages.map.turnStop" });
-    fireEvent.click(turn);
-    expect(screen.getByRole("button", { name: "aiPages.map.turnStart" })).toBeTruthy();
+    // It opens still, and turns only when asked (19 December 2026).
+    fireEvent.click(screen.getByRole("button", { name: "aiPages.map.turnStart" }));
+    expect(screen.getByRole("button", { name: "aiPages.map.turnStop" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "aiPages.map.grow" }));
     expect((screen.getByRole("button", { name: "aiPages.map.growing" }) as HTMLButtonElement).disabled).toBe(true);
@@ -81,7 +81,7 @@ describe("WikiConstellation", () => {
     expect(screen.queryByRole("complementary")).toBeNull();
   });
 
-  it("leaves a plain scroll to the page, and flies only with Ctrl or ⌘ held", () => {
+  it("leaves a plain scroll to the page until the map is clicked, and zooms with Ctrl or ⌘ held either way", () => {
     render(<WikiConstellation constellation={constellation} basePath="/admin/ai/knowledge" />);
     const canvas = screen.getByRole("img");
     const plain = new WheelEvent("wheel", { deltaY: 100, bubbles: true, cancelable: true });
@@ -96,6 +96,20 @@ describe("WikiConstellation", () => {
       canvas.dispatchEvent(held);
     });
     expect(held.defaultPrevented).toBe(true);
+
+    const scroll = () => {
+      const event = new WheelEvent("wheel", { deltaY: -100, bubbles: true, cancelable: true });
+      act(() => {
+        canvas.dispatchEvent(event);
+      });
+      return event.defaultPrevented;
+    };
+    fireEvent.pointerDown(canvas);
+    fireEvent.pointerUp(canvas);
+    expect(scroll()).toBe(true);
+    // Off the map, the page scrolls again.
+    fireEvent.pointerLeave(canvas.parentElement!);
+    expect(scroll()).toBe(false);
   });
 
   it("fills the window from beside + and −, and Esc brings it back", () => {

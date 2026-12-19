@@ -355,7 +355,7 @@ export const visitorMapValidator = v.union(v.null(), v.object({
     visits: v.number(),
     cells: v.array(v.object({ visits: v.number(), conversions: v.number() })),
     /** The classification most of the group's visits started on, and its share; null with none. */
-    lands: v.union(v.null(), v.object({ kind: v.string(), share: v.number() })),
+    lands: v.union(v.null(), v.object({ kind: v.string(), share: v.number(), visits: v.optional(v.number()) })),
   })),
 }));
 
@@ -372,19 +372,20 @@ export const analyticsVisitorMap = moduleQuery({
   handler: async (ctx, args) => await readVisitorMap(ctx, args),
 });
 
-export async function readVisitorMap(ctx: SiteReader, args: ObjectType<typeof visitorMapArgs>) {
+type LandingCell = { visits: number; conversions: number };
+
+/** A list's groups with the classifications their visits started on: null with no Google Analytics, and no groups while the list isn't kept yet. */
+async function landingGroups(ctx: SiteReader, args: ObjectType<typeof visitorMapArgs>) {
   const site = await requireMySite(ctx, args.siteId);
   const holdId = site.hold._id;
   const country = await keptCountry(ctx, site.hold, args.country);
   const connection = await connectionOf(ctx, holdId);
   if (!connection?.newestDay) return null;
   const source = SOURCE[args.list];
-  const empty = { collecting: true, thresholded: false, conversions: false, kinds: [], rows: [] };
   const counted = countedOf(connection);
-  type Cell = { visits: number; conversions: number };
   // Each landing page's visits and conversions by group, read a part at a time with only those figures: a year of
   // landing pages read whole as rows ran this out of memory (ask-hakken-every-chart-page-plan-2026-11-03.md).
-  const byPage = new Map<string, Map<string, Cell>>();
+  const byPage = new Map<string, Map<string, LandingCell>>();
   const held = await eachSlotRow(ctx, holdId, slotKey(source.list, args.period, "NOW", args.device, country), counted.map((event) => event.eventName), (key, visits, times) => {
     const { channel: page, source: rest } = splitChannelKey(key);
     const group = visitorGroupOf(rest.split(PAGE_FACT_JOIN)[source.part] ?? "");
@@ -393,10 +394,10 @@ export async function readVisitorMap(ctx: SiteReader, args: ObjectType<typeof vi
     cell.visits += visits;
     cell.conversions += times;
   });
-  if (!held) return empty;
+  if (!held) return { held: null };
   const kinds = await kindsFor(ctx, holdId);
   const addresses = await addressesOf(ctx, holdId, [...byPage.keys()]);
-  const groups = new Map<string, Map<string, Cell>>();
+  const groups = new Map<string, Map<string, LandingCell>>();
   const kindVisits = new Map<string, number>();
   for (const [page, byGroup] of byPage) {
     const kind = kinds.kindOf(addresses.get(page) ?? page);
@@ -408,8 +409,41 @@ export async function readVisitorMap(ctx: SiteReader, args: ObjectType<typeof vi
       kindVisits.set(kind, (kindVisits.get(kind) ?? 0) + own.visits);
     }
   }
+  return { held, kinds, groups, kindVisits, conversions: source.list !== "landingInterest" };
+}
+
+const visitsOf = (byKind: ReadonlyMap<string, LandingCell>) => [...byKind.values()].reduce((sum, cell) => sum + cell.visits, 0);
+
+/**
+ * The classification most of a group's visits started on, and its share of those whose first page is known: "No page recorded"
+ * is never where people land. Its visits too, so a count said beside the share is the one counted (17 December 2026).
+ */
+function landsOf(byKind: ReadonlyMap<string, LandingCell>): { kind: string; share: number; visits: number } | null {
+  const [most] = [...byKind.entries()].filter(([kind, cell]) => kind !== NO_PAGE_KIND && cell.visits > 0).sort((left, right) => right[1].visits - left[1].visits);
+  if (!most) return null;
+  return { kind: most[0], share: most[1].visits / (visitsOf(byKind) - (byKind.get(NO_PAGE_KIND)?.visits ?? 0)), visits: most[1].visits };
+}
+
+/**
+ * Where every group of a list lands most, however small, for its row and its own page. The grid draws only the biggest eight,
+ * and from the ninth browser down a group's page said no page was recorded (18 December 2026).
+ */
+export async function readVisitorLands(ctx: SiteReader, args: ObjectType<typeof visitorMapArgs>) {
+  const landed = await landingGroups(ctx, args);
+  if (!landed?.held) return null;
+  return new Map([...landed.groups].flatMap(([group, byKind]) => {
+    const lands = landsOf(byKind);
+    return lands ? [[group, { ...lands, name: landed.kinds.nameOf(lands.kind) }] as const] : [];
+  }));
+}
+
+export async function readVisitorMap(ctx: SiteReader, args: ObjectType<typeof visitorMapArgs>) {
+  const landed = await landingGroups(ctx, args);
+  if (!landed) return null;
+  if (!landed.held) return { collecting: true, thresholded: false, conversions: false, kinds: [], rows: [] };
+  const { held, kinds, groups, kindVisits } = landed;
+  type Cell = LandingCell;
   const { shown, rest } = rankKinds(kindVisits, MAP_KINDS);
-  const visitsOf = (byKind: ReadonlyMap<string, Cell>) => [...byKind.values()].reduce((sum, cell) => sum + cell.visits, 0);
   // The biggest groups, the rest — and the folded rows past a page's twenty — as Everything else.
   const ranked = [...groups.entries()].filter(([group]) => group !== OTHER_ROWS).sort((left, right) => visitsOf(right[1]) - visitsOf(left[1]) || left[0].localeCompare(right[0]));
   const top = ranked.slice(0, MAP_GROUPS);
@@ -429,18 +463,17 @@ export async function readVisitorMap(ctx: SiteReader, args: ObjectType<typeof vi
       const others = [...byKind.entries()].filter(([own]) => rest.has(own));
       return { visits: others.reduce((sum, [, cell]) => sum + cell.visits, 0), conversions: others.reduce((sum, [, cell]) => sum + cell.conversions, 0) };
     };
-    const most = [...byKind.entries()].sort((left, right) => right[1].visits - left[1].visits)[0];
     return {
       key,
       visits,
       cells: shown.map(cellOf),
-      lands: most && visits > 0 ? { kind: most[0], share: most[1].visits / visits } : null,
+      lands: landsOf(byKind),
     };
   }).filter((row) => row.visits > 0);
   return {
     collecting: false,
     thresholded: held.thresholded,
-    conversions: source.list !== "landingInterest",
+    conversions: landed.conversions,
     kinds: shown.map((kind) => ({ kind, name: kinds.nameOf(kind) })),
     rows,
   };

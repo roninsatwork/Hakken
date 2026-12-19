@@ -34,6 +34,7 @@ import { useSiteParam, useSiteSearch } from "../../../../_components/useSitePara
 import { useSiteSortedList, type SiteSortColumns } from "../../../../_components/useSiteSort";
 import { FigureCell, ratingText } from "../../_components/LocalParts";
 import { useActivityWords, type ActivityLine } from "../../_components/profileDetails";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 type Prompt = { key: string; question: string; platform: "google" | "chatgpt"; it: number | null; you: number | null; href: string };
 type Review = { id: string; day: string; stars: number; replied: boolean };
@@ -155,7 +156,7 @@ export default function OneBusinessPage() {
   const yearMeasures = (data?.watched ? ["posts", "reviews", "newReviews", "rating", "photos"] : ["inPack", "average"]).map((key) => ({ key, name: t(`yearMeasures.${key}`) }));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={icon}
@@ -183,7 +184,7 @@ export default function OneBusinessPage() {
       <SiteSees screen="business" seen={data?.seen} data={businessSees(data, ukDay(), { you: site?.host ?? "" })} />
 
       {data === undefined || !f ? (
-        <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" aria-label={tr("loading")} />
+        <LoadingBlock className="h-40" label={tr("loading")} />
       ) : (
         <>
           {data.watched ? (
@@ -200,7 +201,6 @@ export default function OneBusinessPage() {
               <Figure label={t("figures.reviews")} value={f.reviews === null ? "–" : formatNumber(f.reviews)} detail={yours(f.reviewsYou === null ? null : formatNumber(f.reviewsYou))} />
               <Figure
                 label={t("figures.localPack")}
-                emphasis
                 value={t("figures.localPackOf", { count: data.map.filter((row) => row.it !== null && row.it <= 3).length, of: data.map.length })}
                 detail={<span className="text-muted">{t("figures.localPackDetail")}</span>}
               />

@@ -41,7 +41,7 @@ export async function sendChartReport(
   // The conversion it was about is no longer counted: nothing true to send.
   if (eventAt === -1) return "GONE";
   const before = await readPeriodBeforeChart(reader, common).catch(() => null);
-  const figures = chartReportFigures(read.points, before?.held ? before.points : null, measure, eventAt);
+  const figures = chartReportFigures(read.points, before?.held ? [...before.points, ...before.beyond] : null, measure, eventAt);
 
   const owner = await ctx.db.get(task.userId);
   if (!owner || getActiveCompanyId(owner) !== task.companyId) return "GONE";

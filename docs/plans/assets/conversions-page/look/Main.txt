@@ -7,21 +7,25 @@ figures
   figure: Contact form sent
   figure: Conversion rate
   figure: Phone number clicked
-chart-card: Visits it took for one contact form sent, day by day
+chart-card
+  section-bar: Visits it took for one contact form sent, day by day
   filter: Conversion
   filter: Show
   filter: Compare
+  filter: Google updates
 conversions-over-time
-chart-card: Conversions by classification, channel, device or country
+chart-card
+  section-bar: Conversions by classification, channel, device or country
   filter: Count
   filter: Columns
   filter: Compare
 conversions-map
   channel-map
-table: Event | Conversions | Visits | Change
-  table-bar
-    download: Download CSV
-  table-controls
-    search: Find an event…
+section-bar: What counts as a conversion
+table-download
+  download: Download CSV
+table-controls
+  search: Find an event…
+table: Event | Conversions | Times | Change
   table-footer
     select: Rows per page

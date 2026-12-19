@@ -69,7 +69,7 @@ describe("Auto Setup's page", () => {
     render(<AutoSetupScreen companyId={COMPANY} />);
 
     expect(screen.getByRole("button", { name: "Working: 0 of 9 done" })).toBeDisabled();
-    expect(noticeText()).toContain("Auto Setup is working: 0 of 9 websites done.");
+    expect(noticeText()).toContain("Auto Setup is working. 0 of 9 websites done.");
     expect(noticeText()).toContain("Now: looking up wolseyhalloxford.org.uk's Google rankings (3 of 8).");
     // Still on its first website, the bar has moved: 6 of its 16 pieces of work are done.
     const bar = screen.getAllByRole("status")[0].querySelector("[aria-hidden] > span") as HTMLElement;

@@ -1,5 +1,10 @@
 "use client";
 
+import { DatedChart } from "@/src/ui/components/charts/DatedChart";
+import { ColumnUpdates } from "@/src/ui/components/charts/GoogleUpdateMarkers";
+import { countLine, daysHere, together } from "@/src/ui/components/charts/ChartUpdates";
+import { useElementWidth } from "@/src/hooks/useElementWidth";
+import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { useMemo, useState } from "react";
 import { useQuery, usePaginatedQuery } from "convex/react";
 import { formatCurrencyUsd } from "@/src/lib/currency";
@@ -28,6 +33,10 @@ import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { toneForStatus } from "@/src/ui/components/screens/statusTone";
 import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { MENU_PANEL } from "@/src/ui/components/screens/ControlFace";
+import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { Select } from "@/src/ui/components/screens/Select";
 import { useNow } from "@/src/hooks/useNow";
 import { FAILED_HATCH } from "../../_lib/observabilityStyles";
 
@@ -80,7 +89,7 @@ function DecisionsPanel({ agentId, lookbackDays }: { agentId: Id<"agents">; look
   return (
     <section
       aria-label={t("aria")}
-      className="border border-border-dim rounded-[14px] bg-card px-5 py-4 flex flex-col gap-1"
+      className="border border-line px-5 py-4 flex flex-col gap-1"
     >
       <h3 className="text-[14px] font-semibold text-foreground tracking-tight">{t("title")}</h3>
       <p className="text-[12.5px] text-foreground">{t("line", { ran: summary.ran })}</p>
@@ -135,36 +144,26 @@ export default function AgentObservabilityPage() {
   }
 
   const hasHistory = analytics.totals.runs > 0;
+  // The chart only shows with more than one day of activity, so the parts after it count on from wherever it left off.
+  const showsChart = analytics.dailySeries.filter((day) => day.total > 0).length > 1;
+  const firstAfterChart = showsChart ? 2 : 1;
 
   return (
     <div className="flex flex-col gap-6 w-full pb-12 animate-in fade-in slide-in-from-bottom-2 duration-300">
       <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div>
-          <h2 className="text-[19px] font-semibold text-foreground tracking-tight">
-            {t("title")}
-          </h2>
-          <p className="text-[13px] text-secondary mt-1 max-w-3xl">
-            {t("description")}
-          </p>
-        </div>
+        <PageHeader icon={null} title={t("title")} description={t("description")} />
 
-        <div className="flex gap-1 bg-white/[0.02] border border-border-dim rounded-[10px] p-1 self-start">
+        {/* A drop-down, never a row of buttons that switches the view (AGENTS.md, "No view switches"). */}
+        <Select
+          value={lookbackDays}
+          onChange={(next) => setLookbackDays(Number(next))}
+          className="self-start"
+          chip={{ label: t("rangeLabel"), choice: t(RANGES.find((range) => range.days === lookbackDays)?.labelKey ?? "ranges.week"), changed: false }}
+        >
           {RANGES.map((range) => (
-            /* Raw: segmented range picker — the active option swaps its colours; no kit variant is stateful. */
-            <button
-              key={range.days}
-              type="button"
-              onClick={() => setLookbackDays(range.days)}
-              className={`px-3 py-1.5 rounded-[7px] text-[12px] transition-all ${
-                lookbackDays === range.days
-                  ? "bg-card text-foreground border border-border-dim"
-                  : "text-secondary hover:text-foreground"
-              }`}
-            >
-              {t(range.labelKey)}
-            </button>
+            <option key={range.days} value={range.days}>{t(range.labelKey)}</option>
           ))}
-        </div>
+        </Select>
       </div>
 
       <DecisionsPanel agentId={agentId} lookbackDays={lookbackDays} />
@@ -173,11 +172,11 @@ export default function AgentObservabilityPage() {
         <EmptyHistory />
       ) : (
         <>
-          <Vitals analytics={analytics} />
+          <Vitals analytics={analytics} days={lookbackDays} />
           {/* A week-long chart needs more than one day of activity to say
               anything. Below that it is a single bar in an empty grid. */}
-          {analytics.dailySeries.filter((day) => day.total > 0).length > 1 && (
-            <ActivityChart analytics={analytics} />
+          {showsChart && (
+            <ActivityChart analytics={analytics} number={1} />
           )}
 
           {/* Full width and stacked rather than side by side. The design draws
@@ -185,13 +184,15 @@ export default function AgentObservabilityPage() {
               left both panels cramped — and on an agent with nothing wrong
               they were two mostly-empty boxes sharing a line. */}
           <FailureGroups
+            number={firstAfterChart}
             analytics={analytics}
             now={now}
             onOpenRun={(runId) => router.push(`/admin/agents/${agentId}/observability/${runId}`)}
           />
-          <ToolReliability analytics={analytics} toolNameByHandler={toolNameByHandler} />
+          <ToolReliability number={firstAfterChart + 1} analytics={analytics} toolNameByHandler={toolNameByHandler} />
 
           <LatestJobs
+            number={firstAfterChart + 2}
             runs={runs}
             isLoading={runsStatus === "LoadingFirstPage"}
             canLoadMore={runsStatus === "CanLoadMore"}
@@ -214,33 +215,21 @@ export default function AgentObservabilityPage() {
 
 function EmptyHistory() {
   const t = useTranslations("admin.agents.details.observability.dashboard");
-  return (
-    <div className="w-full min-h-[320px] border border-border-dim bg-card rounded-[14px] flex flex-col items-center justify-center gap-4 px-6 text-center">
-      <Activity className="w-10 h-10 text-brand opacity-60" />
-      <div className="flex flex-col gap-1.5 items-center">
-        <span className="text-[16px] font-semibold text-foreground tracking-tight">
-          {t("emptyTitle")}
-        </span>
-        <span className="text-secondary text-[13px] max-w-md">
-          {t("emptyBody")}
-        </span>
-      </div>
-    </div>
-  );
+  return <HakkenEmptyState icon={Activity} title={t("emptyTitle")} description={t("emptyBody")} />;
 }
 
-function Vitals({ analytics }: { analytics: Analytics }) {
+function Vitals({ analytics, days }: { analytics: Analytics; days: number }) {
   const t = useTranslations("admin.agents.details.observability.dashboard.vitals");
   const { current, previous } = analytics.comparison;
   const waiting = analytics.statusCounts.PENDING_APPROVAL ?? 0;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 border-l border-t border-line">
       <Vital
         label={t("jobsRun")}
         value={formatCount(current.runs)}
         change={formatCountChange(current.runs, previous.runs)}
-        changeSuffix={t("thanBefore")}
+        changeSuffix={t("thanBefore", { days })}
       />
       <Vital
         label={t("finishedCleanly")}
@@ -250,7 +239,7 @@ function Vitals({ analytics }: { analytics: Analytics }) {
             ? { label: { key: "change.nothingToCompare" }, direction: "unknown" }
             : formatRateChange(current.successRate, previous.successRate)
         }
-        changeSuffix={t("thanBefore")}
+        changeSuffix={t("thanBefore", { days })}
       />
       <Vital
         label={t("usuallyTakes")}
@@ -308,9 +297,10 @@ function Vital({
   // Change labels arrive as catalogue keys from the pure formatters.
   const tLabels = useTranslations("admin.agents.labels");
   return (
-    <div className="flex flex-col gap-2 p-4 rounded-[14px] bg-card border border-border-dim shadow-sm min-w-0">
-      <div className="text-[12px] text-secondary truncate">{label}</div>
-      <div className="text-[26px] font-semibold text-foreground tracking-tight tabular-nums leading-none">
+    // A figure in a row split by thin lines, as `FigureRow` draws, but five across (the kit's row stops at four).
+    <div className="flex flex-col gap-2 border-b border-r border-line px-5 pt-[18px] pb-4 min-w-0">
+      <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-secondary truncate">{label}</div>
+      <div className="font-mono text-[26px] font-medium text-foreground tracking-tight tabular-nums leading-none">
         {value}
       </div>
       {change ? (
@@ -335,11 +325,16 @@ function Vital({
   );
 }
 
-function ActivityChart({ analytics }: { analytics: Analytics }) {
+function ActivityChart({ analytics, number }: { analytics: Analytics; number: number }) {
   const t = useTranslations("admin.agents.details.observability.dashboard.chart");
   const locale = useLocale();
   const series = analytics.dailySeries;
   const tallest = Math.max(1, ...series.map((day) => day.total));
+  const tu = useTranslations("sites.googleUpdates.nouns");
+  const tg = useTranslations("sites.googleUpdates");
+  const [measure, width] = useElementWidth();
+  // Each bar's day, in the days the runs are counted in, for Google's updates.
+  const days = useMemo(() => series.map((day) => ({ day: new Date(day.dayStartMs).toISOString().slice(0, 10), succeeded: day.succeeded, failed: day.failed })), [series]);
 
   // Marked on the day the new configuration first carried traffic, so a reader
   // can see whether the shape of the chart changed when the agent did.
@@ -376,39 +371,29 @@ function ActivityChart({ analytics }: { analytics: Analytics }) {
   }, [series, changedDays]);
 
   return (
-    <div className="border border-border-dim rounded-[14px] bg-card px-5 py-4 flex flex-col gap-4">
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-        <div>
-          <h3 className="text-[14.5px] font-semibold text-foreground tracking-tight">
-            {t("title")}
-          </h3>
-          <p className="text-[12.5px] text-muted mt-1">
-            {t("hint")}
-          </p>
-        </div>
-        <div className="flex gap-4 text-[11.5px] text-secondary">
-          <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-[3px] bg-info" /> {t("finished")}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-[3px] bg-warning" style={FAILED_HATCH} /> {t("failed")}
-          </span>
-        </div>
-      </div>
+    <section className="flex flex-col gap-4">
+      <SectionBar number={number} title={t("title")} description={t("hint")} />
 
       {/* Columns span the card so the week reads left to right, but each bar is
           capped inside its column: stretched to full width a seven-day series
           reads as slabs and the shape of the week disappears. */}
-      <div className="flex gap-3">
+      <DatedChart
+        name="agent-runs"
+        rows={days}
+        updates={{ source: daysHere(days, (day) => day.day, ({ succeeded, failed }) => ({ succeeded, failed })), lines: [countLine("succeeded", tu("succeeded"), formatCount), countLine("failed", tu("failed"), formatCount)], together: together([countLine("succeeded", tu("succeeded"), formatCount), countLine("failed", tu("failed"), formatCount)], tg("together")) }}
+      >
+      {({ google, top }) => (
+      <div className="flex gap-3" style={{ paddingTop: top(0) }}>
         {/* The scale. Without it the bars are decoration: you can see that one
             day is taller than another but not read a number off either. */}
-        <div className="flex flex-col justify-between text-[10.5px] text-muted tabular-nums text-right shrink-0 min-w-[26px]">
+        <div className="flex flex-col justify-between font-mono text-[10.5px] text-muted tabular-nums text-right shrink-0 min-w-[26px]">
           {buildAxisTicks(tallest).map((tick) => (
             <span key={tick}>{formatCount(tick)}</span>
           ))}
         </div>
 
         <div
+          ref={measure}
           className="flex-1 flex items-end gap-1.5 relative"
           style={{
             height: `${PLOT_HEIGHT}px`,
@@ -419,6 +404,7 @@ function ActivityChart({ analytics }: { analytics: Analytics }) {
             backgroundRepeat: "no-repeat",
           }}
         >
+          <ColumnUpdates google={google} plot={{ left: 0, right: width, top: 0, axis: PLOT_HEIGHT }} width={width} height={PLOT_HEIGHT} />
           {series.map((day) => {
             const failedHeight = Math.round((day.failed / tallest) * PLOT_HEIGHT);
             const succeededHeight = Math.round((day.succeeded / tallest) * PLOT_HEIGHT);
@@ -426,21 +412,21 @@ function ActivityChart({ analytics }: { analytics: Analytics }) {
 
             return (
               <div key={day.dayStartMs} className="flex-1 flex flex-col justify-end min-w-0 group relative h-full">
-                {/* The setup change reads as a line through the chart with a
-                    label on it. A bare dot beside the day name told nobody
+                {/* The setup change reads as a line through the chart with plain words on it, no filled box (AGENTS.md:
+                    "No pills"). A bare dot beside the day name told nobody
                     anything. */}
                 {changed && (
                   <>
                     <span className="absolute -left-[3px] top-0 bottom-6 w-[2px] bg-brand/60 pointer-events-none" />
                     {labelledChangeDays.has(day.dayStartMs) && (
-                      <span className="absolute -top-1 left-0 -translate-x-1/2 z-20 whitespace-nowrap rounded-[6px] bg-brand px-2 py-[3px] text-[10.5px] text-on-brand">
+                      <span className="absolute -top-1 left-0 -translate-x-1/2 z-20 whitespace-nowrap bg-background px-1 text-[10.5px] text-brand">
                         {t("settingsChanged")}
                       </span>
                     )}
                   </>
                 )}
 
-                <div className="opacity-0 group-hover:opacity-100 transition-opacity absolute bottom-full mb-1 left-1/2 -translate-x-1/2 z-30 whitespace-nowrap rounded-[6px] border border-border-dim bg-card px-2 py-1 text-[11px] text-foreground shadow-lg">
+                <div className={`opacity-0 group-hover:opacity-100 transition-opacity absolute bottom-full mb-1 left-1/2 -translate-x-1/2 z-30 whitespace-nowrap px-2 py-1 text-[11px] text-foreground ${MENU_PANEL}`}>
                   {t("tooltip", { formatted: formatCount(day.total), count: day.total })}
                   {day.failed > 0 ? t("tooltipFailed", { count: formatCount(day.failed) }) : ""}
                 </div>
@@ -454,24 +440,26 @@ function ActivityChart({ analytics }: { analytics: Analytics }) {
                       {formatCount(day.failed)}
                     </span>
                     <div
-                      className="bg-warning rounded-t-[3px]"
+                      className="bg-warning"
                       style={{ ...FAILED_HATCH, height: `${Math.max(failedHeight, 3)}px` }}
                     />
                   </>
                 )}
                 {day.succeeded > 0 && (
                   <div
-                    className={`bg-info ${day.failed > 0 ? "border-t-2 border-card" : "rounded-t-[3px]"}`}
+                    className={`bg-info ${day.failed > 0 ? "border-t-2 border-background" : ""}`}
                     style={{ height: `${Math.max(succeededHeight, 3)}px` }}
                   />
                 )}
-                {day.total === 0 && <div className="h-[2px] bg-border-dim rounded-[2px]" />}
+                {day.total === 0 && <div className="h-[2px] bg-border-dim" />}
 
               </div>
             );
           })}
         </div>
       </div>
+      )}
+      </DatedChart>
 
       <div className="flex gap-3">
         <span className="shrink-0 min-w-[26px]" aria-hidden="true" />
@@ -486,15 +474,17 @@ function ActivityChart({ analytics }: { analytics: Analytics }) {
           ))}
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 
 function FailureGroups({
+  number,
   analytics,
   now,
   onOpenRun,
 }: {
+  number: number;
   analytics: Analytics;
   now: number;
   onOpenRun: (runId: Id<"agentRuns">) => void;
@@ -505,15 +495,8 @@ function FailureGroups({
   const groups = analytics.failureGroups.slice(0, 5);
 
   return (
-    <div className="border border-border-dim rounded-[14px] bg-card px-5 py-4 flex flex-col gap-4">
-      <div>
-        <h3 className="text-[14.5px] font-semibold text-foreground tracking-tight">
-          {t("title")}
-        </h3>
-        <p className="text-[12.5px] text-muted mt-1">
-          {t("hint")}
-        </p>
-      </div>
+    <section className="flex flex-col gap-4">
+      <SectionBar number={number} title={t("title")} description={t("hint")} />
 
       {groups.length === 0 ? (
         <p className="text-[13px] text-secondary">
@@ -524,7 +507,7 @@ function FailureGroups({
           {groups.map((group, index) => (
             <div
               key={group.failureKey}
-              className="flex items-start gap-3 py-3 border-t border-border-dim/40 first:border-t-0 first:pt-0"
+              className="flex items-start gap-3 py-3 border-t border-line-faint first:border-t-0 first:pt-0"
             >
               {/* The worst one is red; the rest are amber. All-red made every
                   row read as equally urgent, which is the same as none of them
@@ -533,7 +516,7 @@ function FailureGroups({
                   is built for, so the rank is carried by the word below and the
                   colour only agrees with it. */}
               <span
-                className={`w-1 self-stretch rounded-[3px] shrink-0 ${
+                className={`w-1 self-stretch shrink-0 ${
                   index === 0 ? "bg-destructive" : "bg-warning"
                 }`}
               />
@@ -567,14 +550,16 @@ function FailureGroups({
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
 function ToolReliability({
+  number,
   analytics,
   toolNameByHandler,
 }: {
+  number: number;
   analytics: Analytics;
   toolNameByHandler: Map<string, string>;
 }) {
@@ -582,15 +567,8 @@ function ToolReliability({
   const tools = analytics.toolStats.slice(0, 6);
 
   return (
-    <div className="border border-border-dim rounded-[14px] bg-card px-5 py-4 flex flex-col gap-4">
-      <div>
-        <h3 className="text-[14.5px] font-semibold text-foreground tracking-tight">
-          {t("title")}
-        </h3>
-        <p className="text-[12.5px] text-muted mt-1">
-          {t("hint")}
-        </p>
-      </div>
+    <section className="flex flex-col gap-4">
+      <SectionBar number={number} title={t("title")} description={t("hint")} />
 
       <CompactList
         rows={tools}
@@ -617,7 +595,7 @@ function ToolReliability({
             key: "used",
             header: t("columns.used"),
             align: "right",
-            className: "px-0 pr-4 py-2.5 w-[58px] tabular-nums text-secondary",
+            className: "px-0 pr-4 py-2.5 w-[58px] font-mono tabular-nums text-secondary",
             cell: (tool) => formatCount(tool.calls),
           },
           {
@@ -631,9 +609,9 @@ function ToolReliability({
 
               return (
                 <div className="flex items-center gap-2">
-                  <span className="h-[5px] flex-1 rounded-[3px] bg-border-dim overflow-hidden min-w-[30px]">
+                  <span className="h-[5px] flex-1 bg-border-dim overflow-hidden min-w-[30px]">
                     <span
-                      className={`block h-full rounded-[3px] ${struggling ? "bg-warning" : "bg-info"}`}
+                      className={`block h-full ${struggling ? "bg-warning" : "bg-info"}`}
                       style={{ width: `${Math.round(rate * 100)}%` }}
                     />
                   </span>
@@ -643,7 +621,7 @@ function ToolReliability({
                       <span className="sr-only">{t("failsOften")}</span>
                     </span>
                   )}
-                  <span className="text-[11.5px] text-secondary tabular-nums w-[38px] text-right">
+                  <span className="font-mono text-[11.5px] text-secondary tabular-nums w-[38px] text-right">
                     {formatPercent(rate)}
                   </span>
                 </div>
@@ -654,16 +632,17 @@ function ToolReliability({
             key: "usually",
             header: t("columns.usually"),
             align: "right",
-            className: "px-0 py-2.5 w-[58px] tabular-nums text-secondary",
+            className: "px-0 py-2.5 w-[58px] font-mono tabular-nums text-secondary",
             cell: (tool) => (tool.typicalMs > 0 ? formatDuration(tool.typicalMs) : "\u2014"),
           },
         ]}
       />
-    </div>
+    </section>
   );
 }
 
 function LatestJobs({
+  number,
   runs,
   isLoading,
   canLoadMore,
@@ -672,6 +651,7 @@ function LatestJobs({
   onOpenRun,
   onSeeAll,
 }: {
+  number: number;
   runs: Doc<"agentRuns">[];
   isLoading: boolean;
   canLoadMore: boolean;
@@ -686,27 +666,24 @@ function LatestJobs({
   const latest = runs;
 
   return (
-    <div className="border border-border-dim rounded-[14px] bg-card px-5 py-4 flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-[14.5px] font-semibold text-foreground tracking-tight">
-            {t("title")}
-          </h3>
-          <p className="text-[12.5px] text-muted mt-1">
-            {t("hint")}
-          </p>
-        </div>
-        <Button variant="quiet" onClick={onSeeAll} className="py-2 shrink-0">
-          {t("seeAll")}
-        </Button>
-      </div>
+    <section className="flex flex-col gap-4">
+      <SectionBar
+        number={number}
+        title={t("title")}
+        description={t("hint")}
+        action={(
+          <Button variant="ghost" onClick={onSeeAll} className="shrink-0">
+            {t("seeAll")}
+          </Button>
+        )}
+      />
 
       {isLoading ? (
         <div className="py-10 flex items-center justify-center text-muted">
           <Loader2 className="w-5 h-5 animate-spin" />
         </div>
       ) : latest.length === 0 ? (
-        <div className="rounded-[10px] border border-border-dim bg-white/[0.02] px-4 py-8 text-center text-[13px] text-secondary">
+        <div className="border border-line px-4 py-8 text-center text-[13px] text-secondary">
           {t("none")}
         </div>
       ) : (
@@ -717,7 +694,7 @@ function LatestJobs({
               key={run._id}
               type="button"
               onClick={() => onOpenRun(run._id)}
-              className="flex items-center gap-3 py-3 border-t border-border-dim/40 first:border-t-0 first:pt-0 text-left group min-w-0"
+              className="flex items-center gap-3 py-3 border-t border-line-faint first:border-t-0 first:pt-0 text-left group min-w-0"
             >
               <RunStatusLabel status={run.status} continued={Boolean(run.continuedByRunId)} />
               <span className="flex-1 min-w-0">
@@ -727,7 +704,7 @@ function LatestJobs({
                   {run.error ? ` · ${run.error}` : ""}
                 </span>
               </span>
-              <span className="text-[11.5px] text-secondary tabular-nums whitespace-nowrap shrink-0">
+              <span className="font-mono text-[11.5px] text-secondary tabular-nums whitespace-nowrap shrink-0">
                 {run.completedAt
                   ? run.completedAt - run.startedAt === 0
                     ? t("underASecond")
@@ -739,13 +716,13 @@ function LatestJobs({
             </button>
           ))}
           {canLoadMore && (
-            <Button variant="quiet" onClick={onLoadMore} className="mt-3 self-center px-4 py-2">
+            <Button variant="outline" onClick={onLoadMore} className="mt-3 self-center">
               {t("showMore")}
             </Button>
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 

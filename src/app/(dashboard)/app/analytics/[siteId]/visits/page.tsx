@@ -11,7 +11,7 @@ import { visitorGroupsForEye, visitsSeesData } from "@/convex/utils/sees/eyeData
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { formatNumber } from "../../../sites/_components/siteFormat";
-import { SiteViewSwitch } from "../../../sites/_components/SiteViewSwitch";
+import { Select } from "@/src/ui/components/screens/Select";
 import { useSiteParam } from "../../../sites/_components/useSiteParam";
 import { AnalyticsListScreen, type ListPageAnswer, type VisitorList } from "../../_components/AnalyticsListScreen";
 import { AnalyticsSees } from "../../_components/AnalyticsSees";
@@ -19,8 +19,8 @@ import { useFlowKindName } from "../../_components/ConversionParts";
 import { useVisitorName } from "../../_components/useVisitorName";
 import { BeforeLine, PerVisitLine } from "../../_components/AnalyticsFigures";
 import { formatPerVisit } from "../../_components/analyticsFormat";
-import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsStatus } from "../../_components/useAnalytics";
-import { PageKindsCard, VisitsLineCard, WhoVisitsCard, useSpanWords } from "../../_components/VisitsCharts";
+import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsSiteId, useAnalyticsStatus, useFromHere } from "../../_components/useAnalytics";
+import { PLACED_ONLY, PageKindsCard, VisitsLineCard, WhoVisitsCard, useSpanWords } from "../../_components/VisitsCharts";
 import { useSeesPart } from "@/src/ui/components/screens/hakkenSeesStore";
 
 /** The table's lists, in the order the switch offers them (§18.2 board 15). */
@@ -48,6 +48,11 @@ export default function AnalyticsVisitsPage() {
   const [view, setView] = useSiteParam<VisitorList>("view", "visitorType", VIEWS);
   const nameOf = useVisitorName();
   const kindName = useFlowKindName([]);
+  const hrefFor = useAnalyticsHref(useAnalyticsSiteId());
+  // A group's page comes back to this table as it was: its list, page, sort and search (17 December 2026).
+  const fromHere = useFromHere();
+  // The Visits box's own number, so an empty list of ages isn't called "no visits" when there were some.
+  const visits = useVisitorsAnswer()?.figures?.visits ?? null;
   return (
     <AnalyticsListScreen
       header={{ icon: <Users className="h-5 w-5 text-brand" />, title: t("title"), description: t("description") }}
@@ -55,13 +60,29 @@ export default function AnalyticsVisitsPage() {
       list={view}
       noun={NOUNS[view]}
       searchPlaceholder={t(`find.${view}`)}
-      filters={<SiteViewSwitch label={t("showing")} options={VIEWS.map((value) => ({ value, label: t(`views.${value}`) }))} value={view} onChange={setView} />}
+      // A drop-down, never a switch (Anthony, 1 December 2026: "we dont do switches in charts or tables - we do drop downs").
+      filters={(
+        <Select chip={{ label: `${t("show")}: ${t(`views.${view}`)}` }} aria-label={t("show")} value={view} onChange={(next) => setView(next as VisitorList)}>
+          {VIEWS.map((value) => <option key={value} value={value}>{t(`views.${value}`)}</option>)}
+        </Select>
+      )}
+      barTitle={t("tableTitle")}
+      barDescription={t("tableDescription")}
+      // Each group opens its own page (Seven tables made lean, 17 December 2026).
+      rowHref={(row) => hrefFor("visits/group", { view, key: row.label, from: fromHere })}
       opening="visits"
-      emptyLabel={t("empty")}
+      emptyLabel={PLACED_ONLY.includes(view) && visits !== 0 ? t("who.notGiven", { by: view }) : t("empty")}
       nameOf={(row) => nameOf(row.label)}
       kindName={kindName}
     />
   );
+}
+
+/** The boxes' own read, for the page's top and its table's empty line: one read, shared. */
+function useVisitorsAnswer() {
+  const args = useAnalyticsArgs();
+  const status = useAnalyticsStatus();
+  return useQuery(api.googleAnalyticsVisitorReads.analyticsVisitors, status?.connection?.newestDay ? args : "skip");
 }
 
 function VisitsHead({ view, onView, list }: { view: VisitorList; onView: (next: VisitorList) => void; list: ListPageAnswer | undefined }) {
@@ -69,7 +90,7 @@ function VisitsHead({ view, onView, list }: { view: VisitorList; onView: (next: 
   const args = useAnalyticsArgs();
   const status = useAnalyticsStatus();
   const kindName = useFlowKindName([]);
-  const answer = useQuery(api.googleAnalyticsVisitorReads.analyticsVisitors, status?.connection?.newestDay ? args : "skip");
+  const answer = useVisitorsAnswer();
   const figures = answer?.figures ?? null;
   const spans = useSpanWords(answer?.span ?? null, answer?.spanBefore ?? null);
   const perPerson = (visits: number | null, people: number | null) => (visits !== null && people ? visits / people : null);
@@ -115,7 +136,7 @@ function VisitsHead({ view, onView, list }: { view: VisitorList; onView: (next: 
       ) : null}
       <VisitsLineCard spans={spans} host={host} />
       <PageKindsCard host={host} />
-      <WhoVisitsCard view={view} onView={onView} views={BARS} spans={spans} host={host} />
+      <WhoVisitsCard view={view} onView={onView} views={BARS} spans={spans} host={host} visits={figures?.visits ?? null} />
       {signalsOff ? <Notice>{t("signalsOff", { host })}</Notice> : null}
     </>
   );

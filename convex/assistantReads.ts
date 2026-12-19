@@ -72,7 +72,7 @@ export const adviceInternal = internalQuery({
     return {
       ok: true,
       website: found.held.summary.host,
-      rule: "This is the advice the screens give. Give it as written, with the way to its screen; add detail when asked, never different advice.",
+      rule: "This is the advice the screens give. Give it as written, with the way to its screen; add detail when asked, never different advice. Each starts with the dates its figures are for: say them with any figure you repeat. For other dates, read the screen instead.",
       advice: advice.map((entry) => ({ screen: entry.screen, page: entry.path, worked_out: entry.day, says: entry.says, do_first: entry.steps.map((step) => step.words) })),
       ...(advice.length === 0 ? { none: "No screen of this website has been opened in the last fortnight, so there is no advice saved yet." } : {}),
     };

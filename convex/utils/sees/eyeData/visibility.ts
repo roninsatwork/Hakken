@@ -168,6 +168,24 @@ export function aiMentionsSeen(rows: readonly Mention[], line: Line | undefined,
 
 type Voice = ReadonlyArray<{ engine: string; asked: number; lastDay: string | null; sites: ReadonlyArray<{ host: string; isYou: boolean; named: number }> }>;
 
+/** `readShareOfVoice`'s answer: each website's count of every answer kept (`named`), and of the newest answers only (`latest`). */
+type VoiceRead = ReadonlyArray<{ engine: string; asked: number; answered?: number | null; lastDay: string | null; sites: ReadonlyArray<{ host: string; isYou: boolean; named: number; latest?: number }> }>;
+
+/**
+ * The share read's newest answers only: each question counted once, by its newest answer, and `asked` the questions
+ * answered. The same questions are asked at every check, so every answer kept counts one question many times (Anthony,
+ * 17 December 2026, then "Newest too" for Ask Hakken in ChatGPT and Claude). A summary not added up again since then
+ * holds no newest answers, and counts none.
+ */
+export function newestVoice(engines: VoiceRead): Voice {
+  return engines.map((engine) => ({
+    engine: engine.engine,
+    asked: engine.answered ?? 0,
+    lastDay: engine.lastDay,
+    sites: engine.sites.map((entry) => ({ host: entry.host, isYou: entry.isYou, named: entry.latest ?? 0 })),
+  }));
+}
+
 /** Share of voice: each assistant by its name on screen, with every website's answers naming it, yours marked. */
 export function shareSeen(engines: Voice, engineLabel: (engine: string) => string) {
   return { voice: { engines: engines.map((engine) => ({ name: engineLabel(engine.engine), asked: engine.asked, websites: engine.sites.map((entry) => ({ name: entry.host, named: entry.named, you: entry.isYou ? 1 : 0 })) })) } };

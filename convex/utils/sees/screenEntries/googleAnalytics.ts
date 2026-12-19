@@ -128,6 +128,33 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
       "a step asking the reader to look at one campaign on another screen: Funnel, All pages, Products and Conversions show the whole website and can't be split by campaign. For one campaign, a step says what to check in the ad account, or what to change about its link, and names the screen only for what that screen really shows",
     ],
   },
+  // One campaign's own page, opened from Campaigns' table (Anthony, 18 December 2026: "yes").
+  "googleAnalytics.campaign": {
+    about: "one campaign's own page, opened from Campaigns' table, in the dates, device and country chosen. Its name is what its link was tagged with, and the page says where the link was. A website that sells nothing shows its events in place of what was bought",
+    parts: [
+      "the title: the campaign's name, and where its link was",
+      "the four boxes: its visits, the share of them that left straight away, what was bought and its conversions, each against the span before. A website that sells nothing has its events, and those for every 100 visits, in place of the last two",
+      "its visits each day, or what was bought, its conversions or those who left straight away, against the same days of the span before",
+      "what people did after they arrived: each counted thing, as the times it happened, those for every 100 visits, or the share of its visits that did it. Only that share is a percentage",
+    ],
+    never: [
+      ...NO_MONEY,
+      "what a campaign cost or earned: no ad spend is held",
+      CONVERSIONS_AS_TIMES,
+      "how this campaign compares with another campaign: this page shows no other",
+      "a step asking the reader to look at this campaign on another screen: Funnel, All pages, Products and Conversions show the whole website and can't be split by campaign. A step says what to check in the ad account, or what to change about its link",
+    ],
+  },
+  // One source of a page's visits, opened from the page's own table (Anthony, 18 December 2026: "yes").
+  "googleAnalytics.pageSource": {
+    about: "one source of one page's visits, opened from that page's own screen: the visits that came from it and started on the page, in the dates, device and country chosen. A source is a website, an app or an email that sent people, or an address typed in",
+    parts: [
+      "the title: the source's name, and the page the visits started on",
+      "the four boxes: its visits, the pages each visit saw, the time each spent on the website, and the conversions they went on to make anywhere on the website",
+      "the page's busiest sources beside this one: their visits, pages seen, time spent, conversions, how often people read any page to the bottom, or how many had been before",
+    ],
+    never: [...NO_MONEY, CONVERSIONS_AS_TIMES, "the span before, or anything going up or down: this page holds only the dates chosen"],
+  },
   // Services (services-new-page-plan-2026-11-07.md, step 6): a service business's own Products.
   "googleAnalytics.services": {
     about: "Services: for a website that sells services, each service page's visits and events against the dates before. A service is a page in a Classification whose type is Service. Events are the times something the website counts happened on that page, such as a contact form or a phone number clicked. A visit that looks at two services counts once on each, and an event counts on the page where it happened, so events on other pages, such as the home page, belong to no service",
@@ -165,8 +192,8 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
       "the four boxes: page views and pages a visit for the whole website, then busy pages with fewer views and quiet pages with more views",
       "a map of the 40 most viewed or visited pages: orange went up and grey went down, deeper for a bigger move",
       "views each day: the whole website's line, with a line added for each page the reader ticks in the table, or visits or conversions if the reader chooses",
-      "the table: each page with its visits, views and their up or down, time on page, conversions with how many per 100 visits, and their up or down",
-      "how many pages gained, dropped, stayed the same or had no visits",
+      "the table: each page with its visits, views, conversions and whether its views went up or down. Its time on page and conversion rate are on the page's own screen",
+      "a Show menu narrowing the table to the pages that gained views, lost views, kept the same or had none",
     ],
     never: [
       ...NO_MONEY,
@@ -179,7 +206,7 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
     about: "one page's own screen: how often it was seen, the visitors who started on it and where they came from, who looks at it, and on a product's page the items added to baskets and bought",
     parts: [
       "the four boxes: on a product's page views, items added to basket, items bought and visits that started here; on any other page views, visits that started here, visitors who bought and how many scrolled to the bottom",
-      "views each day",
+      "views each day, or, as the reader chooses, its time on page or its conversion rate each day",
       "visitors each day, a line for each channel they came by",
       "the websites that sent visitors",
       "who looks at the page: by device, country, age or gender, against the whole website",
@@ -188,7 +215,7 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
     ],
     never: [
       ...NO_MONEY,
-      "people as a count of persons, time spent, pages a visit, the page before or links clicked: this page no longer shows them",
+      "people as a count of persons, pages a visit, the page before or links clicked: this page no longer shows them",
     ],
   },
   "googleAnalytics.conversionPages": {
@@ -215,6 +242,20 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
   },
   // Visits (visits-redo-plan-2026-11-03.md, step 2): every figure in visits or views, never people. Written by the Visitor
   // behaviour specialist, as the page is about who visits and what they look at (the plan's question 8, my recommendation).
+  // A group's own page, opened from Visits' table (Seven tables made lean, 17 December 2026).
+  "googleAnalytics.visitorGroup": {
+    writer: "INSIGHTS_BEHAVIOUR",
+    about: "one group of visitors' own page, opened from Visits' table: new or returning visitors, a browser, an operating system, an age, a gender or an interest, in the dates, device and country chosen",
+    parts: [
+      "the title: the group's name, and who its visits come from",
+      "the four boxes: its visits against the dates before, from how many people; the share of its visits that were engaged; its conversions, with its conversion rate, as Visits' table shows it: conversions out of visits as a percentage, counting every conversion, not visits that converted; and the Classification its visits start on most, with its share. A group with no visits in the dates shows none",
+    ],
+    never: [
+      ...NO_MONEY,
+      "where visits came from: channels, sources and campaigns are on their own pages, never on this one",
+      "how this group compares with other groups or the whole website: this page doesn't show them",
+    ],
+  },
   "googleAnalytics.visitors": {
     writer: "INSIGHTS_BEHAVIOUR",
     about: "Visits: how many visits the website had, new and returning, who made them where Google can tell, what they used, and the classifications people looked at",
@@ -223,7 +264,7 @@ export const GOOGLE_ANALYTICS_SCREENS: Readonly<Record<string, Partial<SeesScree
       "new and returning visits by day, with the span before to compare",
       "what people looked at: each page group's views, Not sorted among them",
       "who visits: the visits of each group in the list chosen (new or returning, age, gender, browser, operating system or interest), against the span before",
-      "the table: each group in the list chosen, with its people, visits and the page group it lands on most",
+      "the table: each group in the list chosen, with its visits, engaged share, conversions and change. Each group opens its own page, with its people and the classification its visits start on most",
     ],
     never: [
       ...NO_MONEY,

@@ -29,10 +29,14 @@ export function formatFineRate(rate: number | null | undefined): string {
   return new Intl.NumberFormat(readerLocale(), { style: "percent", minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(rate);
 }
 
-/** Google's average position, with one decimal: "21.4". */
+/**
+ * Google's average position, with one decimal: "21.4". A position on a half rounds to the even tenth, as Search Console
+ * writes it: 9.25 is 9.2 and 8.75 is 8.8 there. Rounding every half up showed 0.1 more than Google on about one row in
+ * 150 (data audit, 16 December 2026).
+ */
 export function formatPosition(value: number | null | undefined): string {
   if (value === null || value === undefined) return "–";
-  return new Intl.NumberFormat(readerLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
+  return new Intl.NumberFormat(readerLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1, roundingMode: "halfEven" }).format(value);
 }
 
 /** Google's name for a kind of rich result, in words: shared with the eye's figures built on the server. */

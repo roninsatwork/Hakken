@@ -1,5 +1,8 @@
 "use client";
 
+import { countLine, daysHere, together } from "@/src/ui/components/charts/ChartUpdates";
+import { shiftDay } from "../../sites/_components/siteRange";
+import { useConsoleLines } from "./consoleUpdates";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -29,6 +32,7 @@ import { countryArg, periodArg, useSearchConsoleCountry, useSearchConsoleHref, u
 import type { IndexingBoxes as Boxes, IndexingRow, ReasonNames } from "./indexingSees";
 import { reasonNamesOf } from "@/convex/utils/sees/eyeData/searchConsoleIndexing";
 import { wordsReader } from "@/convex/utils/sees/eyeData/searchConsoleWords";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 /**
  * Search Console → Indexing's parts (search-console-indexing-v1-plan-2026-11-18.md; the canvas's V1, drawn on the
@@ -135,7 +139,7 @@ export function IndexingBoxes({ boxes, loadingClicks }: { boxes: Boxes; loadingC
       <FigureRow>
         <Figure label={t("notIndexed")} value="–" detail={note(t("notChecked"))} />
         <Figure label={t("indexed")} value="–" detail={note(t("notChecked"))} />
-        <Figure label={t("clicks")} value="–" detail={note("")} />
+        <Figure label={t("clicksShort")} about={t("clicks")} value="–" detail={note("")} />
       </FigureRow>
     );
   }
@@ -148,9 +152,9 @@ export function IndexingBoxes({ boxes, loadingClicks }: { boxes: Boxes; loadingC
       />
       <Figure label={t("indexed")} value={formatNumber(boxes.indexed)} detail={note(t("indexedDetail"))} />
       {boxes.biggest ? (
-        <Figure label={boxes.biggest.name} value={formatNumber(boxes.biggest.pages)} detail={note(t("biggest", { pages: formatNumber(boxes.biggest.pages), all: formatNumber(boxes.notIndexed) }))} />
+        <Figure label={boxes.biggest.name} nameFromData value={formatNumber(boxes.biggest.pages)} detail={note(t("biggest", { pages: formatNumber(boxes.biggest.pages), all: formatNumber(boxes.notIndexed) }))} />
       ) : null}
-      <Figure label={t("clicks")} value={loadingClicks ? "–" : formatNumber(boxes.clicks)} detail={note(loadingClicks ? "" : clicksLine)} />
+      <Figure label={t("clicksShort")} about={t("clicks")} value={loadingClicks ? "–" : formatNumber(boxes.clicks)} detail={note(loadingClicks ? "" : clicksLine)} />
     </FigureRow>
   );
 }
@@ -216,12 +220,20 @@ export function IndexingDaysCard({ rows, days, host, checks }: {
       Object.fromEntries((byDay.get(day)?.reasons ?? []).map((reason) => [keyOf.get(reason.reason) ?? reason.reason, reason.pages])),
     ));
   }, [days, newest, keyOf]);
+  const tu = useTranslations("sites.googleUpdates");
+  const updateLines = series.map((entry) => countLine(entry.key, series.length === 1 ? tu("nouns.pages") : entry.name, (value) => formatNumber(Math.round(value)), { aDay: true }));
   const newestLabel = newest ? formatShortDay(newest) : null;
   return (
     <BarsCard
       title={t("title")}
       hint={days.length > 0 ? t(checks && checks.checked < checks.known ? "hintChecking" : "hint", { day: longDay(days[0].day) }) : t("hintNone")}
       exportName={`${host}-indexing-each-day`}
+      updates={days.length === 0 ? undefined : {
+        source: daysHere(days, (one) => one.day, (one) => Object.fromEntries(one.reasons.map((reason) => [keyOf.get(reason.reason) ?? reason.reason, reason.pages])), { gaps: "missing" }),
+        // The same page is counted on every day it isn't indexed, so each is an average a day.
+        lines: updateLines,
+        ...(updateLines.length > 1 ? { together: together(updateLines, tu("together")) } : {}),
+      }}
       csvHeading={t("day")}
       host={host}
       waiting={null}
@@ -294,7 +306,7 @@ export function useReasonColumns(): { columns: DataTableColumn<IndexingRow>[]; d
       { key: "source", header: t("source"), sortable: true, cell: (row) => <span className="block truncate text-[13px] text-secondary">{row.source}</span> },
       { key: "pages", header: t("pages"), align: "right", sortable: true, cell: (row) => mono(formatNumber(row.pages), true) },
       { key: "clicks", header: heading(t("clicks"), t("clicksHover", { dates: inNow })), align: "right", sortable: true, cell: (row) => mono(formatNumber(row.clicks)) },
-      { key: "shown", header: heading(t("shown"), t("impressions")), align: "right", sortable: true, cell: (row) => mono(formatNumber(row.impressions)) },
+      { key: "shown", header: <ImpsHeading />, align: "right", sortable: true, cell: (row) => mono(formatNumber(row.impressions)) },
       { key: "crawled", header: heading(t("crawled"), t("lastCrawled")), align: "right", sortable: true, className: "whitespace-nowrap", cell: (row) => mono(day(row.crawled)) },
     ],
   };
@@ -312,7 +324,7 @@ export function ReasonBoxes({ boxes }: { boxes: readonly ReasonBox[] }) {
   const { inNow } = usePerformanceDates();
   const longDay = useLongDay();
   const monthName = useMonthName();
-  const figure = (box: ReasonBox): { label: string; value: string; detail: string } => {
+  const figure = (box: ReasonBox): { label: string; about?: string; value: string; detail: string } => {
     switch (box.key) {
       case "pages": return { label: t("pages"), value: formatNumber(box.value), detail: t("pagesDetail", { checked: formatNumber(box.checked) }) };
       case "lastShown": return { label: t("lastShown"), value: box.loading ? "–" : day(box.day), detail: box.loading ? "" : box.day ? t("lastShownDetail", { day: longDay(box.day) }) : t("neverShown") };
@@ -324,11 +336,12 @@ export function ReasonBoxes({ boxes }: { boxes: readonly ReasonBox[] }) {
         return { label: t("clicks"), value: formatNumber(box.value), detail: said };
       }
       case "lastVisited": return { label: t("lastVisited"), value: day(box.day), detail: box.day ? t("lastVisitedDetail") : t("neverVisited") };
-      case "picked": return { label: t("picked"), value: formatNumber(box.value), detail: t("pickedDetail") };
-      case "inGoogle": return { label: t("inGoogle"), value: formatNumber(box.value), detail: box.rest > 0 ? t("inGoogleRest", { count: box.rest }) : t("inGoogleAll") };
+      case "picked": return { label: t("pickedShort"), about: t("picked"), value: formatNumber(box.value), detail: t("pickedDetail") };
+      case "inGoogle": return { label: t("inGoogleShort"), about: t("inGoogle"), value: formatNumber(box.value), detail: elsewhereLine(t, box) };
       case "linked": return { label: t("linked"), value: formatNumber(box.value), detail: t("linkedDetail") };
       case "stillShown": return {
-        label: t("stillShown", { month: monthName(box.month) }),
+        label: t("stillShownShort"),
+        about: t("stillShown", { month: monthName(box.month) }),
         value: box.value === null ? "–" : formatNumber(box.value),
         detail: box.rest === null ? "" : t("stillShownDetail", { count: box.rest, month: monthName(box.month) }),
       };
@@ -336,9 +349,29 @@ export function ReasonBoxes({ boxes }: { boxes: readonly ReasonBox[] }) {
   };
   return (
     <FigureRow>
-      {boxes.map((box) => { const shown = figure(box); return <Figure key={box.key} label={shown.label} value={shown.value} detail={note(shown.detail)} />; })}
+      {boxes.map((box) => { const shown = figure(box); return <Figure key={box.key} label={shown.label} about={shown.about} value={shown.value} detail={note(shown.detail)} />; })}
     </FigureRow>
   );
+}
+
+/**
+ * Where a reason's other pages go, when the page Google sends them to isn't in Google: each kind by its own words, two
+ * or three kinds together in one line. It said "not checked yet" of them all, where on More Handles none were waiting
+ * for a check (data audit, 17 December 2026; Anthony's "A": say where they really go).
+ */
+function elsewhereLine(t: ReturnType<typeof useTranslations>, box: Extract<ReasonBox, { key: "inGoogle" }>): string {
+  if (box.rest === 0) return box.all ? t("inGoogleAll") : "";
+  const kinds = [box.waiting > 0 && "waiting", box.leftOut > 0 && "notIndexed", box.outside > 0 && "outside"].filter((kind): kind is string => Boolean(kind));
+  if (kinds.length > 1) {
+    const pair = kinds.length === 2 ? `${kinds[0]}${kinds[1].charAt(0).toUpperCase()}${kinds[1].slice(1)}` : "every";
+    return t("inGoogleMixed", { kinds: pair, count: formatNumber(box.rest) });
+  }
+  if (box.leftOut > 0) return t("inGoogleNotIndexed", { count: box.rest });
+  if (box.outside > 0) {
+    if (box.otherWebsites === box.outside) return t("inGoogleOtherWebsites", { count: box.rest });
+    return box.otherWebsites > 0 ? t("inGoogleOutsideSome", { count: formatNumber(box.rest), others: box.otherWebsites }) : t("inGoogleOutside", { count: box.rest });
+  }
+  return t("inGoogleRest", { count: box.rest });
 }
 
 const capital = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
@@ -352,11 +385,25 @@ export function ShownEachDayCard({ days, from, count, host, loading }: { days: R
   const [show, setShow] = useState<"shown" | "clicks">("shown");
   const name = show === "shown" ? t("showImpressions") : t("showClicks");
   const hint = t("hint", { count });
+  const updateLine = useConsoleLines();
+  // Every day of these pages' figures is here, so the change is added up from them.
+  const byDay = new Map(days.map((one) => [one.day, one]));
+  const over = (span: { from: string; to: string }) => {
+    const sum = { clicks: 0, impressions: 0 };
+    for (let day = span.from; day <= span.to; day = shiftDay(day, 1)) {
+      const one = byDay.get(day);
+      if (!one) return null;
+      sum.clicks += one.clicks;
+      sum.impressions += one.impressions;
+    }
+    return sum;
+  };
   return (
     <DaysChart
       title={show === "shown" ? t("impressions") : t("clicks")}
       hint={from ? `${hint} ${t("from", { day: longDay(from) })}` : hint}
       exportName={`${host}-indexing-days`}
+      updates={{ source: { sum: over, newest: days.at(-1)?.day ?? null }, lines: [updateLine(show === "shown" ? "impressions" : "clicks")] }}
       csvDay={t("day")}
       host={host}
       step="day"
@@ -421,7 +468,7 @@ export function useExampleColumns(kind: ReasonKind, kept: { days: number; from: 
       cell: (row) => mono(row.daysShown === null ? "–" : t("daysOf", { days: formatNumber(row.daysShown), of: formatNumber(kept.days) })),
     },
     clicks: { key: "clicks", header: heading(tt("clicks"), tt("clicksHover", { dates: inNow })), align: "right", sortable: true, cell: (row) => mono(formatNumber(row.clicks), true) },
-    shown: { key: "shown", header: heading(tt("shown"), tt("impressions")), align: "right", sortable: true, cell: (row) => mono(formatNumber(row.impressions)) },
+    shown: { key: "shown", header: <ImpsHeading />, align: "right", sortable: true, cell: (row) => mono(formatNumber(row.impressions)) },
   };
   return {
     columns: (["page", ...EXAMPLE_COLUMNS[kind]] as ExampleKey[]).map((key) => columns[key]),

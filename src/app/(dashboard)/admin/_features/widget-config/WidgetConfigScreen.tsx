@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
 import { AppWindow, Loader2, Save } from "lucide-react";
@@ -28,6 +29,7 @@ import {
   WIDGET_CONFIG_TABS,
 } from "@/src/app/(dashboard)/admin/_features/widget-config/widgetConfigUtils";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 
 function getWidgetSectionSlug(tab: WidgetConfigTab) {
   return tab.toLowerCase().replaceAll(" ", "-");
@@ -213,39 +215,21 @@ export function WidgetConfigScreen({ companyId }: { companyId?: Id<"companies"> 
       {/* No rule under it: the company variant sits inside the company's own
           tabs and the global one inside the AI section's frame, which each
           draw it. */}
-      <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        {companyId ? (
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              <AppWindow className="w-5 h-5 text-brand" />
-              {t("companyTitle")}
-            </h2>
-            <p className="text-[13px] text-secondary mt-1 tracking-wide max-w-2xl">
-              {t("companyDescription")}
-            </p>
-          </div>
-        ) : (
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-3">
-              <AppWindow className="w-6 h-6 text-brand" />
-              {t("globalTitle")}
-            </h1>
-            <p className="text-[13px] text-secondary mt-1 tracking-wide max-w-2xl">
-              {t("globalDescription")}
-            </p>
-          </div>
-        )}
-        {widget && (
+      <PageHeader
+        icon={<AppWindow className="w-6 h-6 text-brand" />}
+        title={companyId ? t("companyTitle") : t("globalTitle")}
+        description={companyId ? t("companyDescription") : t("globalDescription")}
+        action={widget && (
           <WriteButton
             onClick={handleCreateOrUpdate}
             disabled={action.isBusy("save")}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-full bg-brand text-on-brand font-medium tracking-wide text-[13px] hover:bg-brand/90 shadow-[0_0_15px_rgba(var(--brand-rgb),0.2)] transition-all shrink-0"
+            className={buttonClasses("brand", "shrink-0")}
           >
             {action.isBusy("save") ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             <span>{companyId ? t("publish") : t("save")}</span>
           </WriteButton>
         )}
-      </header>
+      />
 
       <SaveError>{feedbackMessage}</SaveError>
 

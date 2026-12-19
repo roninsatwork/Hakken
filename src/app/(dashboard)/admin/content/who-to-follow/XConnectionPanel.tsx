@@ -42,7 +42,7 @@ export function XConnectionPanel() {
 
   const connected = x.status === "CONNECTED";
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-border-dim bg-card/40 px-4 py-3">
+    <section className="flex flex-col gap-3 border border-line px-4 py-3">
       <div className="flex flex-col gap-1">
         <h2 className="text-[13px] font-medium text-foreground">{t("title")}</h2>
         <p className="text-[12px] text-secondary">{x.appTokenConfigured ? t("accountsReady") : t("accountsWaiting")}</p>

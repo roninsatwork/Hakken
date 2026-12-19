@@ -2,19 +2,16 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useMutation, useQuery } from "convex/react";
+import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { Edit2, Plus, Tags, Trash2 } from "lucide-react";
+import { Plus, Tags } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Notice } from "@/src/ui/components/screens/Notice";
 import { PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
-import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { matchesSearchTerm, paginateItems } from "@/src/ui/components/screens/pagination";
-import { ContentDeleteDialog } from "../_components/ContentDialogs";
 import { TranslationStatus } from "../_components/ContentEditPage";
-import { useContentDelete } from "../_components/useContentDelete";
 
 type Topic = FunctionReturnType<typeof api.topics.listTopicsForAdmin>[number];
 
@@ -33,13 +30,6 @@ export default function TopicsAdminPage() {
   const t = useTranslations("admin.topics");
   const router = useRouter();
   const topics = useQuery(api.topics.listTopicsForAdmin, {});
-  const deleteTopic = useMutation(api.topics.deleteTopic);
-  const remover = useContentDelete({
-    scope: "admin-topics",
-    remove: deleteTopic,
-    argsFor: (topic: Topic) => ({ topicId: topic._id }),
-    deleteFailed: t("errors.deleteFailed"),
-  });
 
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -92,41 +82,8 @@ export default function TopicsAdminPage() {
           { key: "helpful", header: t("columns.helpful"), align: "right", cell: (topic) => countCell(topic.uses.helpful) },
           { key: "people", header: t("columns.people"), align: "right", cell: (topic) => countCell(topic.uses.people) },
           { key: "translations", header: t("columns.translations"), cell: (topic) => <TranslationStatus progress={topic.translations} compact /> },
-          {
-            key: "actions",
-            header: t("columns.actions"),
-            align: "right",
-            cell: (topic) => (
-              <RowActions>
-                <RowIconButton label={t("edit")} navigates onClick={() => open(topic)}>
-                  <Edit2 className="h-4 w-4" />
-                </RowIconButton>
-                <RowIconButton label={t("delete")} tone="danger" onClick={() => remover.askDelete(topic)}>
-                  <Trash2 className="h-4 w-4" />
-                </RowIconButton>
-              </RowActions>
-            ),
-          },
         ]}
       />
-
-      <ContentDeleteDialog
-        isOpen={remover.deleting !== null}
-        title={t("deleteTitle")}
-        warning={t("deleteWarning")}
-        error={remover.error}
-        isSubmitting={remover.isBusy}
-        onClose={remover.closeDelete}
-        onConfirm={remover.confirmDelete}
-      >
-        {t.rich("deleteConfirm", {
-          name: remover.deleting?.nameEn ?? "",
-          knowledge: remover.deleting?.uses.knowledge ?? 0,
-          helpful: remover.deleting?.uses.helpful ?? 0,
-          people: remover.deleting?.uses.people ?? 0,
-          highlight: (chunks) => <strong className="font-semibold text-foreground">{chunks}</strong>,
-        })}
-      </ContentDeleteDialog>
     </div>
   );
 }

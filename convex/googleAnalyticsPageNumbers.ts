@@ -58,6 +58,11 @@ export async function numberPages(
   return [...merged.values()];
 }
 
+/** The other of a page's two addresses, with or without the last slash. */
+export function twinOf(address: string): string {
+  return address.endsWith("/") ? address.slice(0, -1) : `${address}/`;
+}
+
 /** An address with a path that ends in a slash: the home page's own slash is no page's twin. */
 const SLASHED_PATH = /^https?:\/\/[^/]+\/.+\/$/;
 

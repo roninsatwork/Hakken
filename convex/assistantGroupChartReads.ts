@@ -6,6 +6,7 @@ import { holdFor } from "./assistantReads";
 import { hourGrid } from "./googleAnalyticsEventReads";
 import { nameRows, readAnalyticsList } from "./googleAnalyticsReads";
 import { connectionOf, countedOf, readFor } from "./googleAnalyticsRows";
+import { spansApart } from "./googleAnalyticsVisitorShare";
 import { isUnknownValue } from "./utils/analyticsUnknown";
 import { readList } from "./searchConsoleLists";
 import { calendarPeriodValidator, periodSpan, ukDay, type CalendarPeriod } from "./utils/calendarPeriods";
@@ -174,12 +175,14 @@ async function visitorGroupsChartOf(ctx: Reader, hold: Hold, ask: GroupsAsk, sit
   const list = ask.by as "age" | "gender";
   const now = await readFor(ctx, hold._id, list, ask.period, "NOW", "");
   if (!now || now === "LIVE") return { ok: false, problem: "No visits by age or gender are kept for those dates yet: they come with the next collection." };
-  const was = await readFor(ctx, hold._id, list, ask.period, "BEFORE", "");
-  const before = new Map(was && was !== "LIVE" ? was.rows.map((row) => [row.key, row.visits]) : []);
+  const held = await readFor(ctx, hold._id, list, ask.period, "BEFORE", "");
+  // Not set against dates Google knew far fewer ages or genders in, as the screen's bars aren't.
+  const was = held && held !== "LIVE" && !(await spansApart(ctx, hold._id, list, { period: ask.period, device: "" }, now.rows, held.rows)) ? held : null;
+  const before = new Map(was ? was.rows.map((row) => [row.key, row.visits]) : []);
   const visits = now.rows
     .filter((row) => row.visits > 0 && !isUnknownValue(row.key))
     .sort((left, right) => (list === "age" ? left.key.localeCompare(right.key) : right.visits - left.visits))
-    .map((row) => ({ column: list === "age" ? row.key.replace("-", "–") : row.key, visits: row.visits, ...(was && was !== "LIVE" ? { visitsBefore: before.get(row.key) ?? 0 } : {}) }));
+    .map((row) => ({ column: list === "age" ? row.key.replace("-", "–") : row.key, visits: row.visits, ...(was ? { visitsBefore: before.get(row.key) ?? 0 } : {}) }));
   if (visits.length === 0) return { ok: false, problem: `Google placed none of ${hold.host}'s visits by ${list} in those dates: Google signals may be off.` };
   return groupsChartFrom({ visits, conversions: [] }, { kind: ask.kind, by: ask.by, measure: "visits", website: hold.host, period: ask.period, link: `${site}/visits?view=${list}&period=${ask.period}` });
 }

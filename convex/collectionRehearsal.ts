@@ -160,7 +160,7 @@ export const rehearsalReport = internalQuery({
     // The fills have no run of their own: read by their keys, for the main home country and each other.
     if (analytics) {
       for (const country of ["", ...(analytics.countryHistory ?? []).map((one) => one.country)]) {
-        for (const chain of ["GA_FILL_DAYS", "GA_FILL_PAGES"] as const) {
+        for (const chain of ["GA_FILL_DAYS", "GA_FILL_PAGES", "GA_FILL_UPDATES"] as const) {
           const held = await ctx.db.query("collectionSteps").withIndex("by_key", (q) => q.eq("key", fillStepKey(chain, analytics._id, country))).unique();
           if (held) chains.push({ run: `fill ${country || "main"}`, chain: held.chain, place: held.place, tries: held.tries, resumes: held.resumes, peakMb: held.peakMb ?? null, closed: held.closedAt !== undefined, gaveUp: held.gaveUp ?? null });
         }

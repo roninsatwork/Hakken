@@ -4,6 +4,9 @@ import { useTranslations } from "next-intl";
 import type { LogoUploadHandler } from "./types";
 import { WidgetPanel } from "./WidgetPanel";
 import { Field } from "@/src/ui/components/screens/Field";
+import { Button } from "@/src/ui/components/screens/Button";
+import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { FieldLabel, SettingRow } from "@/src/ui/components/screens/SettingsCard";
 
 type WidgetAppearanceSectionProps = {
   activeColor: string;
@@ -65,20 +68,21 @@ export function WidgetAppearanceSection({
               className="font-mono tracking-wider"
             />
           </div>
+          {/* Stays the browser's colour picker, which the kit can't draw: square, in a control's line, no fill. */}
           <input
             type="color"
             aria-label={t("colourPickerLabel")}
             value={activeColor}
             onChange={(event) => setThemePrimaryColor(event.target.value)}
-            className="h-[46px] w-14 shrink-0 cursor-pointer rounded-[12px] border border-border-dim bg-transparent"
+            className="h-[38px] w-14 shrink-0 cursor-pointer border border-line-control bg-transparent"
           />
         </div>
 
         <div className="flex flex-col gap-2">
-          <label className="mt-1 text-[12px] font-medium text-secondary">{t("logoLabel")}</label>
+          <FieldLabel>{t("logoLabel")}</FieldLabel>
           {themeLogoUrl ? (
-            <div className="flex items-center gap-4 bg-background border border-border-dim rounded-[10px] p-3">
-              <div className="w-12 h-12 rounded-full overflow-hidden border border-border-dim/50 flex-shrink-0 bg-sidebar/50">
+            <div className="flex items-center gap-4 border border-line p-3">
+              <div className="w-12 h-12 overflow-hidden border border-line flex-shrink-0">
                 {logoPreviewUrl ? (
                   <Image
                     src={logoPreviewUrl}
@@ -97,17 +101,19 @@ export function WidgetAppearanceSection({
                   {themeLogoUrl.startsWith("blob:") ? t("uploading") : t("customLogoSet")}
                 </span>
               </div>
-              {/* Raw: icon-shaped but with a destructive hover tone the icon variant does not offer. */}
-              <button
+              <Button
+                variant="icon"
                 onClick={() => setThemeLogoUrl("")}
                 disabled={isUploadingLogo}
-                className="p-2 text-secondary hover:text-destructive hover:bg-destructive/10 rounded-full transition-colors flex-shrink-0"
+                aria-label={t("removeLogo")}
+                className="flex h-7 w-7 shrink-0 items-center justify-center border border-transparent p-0 hover:border-line-control hover:bg-transparent hover:text-destructive"
               >
-                <X className="w-4 h-4" />
-              </button>
+                <X className="h-3.5 w-3.5" />
+              </Button>
             </div>
           ) : (
-            <div className="relative group rounded-[10px] border border-border-dim border-dashed bg-background hover:border-brand/40 hover:bg-foreground/[0.02] transition-colors p-4 flex flex-col items-center justify-center text-center cursor-pointer overflow-hidden">
+            // The browser's file picker stays, laid invisibly over the area: square, in a dashed line, no fill.
+            <div className="relative group border border-dashed border-line-control hover:bg-foreground/[0.02] transition-colors p-4 flex flex-col items-center justify-center text-center cursor-pointer overflow-hidden">
               <input
                 type="file"
                 accept="image/*"
@@ -118,9 +124,9 @@ export function WidgetAppearanceSection({
               {isUploadingLogo ? (
                 <Loader2 className="w-6 h-6 text-brand animate-spin mb-2" />
               ) : (
-                <UploadCloud className="w-6 h-6 text-brand mb-2 group-hover:scale-110 transition-transform" />
+                <UploadCloud className="w-6 h-6 text-secondary mb-2" />
               )}
-              <span className="text-[13px] font-medium text-foreground tracking-wide">
+              <span className="text-[13px] font-medium text-foreground">
                 {isUploadingLogo ? t("uploading") : t("clickToUpload")}
               </span>
               <span className="text-[11px] text-secondary mt-1">
@@ -137,35 +143,17 @@ export function WidgetAppearanceSection({
           placeholder={t("placeholderPlaceholder")}
         />
 
-        <div className="flex flex-col gap-4 mt-2">
-          <label className="flex items-center justify-between p-4 rounded-[12px] border border-border-dim bg-background/50 cursor-pointer hover:bg-foreground/5 transition-colors">
-            <div className="flex items-center gap-3">
-              <Volume2 className="w-4 h-4 text-brand" />
-              <span className="text-[13px] font-semibold tracking-wide text-foreground">
-                {t("sounds")}
-              </span>
+        <div className="mt-2 flex flex-col">
+          <SettingRow label={<span className="flex items-center gap-3"><Volume2 className="h-4 w-4 text-brand" aria-hidden="true" />{t("sounds")}</span>}>
+            <div className="flex justify-end">
+              <Checkbox label={t("sounds")} labelHidden checked={enableSounds} onChange={setEnableSounds} />
             </div>
-            <input
-              type="checkbox"
-              checked={enableSounds}
-              onChange={(event) => setEnableSounds(event.target.checked)}
-              className="rounded border-border-dim text-brand focus:ring-brand form-checkbox bg-transparent w-4 h-4"
-            />
-          </label>
-          <label className="flex items-center justify-between p-4 rounded-[12px] border border-border-dim bg-background/50 cursor-pointer hover:bg-foreground/5 transition-colors">
-            <div className="flex items-center gap-3">
-              <Bell className="w-4 h-4 text-brand" />
-              <span className="text-[13px] font-semibold tracking-wide text-foreground">
-                {t("popupPreview")}
-              </span>
+          </SettingRow>
+          <SettingRow label={<span className="flex items-center gap-3"><Bell className="h-4 w-4 text-brand" aria-hidden="true" />{t("popupPreview")}</span>}>
+            <div className="flex justify-end">
+              <Checkbox label={t("popupPreview")} labelHidden checked={showPopupPreview} onChange={setShowPopupPreview} />
             </div>
-            <input
-              type="checkbox"
-              checked={showPopupPreview}
-              onChange={(event) => setShowPopupPreview(event.target.checked)}
-              className="rounded border-border-dim text-brand focus:ring-brand form-checkbox bg-transparent w-4 h-4"
-            />
-          </label>
+          </SettingRow>
         </div>
       </div>
     </WidgetPanel>

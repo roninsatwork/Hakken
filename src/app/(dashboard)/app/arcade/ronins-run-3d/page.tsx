@@ -17,7 +17,7 @@ export default function Ronin3DPage() {
   return (
     <div className="flex h-full flex-col">
       <Header />
-      <div className="mt-2 flex flex-col gap-6 pb-8">
+      <div className="mt-2 flex flex-col gap-9 pb-8">
         <PageHeader
           divider
           icon={<Gamepad2 className="h-6 w-6 text-brand" />}

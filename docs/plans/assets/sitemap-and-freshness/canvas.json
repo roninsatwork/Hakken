@@ -1,0 +1,159 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-18T21:00:00Z"
+ },
+ "title": "Sitemap in Settings and Freshness in Insights",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "1 \u00b7 Settings, Sitemap, when none is found \u00b7 drawn for conterraops.com",
+   "is_interactive": true
+  },
+  "Wrong.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "2 \u00b7 The address they typed doesn't work",
+   "is_interactive": true
+  },
+  "None.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "3 \u00b7 They say they don't have a sitemap",
+   "is_interactive": true
+  },
+  "Found.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "4 \u00b7 A sitemap is found \u00b7 drawn for morehandles.co.uk",
+   "is_interactive": true
+  },
+  "Freshness.dc.html": {
+   "x": 0,
+   "y": 1700,
+   "w": 1440,
+   "h": 2352,
+   "title": "5 \u00b7 Insights, Freshness \u00b7 drawn for ronins.co.uk",
+   "is_interactive": true
+  },
+  "Bulk.dc.html": {
+   "x": 1520,
+   "y": 1700,
+   "w": 1440,
+   "h": 2352,
+   "title": "6 \u00b7 Freshness when many pages share a few dates \u00b7 drawn for morehandles.co.uk",
+   "is_interactive": true
+  },
+  "NoDates.dc.html": {
+   "x": 3040,
+   "y": 1700,
+   "w": 1440,
+   "h": 900,
+   "title": "7 \u00b7 Freshness with no sitemap \u00b7 drawn for conterraops.com",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Wrong.dc.html",
+  "None.dc.html",
+  "Found.dc.html",
+  "Freshness.dc.html",
+  "Bulk.dc.html",
+  "NoDates.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "kind": "title1",
+   "x": 0,
+   "y": -300,
+   "maxW": 6000,
+   "text": "Settings, a website's Sitemap page"
+  },
+  "t2": {
+   "kind": "title1",
+   "x": 0,
+   "y": 1400,
+   "maxW": 4480,
+   "text": "Insights, Freshness"
+  },
+  "about": {
+   "x": -520,
+   "y": 0,
+   "w": 440,
+   "fill": "gray",
+   "text": "Drawn in full, and not built. The menus, dates and clicks are real, read on 18 December 2026.\n\nBoards 1 to 4 work in Play. On board 1, type https://conterraops.com/pages.xml and press Check this address. The 42 pages found are made up. Or press We don't have one."
+  },
+  "where": {
+   "x": -520,
+   "y": 480,
+   "w": 440,
+   "fill": "blue",
+   "text": "Sitemap is a new page in a website's side menu, first under Its pages. The menu says Not found when there's no sitemap, and None once the client says they don't have one.\n\nWe look for the sitemap first. The address is only asked for when none is found."
+  },
+  "big": {
+   "x": 6080,
+   "y": 0,
+   "w": 440,
+   "fill": "orange",
+   "text": "morehandles.co.uk has two sitemap files. One is bigger than 10 MB, so it isn't read. Only 5,000 pages are read from the other. Both are our own limits."
+  },
+  "fresh": {
+   "x": -520,
+   "y": 1700,
+   "w": 440,
+   "fill": "gray",
+   "text": "Freshness is a new page in Insights, last in its menu. The dates come from the sitemap. The clicks come from Search Console, for 1 to 16 December 2026. They're from the website's home country only, like the table in Insights, under Pages.\n\nPress a box to see its pages in the table. A row opens that page's own page in Insights, as it is today."
+  },
+  "limits": {
+   "x": -520,
+   "y": 2240,
+   "w": 440,
+   "fill": "yellow",
+   "text": "The numbers Freshness uses, for you to agree.\n\nOld is a year or more. Changed lately is the last 3 months. A long-tail search has 5 words or more."
+  },
+  "bulk": {
+   "x": -520,
+   "y": 2640,
+   "w": 440,
+   "fill": "yellow",
+   "text": "All at once is for dates we can't trust. It needs 50 pages or more on one day, and at least 1 in 10 of the pages with a date."
+  },
+  "eye": {
+   "x": -520,
+   "y": 3040,
+   "w": 440,
+   "fill": "green",
+   "text": "There's no advice on the page. It's written when someone presses the eye. The eye will read an old page and say what's out of date, such as a price or a year. Reading the page's own words is new."
+  },
+  "off": {
+   "x": 4560,
+   "y": 1700,
+   "w": 440,
+   "fill": "orange",
+   "text": "Insights is switched off today for morehandles.co.uk and conterraops.com. Boards 6 and 7 show how Freshness would look with Insights on."
+  },
+  "still": {
+   "x": 4560,
+   "y": 2060,
+   "w": 440,
+   "fill": "gray",
+   "text": "On the boards, Dates and Download don't do anything. They'll work once the page is built."
+  }
+ },
+ "designSystems": []
+}

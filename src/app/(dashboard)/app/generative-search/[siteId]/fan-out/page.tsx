@@ -13,7 +13,6 @@ import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { CHART_COMPARATOR_GREY, CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_SLATE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
 import { useCanWriteHere } from "@/src/ui/components/screens/AccessLevel";
 import { Button } from "@/src/ui/components/screens/Button";
-import { Checkbox } from "@/src/ui/components/screens/Checkbox";
 import { ConfirmationModal } from "@/src/ui/components/screens/ConfirmationModal";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
@@ -35,6 +34,7 @@ import { useSite, useSiteId } from "../../../sites/_components/useSite";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
 import { sharedSiteQuery, useSiteParam, useSiteSearch } from "../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../sites/_components/useSiteSort";
+import { TICK_COLUMN, TickCell } from "@/src/ui/components/screens/TableTicks";
 
 type Answer = FunctionReturnType<typeof api.siteAngles.listAngles>;
 
@@ -196,17 +196,13 @@ export default function GenerativeFanOutPage() {
     // Full: an empty box cannot be ticked, and says why.
     const reason = !row.tracked && full && tracking ? ts("full", { limit: tracking.limit, query: row.queryText }) : undefined;
     return (
-      // The tick is the row's own control: its click must not open the search.
-      <span className="flex" title={reason} onClick={(event) => event.stopPropagation()}>
-        <Checkbox
-          label={row.tracked ? t("table.untrackLabel", { query: row.queryText }) : t("table.trackLabel", { query: row.queryText })}
-          labelHidden
-          checked={row.tracked}
-          disabled={Boolean(reason) || action.isBusy(`track:${row.key}`)}
-          title={reason}
-          onChange={(next) => changeTracking(row, next)}
-        />
-      </span>
+      <TickCell
+        label={row.tracked ? t("table.untrackLabel", { query: row.queryText }) : t("table.trackLabel", { query: row.queryText })}
+        checked={row.tracked}
+        disabled={Boolean(reason) || action.isBusy(`track:${row.key}`)}
+        title={reason}
+        onChange={(next) => changeTracking(row, next)}
+      />
     );
   };
   const searchCell = (row: Row) => <RecordLinkCell cut href={recordHref({ kind: "keyword", keyword: row.query })}>{row.queryText}</RecordLinkCell>;
@@ -236,7 +232,7 @@ export default function GenerativeFanOutPage() {
   ];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<Telescope className="h-5 w-5 text-brand" />}
         title={t("title")}
@@ -312,7 +308,7 @@ export default function GenerativeFanOutPage() {
         // own page. Who can only read, or reads a competitor, sees whether it's tracked in place of the tick and buttons.
         columns={changes ? [
           ...figures,
-          { key: "track", header: head(t("table.columns.track"), t("table.columns.trackHover")), className: "w-px", cell: trackCell },
+          { key: "track", header: head(t("table.columns.track"), t("table.columns.trackHover")), ...TICK_COLUMN, cell: trackCell },
           { key: "actions", hiddenHeader: t("table.columns.actions"), align: "right", cell: actionsCell },
         ] : [
           ...figures,

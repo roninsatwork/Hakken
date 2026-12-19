@@ -5,15 +5,15 @@ page-header: Tracking health
 notice (info)
 figures
   figure: Visits
-  figure: Where visitors came from
+  figure: Sources
   figure: Events
   figure: Pages
+table-download
+  download: Download CSV
+table-controls
+  search: Find a check
+  filter: Result
+  filter: Changes
 table: Check | Result | What it found | What it affects
-  table-bar
-    download: Download CSV
-  table-controls
-    search: Find a check
-    filter: Result
-    filter: Changes
   table-footer
     select: Rows per page

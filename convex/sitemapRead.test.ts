@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import schema from "./schema";
+import { SITEMAP_RETRIES } from "./sitemaps";
 import { SITEMAP_FILE_BYTES, SITEMAP_TEXT_BYTES } from "./utils/sitemapFetch";
 import { pagesOfPart } from "./sitemapParts";
 
@@ -83,6 +84,10 @@ async function owned(t: Harness, host = "ronins.co.uk", limit?: number) {
     return { companyId, websiteId, holdId };
   });
 }
+
+/** A company's collection switched on, as its Collection schedule holds it. */
+const collecting = async (t: Harness, companyId: Id<"companies">, isActive = true) =>
+  await t.run(async (ctx) => { await ctx.db.insert("schedules", { name: "Collection", companyId, intervalStr: "0 5 15 * *", isActive, createdAt: Date.now() }); });
 
 async function stored(t: Harness, websiteId: Id<"websites">) {
   return await t.run(async (ctx) => ({
@@ -217,7 +222,7 @@ describe("reading a website's sitemap", () => {
     expect(third.pages.every((row) => row.readAt === third.reading?.readAt)).toBe(true);
   });
 
-  test("a file past its size cap is noted, not read: one too big to fetch, and a gzip that unzips past 50 MB", async () => {
+  test("a file past its size cap is noted, not read, and a gzip of nothing but noughts is given up early", async () => {
     const t = harness();
     const { websiteId } = await owned(t);
     served.pages = {
@@ -232,7 +237,7 @@ describe("reading a website's sitemap", () => {
     const { reading } = await stored(t, websiteId);
     expect(reading?.files).toEqual([
       { url: www("/big.xml"), pages: 0, problem: "TOO_LARGE" },
-      { url: www("/bomb.xml.gz"), pages: 0, problem: "TOO_LARGE" },
+      { url: www("/bomb.xml.gz"), pages: 0, problem: "NOT_A_SITEMAP" },
       { url: www("/ok.xml"), pages: 1 },
     ]);
   });
@@ -259,6 +264,7 @@ describe("reading a website's sitemap", () => {
   test("a finished collection reads each of the company's own websites, once — never a competitor's", async () => {
     const t = harness();
     const { companyId, websiteId } = await owned(t);
+    await collecting(t, companyId);
     const { rivalWebsite, cycleId } = await t.run(async (ctx) => {
       const rivalWebsite = await ctx.db.insert("websites", { host: "rival.example", displayHost: "rival.example", firstSeenAt: Date.now() });
       await ctx.db.insert("companyWebsites", { companyId, websiteId: rivalWebsite, relationship: "TRACKED", againstWebsiteId: websiteId, createdAt: Date.now() });
@@ -273,7 +279,83 @@ describe("reading a website's sitemap", () => {
     await t.mutation(internal.sitemaps.readCycleSitemaps, { cycleId });
 
     const reads = (await stored(t, websiteId)).scheduled.filter((job) => job.name === "sitemapRead:readWebsiteSitemap");
-    expect(reads).toEqual([{ name: "sitemapRead:readWebsiteSitemap", args: { websiteId } }]);
+    expect(reads).toEqual([{ name: "sitemapRead:readWebsiteSitemap", args: { websiteId, forCollection: { companyId, tries: 0 } } }]);
     expect(reads.some((job) => (job.args as { websiteId: string }).websiteId === rivalWebsite)).toBe(false);
+  });
+
+  test("an address a person gave is tried first and kept, and the reading says where the sitemap is", async () => {
+    const t = harness();
+    roninsWeb();
+    const { websiteId } = await owned(t);
+    served.pages[www("/lists/pages.xml")] = { body: urlset([www("/"), www("/given/")]) };
+    await t.action(internal.sitemapRead.readWebsiteSitemap, { websiteId, given: www("/lists/pages.xml") });
+    expect((await stored(t, websiteId)).reading).toMatchObject({ source: "GIVEN", address: www("/lists/pages.xml"), given: www("/lists/pages.xml"), pages: 2 });
+
+    // The next collection tries it first too. Once it's gone, robots.txt's is read, and the file says why.
+    served.pages[www("/lists/pages.xml")] = { status: 404 };
+    vi.setSystemTime(Date.now() + 60_000);
+    await t.action(internal.sitemapRead.readWebsiteSitemap, { websiteId });
+    const after = await stored(t, websiteId);
+    expect(after.reading).toMatchObject({ source: "ROBOTS", address: www("/sitemap_index.xml"), pages: 8 });
+    expect(after.reading?.files[0]).toEqual({ url: www("/lists/pages.xml"), pages: 0, problem: "MISSING:404" });
+  });
+
+  test("a website that can't be reached is tried again after an hour, six hours and a day, then left to the next collection", async () => {
+    const t = harness();
+    const { companyId, websiteId } = await owned(t);
+    await collecting(t, companyId);
+    served.pages = { "https://ronins.co.uk/robots.txt": { status: 503 }, "https://ronins.co.uk/sitemap_index.xml": { status: 503 }, "https://ronins.co.uk/sitemap.xml": { status: 503 }, "https://ronins.co.uk/wp-sitemap.xml": { status: 503 } };
+    const again = async () => (await t.run(async (ctx) => await ctx.db.system.query("_scheduled_functions").collect()))
+      .filter((job) => job.name === "sitemapRead:readWebsiteSitemap").map((job) => ({ wait: job.scheduledTime - job._creationTime, tries: (job.args[0] as { forCollection: { tries: number } }).forCollection.tries }));
+
+    await t.action(internal.sitemapRead.readWebsiteSitemap, { websiteId, forCollection: { companyId, tries: 0 } });
+    expect((await stored(t, websiteId)).reading).toMatchObject({ source: "NONE", problem: "UNREACHABLE", failed: { why: "ANSWERED:503" } });
+    for (const tries of [1, 2, 3]) await t.action(internal.sitemapRead.readWebsiteSitemap, { websiteId, forCollection: { companyId, tries } });
+    const booked = await again();
+    expect(booked.map((one) => one.tries)).toEqual([1, 2, 3]);
+    booked.forEach((one, at) => expect(Math.abs(one.wait - SITEMAP_RETRIES[at])).toBeLessThan(5_000));
+
+    // Reached on a later try: read, and the failure goes. A try still booked then does nothing.
+    roninsWeb();
+    await t.action(internal.sitemapRead.readWebsiteSitemap, { websiteId, forCollection: { companyId, tries: 2 } });
+    const found = await stored(t, websiteId);
+    expect(found.reading).toMatchObject({ source: "ROBOTS", pages: 8 });
+    expect(found.reading?.failed).toBeUndefined();
+    connected.length = 0;
+    await t.action(internal.sitemapRead.readWebsiteSitemap, { websiteId, forCollection: { companyId, tries: 3 } });
+    expect(connected).toEqual([]);
+  });
+
+  test("robots.txt answers but none of its sitemaps do: the pages held stay", async () => {
+    const t = harness();
+    roninsWeb();
+    const { websiteId } = await owned(t);
+    await t.action(internal.sitemapRead.readWebsiteSitemap, { websiteId });
+    served.pages[www("/sitemap_index.xml")] = { status: 403 };
+    await t.action(internal.sitemapRead.readWebsiteSitemap, { websiteId });
+    const after = await stored(t, websiteId);
+    expect(after.pages).toHaveLength(8);
+    expect(after.reading).toMatchObject({ pages: 8, failed: { why: "ANSWERED:403" } });
+  });
+
+  test("with the company's collection off nothing is read, and the run that opened a collection says what came of each", async () => {
+    const t = harness();
+    const { companyId, websiteId } = await owned(t);
+    const { cycleId, runId } = await t.run(async (ctx) => {
+      const agentId = await ctx.db.insert("agents", { name: "Planner", modelId: "model-test", thinkingMode: false, isActive: true, createdAt: Date.now(), updatedAt: Date.now() });
+      const runId = await ctx.db.insert("agentRuns", { agentId, triggerType: "SCHEDULE", objective: "Plan", status: "SUCCESS", startedAt: Date.now(), updatedAt: Date.now() });
+      const cycleId = await ctx.db.insert("seoCollectionCycles", { companyId, agentRunId: runId, trigger: "SCHEDULE", status: "DONE", plannedCount: 0, reusedCount: 0, sentCount: 0, readyCount: 0, failedCount: 0, totalCostUsd: 0, startedAt: Date.now() } as never);
+      return { cycleId, runId };
+    });
+    await t.mutation(internal.sitemaps.readCycleSitemaps, { cycleId });
+    expect((await stored(t, websiteId)).scheduled.filter((job) => job.name === "sitemapRead:readWebsiteSitemap")).toEqual([]);
+
+    roninsWeb();
+    served.pages[www("/page-sitemap.xml")] = { body: new Uint8Array(8), status: 500 };
+    await t.action(internal.sitemapRead.readWebsiteSitemap, { websiteId, forCollection: { runId, companyId, tries: 0 } });
+    const logs = await t.run(async (ctx) => await ctx.db.query("agentLogs").collect());
+    expect(logs.map((log) => [log.interactionType, log.responseContent, log.outcome])).toEqual([
+      ["Sitemap: ronins.co.uk", "5 pages found in 3 files. Not read: page-sitemap.xml (the website answered 500).", "SUCCESS"],
+    ]);
   });
 });

@@ -82,17 +82,20 @@ export function conversionAsk(at: Where, words: Words, menu: Links, page: {
   siteVisitsBefore: number | null;
   rate: number | null;
   rateBefore: number | null;
+  /** Counted every time it happens, as a shop's orders are: its times are the conversions. Once a visit, they're more. */
+  everyTime: boolean;
   sells: boolean;
   hrefFor: (segment: string, filters?: Record<string, string>) => string;
 }): SeesAsk {
+  const times = page.everyTime ? "kind" : "times";
   const now = { name: page.name, period: at.periodName };
   const before = { name: page.name, period: at.beforeName };
   const facts: Fact[] = [
-    count("ev.times.now", page.times, words("kind", now)),
+    count("ev.times.now", page.times, words(times, now)),
     count("ev.visits.now", page.visits, words("didIt", now)),
     count("ev.siteVisits.now", page.siteVisits, words("siteVisits", now)),
   ];
-  if (page.timesBefore !== null) facts.push(count("ev.times.before", page.timesBefore, words("kind", before)));
+  if (page.timesBefore !== null) facts.push(count("ev.times.before", page.timesBefore, words(times, before)));
   if (page.visitsBefore !== null) facts.push(count("ev.visits.before", page.visitsBefore, words("didIt", before)));
   if (page.siteVisitsBefore !== null) facts.push(count("ev.siteVisits.before", page.siteVisitsBefore, words("siteVisits", before)));
   if (page.rate !== null) facts.push(percent("ev.rate.now", page.rate, words("rate", now)));

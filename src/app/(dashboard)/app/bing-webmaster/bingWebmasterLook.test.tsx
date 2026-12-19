@@ -146,7 +146,7 @@ describe("Bing Webmaster's approved looks", () => {
     at("/app/bing-webmaster/site_1");
     answer({ "bingWebmasterConnect:bingStatus": STATUS, "bingWebmasterReads:bingPerformance": PERFORMANCE });
     const { container } = render(<BingPerformancePage />);
-    await screen.findByText("Bing's share of your search clicks");
+    await screen.findByText("Bing's share");
     await expectApprovedLook(container, PLAN, "Performance", "Bing Webmaster → Performance");
   });
 
@@ -190,7 +190,7 @@ describe("Bing Webmaster's approved looks", () => {
     at("/app/bing-webmaster/site_1/against-google");
     answer({ "bingWebmasterConnect:bingStatus": STATUS, "bingWebmasterReads:bingPerformance": PERFORMANCE, "bingWebmasterReads:bingListPage": KEYWORDS });
     const { container } = render(<BingVersusPage />);
-    await screen.findByText("Keywords Bing ranks higher");
+    await screen.findByText("Bing higher");
     await expectApprovedLook(container, PLAN, "AgainstGoogle", "Bing Webmaster → Bing against Google");
   });
 

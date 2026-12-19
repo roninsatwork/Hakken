@@ -549,7 +549,7 @@ export function RealtimeVoiceOverlay({
         <button
           type="button"
           onClick={close}
-          className="rounded-md border border-border-dim px-3 py-1.5 text-sm text-secondary hover:bg-hover"
+          className="border border-border-dim px-3 py-1.5 text-sm text-secondary hover:bg-hover"
         >
           {t("close")}
         </button>
@@ -564,7 +564,7 @@ export function RealtimeVoiceOverlay({
             type="button"
             onClick={() => void start()}
             disabled={connecting}
-            className="rounded-full border border-border-dim px-7 py-3 text-base text-foreground transition-colors hover:bg-hover disabled:opacity-60"
+            className="border border-border-dim px-7 py-3 text-base text-foreground transition-colors hover:bg-hover disabled:opacity-60"
           >
             {statusLabel}
           </button>

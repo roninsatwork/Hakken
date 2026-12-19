@@ -4,6 +4,7 @@ import { useId, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/src/ui/lib/utils";
 import { Button } from "./Button";
+import { NamedBeside } from "./Select";
 
 /**
  * The card an admin settings screen is built from.
@@ -49,14 +50,22 @@ export function FoldButton({ title, open, onToggle, controls, summary, tone = "m
       aria-expanded={open}
       aria-controls={controls}
       onClick={onToggle}
-      className={cn("flex w-full items-center gap-4 rounded-none p-0 text-left hover:bg-transparent hover:text-foreground", tone === "muted" ? "text-muted" : "text-secondary")}
+      className={cn("flex w-full items-center gap-4 p-0 text-left hover:bg-transparent hover:text-foreground", tone === "muted" ? "text-muted" : "text-secondary")}
     >
-      <span className="shrink-0 text-[13px] font-semibold uppercase tracking-[0.12em]">{title}</span>
+      <span className="shrink-0 text-[11px] font-medium uppercase tracking-[0.08em]">{title}</span>
       <span className="min-w-0 flex-1 truncate text-[13px] font-normal text-secondary">{open ? null : summary}</span>
       <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 transition-transform", open && "rotate-180")} aria-hidden="true" />
     </Button>
   );
 }
+
+/**
+ * The new look has no boxes (docs/design-system, Way 4, 17 December 2026). A settings card is a title bar with a thin
+ * line above and below, as the Dashboard's `SectionBar` without its number, and what it holds starts 22px under it with
+ * nothing behind it. Anthony, 17 December 2026, on the rollout to every client screen: "anywhere they are used they are
+ * updated immediately", so admin pages take it too.
+ */
+const CARD_BAR = "flex h-11 items-center border-y border-line text-[11px] font-medium uppercase tracking-[0.08em]";
 
 export function SettingsCard({ title, className, children, fold }: {
   title: string;
@@ -67,17 +76,17 @@ export function SettingsCard({ title, className, children, fold }: {
   const panelId = useId();
   if (fold) {
     return (
-      <section data-part="settings-card" className={cn("flex flex-col gap-3 rounded-[16px] border border-border-dim bg-card/40", fold.open ? "p-6" : "px-6 py-4", className)}>
-        <h2 data-part-title className={cn("text-muted", fold.open && "mb-1")}>
-          <FoldButton title={title} open={fold.open} onToggle={fold.onToggle} controls={panelId} summary={fold.summary} />
+      <section data-part="settings-card" className={cn("flex flex-col gap-3", className)}>
+        <h2 data-part-title className={cn(CARD_BAR, fold.open && "mb-2.5")}>
+          <FoldButton title={title} open={fold.open} onToggle={fold.onToggle} controls={panelId} summary={fold.summary} tone="secondary" />
         </h2>
         {fold.open ? <div id={panelId} className="flex flex-col gap-3">{children}</div> : null}
       </section>
     );
   }
   return (
-    <section data-part="settings-card" className={cn("flex flex-col gap-3 rounded-[16px] border border-border-dim bg-card/40 p-6", className)}>
-      <h2 data-part-title className="mb-1 text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">
+    <section data-part="settings-card" className={cn("flex flex-col gap-3", className)}>
+      <h2 data-part-title className={cn(CARD_BAR, "mb-2.5 text-foreground")}>
         {title}
       </h2>
       {children}
@@ -87,18 +96,19 @@ export function SettingsCard({ title, className, children, fold }: {
 
 export function FieldLabel({ htmlFor, children }: { htmlFor?: string; children: ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="mt-1 text-[12px] font-medium text-secondary">
+    <label htmlFor={htmlFor} className="mt-1 text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">
       {children}
     </label>
   );
 }
 
 /** The input, textarea and select styling both screens use. */
+// The new look (docs/design-system/components/Field): square, 38px, a thin line round it and no fill.
 export const fieldClassName =
-  "h-[46px] w-full rounded-[12px] border border-border-dim bg-black/20 px-4 text-[14px] text-foreground outline-none transition-colors placeholder:text-muted focus:border-brand/50";
+  "h-[38px] w-full border border-line-control bg-transparent px-3 text-[13px] text-foreground outline-none transition-colors placeholder:text-muted focus:border-brand/50";
 
 export const textAreaClassName =
-  "min-h-[96px] w-full flex-1 resize-none rounded-[12px] border border-border-dim bg-black/20 px-4 py-3 text-[13px] leading-relaxed text-foreground outline-none transition-colors placeholder:text-muted focus:border-brand/50";
+  "min-h-[96px] w-full flex-1 resize-none border border-line-control bg-transparent px-3 py-2.5 text-[13px] leading-relaxed text-foreground outline-none transition-colors placeholder:text-muted focus:border-brand/50";
 
 /**
  * The three-way choice the settings screen uses for reasoning effort.
@@ -140,8 +150,8 @@ export function SegmentedChoice<T extends string>({ label, value, options, onCha
       aria-label={label}
       className={cn(
         size === "compact"
-          ? "inline-flex w-fit gap-1 rounded-[10px] border border-border-dim bg-black/20 p-1"
-          : cn("grid h-[46px] gap-1 rounded-[12px] border border-border-dim bg-black/20 p-1", columns),
+          ? "inline-flex w-fit gap-1 border border-line-control p-1"
+          : cn("grid h-[46px] gap-1 border border-line-control p-1", columns),
       )}
     >
       {options.map((option) => (
@@ -155,7 +165,7 @@ export function SegmentedChoice<T extends string>({ label, value, options, onCha
           onClick={() => onChange(option.value)}
           className={cn(
             "text-[12px] font-medium transition-colors",
-            size === "compact" ? "rounded-[7px] px-3 py-1" : "rounded-[9px]",
+            size === "compact" ? "px-3 py-1" : "",
             value === option.value
               ? "bg-brand/20 text-brand"
               : "text-secondary hover:text-foreground",
@@ -169,7 +179,7 @@ export function SegmentedChoice<T extends string>({ label, value, options, onCha
 }
 
 export function FieldHint({ children, id }: { children: ReactNode; id?: string }) {
-  return <p id={id} className="text-[11px] leading-relaxed text-muted">{children}</p>;
+  return <p id={id} className="text-[12px] leading-relaxed text-muted">{children}</p>;
 }
 
 /**
@@ -193,12 +203,13 @@ export function SettingRow({ label, description, children }: {
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
-      <div className="flex min-w-0 flex-col gap-1">
-        <span className="text-[13px] font-medium text-foreground">{label}</span>
-        {description ? <div className="text-[12px] leading-relaxed text-muted">{description}</div> : null}
+    // Rows split by a faint line, the last with none (docs/design-system/components/SettingsCard, agreed 17 December 2026).
+    <div className="flex flex-col gap-3 border-b border-line-faint py-3.5 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-[13px] text-foreground">{label}</span>
+        {description ? <div className="text-[12px] leading-relaxed text-secondary">{description}</div> : null}
       </div>
-      <div className="w-full shrink-0 sm:max-w-[380px]">{children}</div>
+      <div className="w-full shrink-0 sm:max-w-[380px]"><NamedBeside.Provider value>{children}</NamedBeside.Provider></div>
     </div>
   );
 }
@@ -219,11 +230,11 @@ export function SettingSwitch({ label, description, checked, onChange, children 
   children?: ReactNode;
 }) {
   return (
-    <div className="py-4">
+    <div className="border-b border-line-faint py-3.5 last:border-b-0">
       <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-[13px] font-medium text-foreground">{label}</span>
-          <p className="text-[12px] leading-relaxed text-muted">{description}</p>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-[13px] text-foreground">{label}</span>
+          <p className="text-[12px] leading-relaxed text-secondary">{description}</p>
         </div>
         <Switch label={label} checked={checked} onChange={onChange} className="mt-0.5" />
       </div>
@@ -266,7 +277,8 @@ export function Switch({ label, checked, onChange, disabled = false, className }
     >
       <span
         className={cn(
-          "relative block h-5 w-9 rounded-full transition-colors",
+          // Square, as every shape in the new look (Anthony, 17 December 2026, of the round shapes left: "Square them").
+          "relative block h-5 w-9 transition-colors",
           checked ? "bg-brand" : "bg-foreground/15",
         )}
       >
@@ -274,7 +286,7 @@ export function Switch({ label, checked, onChange, disabled = false, className }
           className={cn(
             // The knob on a lit switch takes the words-on-brand colour,
             // so it still shows on a pale brand colour (2026-10-03).
-            "absolute top-0.5 h-4 w-4 rounded-full transition-all",
+            "absolute top-0.5 h-4 w-4 transition-all",
             checked ? "left-[18px] bg-on-brand" : "left-0.5 bg-white",
           )}
         />

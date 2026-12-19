@@ -28,6 +28,8 @@ const pushMock = vi.fn();
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "agent_1" }),
   useRouter: () => ({ push: pushMock }),
+  usePathname: () => "/admin/agents/agent_1/observability",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -141,7 +143,7 @@ describe("AgentObservabilityPage", () => {
     renderPage();
 
     expect(screen.getByText("Waiting on a person")).toBeInTheDocument();
-    expect(screen.getByText("these cannot finish until someone decides")).toBeInTheDocument();
+    expect(screen.getByText("these can't finish until someone decides")).toBeInTheDocument();
     expect(screen.queryByText(/PENDING_APPROVAL/)).not.toBeInTheDocument();
   });
 
@@ -185,7 +187,7 @@ describe("AgentObservabilityPage", () => {
     renderPage();
 
     expect(
-      screen.getByText(/cover its most recent activity rather than the whole period/)
+      screen.getByText(/cover its latest work, not the whole period/)
     ).toBeInTheDocument();
   });
 

@@ -76,6 +76,26 @@ describe("a table's tick column", () => {
     expect(tickColumn(ticks([]), { ...labelled, canTick: hasViews }).cell(rows[1])).toBeNull();
   });
 
+  test("a click anywhere in the tick's cell ticks it and doesn't open the row", () => {
+    const opened = vi.fn();
+    const one = ticks([], 3);
+    const column = tickColumn(one, labelled);
+    expect(column.className).toContain("relative");
+    show(<div onClick={opened}>{column.cell(rows[0])}</div>);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tick a" }).closest("label") as HTMLLabelElement);
+    expect(one.set).toHaveBeenCalledWith(["a"]);
+    expect(opened).not.toHaveBeenCalled();
+  });
+
+  test("a click in the cell of a box that can't be ticked doesn't open the row either", () => {
+    const opened = vi.fn();
+    const one = ticks(["a", "c"]);
+    show(<div onClick={opened}>{tickColumn(one, labelled).cell(rows[3])}</div>);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Tick d" }).closest("label") as HTMLLabelElement);
+    expect(one.set).not.toHaveBeenCalled();
+    expect(opened).not.toHaveBeenCalled();
+  });
+
   test("a tick doesn't open the row", () => {
     const opened = vi.fn();
     const column = tickColumn(ticks([], 3), labelled);

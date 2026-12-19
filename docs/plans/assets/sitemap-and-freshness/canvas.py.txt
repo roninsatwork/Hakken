@@ -1,0 +1,23 @@
+import json
+z=json.load(open('sizes-1440.json'))
+boards={};x=0
+for f in ["Main.dc.html","Wrong.dc.html","None.dc.html","Found.dc.html"]:
+    boards[f]={"x":x,"y":0,"w":1440,"h":z[f]["h"],"title":z[f]["title"],"is_interactive":True};x+=1520
+x=0
+for f in ["Freshness.dc.html","Bulk.dc.html","NoDates.dc.html"]:
+    boards[f]={"x":x,"y":1700,"w":1440,"h":z[f]["h"],"title":z[f]["title"],"is_interactive":True};x+=1520
+def n(y,fill,text,x=-520): return {"x":x,"y":y,"w":440,"fill":fill,"text":text}
+notes={
+ "t1":{"kind":"title1","x":0,"y":-300,"maxW":6000,"text":"Settings, a website's Sitemap page"},
+ "t2":{"kind":"title1","x":0,"y":1400,"maxW":4480,"text":"Insights, Freshness"},
+ "about":n(0,"gray","Drawn in full, and not built. The menus, dates and clicks are real, read on 18 December 2026.\n\nBoards 1 to 4 work in Play. On board 1, type https://conterraops.com/pages.xml and press Check this address. The 42 pages found are made up. Or press We don't have one."),
+ "where":n(480,"blue","Sitemap is a new page in a website's side menu, first under Its pages. The menu says Not found when there's no sitemap, and None once the client says they don't have one.\n\nWe look for the sitemap first. The address is only asked for when none is found."),
+ "big":n(0,"orange","morehandles.co.uk has two sitemap files. One is bigger than 10 MB, so it isn't read. Only 5,000 pages are read from the other. Both are our own limits.",6080),
+ "fresh":n(1700,"gray","Freshness is a new page in Insights, last in its menu. The dates come from the sitemap. The clicks come from Search Console, for 1 to 16 December 2026. They're from the website's home country only, like the table in Insights, under Pages.\n\nPress a box to see its pages in the table. A row opens that page's own page in Insights, as it is today."),
+ "limits":n(2240,"yellow","The numbers Freshness uses, for you to agree.\n\nOld is a year or more. Changed lately is the last 3 months. A long-tail search has 5 words or more."),
+ "bulk":n(2640,"yellow","All at once is for dates we can't trust. It needs 50 pages or more on one day, and at least 1 in 10 of the pages with a date."),
+ "eye":n(3040,"green","There's no advice on the page. It's written when someone presses the eye. The eye will read an old page and say what's out of date, such as a price or a year. Reading the page's own words is new."),
+ "off":n(1700,"orange","Insights is switched off today for morehandles.co.uk and conterraops.com. Boards 6 and 7 show how Freshness would look with Insights on.",4560),
+ "still":n(2060,"gray","On the boards, Dates and Download don't do anything. They'll work once the page is built.",4560),
+}
+json.dump({"v":3,"createdOnFiles":{"v":1,"at":"2026-12-18T21:00:00Z"},"title":"Sitemap in Settings and Freshness in Insights","launch":{"view":"canvas"},"pages":[],"boards":boards,"order":list(boards),"notes":notes,"designSystems":[]},open('canvas/project/canvas.json','w'),indent=1)

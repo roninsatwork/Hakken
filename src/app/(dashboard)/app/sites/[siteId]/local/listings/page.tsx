@@ -150,7 +150,7 @@ export default function CitationsPage() {
   const profileHref = (row: Office) => (row.source === "GOOGLE" ? `/app/sites/${siteId}/local${sharedSiteQuery(params) ? `${sharedSiteQuery(params)}&` : "?"}office=${row.listingId}` : row.url);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={{ label: t("back"), href: `/app/sites/${siteId}/local${sharedSiteQuery(params)}` }}
         icon={<Link2 className="h-6 w-6 text-brand" />}

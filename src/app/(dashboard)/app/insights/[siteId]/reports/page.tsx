@@ -12,7 +12,6 @@ import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Select } from "@/src/ui/components/screens/Select";
-import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { RecordLinkCell } from "../../../sites/_components/SiteCells";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
@@ -21,12 +20,14 @@ import { useWrittenWhen } from "../../_components/reports/ReportWords";
 
 type Listed = { reportId: Id<"reports">; kind: ReportType; month: string; runDay: string; writtenAt: number };
 
-const NAME_COLUMN = "w-full max-w-0 min-w-[160px]";
-const NARROW = "w-px whitespace-nowrap";
+// Written keeps a third of the table and Report sits beside it, not across the page from it (Anthony, 17 December
+// 2026: "I dont like the way the text on the row is spaced too far apart").
+const NAME_COLUMN = "w-[30%] max-w-0 min-w-[160px]";
+const NARROW = "whitespace-nowrap";
 
 /**
- * Reports, the page the menu opens (insights-seo-report-plan-2026-12-07.md, "Reports, the list"): every report
- * written for the website, newest first, each opening from its Written day. The SEO Report is the only type so far;
+ * Reports, the page the menu opens (insights-seo-report-plan-2026-12-07.md, "Reports, the list"): the monthly SEO
+ * Reports for the website, newest first, the whole row opening the report. The SEO Report is the only type so far;
  * the Type tick list takes the next one when it comes (R9). A company with more than one website picks it here.
  */
 export default function ReportsPage() {
@@ -83,7 +84,7 @@ export default function ReportsPage() {
             onChange={setKinds}
           />
         )}
-        cardHeader={<TableBar noun="months" counted={false} title={t("tableTitle")} footer={pager.footer} />}
+        onRowClick={(row) => router.push(reportHref(siteId, row.reportId))}
         empty={{ icon: <FileText className="h-8 w-8 text-muted/30" />, label: narrowed || !host ? t("noMatch") : t("noneYet", { host }) }}
         sort={{ ...sort, onSort }}
         columns={[

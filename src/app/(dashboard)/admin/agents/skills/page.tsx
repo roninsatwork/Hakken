@@ -10,13 +10,15 @@ import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
-import { BarChart3, BrainCircuit, FileText, Loader2, Pencil, Trash2 } from "lucide-react";
+import { BarChart3, BrainCircuit, FileText, Loader2 } from "lucide-react";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
-import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { formatDateTime } from "@/src/lib/dates";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Button } from "@/src/ui/components/screens/Button";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { SMALL_LABEL } from "@/src/app/(dashboard)/admin/agents/_lib/agentLook";
 
 const SkillCatalogDialogs = dynamic(() =>
   import("./SkillCatalogDialogs").then((module) => module.SkillCatalogDialogs)
@@ -233,7 +235,7 @@ export function AgentSkillsCatalog() {
               setIsMarkdownOpen(true);
               setFeedback("");
             }}
-            className="h-10 shrink-0 px-5 rounded-[8px] flex items-center gap-2"
+            className="shrink-0"
           >
             <FileText className="w-4 h-4" />
             {t("addNew")}
@@ -242,31 +244,19 @@ export function AgentSkillsCatalog() {
       />
 
       {(feedback || error) && (
-        <div className={`rounded-[8px] border p-3 text-[12px] ${
-          feedback
-            ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
-            : "border-red-500/20 bg-red-500/10 text-red-300"
-        }`}>
-          {feedback || error}
-
-        </div>
+        <Notice tone={feedback ? "done" : "problem"}>{feedback || error}</Notice>
       )}
 
       {/* Only shown once there is something to measure. Five large counters
           all reading zero was the most prominent thing on an empty account, and
           a panel that measures nothing reads as broken rather than as new. */}
       {hasSkills && (
-      <section className="border border-border-dim rounded-[8px] bg-card px-4 py-4 flex flex-col gap-4">
+      <section className="flex flex-col gap-4">
+        <SectionBar number={1} icon={<BarChart3 />} title={t("analytics.title")} />
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-          <div>
-            <h2 className="text-[14px] font-semibold text-foreground flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-brand" />
-              {t("analytics.title")}
-            </h2>
-            <p className="text-[12px] text-secondary mt-1">
-              {t("analytics.description")}
-            </p>
-          </div>
+          <p className="text-[13px] text-secondary">
+            {t("analytics.description")}
+          </p>
           {analytics === undefined ? (
             <div className="text-[12px] text-muted flex items-center gap-2">
               <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -285,7 +275,8 @@ export function AgentSkillsCatalog() {
             </div>
           )}
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-2">
+        {/* Five figures in a row split by thin lines, as `FigureRow` draws them; the kit's row stops at four. */}
+        <div className="grid grid-cols-2 lg:grid-cols-5 border-l border-t border-line">
           {[
             { label: t("stats.skills"), value: analytics?.totals?.skills },
             { label: t("stats.inUse"), value: analytics?.totals?.enabledBindings },
@@ -293,9 +284,9 @@ export function AgentSkillsCatalog() {
             { label: t("stats.tested"), value: analytics?.totals?.validatedBindings },
             { label: t("stats.untested"), value: analytics?.totals?.needsSmokeBindings },
           ].map((stat) => (
-            <div key={stat.label} className="rounded-[8px] border border-border-dim bg-black/15 px-3 py-2 min-w-0">
-              <div className="text-[10px] uppercase tracking-widest font-mono text-muted truncate">{stat.label}</div>
-              <div className="text-[18px] font-semibold text-foreground mt-1">{formatCount(stat.value)}</div>
+            <div key={stat.label} className="border-b border-r border-line px-4 py-3 min-w-0">
+              <div className={`${SMALL_LABEL} truncate`}>{stat.label}</div>
+              <div className="font-mono text-[18px] font-medium text-foreground mt-1">{formatCount(stat.value)}</div>
             </div>
           ))}
         </div>
@@ -373,26 +364,6 @@ export function AgentSkillsCatalog() {
               <span className="text-[12px] text-secondary">{formatDateTime(skill.updatedAt)}</span>
             ),
           },
-          {
-            key: "actions",
-            header: "",
-            align: "right",
-            className: "w-[120px] whitespace-nowrap",
-            cell: (skill) => (
-              <RowActions>
-                <RowIconButton label={t("editAria", { name: skill.name })} onClick={() => openEdit(skill)}>
-                  <Pencil className="w-4 h-4" />
-                </RowIconButton>
-                <RowIconButton
-                  label={t("deleteAria", { name: skill.name })}
-                  tone="danger"
-                  onClick={() => setDeleteTarget({ id: skill._id, name: skill.name })}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </RowIconButton>
-              </RowActions>
-            ),
-          },
         ]}
       />
 
@@ -406,6 +377,11 @@ export function AgentSkillsCatalog() {
           onEditFileChange={setEditFile}
           onCloseEdit={() => setEditTarget(null)}
           onSaveEdit={saveEdit}
+          onAskDelete={() => {
+            if (!editTarget) return;
+            setDeleteTarget({ id: editTarget._id, name: editTarget.name });
+            setEditTarget(null);
+          }}
           isEditBusy={action.isBusy(EDIT_KEY)}
           deleteTarget={deleteTarget}
           onCloseDelete={() => setDeleteTarget(null)}

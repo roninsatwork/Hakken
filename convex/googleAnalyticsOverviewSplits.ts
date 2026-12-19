@@ -7,7 +7,7 @@ import { slotKey } from "./googleAnalyticsCollect";
 import { keptCountry } from "./googleAnalyticsCountries";
 import { foldedKinds, kindsOf } from "./googleAnalyticsConversionsMap";
 import { EVERY_DEVICE, splitChannelKey, type ListRow } from "./googleAnalyticsLists";
-import { connectionOf, conversionsOf, countedOf, readSlot, type Counted } from "./googleAnalyticsRows";
+import { connectionOf, conversionsOf, countedOf, eventUnits, readSlot, type Counted, type EventUnits } from "./googleAnalyticsRows";
 import { analyticsPeriodValidator, type AnalyticsPeriod } from "./googleAnalyticsSchema";
 import { channelOf } from "./utils/aiAssistants";
 import { NOT_SORTED_KIND } from "./utils/pageKinds";
@@ -80,7 +80,7 @@ export const analyticsOverviewSplit = moduleQuery({
 type Sum = { visits: number; stayed: number; views: number; length: number; bought: number; conversions: number; did: Map<string, number>; times: Map<string, number> };
 const blankSum = (): Sum => ({ visits: 0, stayed: 0, views: 0, length: 0, bought: 0, conversions: 0, did: new Map(), times: new Map() });
 
-function addRow(into: Sum, row: ListRow, events: readonly string[], counted: readonly Counted[]) {
+function addRow(into: Sum, row: ListRow, events: readonly string[], counted: readonly Counted[], unitsOf: EventUnits) {
   into.visits += row.visits;
   into.stayed += row.engaged;
   into.views += row.views;
@@ -88,9 +88,9 @@ function addRow(into: Sum, row: ListRow, events: readonly string[], counted: rea
   into.bought += row.purchases;
   into.conversions += conversionsOf(row, counted).conversions;
   for (const event of events) {
-    const count = row.counts.get(event) ?? 0;
-    into.did.set(event, (into.did.get(event) ?? 0) + (row.eventVisits?.get(event) ?? count));
-    into.times.set(event, (into.times.get(event) ?? 0) + (row.eventTimes?.get(event) ?? count));
+    const { visits, times } = unitsOf(row, event);
+    into.did.set(event, (into.did.get(event) ?? 0) + visits);
+    into.times.set(event, (into.times.get(event) ?? 0) + times);
   }
 }
 
@@ -117,6 +117,7 @@ async function spanOf(
   split: OverviewSplit,
   events: readonly string[],
   counted: readonly Counted[],
+  unitsOf: EventUnits,
 ): Promise<Span> {
   const holdId = hold._id;
   const by = new Map<string, Sum>();
@@ -127,7 +128,7 @@ async function spanOf(
       const slot = await readSlot(ctx, holdId, slotKey("total", period, which, one, country));
       if (!slot) continue;
       held = true;
-      for (const row of slot.rows) addRow(into(one), row, events, counted);
+      for (const row of slot.rows) addRow(into(one), row, events, counted, unitsOf);
     }
     return { held, everyDevice: false, by, nameOf: () => null };
   }
@@ -142,16 +143,16 @@ async function spanOf(
   if (split === "channel") {
     for (const row of slot.rows) {
       const { channel, source } = splitChannelKey(row.key);
-      addRow(into(channelOf(channel, source)), row, events, counted);
+      addRow(into(channelOf(channel, source)), row, events, counted, unitsOf);
     }
     return { held: true, everyDevice, by, nameOf: () => null };
   }
   if (split === "visitorType") {
-    for (const row of slot.rows) addRow(into(row.key), row, events, counted);
+    for (const row of slot.rows) addRow(into(row.key), row, events, counted, unitsOf);
     return { held: true, everyDevice, by, nameOf: () => null };
   }
   const kinds = await kindsOf(ctx, holdId, slot.rows.map((row) => row.key));
-  for (const row of slot.rows) addRow(into(kinds.kindOf(row.key)), row, events, counted);
+  for (const row of slot.rows) addRow(into(kinds.kindOf(row.key)), row, events, counted, unitsOf);
   return { held: true, everyDevice, by, nameOf: kinds.nameOf };
 }
 
@@ -186,9 +187,10 @@ export async function readOverviewSplit(ctx: SiteReader, args: ObjectType<typeof
   const counted = countedOf(connection);
   const countedNames = new Set(counted.map((event) => event.eventName));
   const listed = [...new Set([...counted.map((event) => event.eventName), ...(connection.events ?? []).map((event) => event.eventName), ...SHOP_EVENTS])];
-  const now = await spanOf(ctx, hold, args.period, "NOW", args.device, country, args.split, listed, counted);
+  const unitsOf = eventUnits(connection);
+  const now = await spanOf(ctx, hold, args.period, "NOW", args.device, country, args.split, listed, counted, unitsOf);
   if (!now.held) return empty;
-  const before = await spanOf(ctx, hold, args.period, "BEFORE", now.everyDevice ? EVERY_DEVICE : args.device, country, args.split, listed, counted);
+  const before = await spanOf(ctx, hold, args.period, "BEFORE", now.everyDevice ? EVERY_DEVICE : args.device, country, args.split, listed, counted, unitsOf);
   if (args.split === "kind") foldClassifications(now.by, before.by);
   const timesOf = (event: string) => [...now.by.values()].reduce((sum, one) => sum + (one.times.get(event) ?? 0), 0);
   const events = [...listed].sort((left, right) => Number(countedNames.has(right)) - Number(countedNames.has(left)) || timesOf(right) - timesOf(left) || left.localeCompare(right));

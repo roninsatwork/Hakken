@@ -17,7 +17,8 @@ export const LIST_SORTS: ListSorts<ShownRow, "name" | "visits" | "engaged" | "bo
   length: { value: (row) => row.lengthPerVisit, first: "desc" },
   time: { value: (row) => row.timePerVisit, first: "desc" },
   views: { value: (row) => row.views, first: "desc" },
-  conversions: { value: (row) => row.conversions, first: "desc" },
+  // Conversions Google held back aren't known, so they come last either way, as every blank does.
+  conversions: { value: (row) => (row.conversionsHidden ? null : row.conversions), first: "desc" },
   rate: { value: (row) => row.conversionRate, first: "desc" },
   value: { value: (row) => row.value, first: "desc" },
   change: { value: (row) => row.change, first: "desc" },

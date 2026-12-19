@@ -1,5 +1,6 @@
 "use client";
 
+import { analyticsLine, inSentence, partOf, useAnalyticsUpdates } from "../../../_components/analyticsUpdates";
 import { useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
@@ -22,7 +23,7 @@ import { MapCard } from "@/src/ui/components/screens/MapCard";
 import { PageMap, arrowMove, type PageMapBox } from "@/src/ui/components/screens/PageMap";
 import { useSeesPart } from "@/src/ui/components/screens/hakkenSeesStore";
 import { formatNumber, toCsv } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
-import { TABLE_PAGE_KEY, useSiteParam, useSiteTicks } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
+import { TABLE_PAGE_KEY, useSiteParam, useSiteTicks, useTickFilter } from "@/src/app/(dashboard)/app/sites/_components/useSiteParam";
 import { CHANNEL_LINE_COLOURS } from "@/src/app/(dashboard)/app/analytics/_components/AnalyticsChart";
 import { useAnalyticsArgs, useAnalyticsStatus, usePageHref, useStep } from "@/src/app/(dashboard)/app/analytics/_components/useAnalytics";
 import { useSpanInWords, useSpanWords } from "@/src/app/(dashboard)/app/analytics/_components/VisitsCharts";
@@ -62,16 +63,19 @@ export { throughChannels } from "@/convex/utils/sees/eyeData/googleAnalyticsServ
 
 /**
  * The dots' menus and the groups they make, shared by the boxes, the dots, the map and the table: change one and the others
- * follow. Every menu lives in the address, so a link opens what was showing. The Classification chip holds the whole page to one.
+ * follow. Every menu lives in the address, so a link opens what was showing. The Classification menu holds the whole page to those ticked.
  */
 export function useServiceGroups(answer: ServicesAnswer | undefined) {
   const t = useTranslations("googleAnalytics.services");
-  const [classification, setClassification] = useSiteParam<string>("classification", "");
+  const classes = useTickFilter<string>("classification", (answer?.classifications ?? []).map((one) => one.id));
   const [across, setAcross] = useSiteParam<Across>("dots", "visits", ACROSS);
   const [doing, setDoing] = useSiteParam<Doing>("doing", "events", DOINGS);
   const [acrossPick, setAcrossPick] = useSiteParam<SplitPick>("across", "middle", SPLIT_PICKS);
   const [upPick, setUpPick] = useSiteParam<SplitPick>("up", "middle", SPLIT_PICKS);
-  const [group, setGroup] = useSiteParam<ServiceGroup | "">("group", "", ["", ...SERVICE_GROUPS]);
+  const picks = useTickFilter<ServiceGroup>("group", SERVICE_GROUPS, { fixed: true });
+  // New arrays each draw: the groups are worked out again only when what is ticked changes.
+  const classesKey = classes.picked?.join(",");
+  const picksKey = picks.picked?.join(",");
   const [tickedChannels, setTickedChannels] = useSiteTicks("dotChannels");
   return useMemo(() => {
     const unit = t(`groups.units.${across}`);
@@ -84,13 +88,14 @@ export function useServiceGroups(answer: ServicesAnswer | undefined) {
       up: upWords(key === "rightHigh" || key === "leftHigh", split),
     });
     // Built by the same function a chat app's question builds the groups with (chatAppEyes/googleAnalytics.ts).
-    const figures = serviceGroupsFrom(answer, { classification, across, doing, acrossPick, upPick, group, tickedChannels }, nameOf);
+    const figures = serviceGroupsFrom(answer, { classifications: classes.picked ?? null, across, doing, acrossPick, upPick, picked: picks.picked ?? null, tickedChannels }, nameOf);
     return {
       ...figures, unit,
-      across, doing, acrossPick, upPick, group,
-      setAcross, setDoing, setAcrossPick, setUpPick, setGroup, setTickedChannels, setClassification,
+      across, doing, acrossPick, upPick, picks, classes,
+      setAcross, setDoing, setAcrossPick, setUpPick, setTickedChannels,
     };
-  }, [answer, classification, across, doing, acrossPick, upPick, group, tickedChannels, t, setAcross, setDoing, setAcrossPick, setUpPick, setGroup, setTickedChannels, setClassification]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the two filters are new each draw; their ticks decide, by their keys.
+  }, [answer, classesKey, across, doing, acrossPick, upPick, picksKey, tickedChannels, t, setAcross, setDoing, setAcrossPick, setUpPick, setTickedChannels]);
 }
 export type ServiceGroups = ReturnType<typeof useServiceGroups>;
 
@@ -110,6 +115,10 @@ function useHrefWith() {
 
 /**
  * Four boxes, one for each group, in All pages' format (Anthony, 2026-11-07: "heading, number, description"): a short heading, how
+ * many services as the number, and the group's own numbers in its (i). The headings stay the facts, "More visits, more events", never
+ * busy or quiet (Anthony, 7 November: "Dont call them busy or quiet"), and fit on one line as every box's name does (Anthony,
+ * 17 December 2026: "we cant have [titles too long] on any box on the site"): so the four stand two by two, as the map's quarters
+ * do, where each has room. Below, as it was:
  * many services as the number, and the group's own numbers under it, as All pages' "Out of 1 pages with 50 visits or more." The
  * heading says which side of each line the group is on; the numbers stay in the description ("just show the facts in the numbers").
  * Pressing one shows just that group on the map and in the table, and pressing it again shows them all.
@@ -119,7 +128,7 @@ export function ServiceBoxes({ groups }: { groups: ServiceGroups }) {
   const hrefWith = useHrefWith();
   const unit = groups.across === "views" ? "views" : "visits";
   return (
-    <FigureRow columns={4}>
+    <FigureRow columns={2}>
       {SERVICE_GROUPS.map((key) => {
         const list = groups.split.groups[key];
         const heading = t("heading", {
@@ -130,8 +139,7 @@ export function ServiceBoxes({ groups }: { groups: ServiceGroups }) {
           <Figure
             key={key}
             arrow={false}
-            href={hrefWith("group", groups.group === key ? null : key)}
-            emphasis={groups.group === key}
+            href={hrefWith("group", groups.picks.ticked.length === 1 && groups.picks.ticked[0] === key ? null : key)}
             label={heading}
             value={formatNumber(list.length)}
             detail={<span className="text-secondary">{t("description", { name: groups.names[key] })}</span>}
@@ -161,6 +169,7 @@ export function ServiceMonthCard({ answer, groups }: { answer: ServicesAnswer; g
   const status = useAnalyticsStatus();
   const [step] = useStep();
   const { words, inWords } = useServiceSpans(answer);
+  const updatesOf = useAnalyticsUpdates();
   const [show, setShow] = useSiteParam<Show>("show", "visits", SHOWS);
   const [lines, setLines] = useSiteParam<Lines>("lines", "service", LINES);
   const [against, setAgainst] = useSiteParam<Against>("against", "nothing", AGAINST);
@@ -198,10 +207,21 @@ export function ServiceMonthCard({ answer, groups }: { answer: ServicesAnswer; g
     { kind: "select", key: "lines", label: t("linesLabel"), value: linesBy, options: LINES.filter((one) => one !== "channel" || canChannel).map((one) => ({ value: one, label: t(`lines.${one}`) })), onChange: (next) => setLines(next as Lines) },
     {
       kind: "select", key: "against", label: t("compareWith"), value: comparing || against !== "before" ? against : "nothing",
-      options: [{ value: "nothing", label: t("nothing") }, ...(beforePoints ? [{ value: "before", label: words.beforeNamed ?? words.before }] : []), { value: "website", label: t("website") }],
+      options: [{ value: "nothing", label: t("nothing") }, ...(beforePoints ? [{ value: "before", label: words.beforeTitle }] : []), { value: "website", label: t("website") }],
       onChange: (next) => setAgainst(next as Against),
     },
   ];
+  // Each line from the services it adds up, and their channels where the chart splits by them.
+  const updateLines = main.map((line) => {
+    const services = line.key.startsWith("s:") ? [chosen.findIndex((service) => `s:${service.key}` === line.key)] : chosen.map((_, at) => at);
+    const from = line.key.startsWith("c:") ? [tickedChannels.indexOf(line.name)] : tickedChannels.map((_, at) => at);
+    const sum = (name: string) => (parts: Record<string, number>) => services.reduce((all, service) => all + (picks.wantChannels
+      ? from.reduce((one, channel) => one + partOf(`${service}.${channel}`, name)(parts), 0)
+      : partOf(service, name)(parts)), 0);
+    return analyticsLine({ key: line.key, noun: main.length === 1 ? inSentence(t(`figure.${show}`)) : line.name, count: sum(show === "visits" ? "visits" : show === "views" ? "views" : "conversions"), ...(show === "rate" ? { per: sum("visits"), scale: 100 } : {}) });
+  });
+  const refs = chosen.map((service) => [...service.refs]);
+  const updates = updatesOf({ lines: picks.wantChannels ? { of: "pageChannels", lines: refs, channels: tickedChannels } : { of: "pages", list: "page", lines: refs }, drawn: updateLines });
   const nothingTicked = tickedServices.length === 0 ? t("nothingServices") : canChannel && tickedChannels.length === 0 ? t("nothingChannels") : null;
   return (
     <DaysChart
@@ -214,6 +234,7 @@ export function ServiceMonthCard({ answer, groups }: { answer: ServicesAnswer; g
         coarse && show !== "rate" ? tc(`coarse.${step === "month" ? "week" : step}`) : null,
       ].filter(Boolean).join(" ")}
       exportName="google-analytics-services-each-step"
+      updates={updates}
       csvDay={t("csvDay")}
       host={status?.host ?? ""}
       step={step}
@@ -322,7 +343,6 @@ export function ServiceMapCard({ answer, groups, host, onOpen }: { answer: Servi
   }));
   const seen = useMemo(() => servicesMapForEye(boxed, count, colour, answer.hasBefore), [boxed, count, colour, answer.hasBefore]);
   useSeesPart("servicesMap", seen);
-  const groupOptions = [{ value: "", label: t("everyService") }, ...SERVICE_GROUPS.map((key) => ({ value: key, label: groups.names[key] }))];
   return (
     <MapCard
       title={t("title")}
@@ -333,7 +353,7 @@ export function ServiceMapCard({ answer, groups, host, onOpen }: { answer: Servi
       controls={[
         { kind: "select", key: "count", label: t("count"), value: count, options: COUNTS.map((one) => ({ value: one, label: t(`measure.${one}`) })), onChange: (next) => setCount(next as Count) },
         { kind: "select", key: "colour", label: t("colour"), value: colour, options: COUNTS.map((one) => ({ value: one, label: t(`measure.${one}`) })), onChange: (next) => setColour(next as Count) },
-        { kind: "select", key: "group", label: t("show"), value: groups.group, options: groupOptions, onChange: (next) => groups.setGroup(next as ServiceGroup | "") },
+        { kind: "ticks", key: "group", label: t("show"), everyWord: t("everyService"), choices: SERVICE_GROUPS.map((key) => ({ key, label: groups.names[key] })), ticked: groups.picks.ticked, onChange: groups.picks.set },
       ]}
       message={boxes.length === 0 ? t("empty") : null}
       under={all.length > boxed.length ? <p className="text-[12px] text-muted">{t("leftOut", { count: all.length - boxed.length })}</p> : null}

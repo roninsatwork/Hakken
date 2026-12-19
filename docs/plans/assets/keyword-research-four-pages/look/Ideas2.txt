@@ -10,15 +10,15 @@ figures
   figure: Search volume
   figure: Easy to reach
   figure: You rank for
+table-download
+  filter: Tick ideas to add them
+  download: Download CSV
+table-controls
+  search: Find an idea…
+  filter: Search intent
+  filter: KD
+  filter: You
 table: Tick every idea on this page | Keyword | Volume | KD | Intent | Position | Page
-  table-bar
-    filter: Tick ideas to add them
-    download: Download CSV
-  table-controls
-    search: Find an idea…
-    filter: Search intent
-    filter: KD
-    filter: You
   checkbox: Tick every idea on this page
   table-footer
     select: Rows per page

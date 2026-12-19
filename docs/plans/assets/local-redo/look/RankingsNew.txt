@@ -3,16 +3,18 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Local rankings
   select: Office
-chart-card: Local rankings over time
+chart-card
+  section-bar: Local rankings over time
   filter: Compare: Competitors
   filter: Show: Local pack
   filter: Businesses
-table: Search | Volume | Local rank | Up or down | Local pack | Position
-  table-bar
+section-bar: Every search
+  table-download
     download: Download CSV
-  table-controls
-    search: Find a search…
-    filter: Local pack
-    filter: Up or down
+table-controls
+  search: Find a search…
+  filter: Local pack
+  filter: Up or down
+table: Search | Volume | Local rank | Up or down | Local pack
   table-footer
     select: Rows per page

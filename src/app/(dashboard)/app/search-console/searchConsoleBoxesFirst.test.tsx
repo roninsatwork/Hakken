@@ -85,7 +85,7 @@ describe("the boxes show before Google answers", () => {
     nav.pathname = "/app/search-console/site_1/pages";
     render(<SearchConsolePagesPage />);
     expect(await screen.findByText("7,124")).toBeInTheDocument();
-    expect(within(box("Clicks")).getByText("▼ 5% fewer than July")).toBeInTheDocument();
+    expect(within(box("Clicks")).getByText("▼ 5% fewer")).toBeInTheDocument();
     expect(asked.some((name) => name.endsWith("searchConsoleLiveList"))).toBe(true);
     // The table is there, waiting: its rows come with Google's answer.
     expect(screen.getByRole("table")).toBeInTheDocument();
@@ -97,7 +97,7 @@ describe("the boxes show before Google answers", () => {
     nav.pathname = "/app/search-console/site_1/demand-by-service";
     render(<SearchConsoleDemandPage />);
     expect(await screen.findByText("7,124")).toBeInTheDocument();
-    expect(within(box("Average position")).getByText("▼ 0.5 places worse than July")).toBeInTheDocument();
+    expect(within(box("Average position")).getByText("▼ 0.5 places worse")).toBeInTheDocument();
     expect(asked.some((name) => name.endsWith("searchConsoleLiveDemand"))).toBe(true);
   });
 });

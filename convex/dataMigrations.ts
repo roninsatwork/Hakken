@@ -27,7 +27,7 @@ import { backfillAnswerIndex } from "./siteAnswers";
 import { dropCheckOnlyKeywordRows } from "./privateListsMigration";
 import { addTrafficArticle, giveTrafficArticleItsTopic, syncPublishedArticles } from "./knowledgeArticleSeeds";
 import { rebuildMemoryOutcomeCounters } from "./agentMemoryCountersMigration";
-import { recountEveryList } from "./siteListAi";
+import { recountEveryList, summariseEveryList } from "./siteListAi";
 import { requestMissingIcons } from "./websites";
 import { addFirstTopics, fillInsightsReading, recutHelpfulContent } from "./insightsMigrations";
 import { CONTENT_PEOPLE_MIGRATIONS } from "./contentPeopleMigrations";
@@ -197,6 +197,8 @@ const MIGRATIONS: Record<string, MigrationRunner> = {
   "2026-09-26-check-only-keyword-rows": dropCheckOnlyKeywordRows,
   /** Each company's list counted from the answers already held (`siteListAi.ts`). */
   "2026-09-26-list-ai-summaries": recountEveryList,
+  /** Each list's count of the questions whose newest answer named each website (`siteListAi.ts`, 17 December 2026). */
+  "2026-12-17-list-ai-latest": summariseEveryList,
   /** Fan-out queries no person put on Tracked keywords come off, each with its first check (fan-out-opt-in-plan.md). */
   "2026-09-28-untick-fan-out-queries": untickAutomaticQueries,
   /** A company's saved 1,000s use the platform's number (platform-limits-plan.md). */

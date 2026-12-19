@@ -94,10 +94,13 @@ describe("a keyword's page, Way 3", () => {
 
   it("names its estimates, and says the position hasn't moved across the checks in the dates", () => {
     open("period=last6Months");
-    expect(screen.getByText("sites.keywordRecord.figures.volume")).toBeInTheDocument();
+    expect(screen.getByText("sites.keywordRecord.figures.volumeShort")).toBeInTheDocument();
     expect(screen.getByText("sites.keywordRecord.figures.traffic")).toBeInTheDocument();
-    expect(screen.getByText("sites.keywordRecord.figures.unchangedSince 5 October")).toBeInTheDocument();
-    expect(screen.getByText("266")).toBeInTheDocument();
+    expect(screen.getByText("ui.change.noChange")).toBeInTheDocument();
+    expect(screen.getByText("sites.keywordRecord.figures.againstCheck 5 October.")).toBeInTheDocument();
+    // In its box, and in this website's row of the table, its Traffic (Seven tables made lean, 17 December 2026).
+    expect(screen.getAllByText("266")).toHaveLength(2);
+    expect(screen.getByRole("columnheader", { name: "sites.keywordRecord.rivals.traffic" })).toBeInTheDocument();
   });
 
   it("on dates holding one older check, says so, and leaves out what's known for the newest check alone", () => {
@@ -147,7 +150,8 @@ describe("a keyword's page, Way 3", () => {
 
   it("says how many places the position moved across the checks in the dates", () => {
     open("period=last6Months", [{ siteId: "site_1", points: [{ day: "2026-10-05", lastDay: "2026-10-05", position: 15 }, { day: "2026-11-15", lastDay: "2026-11-15", position: 12 }], weeklyBefore: null }, ...LINES.slice(1)]);
-    expect(screen.getByText("sites.keywordRecord.figures.upSince 3 5 October")).toBeInTheDocument();
+    expect(screen.getByText("ui.change.better 3 3")).toBeInTheDocument();
+    expect(screen.getByText("sites.keywordRecord.figures.againstCheck 5 October.")).toBeInTheDocument();
   });
 
   it("names each website's own newest check on a page it doesn't know for the dates", () => {

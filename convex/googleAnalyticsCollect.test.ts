@@ -18,7 +18,8 @@ import { googleDay, quotaStillSeen } from "./googleAnalyticsBudget";
 import { days } from "./searchConsoleAgentRun";
 import { shiftDay } from "./searchConsoleDays";
 import { NEWEST, PROPERTY, dayOf, fakeGoogle, history, type Visit } from "@/src/test/googleAnalyticsFake";
-import { FUNNEL_ACTIONS, actionsFrom } from "./googleAnalyticsActionFunnels";
+import { EVENT_FUNNELS, FUNNEL_ACTIONS, actionsFrom, eventFunnelJobs, funnelEvents } from "./googleAnalyticsActionFunnels";
+import { isFunnelsKey } from "./googleAnalyticsJobs";
 import { funnelAsk } from "./googleAnalyticsLive";
 import { COUNTED_WITH } from "./googleAnalyticsSchema";
 
@@ -201,7 +202,7 @@ describe("which days and lists a run asks for", () => {
 
     // Nothing fetched yet: every finished period is due — Last Week 2, Last Month 2 — beside the rest.
     const finished = finishedDue([], NEWEST);
-    expect(finished).toEqual(["lastWeek", "lastMonth", HOURS_DUE]);
+    expect(finished.filter((key) => !isFunnelsKey(key))).toEqual(["lastWeek", "lastMonth", HOURS_DUE]);
     const first = dueJobs({ weeklyPeriodsAt: undefined }, NOW, [], NEWEST, finished);
     // The series beside the lists: the website's own hours are one of them, so last month's is never asked a second time.
     expect(first).toHaveLength((2 + 2 + 2 + 2 + 2 + 2 + 2 + 2) * LISTS + 1);
@@ -243,7 +244,7 @@ describe("which days and lists a run asks for", () => {
       fetched = fetchedAfter(fetched, due, top);
       return due;
     };
-    const due = finishedDue(fetched, "2026-10-09").filter((key) => key !== "lastWeek");
+    const due = finishedDue(fetched, "2026-10-09").filter((key) => key !== "lastWeek" && !isFunnelsKey(key));
     expect(due).toEqual([HOURS_DUE]);
     const jobs = dueJobs({ weeklyPeriodsAt: NOW }, NOW, [], "2026-10-09", due);
     expect(jobs.filter((job) => job.list === "totalHour" && job.period === "lastMonth")).toEqual([{ list: "totalHour", period: "lastMonth", which: "NOW" }]);
@@ -261,6 +262,27 @@ describe("which days and lists a run asks for", () => {
     expect(finishedDue([], "2026-10-09", ["fra"]).filter((key) => key.includes("hours"))).toEqual([HOURS_DUE]);
   });
 
+  test("who converted after each event: every period and device the screen offers, a finished month's apart from its lists", () => {
+    // A website whose last month was fetched before funnels came at night still gets them, and the long periods', on its next run.
+    const held = [{ key: "lastWeek", from: "2026-09-28", settled: true, final: true }, { key: "lastMonth", from: "2026-09-01", settled: true, final: true }, { key: HOURS_DUE, from: "2026-09-01", settled: true, final: true }];
+    const first = finishedDue(held, NEWEST);
+    expect(first.every(isFunnelsKey)).toBe(true);
+    const jobs = eventFunnelJobs(false, [], first, NEWEST);
+    expect([...new Set(jobs.map((job) => job.period))].sort()).toEqual(["last12Months", "last2Weeks", "last3Months", "last6Months", "lastMonth", "lastWeek", "thisMonth", "thisWeek"]);
+    expect(jobs.filter((job) => job.period === "lastMonth").map((job) => job.device)).toEqual(["", "desktop", "mobile", "tablet"]);
+    // The next night, only the periods of every day; with the weekly lists, the long ones too.
+    const after = fetchedAfter(held, first, NEWEST);
+    const next = finishedDue(after, NEWEST);
+    expect([...new Set(eventFunnelJobs(false, [], next, NEWEST).map((job) => job.period))].sort()).toEqual(["last2Weeks", "thisMonth", "thisWeek"]);
+    expect([...new Set(eventFunnelJobs(true, [], next, NEWEST).map((job) => job.period))].sort()).toEqual(["last12Months", "last2Weeks", "last3Months", "last6Months", "thisMonth", "thisWeek"]);
+    // On the 1st Google has sent none of This month, so it isn't asked. Another home country keeps its own record.
+    expect(eventFunnelJobs(false, [], [], "2026-09-30").some((job) => job.period === "thisMonth")).toBe(false);
+    expect(eventFunnelJobs(false, ["fra"], ["lastMonth|funnels|fra"], NEWEST).filter((job) => job.period === "lastMonth").every((job) => job.country === "fra")).toBe(true);
+    // The busiest events that don't count, and never one nobody did.
+    expect(funnelEvents([{ key: "scroll", people: 9 }, { key: "purchase", people: 20 }, { key: "click", people: 30 }, { key: "video_start", people: 0 }], ["purchase"])).toEqual(["click", "scroll"]);
+    expect(funnelEvents(Array.from({ length: 60 }, (_, at) => ({ key: `event_${at}`, people: at + 1 })), [])).toHaveLength(EVENT_FUNNELS);
+  });
+
   test("a finished period is asked once it ends, again once Google's figures settle two days later, then not again", () => {
     // Monday 12 October: Google's newest day is Sunday the 11th, so last week (5–11 October) has just ended. Last week
     // was held from the week before; last month and last quarter already held, settled.
@@ -270,7 +292,7 @@ describe("which days and lists a run asks for", () => {
       { key: HOURS_DUE, from: "2026-09-01", settled: true, final: true },
       ];
     const night = (top: string) => {
-      const due = finishedDue(fetched, top);
+      const due = finishedDue(fetched, top).filter((key) => !isFunnelsKey(key));
       fetched = fetchedAfter(fetched, due, top);
       return due;
     };
@@ -559,7 +581,11 @@ describe("collecting a website's Google Analytics", () => {
       .withIndex("by_hold_ask_part", (q) => q.eq("companyWebsiteId", siteId).eq("ask", funnelAsk("scroll", "365", "")))
       .collect());
     expect(plain(funnel.flatMap((part) => unpackPart(part))).map((row) => [row.key, row.people])).toEqual([["did", 140], ["then", 140]]);
-    expect(google.calls.slice(asked).filter((call) => call.url.endsWith(":runFunnelReport")).length).toBe(2);
+    // The 12 months' two, and each event's that doesn't count for its own screen, every period and device: one ask for each kept.
+    const kept = await t.run(async (ctx) => (await ctx.db.query("googleAnalyticsLive").collect()).map((row) => row.ask).filter((ask) => ask.startsWith("funnel:")));
+    expect(kept.filter((ask) => ask.includes("|365|"))).toHaveLength(2);
+    expect(kept).toContain(funnelAsk("scroll", "thisMonth", ""));
+    expect(google.calls.slice(asked).filter((call) => call.url.endsWith(":runFunnelReport")).length).toBe(kept.length);
   });
 
   test("a website counted the old way is collected again, whole, by Google's own counts, once", async () => {
@@ -661,6 +687,11 @@ describe("collecting a website's Google Analytics", () => {
     await finishScheduled(t);
     vi.setSystemTime(NOW + 24 * 60 * 60 * 1000);
     google.allowance = { thresholdedPerHour: 120, tokensPerAsk: 1 };
+    // This month's tablets as kept the month before: Google sends no rows for a device nobody used, so the run empties them.
+    const tablets = "total|thisMonth|NOW|tablet";
+    await t.run(async (ctx) => {
+      await ctx.db.insert("googleAnalyticsPeriodSlots", { companyWebsiteId: siteId, key: tablets, slot: 0, parts: 0, from: "2026-09-01", to: "2026-09-30", hash: "old", builtAt: 1 });
+    });
     const runId = await t.run(async (ctx) => await ctx.db.insert("agentRuns", {
       agentId: agentId!, triggerType: "SCHEDULE", objective: "Collect", title: "Google Analytics: Data Collection Scheduler",
       status: "QUEUED", startedAt: Date.now(), updatedAt: Date.now(),
@@ -672,6 +703,14 @@ describe("collecting a website's Google Analytics", () => {
     expect(google.spent.size).toBeLessThanOrEqual(3);
     expect(Math.max(...[...google.spent.values()].map((hour) => hour.thresholded))).toBeLessThanOrEqual(120 - KEPT_BACK.thresholdedPerHour);
     expect((await periodRows(t, siteId, "pageWho|last12Months|NOW|tablet"))!.slot.to).toBe("2026-10-09");
+    expect(await periodRows(t, siteId, tablets)).toMatchObject({ rows: [], slot: { from: "2026-10-01", to: "2026-10-09" } });
+    // Every device's list is the last of its ask to be written: a screen never sees the new dates before each device has them.
+    const order = await t.run(async (ctx) => {
+      const slots = await ctx.db.query("googleAnalyticsPeriodSlots").withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", siteId)).collect();
+      const builtAt = new Map(slots.map((slot) => [slot.key, slot.builtAt]));
+      return ["desktop", "mobile", "tablet"].map((device) => (builtAt.get(`browser|thisMonth|NOW|${device}`) ?? 0) <= builtAt.get("browser|thisMonth|NOW|")!);
+    });
+    expect(order).toEqual([true, true, true]);
   });
 
   test("Google refusing for the hour (another tool used the allowance): the run asks nothing for an hour, then carries on", async () => {
@@ -805,7 +844,10 @@ describe("collecting a website's Google Analytics", () => {
     expect(asks.filter((ask) => named(ask).includes("landingPage") && named(ask).includes("browser")).length).toBe(RANGES * 4 * 2);
     expect(asks.filter((ask) => named(ask).includes("landingPage") && named(ask).includes("operatingSystem")).length).toBe(RANGES * 4 * 2);
     expect(asks.filter((ask) => named(ask).includes("landingPage") && named(ask).includes("brandingInterest")).length).toBe(RANGES * 4);
-    expect(google.calls.filter((call) => call.url.endsWith(":runFunnelReport")).length).toBe(2);
+    // One funnel asked for each kept: the 12 months' two, and each event's that doesn't count, for its own screen.
+    const kept = await t.run(async (ctx) => (await ctx.db.query("googleAnalyticsLive").collect()).map((row) => row.ask).filter((ask) => ask.startsWith("funnel:")));
+    expect(kept.filter((ask) => ask.includes("|365|"))).toHaveLength(2);
+    expect(google.calls.filter((call) => call.url.endsWith(":runFunnelReport")).length).toBe(kept.length);
   });
 
   test("the actions asked a funnel: the busiest by people, never a conversion or what every visit has, ten at most", () => {
@@ -893,50 +935,30 @@ describe("collecting a website's Google Analytics", () => {
 });
 
 /**
- * Custom dates (sees-header-and-rolling-dates-plan.md, part two, rule 4): a screen's first ask builds the dates'
- * lists from Google — the dates and the same number of days before them, no year before — once a day, read as a
- * period's are; the nightly clean-up drops them a day old.
+ * Custom dates went from the section on 18 December 2026 (Anthony: "lets remove this from this section for now"). The lists some
+ * websites still hold for them are dropped by the nightly clean-up a day after they were asked, as they always were.
  */
 describe("custom dates", () => {
-  test("built from Google when first asked for, read as a period's, not asked again within the day, dropped a day old", async () => {
-    vi.setSystemTime(Date.parse("2026-10-06T09:30:00Z"));
+  test("the lists held from before go a day after they were asked, and a period's stay", async () => {
     const t = harness();
     const { siteId, admin } = await connected(t);
-    const google = fakeGoogle(history(70));
+    fakeGoogle(history(40));
     await save(admin, siteId);
     await finishScheduled(t);
-
-    // 15 to 28 September: fourteen days, set against the fourteen before them.
-    const period = "custom_2026-09-15_2026-09-28";
-    expect(await admin.action(api.googleAnalyticsLive.prepareAnalyticsCustom, { siteId, from: "2026-09-15", to: "2026-09-28" })).toEqual({ building: true, problem: null });
-    const now = (await periodRows(t, siteId, `total|${period}|NOW|`))!;
-    expect(now.slot).toMatchObject({ from: "2026-09-15", to: "2026-09-28" });
-    let visits = 0;
-    for (let at = 0; at < 14; at++) visits += (await dayRows(t, siteId, "total", "", shiftDay("2026-09-15", at)))[0]?.visits ?? 0;
-    expect(visits).toBeGreaterThan(0);
-    expect(now.rows[0]).toMatchObject({ visits });
-    expect((await periodRows(t, siteId, `total|${period}|BEFORE|`))!.slot).toMatchObject({ from: "2026-09-01", to: "2026-09-14" });
-    expect(await periodRows(t, siteId, `total|${period}|YEAR|`)).toBeNull();
-    expect(await periodRows(t, siteId, `landing|${period}|NOW|`)).not.toBeNull();
-    // The overview reads them as it reads a period's.
-    const overview = await admin.query(api.googleAnalyticsReads.analyticsOverview, { siteId, period, device: "" });
-    expect(overview).not.toBeNull();
-    expect(JSON.stringify(overview)).toContain(`"visits"`);
-
-    // Asked again within the day: nothing more asked of Google.
-    const asked = google.calls.length;
-    expect(await admin.action(api.googleAnalyticsLive.prepareAnalyticsCustom, { siteId, from: "2026-09-15", to: "2026-09-28" })).toEqual({ building: false, problem: null });
-    expect(google.calls.length).toBe(asked);
-    // Dates in the wrong order are refused before Google is asked.
-    await expect(admin.action(api.googleAnalyticsLive.prepareAnalyticsCustom, { siteId, from: "2026-09-28", to: "2026-09-15" })).rejects.toThrow();
-
-    // A day on, the nightly clean-up drops them; the next ask builds them again.
-    vi.setSystemTime(Date.parse("2026-10-07T09:31:00Z"));
+    const key = "total|custom_2026-09-15_2026-09-28|NOW|";
+    const copied = await t.run(async (ctx) => {
+      const month = await ctx.db.query("googleAnalyticsPeriodSlots").withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", siteId).eq("key", "total|lastMonth|NOW|")).first();
+      const { _id, _creationTime, ...rest } = month!;
+      return await ctx.db.insert("googleAnalyticsPeriodSlots", { ...rest, key, builtAt: Date.now() });
+    });
+    const held = async () => await t.run(async (ctx) => (await ctx.db.get(copied)) !== null);
     await t.mutation(internal.googleAnalyticsCountries.dropCountriesNotKept, { companyWebsiteId: siteId });
     await finishScheduled(t);
-    expect(await periodRows(t, siteId, `total|${period}|NOW|`)).toBeNull();
-    expect(await periodRows(t, siteId, `total|lastMonth|NOW|`)).not.toBeNull();
-    expect(await admin.action(api.googleAnalyticsLive.prepareAnalyticsCustom, { siteId, from: "2026-09-15", to: "2026-09-28" })).toEqual({ building: true, problem: null });
-    expect(google.calls.length).toBeGreaterThan(asked);
+    expect(await held()).toBe(true);
+    vi.setSystemTime(Date.now() + 25 * 60 * 60 * 1000);
+    await t.mutation(internal.googleAnalyticsCountries.dropCountriesNotKept, { companyWebsiteId: siteId });
+    await finishScheduled(t);
+    expect(await held()).toBe(false);
+    expect(await periodRows(t, siteId, "total|lastMonth|NOW|")).not.toBeNull();
   });
 });

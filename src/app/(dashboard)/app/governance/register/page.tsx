@@ -100,7 +100,7 @@ export default function AiRegisterPage() {
   const filtering = search.trim() !== "" || chip !== "total" || kind !== "ALL";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<ClipboardList className="w-6 h-6 text-brand" />}
         title={t("title")}
@@ -130,11 +130,11 @@ export default function AiRegisterPage() {
                   type="button"
                   onClick={() => narrow(() => setChip(option.key))}
                   aria-pressed={active}
-                  className={`flex h-[34px] items-center gap-2 rounded-full border px-3.5 text-[12px] transition-colors ${
+         className={`flex h-[34px] items-center gap-2 border px-3.5 text-[12px] transition-colors ${
                     active
                       ? "border-foreground/40 text-foreground"
                       : flagged
-                        ? "border-[#fbbf24]/40 text-[#b45309] hover:border-[#fbbf24]/70 dark:text-[#fbbf24]"
+                        ? "border-warning/40 text-warning hover:border-warning/70"
                         : "border-border-dim text-secondary hover:border-foreground/20"
                   }`}
                 >
@@ -170,7 +170,7 @@ export default function AiRegisterPage() {
                     setKind("ALL");
                   })
                 }
-                className="h-[34px] rounded-[10px] px-3 text-[13px] text-secondary transition-colors hover:text-foreground"
+                className="h-[34px] px-3 text-[13px] text-secondary transition-colors hover:text-foreground"
               >
                 {t("filters.clear")}
               </button>
@@ -197,9 +197,6 @@ export default function AiRegisterPage() {
           icon: <ClipboardList className="w-5 h-5" />,
           label: filtering ? t("noMatches") : t("empty"),
         }}
-        rowClassName={(entry) =>
-          entry.missing.length > 0 ? "bg-[#fef3c7]/40 dark:bg-[#78350f]/20" : ""
-        }
         columns={[
           {
             key: "system",
@@ -209,7 +206,7 @@ export default function AiRegisterPage() {
               <>
                 <p className="text-[14px] font-medium text-foreground">{entry.name}</p>
                 {entry.missing.length > 0 ? (
-                  <p className="mt-1 flex items-start gap-1.5 text-[12px] text-[#b45309] dark:text-[#fbbf24]">
+                  <p className="mt-1 flex items-start gap-1.5 text-[12px] text-warning">
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{entry.missing.join(" ")}</span>
                   </p>

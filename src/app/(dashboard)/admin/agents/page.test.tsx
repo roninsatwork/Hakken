@@ -1,5 +1,5 @@
 import React from "react";
-import { render as renderBare, fireEvent, screen, within } from "@testing-library/react";
+import { render as renderBare, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { getFunctionName } from "convex/server";
@@ -82,8 +82,8 @@ describe("Agents", () => {
     address.search = "";
     agents = [...made, ...roles];
     // The server narrows and pages the list (`getPaginatedAgents`); here it answers as the filters in the address ask.
-    vi.mocked(usePaginatedQuery).mockImplementation(((_query: unknown, args: { what?: string }) => ({
-      results: args.what === "insights" ? agents.filter((agent) => String(agent.systemKey ?? "").startsWith("INSIGHTS_")) : agents,
+    vi.mocked(usePaginatedQuery).mockImplementation(((_query: unknown, args: { what?: string[] }) => ({
+      results: args.what?.includes("insights") ? agents.filter((agent) => String(agent.systemKey ?? "").startsWith("INSIGHTS_")) : agents,
       status: "Exhausted",
       loadMore: vi.fn(),
       isLoading: false,
@@ -126,29 +126,24 @@ describe("Agents", () => {
     expect(within(rowOf("Pinned Agent")).getByText("runs.asked")).toBeInTheDocument();
   });
 
-  it("offers delete only on an agent a person made: one holding a role is switched off, never deleted", async () => {
+  it("opens an agent's page from its row, with no buttons beside it: Delete is on that page", () => {
     render(<AgentsPage />);
-    expect(within(rowOf("Search Console: Collector Agent")).queryByRole("button", { name: "buttons.delete" })).not.toBeInTheDocument();
-    fireEvent.click(within(rowOf("Pinned Agent")).getByRole("button", { name: "buttons.delete" }));
-    expect(await screen.findByText("modal.deleteConfirm")).toBeInTheDocument();
-    expect(screen.getByText("modal.undone")).toBeInTheDocument();
+    // A row opens its page or carries buttons, never both (docs/design-system/components/RowActions).
+    expect(within(rowOf("Pinned Agent")).queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("asks the server for the choices in the address, lights them, and shows each choice's count", () => {
-    address.search = "what=insights";
+  it("asks the server for the choices ticked in the address, as tick lists beside the search", () => {
+    address.search = "what=insights,collect";
     counts = { ...counts, total: 1, when: { all: 1, team: 1 } };
     render(<AgentsPage />);
-    expect(vi.mocked(usePaginatedQuery).mock.calls.at(-1)?.[1]).toMatchObject({ what: "insights" });
+    expect(vi.mocked(usePaginatedQuery).mock.calls.at(-1)?.[1]).toMatchObject({ what: ["insights", "collect"], when: undefined, status: undefined });
     expect(screen.getByText("Insights: Editor")).toBeInTheDocument();
     expect(screen.queryByText("Pinned Agent")).not.toBeInTheDocument();
-    const menu = screen.getByRole("navigation", { name: "filters.label" });
-    expect(within(menu).getByRole("link", { name: /what\.insights/ })).toHaveAttribute("aria-current", "true");
-    expect(within(menu).getByRole("link", { name: /what\.all/ })).toHaveTextContent("6");
-    expect(within(menu).getByRole("link", { name: /when\.team/ })).toHaveTextContent("1");
-    expect(within(menu).getByRole("link", { name: /when\.schedule/ })).toHaveTextContent("0");
-    expect(within(menu).getByRole("link", { name: /what\.collect/ })).toHaveAttribute("href", "/admin/agents?what=collect");
-    // The table's bar names what it lists.
-    expect(screen.getByRole("heading", { name: "what.insights" })).toBeInTheDocument();
+    // No side menu of choices with counts: three tick lists in the table's controls (AGENTS.md: filters are tick lists).
+    expect(screen.queryByRole("navigation", { name: "filters.label" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /filters\.what/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /filters\.when/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /filters\.status/ })).toBeInTheDocument();
   });
 
   it("lists 15 a page and says the exact total, from the server's count", () => {

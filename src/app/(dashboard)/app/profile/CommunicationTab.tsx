@@ -8,9 +8,9 @@ import type { Communication } from "@/convex/utils/communications";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { Button } from "@/src/ui/components/screens/Button";
-import { Checkbox } from "@/src/ui/components/screens/Checkbox";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { TickCell } from "@/src/ui/components/screens/TableTicks";
 
 /**
  * The profile's Communication preferences tab (docs/plans/active/outbox-and-
@@ -53,11 +53,12 @@ export function CommunicationTab() {
             key: "on",
             header: t("columns.on"),
             align: "right",
-            className: "w-[150px] whitespace-nowrap",
+            className: "relative w-[150px] whitespace-nowrap",
             cell: (row) => (
-              <Checkbox
+              <TickCell
                 label={nameOf(row.communication)}
-                labelHidden
+                // The box sits at the right, under its heading; the whole cell still ticks it.
+                className="justify-end px-4"
                 checked={row.on}
                 onChange={(on) => void action.run(() => setOne({ communication: row.communication, on }), { fallbackMessage: t("failed") })}
               />

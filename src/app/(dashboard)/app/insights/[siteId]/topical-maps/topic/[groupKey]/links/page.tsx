@@ -49,7 +49,7 @@ export default function MapLinksPage() {
   const topic = model?.topics.find((each) => each.key === groupKey);
   if (!model || !topic || !links) {
     return (
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <DetailHeader back={{ label: t("title"), href: mapsHref(siteId) }} icon={<Link2 className="h-6 w-6 text-brand" />} title={t("title")} />
         <Notice>{t("topic.gone")}</Notice>
       </div>
@@ -89,7 +89,7 @@ function LinksScreen({ model, groupKey, name, links }: { model: MapsModel; group
   const eyeData = useMemo(() => linksEyeData(model, groupKey, links), [model, groupKey, links]);
   const hrefOf = (page: MapPageRow) => mapPageHref(siteId, groupKey, page.key);
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-9 pb-8">
       <TopicsSees screen="insights.mapLinks" siteId={siteId} data={eyeData} links={[{ label: name, href: mapTopicHref(siteId, groupKey) }, ...into.slice(0, 6).map((each) => ({ label: each.page.name, href: hrefOf(each.page) }))]} />
       <DetailHeader
         back={{ label: name, href: mapTopicHref(siteId, groupKey) }}
@@ -99,7 +99,7 @@ function LinksScreen({ model, groupKey, name, links }: { model: MapsModel; group
       />
       {model.full ? null : <Notice>{t("links.oldMap")}</Notice>}
       <FigureRow columns={3}>
-        <Figure emphasis label={t("links.needs")} value={fmt(all.length)} href="#links" detail={t("links.needsDetail")} />
+        <Figure label={t("links.needs")} value={fmt(all.length)} href="#links" detail={t("links.needsDetail")} />
         <Figure label={t("links.have")} value={fmt(have)} href="#links" detail={t("links.haveDetail")} />
         <Figure label={t("links.add")} value={fmt(toAdd.length)} href="#links" detail={t("links.addDetail", { count: onWrite })} />
       </FigureRow>

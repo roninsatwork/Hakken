@@ -7,6 +7,9 @@ import { ClipboardCheck, XCircle } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { formatDateTime } from "@/src/lib/dates";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 
 const MUST_PASS_TAG = "critical";
 
@@ -16,7 +19,7 @@ export type AgentCheckDetail = NonNullable<
 
 type Status = {
   label: string;
-  tone: string;
+  tone: StatusTone;
 };
 
 type AgentCheckDetailContentProps = {
@@ -24,7 +27,8 @@ type AgentCheckDetailContentProps = {
   backHref: string;
   status: Status;
   action: ReactNode;
-  earlierRuns: ReactNode;
+  /** Drawn last, given the number its section bar takes, which depends on whether anything went wrong. */
+  earlierRuns: (number: number) => ReactNode;
 };
 
 /**
@@ -50,6 +54,7 @@ export default function AgentCheckDetailContent({
   const t = useTranslations("admin.agents.details.evals");
   const latest = detail.history[0];
   const mustPass = detail.check.tags.includes(MUST_PASS_TAG);
+  const wentWrong = Boolean(latest && (latest.failures.length > 0 || latest.missingToolMappings.length > 0));
 
   return (
     <div className="flex w-full flex-col gap-6 pb-12">
@@ -59,7 +64,7 @@ export default function AgentCheckDetailContent({
         title={detail.check.objective}
         pills={
           <>
-            <span className={`text-[18px] font-semibold ${status.tone}`}>{status.label}</span>
+            <StatusLabel tone={status.tone} size="md">{status.label}</StatusLabel>
             {latest && <span className="text-[12px] text-secondary">{t("detail.lastRun", { date: formatDateTime(latest.completedAt) })}</span>}
             {mustPass && <span className="text-[12px] text-secondary">{t("detail.mustPassBadge")}</span>}
           </>
@@ -67,27 +72,27 @@ export default function AgentCheckDetailContent({
         action={action}
       />
 
-      <section className="rounded-[8px] border border-border-dim bg-sidebar/30 p-5">
-        <h2 className="text-[11px] uppercase tracking-[0.1em] text-muted">{t("detail.goodResult")}</h2>
-        <p className="mt-2 text-[14px] leading-relaxed text-foreground">{detail.check.expectedFinalOutputRubric}</p>
+      <section>
+        <SectionBar number={1} title={t("detail.goodResult")} />
+        <p className="mt-4 text-[14px] leading-relaxed text-foreground">{detail.check.expectedFinalOutputRubric}</p>
       </section>
 
       {/* What the agent produced, in full. */}
-      <section className="rounded-[8px] border border-border-dim bg-sidebar/30 p-5">
-        <h2 className="text-[11px] uppercase tracking-[0.1em] text-muted">{t("detail.whatAgentDid")}</h2>
+      <section>
+        <SectionBar number={2} title={t("detail.whatAgentDid")} />
         {!latest ? (
-          <p className="mt-2 text-[13px] text-muted">
+          <p className="mt-4 text-[13px] text-muted">
             {t.rich("detail.neverRun", {
               highlight: (chunks) => <span className="text-foreground">{chunks}</span>,
             })}
           </p>
         ) : (
           <>
-            <p className="mt-2 whitespace-pre-wrap text-[14px] leading-relaxed text-foreground">
+            <p className="mt-4 whitespace-pre-wrap text-[14px] leading-relaxed text-foreground">
               {latest.error || latest.finalOutput || t("detail.noOutput")}
             </p>
             {latest.gradingMode !== "MODEL_GRADED" && (
-              <p className="mt-4 text-[12px] text-amber-300">
+              <p className="mt-4 text-[12px] text-warning">
                 {t("detail.setupNote")}
               </p>
             )}
@@ -101,19 +106,19 @@ export default function AgentCheckDetailContent({
         )}
       </section>
 
-      {latest && (latest.failures.length > 0 || latest.missingToolMappings.length > 0) && (
-        <section className="rounded-[8px] border border-border-dim bg-sidebar/30 p-5">
-          <h2 className="text-[11px] uppercase tracking-[0.1em] text-muted">{t("detail.whatWentWrong")}</h2>
-          <div className="mt-3 flex flex-col gap-2">
+      {latest && wentWrong && (
+        <section>
+          <SectionBar number={3} title={t("detail.whatWentWrong")} />
+          <div className="mt-4 flex flex-col gap-2">
             {latest.failures.map((failure) => (
               <div key={failure} className="flex items-start gap-3">
-                <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
                 <p className="text-[13px] leading-relaxed text-foreground">{failure}</p>
               </div>
             ))}
             {latest.missingToolMappings.map((tool) => (
               <div key={tool} className="flex items-start gap-3">
-                <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
                 <p className="text-[13px] leading-relaxed text-foreground">
                   {t.rich("detail.missingTool", {
                     tool: tool,
@@ -127,7 +132,7 @@ export default function AgentCheckDetailContent({
       )}
 
       {/* History, so a regression reads as a change rather than as one red row. */}
-      {earlierRuns}
+      {earlierRuns(wentWrong ? 4 : 3)}
     </div>
   );
 }

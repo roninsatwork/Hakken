@@ -97,7 +97,7 @@ describe("where a marker goes along the axis", () => {
 describe("which charts run over dates", () => {
   it("is every chart whose every row carries its day, to the newest day its last row covers", () => {
     const rows = [datedRow({ day: "2025-03-01", lastDay: "2025-03-31" }, { a: 1 }), datedRow({ day: "2025-04-01", lastDay: "2025-04-12" }, { a: 2 })];
-    expect(chartDates(rows)).toEqual({ days: ["2025-03-01", "2025-04-01"], from: "2025-03-01", to: "2025-04-12" });
+    expect(chartDates(rows)).toEqual({ days: ["2025-03-01", "2025-04-01"], lasts: ["2025-03-31", "2025-04-12"], from: "2025-03-01", to: "2025-04-12" });
   });
 
   it("is never a chart of named things", () => {
@@ -146,10 +146,11 @@ describe("the marker", () => {
 });
 
 describe("the hover card", () => {
-  it("is 300px of card colour with a 1px dim edge, 12px corners, the popover shadow and 12px by 14px padding, above the logo", () => {
+  it("is 300px of card colour with a 1px dim edge, square corners, the popover shadow and 12px by 14px padding, above the logo", () => {
     const { container } = render(inWords(<GoogleUpdateCard update={MARCH} x={400} y={230} width={900} />));
     const card = container.querySelector<HTMLElement>("[data-google-update-card]")!;
-    for (const name of ["rounded-[12px]", "border", "border-border-dim", "bg-card", "shadow-lg", "-translate-y-full"]) {
+    expect(card.className).not.toMatch(/rounded/);
+    for (const name of ["border", "border-border-dim", "bg-card", "shadow-lg", "-translate-y-full"]) {
       expect(card.className.split(" ")).toContain(name);
     }
     expect(card.style.width).toBe("300px");

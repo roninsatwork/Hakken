@@ -9,9 +9,11 @@ import { addInto, blank } from "./googleAnalyticsRows";
 import { DAYS_PER_STEP, SPLIT_ROWS, STEP_BUDGET_MS, askList, collectDays, countryIdOf, dayFactsOf, failed, openSession, slotKey, type StepResult } from "./googleAnalyticsCollect";
 import { PART_ROWS } from "./utils/searchConsolePacks";
 import { RUN_DAY_MS, afterTheHour } from "./googleAnalyticsBudget";
-import { fillStepKey, fillReachedOf, withoutReached } from "./googleAnalyticsFillAfter";
+import { fillStepKey, type FillChain, fillReachedOf, withoutReached } from "./googleAnalyticsFillAfter";
 import { shiftDay } from "./searchConsoleDays";
 import { coverageOf, filledLists, withCoverage } from "./googleAnalyticsCoverage";
+import { spansOf } from "./googleAnalyticsLateDays";
+import { UNITS_LISTS, unitsFill } from "./googleAnalyticsUnits";
 import { dayDevice, dayFloorOf, historyFloors, homeOf, monthOfWeek, pointsBetween, type Grain } from "./utils/analyticsHistory";
 import { monthStart, weekStart } from "./utils/searchConsolePacks";
 
@@ -296,14 +298,22 @@ export const oldestDayOf = internalQuery({
 
 /** The fill done: the lists it filled are held from its first day, for the main home country or another. */
 export const noteHistoryFrom = internalMutation({
-  args: { connectionId: v.id("googleAnalyticsConnections"), property: v.string(), from: v.string(), lists: v.array(dayFactListValidator), country: v.optional(v.string()) },
+  args: {
+    connectionId: v.id("googleAnalyticsConnections"), property: v.string(), from: v.string(), lists: v.array(dayFactListValidator), country: v.optional(v.string()),
+    /** The figures held were asked again (`units`): these places are no longer needed, and how far back they go is as it was. */
+    places: v.optional(v.array(v.string())),
+  },
   returns: v.null(),
   handler: async (ctx, args) => {
     const connection = await ctx.db.get(args.connectionId);
     if (!connection || connection.property !== args.property) return null;
     const filled = [...new Set([...filledLists(coverageOf(connection, args.country)), ...args.lists])];
     // Filled: the lists' places are no longer needed (BR6).
-    const fillsReached = withoutReached(connection, args.country ?? "", args.lists);
+    const fillsReached = withoutReached(connection, args.country ?? "", args.places ?? args.lists);
+    if (args.places) {
+      await ctx.db.patch(connection._id, { fillsReached, updatedAt: Date.now() });
+      return null;
+    }
     await ctx.db.patch(connection._id, args.country
       ? { countryHistory: withCoverage(connection, args.country, { historyFrom: args.from, historyFilled: filled }), fillsReached, updatedAt: Date.now() }
       : { historyFrom: args.from, historyFilled: filled, fillsReached, updatedAt: Date.now() });
@@ -336,6 +346,16 @@ export function fillPieces(newest: string): Array<{ from: string; to: string }> 
   return pieces;
 }
 
+/** The days from `from` to `to` a step's worth at a time, newest first. */
+function stepsBack(from: string, to: string): Array<{ from: string; to: string }> {
+  const out: Array<{ from: string; to: string }> = [];
+  for (let last = to; last >= from; last = shiftDay(last, -DAYS_PER_STEP)) {
+    const first = shiftDay(last, -(DAYS_PER_STEP - 1));
+    out.push({ from: first > from ? first : from, to: last });
+  }
+  return out;
+}
+
 /** A fill's week and month records written a call: a big shop's month of products is a few parts each (RR3). */
 const HISTORY_RECORDS_A_WRITE = 4;
 
@@ -351,7 +371,12 @@ export const fillArgs = {
   /** Its watch gave up carrying it on: it stops for tonight, and the next night carries on from its place (BR6). */
   closeOnly: v.optional(v.boolean()),
 };
-export const fillHistoryArgs = { ...fillArgs, lists: v.optional(v.array(dayFactListValidator)) };
+export const fillHistoryArgs = {
+  ...fillArgs,
+  lists: v.optional(v.array(dayFactListValidator)),
+  /** Asked again only where each event's visits and times weren't both kept (`googleAnalyticsUnits.ts`). */
+  units: v.optional(v.boolean()),
+};
 export type FillArgs = ObjectType<typeof fillArgs>;
 export type FillHistoryArgs = ObjectType<typeof fillHistoryArgs>;
 
@@ -415,7 +440,7 @@ export type FillWatch = { key: string; booking?: number; careful: boolean };
  */
 export async function beginFillStep(
   ctx: ActionCtx,
-  chain: "GA_FILL_DAYS" | "GA_FILL_PAGES",
+  chain: FillChain,
   args: FillArgs,
 ): Promise<{ go: true; watched: FillWatch; again: (atMs: number) => Promise<unknown> } | { go: false; outcome: FillOutcome }> {
   const key = fillStepKey(chain, args.connectionId, args.country ?? "");
@@ -440,6 +465,9 @@ export async function beginFillStep(
  * noted as it is written, so a fill stopped part-way starts after it (BR6).
  * Run by hand only when Anthony says, for one website:
  * `npx convex run googleAnalyticsSteps:fillHistory '{"connectionId": "…"}'`.
+ *
+ * With `units`, the figures already held are asked again, only where each event's visits and times weren't both kept
+ * (`googleAnalyticsUnits.ts`).
  */
 export async function fillHistoryStep(ctx: ActionCtx, args: FillHistoryArgs): Promise<FillOutcome> {
   const begun = await beginFillStep(ctx, "GA_FILL_DAYS", args);
@@ -457,8 +485,9 @@ export async function fillHistoryStep(ctx: ActionCtx, args: FillHistoryArgs): Pr
   if (!opened.ok) return await close({ ok: false, pieces: 0, rows: 0, requests: 0, problem: opened.problem });
   const country = args.country ?? "";
   const newest = coverage.newestDay;
-  const lists = args.lists ?? dayFactsOf(target);
+  const lists = args.lists ?? (args.units ? UNITS_LISTS : dayFactsOf(target));
   const pieces = fillPieces(newest);
+  const placeName = (list: DayFactList) => (args.units ? unitsFill(list) : list);
   let rows = 0;
   const step = fillStops(
     ctx,
@@ -470,13 +499,22 @@ export async function fillHistoryStep(ctx: ActionCtx, args: FillHistoryArgs): Pr
   // The 90 days kept as days, each list back from its oldest day held: a website collected when 60 were kept, a list
   // never kept as days before SF12, a shop's products from before it was found to be one. Carries on from its oldest.
   const floors = historyFloors(newest);
+  // Each list's first day held as a day: its weeks stop the day before. The website's totals keep their days past the 92
+  // (`dayFloorOf`), and a week added up from them again would count them twice.
+  const firstDay = new Map<DayFactList, string>();
+  // The lists whose weeks and months are asked: every one filled, or those still without both counts (`units`).
+  const past = new Set<DayFactList>();
   for (const list of lists) {
-    const oldest: string | null = await ctx.runQuery(internal.googleAnalyticsHistory.oldestDayOf, { companyWebsiteId: found.companyWebsiteId, list, device: dayDevice(EVERY_DEVICE, args.country) });
+    const device = dayDevice(EVERY_DEVICE, args.country);
+    const oldest: string | null = await ctx.runQuery(internal.googleAnalyticsHistory.oldestDayOf, { companyWebsiteId: found.companyWebsiteId, list, device });
+    firstDay.set(list, oldest !== null && oldest < floors.day ? oldest : floors.day);
     const last = oldest === null ? newest : oldest > floors.day ? shiftDay(oldest, -1) : null;
-    if (!last) continue;
-    for (let to = last; to >= floors.day; to = shiftDay(to, -DAYS_PER_STEP)) {
+    const units: { days: string[]; past: boolean } | null = args.units ? await ctx.runQuery(internal.googleAnalyticsUnits.keptBeforeUnits, { companyWebsiteId: found.companyWebsiteId, list, device }) : null;
+    // One already begun goes on to its end, so its months are all added up the one way.
+    if (units === null || units.past || fillReachedOf(found, country, placeName(list)) !== null) past.add(list);
+    const asked = units ? spansOf(units.days).reverse() : last ? stepsBack(floors.day, last) : [];
+    for (const { from, to } of asked) {
       if (step.timeUp()) return await step.handOn();
-      const from = shiftDay(to, -(DAYS_PER_STEP - 1)) > floors.day ? shiftDay(to, -(DAYS_PER_STEP - 1)) : floors.day;
       const days = await collectDays(ctx, opened.session, args.connectionId, target, { from, to }, [list], args.country);
       if (!days.ok) return await step.stopped(days);
       rows += days.rows;
@@ -486,7 +524,7 @@ export async function fillHistoryStep(ctx: ActionCtx, args: FillHistoryArgs): Pr
   // Each piece oldest first, each list's place noted with its records, so a piece written is never asked again (BR6).
   // A big list — a big shop's products — asked a few days at a time, its rows added up into their weeks and months
   // as they arrive, and written a few records a call (collection-reliability-plan.md, RR2, RR3).
-  const reached = new Map(lists.map((list) => [list, fillReachedOf(found, country, list)]));
+  const reached = new Map(lists.map((list) => [list, fillReachedOf(found, country, placeName(list))]));
   const weeks: Record<string, { parts: number }> = await ctx.runQuery(internal.googleAnalyticsCollect.slotsOf, {
     companyWebsiteId: found.companyWebsiteId,
     keys: lists.map((list) => slotKey(list, "lastWeek", "NOW", EVERY_DEVICE, country)),
@@ -499,13 +537,15 @@ export async function fillHistoryStep(ctx: ActionCtx, args: FillHistoryArgs): Pr
   for (const piece of pieces) {
     for (const list of lists) {
       const at = reached.get(list);
-      if (at && piece.to <= at) continue;
+      const first = firstDay.get(list) ?? floors.day;
+      if (!past.has(list) || piece.from >= first || (at && piece.to <= at)) continue;
+      const until = piece.to < first ? piece.to : shiftDay(first, -1);
       if (step.timeUp()) return await step.handOn();
       // Each day's rows into its week or month, every device kept as Google adds it up.
       const byRecord = new Map<string, { device: string; grain: HistoryGrain; start: string; rows: Map<string, ListRow> }>();
       const span = begun.watched.careful ? 1 : daysAnAsk(list);
-      for (let from = piece.from; from <= piece.to; from = shiftDay(from, span)) {
-        const to = shiftDay(from, span - 1) < piece.to ? shiftDay(from, span - 1) : piece.to;
+      for (let from = piece.from; from <= until; from = shiftDay(from, span)) {
+        const to = shiftDay(from, span - 1) < until ? shiftDay(from, span - 1) : until;
         const asked = await askList(opened.session, target, list, ["date", "deviceCategory"], { from, to });
         if (!asked.ok) return await step.stopped(failed(opened.session, asked));
         for (const [group, groupRows] of asked.groups) {
@@ -528,13 +568,13 @@ export async function fillHistoryStep(ctx: ActionCtx, args: FillHistoryArgs): Pr
           property: found.property,
           records: records.slice(first, first + HISTORY_RECORDS_A_WRITE),
           fetchedAt: Date.now(),
-          ...(last ? { reached: { country, fill: list, to: piece.to } } : {}),
+          ...(last ? { reached: { country, fill: placeName(list), to: piece.to } } : {}),
         });
       }
       reached.set(list, piece.to);
       await step.piece(`${list}, to ${piece.to}`, args);
     }
   }
-  await ctx.runMutation(internal.googleAnalyticsHistory.noteHistoryFrom, { connectionId: args.connectionId, property: found.property!, from: floors.month, lists, ...(args.country ? { country: args.country } : {}) });
+  await ctx.runMutation(internal.googleAnalyticsHistory.noteHistoryFrom, { connectionId: args.connectionId, property: found.property!, from: floors.month, lists, ...(args.units ? { places: lists.map(placeName) } : {}), ...(args.country ? { country: args.country } : {}) });
   return await step.done({ ok: true, pieces: pieces.length, rows, requests: opened.session.requests });
 }

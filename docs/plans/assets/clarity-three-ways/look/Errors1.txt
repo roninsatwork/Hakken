@@ -3,17 +3,19 @@
 # Change it only after Anthony approves a redrawn look: design-drift-plan D4.
 page-header: Errors
 figures
-  figure: Visits where the page broke
-  figure: Clicks that broke the page
+  figure: Error visits
+  figure: Error clicks
   figure: Pages that broke
-  figure: Days a page broke
-chart-card: Visits where the page broke, each day
+  figure: Error days
+chart-card
+  section-bar: Visits where the page broke, each day
+  filter: Google updates
 mirror-bars
+table-download
+  download: Download CSV
+table-controls
+  search: Search pages…
+  filter: Browser
 table: Page | Visits | Errors | Up or down | Mostly on | Actions
-  table-bar
-    download: Download CSV
-  table-controls
-    search: Search pages…
-    filter: Browser
   table-footer
     select: Rows per page

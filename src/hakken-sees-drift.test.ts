@@ -50,6 +50,8 @@ const FORMS = new Set([
   "src/app/(dashboard)/app/bing-webmaster/[siteId]/connection/page.tsx",
   // Google Analytics' connection, the same (Anthony, 2026-10-31: connection pages carry no box).
   "src/app/(dashboard)/app/analytics/[siteId]/connection/page.tsx",
+  // The website's addresses, split off that page on 18 December 2026: the same settings.
+  "src/app/(dashboard)/app/analytics/[siteId]/connection/addresses/page.tsx",
   // The websites lists: a list of the company's websites, not one website's figures (Anthony, 2026-11-03: "We dont
   // need the eye on non website data related pages").
   "src/app/(dashboard)/app/search-console/page.tsx",

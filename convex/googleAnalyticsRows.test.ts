@@ -5,7 +5,8 @@ import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { channelKey, emptyRow, packList, type ListRow, type PartOnly } from "./googleAnalyticsLists";
 import { slotKey } from "./googleAnalyticsCollect";
-import { conversionsOf, eachSlotPart, readSlot } from "./googleAnalyticsRows";
+import { conversionsOf, eachSlotPart, eventUnits, readSlot } from "./googleAnalyticsRows";
+import { asTheBoxes } from "./googleAnalyticsEventReads";
 import { channelLanding, eachLandingByChannel, landingByChannel } from "./googleAnalyticsChannelReads";
 
 /**
@@ -119,5 +120,69 @@ describe("a stored list a part at a time", () => {
       expect(ai.site).toEqual({ visits: total, engaged: total });
       expect(await channelLanding(ctx, holdId, "lastMonth", "NOW", "", "", "AI assistants", new Set())).toBeNull();
     });
+  });
+});
+
+describe("figures that looked right and weren't (18 December 2026)", () => {
+  test("a device nobody used shows nobody, never the last dates it had", async () => {
+    const { t, holdId } = await landingWebsite();
+    await t.run(async (ctx) => {
+      const keepFor = async (device: string, from: string, to: string) => {
+        const key = slotKey("age", "lastWeek", "NOW", device);
+        await keep(ctx, holdId, key, [row("25-34", 12)]);
+        const slot = (await ctx.db.query("googleAnalyticsPeriodSlots").withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", holdId).eq("key", key)).first())!;
+        await ctx.db.patch(slot._id, { from, to });
+        return key;
+      };
+      await keepFor("", "2026-12-07", "2026-12-13");
+      const desktop = await keepFor("desktop", "2026-11-09", "2026-11-15");
+      const mobile = await keepFor("mobile", "2026-12-07", "2026-12-13");
+      const old = (await readSlot(ctx, holdId, desktop))!;
+      expect([old.rows, old.from, old.to]).toEqual([[], "2026-12-07", "2026-12-13"]);
+      expect((await readSlot(ctx, holdId, mobile))!.rows).toHaveLength(1);
+      // Never had a list: nobody, once another device's was kept from the same ask; still to come while none was.
+      const tablet = slotKey("age", "lastWeek", "NOW", "tablet");
+      expect(await readSlot(ctx, holdId, tablet)).toMatchObject({ rows: [], from: "2026-12-07", to: "2026-12-13" });
+      const kept = (await ctx.db.query("googleAnalyticsPeriodSlots").withIndex("by_hold_key", (q) => q.eq("companyWebsiteId", holdId).eq("key", mobile)).first())!;
+      await ctx.db.patch(kept._id, { from: "2026-11-30", to: "2026-12-06" });
+      expect(await readSlot(ctx, holdId, tablet)).toBeNull();
+      // Nobody on any device, and no device ever had a list: nobody on this one.
+      await keep(ctx, holdId, slotKey("gender", "lastWeek", "NOW", ""), []);
+      expect((await readSlot(ctx, holdId, slotKey("gender", "lastWeek", "NOW", "tablet")))!.rows).toEqual([]);
+    });
+  });
+
+  test("a week added up partly from days before visits were kept apart counts every one", () => {
+    const unitsOf = eventUnits({ events: [{ eventName: "generate_lead", counted: true, analyticsValue: null, hakkenValue: null, lastThirtyDays: 0, perVisit: true }, { eventName: "contact", counted: true, analyticsValue: null, hakkenValue: null, lastThirtyDays: 0, perVisit: false }] });
+    const week = (count: number, visits?: number, times?: number) => {
+      const out = { ...emptyRow(""), counts: new Map([["generate_lead", count], ["contact", count]]) };
+      return visits === undefined ? { ...out, eventVisits: undefined, eventTimes: undefined } : { ...out, eventVisits: new Map([["generate_lead", visits], ["contact", visits]]), eventTimes: new Map([["generate_lead", times!], ["contact", times!]]) };
+    };
+    // Whole: as kept. Once a visit the count is the visits, every time it's the times.
+    expect(unitsOf(week(6, 6, 9), "generate_lead")).toEqual({ visits: 6, times: 9 });
+    expect(unitsOf(week(9, 6, 9), "contact")).toEqual({ visits: 6, times: 9 });
+    // None kept apart, or only some of them: the rest of the count stands for both.
+    expect(unitsOf(week(8), "generate_lead")).toEqual({ visits: 8, times: 8 });
+    expect(unitsOf(week(8, 0, 0), "generate_lead")).toEqual({ visits: 8, times: 8 });
+    expect(unitsOf(week(8, 3, 4), "generate_lead")).toEqual({ visits: 8, times: 9 });
+    expect(unitsOf(week(8, 3, 4), "contact")).toEqual({ visits: 7, times: 8 });
+  });
+});
+
+describe("a conversion's count where Google estimated its events (18 December 2026)", () => {
+  const events = [{ eventName: "generate_lead", counted: true, analyticsValue: null, hakkenValue: null, lastThirtyDays: 1 }, { eventName: "sign_up", counted: true, analyticsValue: null, hakkenValue: null, lastThirtyDays: 1, perVisit: true }];
+  const listed = (key: string, visits: number, times: number): ListRow => ({ ...emptyRow(key), visits, times, people: visits });
+
+  test("each key event's visits and times are the total's, as its box is; any other event keeps its own", () => {
+    const total = row("", 1_000, 163);
+    total.counts.set("sign_up", 40);
+    total.eventVisits!.set("sign_up", 40);
+    total.eventTimes!.set("sign_up", 44);
+    const read = asTheBoxes({ events }, [listed("generate_lead", 150, 160), listed("sign_up", 39, 41), listed("scroll", 700, 900)], total);
+    expect(read.map((one) => [one.key, one.visits, one.times])).toEqual([["generate_lead", 163, 163], ["sign_up", 40, 44], ["scroll", 700, 900]]);
+  });
+
+  test("with no total held yet, the list stands", () => {
+    expect(asTheBoxes({ events }, [listed("generate_lead", 150, 160)], null).map((one) => one.times)).toEqual([160]);
   });
 });

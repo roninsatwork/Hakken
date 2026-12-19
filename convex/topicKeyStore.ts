@@ -4,6 +4,7 @@ import { keyTopicsOf } from "./keyTopics";
 import { keepAdvice } from "./topicAdvice";
 import { businessOf, lastBuild, MOST_GROUPS, TOPICS_ROLE } from "./topicMap";
 import { buildTopics } from "./topicReads";
+import { insightsOn } from "./topicResults";
 
 /** What sorting a website's saved topics into its key topics reads and saves (`topicKeySort.sortAgain`). */
 
@@ -14,7 +15,8 @@ const linksValidator = v.array(v.object({ key: v.string(), shared: v.number() })
 
 /**
  * The website's newest topics and the run that sorts them, or why not: a build is still running, so it's sorted after, or
- * there's nothing to sort (no topics yet, no key topics, or the Topical Authority specialist is off).
+ * there's nothing to sort (no topics yet, no key topics, the Topical Authority specialist is off, or the company's Insights is,
+ * which can go off while a sort waits for a build).
  */
 export const startSort = internalMutation({
   args: { companyWebsiteId: v.id("companyWebsites") },
@@ -25,7 +27,7 @@ export const startSort = internalMutation({
   handler: async (ctx, args) => {
     const hold = await ctx.db.get(args.companyWebsiteId);
     const agent = await ctx.db.query("agents").withIndex("by_system_key", (q) => q.eq("systemKey", TOPICS_ROLE)).first();
-    if (!hold || !agent || agent.isActive === false) return null;
+    if (!hold || !agent || agent.isActive === false || !(await insightsOn(ctx, hold.companyId))) return null;
     const newest = await ctx.db.query("insightTopicBuilds").withIndex("by_hold_started", (q) => q.eq("companyWebsiteId", hold._id)).order("desc").first();
     if (newest?.status === "RUNNING") return "BUILDING";
     const build = await lastBuild(ctx, hold._id);

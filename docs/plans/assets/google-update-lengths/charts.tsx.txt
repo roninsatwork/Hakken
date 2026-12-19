@@ -1,0 +1,96 @@
+// Only the charts over time (Anthony, 19 December 2026: "update all charts over time to have the same functionality and %
+// up down ... remove everything else i just want each chart of time"). The app's own chart parts on made-up figures.
+import "./opening";
+import { useMemo, useState, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { ChartCard } from "@/src/ui/components/screens/ChartCard";
+import { ExplorerToolbar, type ExplorerControl } from "@/src/ui/components/screens/ChartExplorer";
+import { SITE_SERIES_COLOURS, SiteBarChart, SiteLineChart, rivalColour } from "@/src/ui/components/charts/SiteCharts";
+import { Measure, type Measured } from "./measure";
+
+const DAY = 86_400_000;
+const shift = (day: string, by: number) => new Date(Date.parse(`${day}T00:00:00Z`) + by * DAY).toISOString().slice(0, 10);
+const short = (day: string) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+const START = "2025-10-06", END = "2026-12-20";
+const DAYS: string[] = []; for (let day = START; day <= END; day = shift(day, 1)) DAYS.push(day);
+const at = new Map(DAYS.map((day, i) => [day, i]));
+const fmt = (value: number) => Math.round(value).toLocaleString("en-GB");
+
+// ---- Made-up figures. A level that drifts, a quieter weekend, and a change while some updates ran.
+/** How far each update moved this made-up website, from the day it began. */
+const HITS: Array<[string, string, number]> = [["2025-12-11", "2025-12-29", 1.12], ["2026-02-05", "2026-02-27", 1.18], ["2026-03-27", "2026-04-08", 0.8], ["2026-05-21", "2026-06-02", 0.88], ["2026-08-18", "2026-08-21", 0.9], ["2026-09-24", "2026-10-08", 1.15], ["2026-11-10", "2026-11-24", 0.78], ["2026-12-02", "2026-12-18", 1.14]];
+function made(level: number, seed: number, { hit = 1, weekend = 0.6, wobble = 0.1 } = {}): number[] {
+  let n = seed; const rand = () => ((n = (n * 16807) % 2147483647) / 2147483647);
+  return DAYS.map((day, i) => {
+    let moved = 1;
+    for (const [from, to, by] of HITS) if (day >= from) moved *= 1 + (by - 1) * hit * Math.min(1, (Date.parse(day) - Date.parse(from)) / Math.max(DAY, (Date.parse(to) - Date.parse(from)) * 0.5));
+    const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
+    return Math.max(0, level * moved * (1 + 0.12 * Math.sin(i / 33 + seed)) * (weekday === 0 || weekday === 6 ? weekend : 1) * (1 - wobble + 2 * wobble * rand()));
+  });
+}
+const clicks = made(130, 11), impressions = made(5200, 23, { hit: 0.5, weekend: 0.8 });
+const position = made(14, 31, { hit: -0.6, weekend: 1, wobble: 0.02 });
+const CHANNELS = ["Organic Search", "Direct", "Referral", "Paid Search"];
+const CHANNEL_COLOURS = [SITE_SERIES_COLOURS[0], SITE_SERIES_COLOURS[1], SITE_SERIES_COLOURS[2], SITE_SERIES_COLOURS[4]];
+const visits = [made(118, 11), made(46, 41, { hit: 0.1 }), made(22, 53, { hit: 0 }), made(34, 67, { hit: 0 })].map((list) => list.map(Math.round));
+const events = visits.map((list, c) => list.map((value, i) => Math.round(value * [0.05, 0.07, 0.04, 0.09][c] * (0.8 + ((i * 7) % 5) / 10))));
+const SITES = ["yourwebsite.co.uk", "firstwebsite.co.uk", "secondwebsite.co.uk", "thirdwebsite.co.uk"];
+const traffic = [made(3900, 11, { weekend: 1, wobble: 0.02 }), made(4600, 71, { hit: -0.5, weekend: 1, wobble: 0.02 }), made(2900, 83, { hit: 0.3, weekend: 1, wobble: 0.02 }), made(2100, 97, { hit: -0.2, weekend: 1, wobble: 0.02 })];
+const keywords = traffic.map((list, i) => list.map((value) => value * [0.21, 0.24, 0.19, 0.22][i]));
+
+const each = (list: number[], from: string, to: string) => list.slice(at.get(from) ?? 0, (at.get(to) ?? DAYS.length - 1) + 1);
+const sum = (list: number[]) => list.reduce((total, value) => total + value, 0);
+const mean = (list: number[]) => (list.length ? sum(list) / list.length : 0);
+const NEWEST = "2026-12-18";
+
+// ---- The four charts
+type Show = "clicks" | "impressions" | "ctr" | "position";
+const SHOWS: Array<[Show, string]> = [["clicks", "Clicks"], ["impressions", "Impressions"], ["ctr", "Click-through rate"], ["position", "Average position"]];
+const consoleOver = (show: Show, from: string, to: string) => show === "clicks" ? sum(each(clicks, from, to)) : show === "impressions" ? sum(each(impressions, from, to)) : show === "ctr" ? (100 * sum(each(clicks, from, to))) / sum(each(impressions, from, to)) : mean(each(position, from, to));
+const consoleMeasure = (show: Show): Measured => ({
+  newest: NEWEST, over: (from, to) => consoleOver(show, from, to), places: show === "position", level: show === "ctr",
+  say: (value) => (show === "ctr" ? `${value.toFixed(2)}%` : show === "position" ? value.toFixed(1) : fmt(value)),
+  noun: show === "ctr" ? "click-through rate" : show === "position" ? "average position" : show,
+});
+const tidy = (show: Show, value: number) => (show === "ctr" ? Number(value.toFixed(2)) : show === "position" ? Number(value.toFixed(1)) : Math.round(value));
+const select = (value: string, options: Array<[string, string]>, onChange: (next: string) => void): ExplorerControl => ({ kind: "select", key: "show", label: "Show", value, options: options.map(([key, label]) => ({ value: key, label })), onChange });
+
+function ClicksEachWeek() {
+  const [show, setShow] = useState<Show>("clicks");
+  const rows = useMemo(() => { const list = []; for (let day = "2025-12-15"; day <= "2026-12-14"; day = shift(day, 7)) list.push({ day, label: short(day), value: tidy(show, consoleOver(show, day, shift(day, 6))) }); return list; }, [show]);
+  return <Measure.Provider value={useMemo(() => consoleMeasure(show), [show])}><ChartCard title="Clicks from Google each week" hint="The last 12 months." exportName="week" controls={<ExplorerToolbar controls={[select(show, SHOWS, (next) => setShow(next as Show))]} />}><SiteLineChart data={rows} series={[{ key: "value", name: SHOWS.find(([key]) => key === show)![1], colour: SITE_SERIES_COLOURS[0], reversed: show === "position" }]} height={280} /></ChartCard></Measure.Provider>;
+}
+function VisitsEachDay() {
+  const [ticked, setTicked] = useState<string[]>(["Organic Search"]);
+  const [show, setShow] = useState("visits");
+  const from = show === "visits" ? visits : events;
+  const rows = each(DAYS as never, "2026-11-20", NEWEST).map((day) => String(day)).map((day) => ({ day, label: short(day), ...Object.fromEntries(ticked.map((name) => [name, from[CHANNELS.indexOf(name)][at.get(day)!]])) }));
+  const measure = useMemo<Measured>(() => ({ newest: NEWEST, over: (a, b) => ticked.reduce((total, name) => total + sum(each((show === "visits" ? visits : events)[CHANNELS.indexOf(name)], a, b)), 0), say: fmt, noun: show, places: false }), [ticked, show]);
+  return <Measure.Provider value={measure}><ChartCard title="Visits each day, by where they came from" hint="Each column is a day. Tick more channels and their colours add up." exportName="visits" controls={<ExplorerToolbar controls={[{ kind: "ticks", key: "channels", label: "Channels", everyWord: "Every channel", choices: CHANNELS.map((name) => ({ key: name, label: name })), ticked, onChange: (next) => setTicked([...next]) }, select(show, [["visits", "Visits"], ["events", "Events"]], setShow)]} />}>{ticked.length ? <SiteBarChart data={rows} series={ticked.map((name) => ({ key: name, name, colour: CHANNEL_COLOURS[CHANNELS.indexOf(name)] }))} stacked height={280} /> : <p className="py-10 text-center text-[13px] text-muted">Tick a channel in the Channels menu to draw it here.</p>}</ChartCard></Measure.Provider>;
+}
+function TrackedWebsites() {
+  const [ticked, setTicked] = useState<string[]>(SITES);
+  const [show, setShow] = useState("traffic");
+  const lists = show === "traffic" ? traffic : keywords;
+  const rows = []; for (let day = "2026-06-22"; day <= "2026-12-14"; day = shift(day, 7)) rows.push({ day, label: short(day), ...Object.fromEntries(ticked.map((name) => [name, Math.round(lists[SITES.indexOf(name)][at.get(day)!])])) });
+  const first = ticked.includes(SITES[0]) ? SITES[0] : ticked[0];
+  const measure = useMemo<Measured | null>(() => (first ? { newest: NEWEST, over: (a, b) => mean(each((show === "traffic" ? traffic : keywords)[SITES.indexOf(first)], a, b)), say: fmt, noun: `${show === "traffic" ? "estimated traffic" : "keywords"} for ${first}`, places: false, level: show === "traffic" } : null), [first, show]);
+  return <Measure.Provider value={measure}><ChartCard title="You and your tracked websites on Google" hint="Estimated traffic at each check. That's about how many visits Google sends in a month." exportName="tracked" controls={<ExplorerToolbar controls={[select(show, [["traffic", "Estimated traffic"], ["keywords", "Keywords"]], setShow), { kind: "ticks", key: "websites", label: "Websites", everyWord: "Every website", choices: SITES.map((name) => ({ key: name, label: name })), ticked, onChange: (next) => setTicked([...next]) }]} />}>{ticked.length ? <SiteLineChart data={rows} series={ticked.map((name) => ({ key: name, name, colour: name === SITES[0] ? SITE_SERIES_COLOURS[0] : rivalColour(SITES.indexOf(name) - 1) }))} sharedScale height={280} /> : <p className="py-10 text-center text-[13px] text-muted">Tick a website in the Websites menu to draw it here.</p>}</ChartCard></Measure.Provider>;
+}
+function ClicksEachDay() {
+  const rows = []; for (let day = "2026-11-04"; day <= NEWEST; day = shift(day, 1)) rows.push({ day, label: short(day), clicks: Math.round(clicks[at.get(day)!]) });
+  return <Measure.Provider value={useMemo(() => consoleMeasure("clicks"), [])}><ChartCard title="Clicks, with Google's updates" hint="4 November to 18 December 2026." exportName="day"><SiteLineChart data={rows} series={[{ key: "clicks", name: "Clicks", colour: SITE_SERIES_COLOURS[0] }]} height={280} /></ChartCard></Measure.Provider>;
+}
+
+const Page = ({ children }: { children: ReactNode }) => (
+  <ToastProvider><div className="dark"><div className="flex flex-col gap-12 bg-background p-8 font-sans tracking-tight text-foreground antialiased" style={{ counterReset: "part" }}>{children}</div></div></ToastProvider>
+);
+function mount(element: HTMLElement) {
+  window.__HK_WAY = 3; window.__HK_LENGTHS = true; window.__HK_PATH = "/app"; window.__HK_SEARCH = "";
+  const root = createRoot(element);
+  root.render(<Page><ClicksEachWeek /><VisitsEachDay /><TrackedWebsites /><ClicksEachDay /></Page>);
+  return () => root.unmount();
+}
+declare global { interface Window { HakkenBoards?: { mount: (element: HTMLElement, view?: string) => () => void } } }
+window.HakkenBoards = { mount };

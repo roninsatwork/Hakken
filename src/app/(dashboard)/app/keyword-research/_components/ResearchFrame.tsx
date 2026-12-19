@@ -23,7 +23,7 @@ export function ResearchFrame({ current, header, children }: { current: Research
   return (
     <>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         {header}
         {/* Beside the page only from 1,280 wide, as Usage's menu: under that it left the tables too narrow. */}
         <div className="grid grid-cols-1 gap-8 xl:grid-cols-[240px_minmax(0,1fr)]">

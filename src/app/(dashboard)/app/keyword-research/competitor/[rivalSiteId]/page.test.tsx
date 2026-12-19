@@ -71,7 +71,7 @@ describe("a competitor's page", () => {
 
     // Its content gap, its organic keywords and the visits the gap brings it. No count of keywords it's above you on.
     expect(screen.getByText("keywordResearch.start.thatYouDont").parentElement).toHaveTextContent("3");
-    expect(screen.getByText("keywordResearch.start.ranksFor").parentElement).toHaveTextContent("4,120");
+    expect(screen.getByText("keywordResearch.start.ranksForShort").parentElement).toHaveTextContent("4,120");
     expect(screen.queryByText("keywordResearch.start.aboveYou")).not.toBeInTheDocument();
     expect(screen.getByText("keywordResearch.start.visits").parentElement).toHaveTextContent("12,800");
 

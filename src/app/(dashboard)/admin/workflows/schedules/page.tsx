@@ -3,24 +3,20 @@
 import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { lazy, Suspense, useState } from "react";
-import type { MouseEvent } from "react";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import {
   Timer,
   Plus,
-  Trash2,
-  ToggleLeft,
-  ToggleRight,
-  Play
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { DataTable, type DataTableColumn } from "@/src/ui/components/screens/DataTable";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { Switch } from "@/src/ui/components/screens/SettingsCard";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { useScheduleSummary } from "@/src/app/(dashboard)/admin/_lib/useScheduleSummary";
 
@@ -44,13 +40,10 @@ export default function SchedulesPage() {
 
   const schedules = (useQuery(api.scheduler.getSchedules) || []) as ScheduleRow[];
 
-  const deleteSchedule = useMutation(api.scheduler.deleteSchedule);
   const toggleSchedule = useMutation(api.scheduler.toggleSchedule);
-  const manualRunSchedule = useMutation(api.scheduler.manualRunSchedule);
   const action = useAdminAction({ scope: "admin-workflow-schedules" });
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [deletingSchedule, setDeletingSchedule] = useState<ScheduleRow | null>(null);
   const [messageModal, setMessageModal] = useState<{ title: string; body: string } | null>(null);
   const [dialogsActivated, setDialogsActivated] = useState(false);
 
@@ -87,46 +80,9 @@ export default function SchedulesPage() {
     setMessageModal(message);
   };
 
-  const confirmDelete = async () => {
-    if (!deletingSchedule) return;
-    const outcome = await action.run(() => deleteSchedule({ scheduleId: deletingSchedule._id }), {
-      key: `delete:${deletingSchedule._id}`,
-      suppressErrorToast: true,
-      fallbackMessage: tCommon('errors.default'),
-    });
 
-    if (outcome.ok) {
-      setDeletingSchedule(null);
-      return;
-    }
-    if (outcome.message) {
-      showMessage({ title: t('modals.error.deleteFailed'), body: outcome.message });
-    }
-  };
 
-  const handleManualRun = async (
-    scheduleId: Id<"schedules">,
-    target: { workflowId?: Id<"workflows">; agentId?: Id<"agents"> },
-    e: MouseEvent<HTMLButtonElement>
-  ) => {
-    e.stopPropagation();
-    const outcome = await action.run(() => manualRunSchedule(target), {
-      key: `run:${scheduleId}`,
-      suppressErrorToast: true,
-      fallbackMessage: tCommon('errors.default'),
-    });
-
-    if (outcome.ok) {
-      showMessage({ title: t('modals.execution.title'), body: t('modals.execution.body') });
-      return;
-    }
-    if (outcome.message) {
-      showMessage({ title: t('modals.error.executionFailed'), body: outcome.message });
-    }
-  };
-
-  const handleToggle = async (scheduleId: Id<"schedules">, current: boolean, e: MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
+  const handleToggle = async (scheduleId: Id<"schedules">, current: boolean) => {
     const outcome = await action.run(() => toggleSchedule({ scheduleId, isActive: !current }), {
       key: `toggle:${scheduleId}`,
       suppressErrorToast: true,
@@ -145,7 +101,7 @@ export default function SchedulesPage() {
       header: t('table.details'),
       cell: (schedule) => (
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-[8px] bg-card border border-border-dim flex items-center justify-center text-foreground">
+          <div className="flex h-8 w-8 items-center justify-center border border-line text-foreground">
             <Timer className="w-4 h-4 text-brand" />
           </div>
           <div className="flex flex-col">
@@ -177,47 +133,17 @@ export default function SchedulesPage() {
       key: "status",
       header: t('table.status'),
       cell: (schedule) => (
-        // Stays raw: a labelled toggle glyph whose colour is the state — matches no variant.
-        <button
-          onClick={(e) => handleToggle(schedule._id, schedule.isActive, e)}
-          className={`transition-colors flex-shrink-0 flex items-center gap-2 ${schedule.isActive ? "text-[#10B981]" : "text-border-dim"}`}
-        >
-          {schedule.isActive ? <ToggleRight className="w-6 h-6" /> : <ToggleLeft className="w-6 h-6" />}
-          <span className="text-[12px] uppercase tracking-wider font-semibold text-foreground/50">
+        // The kit's switch, with its state in words beside it (it flips only itself, never the row's click).
+        <span className="flex items-center gap-2">
+          <Switch
+            label={schedule.isActive ? t('status.armed') : t('status.paused')}
+            checked={schedule.isActive}
+            onChange={() => void handleToggle(schedule._id, schedule.isActive)}
+          />
+          <span aria-hidden="true" className="text-[12px] text-secondary">
             {schedule.isActive ? t('status.armed') : t('status.paused')}
           </span>
-        </button>
-      ),
-    },
-    {
-      key: "actions",
-      header: t('table.actions'),
-      align: "right",
-      cell: (schedule) => (
-        <RowActions>
-          <RowIconButton
-            label={t('actions.forceRun')}
-            onClick={() =>
-              handleManualRun(
-                schedule._id,
-                { workflowId: schedule.workflowId, agentId: schedule.agentId },
-                { stopPropagation: () => {} } as MouseEvent<HTMLButtonElement>
-              )
-            }
-          >
-            <Play className="w-4 h-4 fill-current" />
-          </RowIconButton>
-          <RowIconButton
-            label={t('actions.delete')}
-            tone="danger"
-            onClick={() => {
-              activateDialogs();
-              setDeletingSchedule(schedule);
-            }}
-          >
-            <Trash2 className="w-4 h-4" />
-          </RowIconButton>
-        </RowActions>
+        </span>
       ),
     },
   ];
@@ -233,7 +159,7 @@ export default function SchedulesPage() {
           <div className="flex items-center gap-3 w-full sm:w-auto mt-2 sm:mt-0">
             <WriteButton
               onClick={handleOpenAdd}
-              className="flex items-center gap-2 px-4 py-2 rounded-[10px] text-[13px] bg-brand text-on-brand font-medium hover:opacity-90 transition-opacity whitespace-nowrap"
+              className={buttonClasses("brand", "whitespace-nowrap")}
             >
               <Plus className="w-4 h-4" />
               <span>{t('newSchedule')}</span>
@@ -267,10 +193,6 @@ export default function SchedulesPage() {
       {dialogsActivated ? (
         <Suspense fallback={null}>
           <ScheduleDialogs
-            deletingSchedule={deletingSchedule}
-            isSubmitting={deletingSchedule ? action.isBusy(`delete:${deletingSchedule._id}`) : false}
-            onCloseDelete={() => setDeletingSchedule(null)}
-            onConfirmDelete={confirmDelete}
             messageModal={messageModal}
             onCloseMessage={() => setMessageModal(null)}
           />

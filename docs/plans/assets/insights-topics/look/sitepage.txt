@@ -5,15 +5,16 @@ detail-header
   back: lightflows.co.uk in Web design
   page-header: ‹the record's name›
 figures
-  figure: Keywords it ranks for →
-  figure: Topics it ranks in →
+  figure: Keywords →
+  figure: Topics →
   figure: In the top # →
   figure: Your page →
-chart-card: Its places and yours
+chart-card
+  section-bar: Its places and yours
+section-bar: Its keywords
+table-controls
+  search: Search keywords…
+  filter: Its place
 table: Keyword | Topic | Its place | You | Volume | Your page
-  table-bar: Its keywords
-  table-controls
-    search: Search keywords…
-    filter: Its place
   table-footer
     select: Rows per page

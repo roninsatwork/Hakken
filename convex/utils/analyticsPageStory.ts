@@ -80,8 +80,11 @@ export function readShare(rows: readonly ListRow[], visits: number): number | nu
 export type NextStory = {
   /** The page viewed straight after, by its number; null for this page again, for none, or for the rest. */
   key: string | null;
-  /** `others`: the pages past the 20 most viewed after it, added up (ga-stored-figures-plan.md SF14). */
-  kind: "page" | "again" | "left" | "others";
+  /**
+   * `others`: the pages past the 20 most viewed after it, added up (ga-stored-figures-plan.md SF14). `stayed`: this page
+   * again or none, where the two can't be told apart (`nextOf`).
+   */
+  kind: "page" | "again" | "left" | "others" | "stayed";
   views: number;
   /** Of this page's views, 0–1. */
   share: number;
@@ -92,6 +95,11 @@ export type NextStory = {
  * (its views whose page before was this one); this page again — its views
  * beyond one a visit, since Google keeps a repeat view's first page before
  * (§3); and none, worked out as the rest. Biggest first.
+ *
+ * On a busy page many of those repeats are people coming back from the page they went to, which is counted already: one
+ * shop's home page had 8,020 views, 6,308 that led to a page and 3,867 repeats, so its bars added up to 10,175 and nobody
+ * ever left (18 December 2026). Google doesn't say which repeats those are, so where they don't fit in what's left of the
+ * page's views, what's left is one line, `stayed`.
  */
 export function nextOf(pageViews: number, visitsThatSaw: number, pages: readonly ListRow[]): NextStory[] {
   if (pageViews <= 0) return [];
@@ -99,12 +107,14 @@ export function nextOf(pageViews: number, visitsThatSaw: number, pages: readonly
   const others = pages.filter((row) => row.key === OTHER_ROWS).reduce((sum, row) => sum + row.views, 0);
   const again = Math.max(0, pageViews - visitsThatSaw);
   const ahead = onward.reduce((sum, row) => sum + row.views, 0) + others;
-  const left = Math.max(0, pageViews - again - ahead);
+  const rest = Math.max(0, pageViews - ahead);
+  const told = again <= rest;
   const rows: NextStory[] = [
     ...onward.map((row) => ({ key: row.key, kind: "page" as const, views: row.views, share: row.views / pageViews })),
     ...(others > 0 ? [{ key: null, kind: "others" as const, views: others, share: others / pageViews }] : []),
-    ...(again > 0 ? [{ key: null, kind: "again" as const, views: again, share: again / pageViews }] : []),
-    ...(left > 0 ? [{ key: null, kind: "left" as const, views: left, share: left / pageViews }] : []),
+    ...(told && again > 0 ? [{ key: null, kind: "again" as const, views: again, share: again / pageViews }] : []),
+    ...(told && rest > again ? [{ key: null, kind: "left" as const, views: rest - again, share: (rest - again) / pageViews }] : []),
+    ...(!told && rest > 0 ? [{ key: null, kind: "stayed" as const, views: rest, share: rest / pageViews }] : []),
   ];
   return rows.sort((a, b) => b.views - a.views);
 }
@@ -149,14 +159,27 @@ export function sourcesOf(
   shared = false,
 ): SourceStory[] {
   const pageVisits = new Map(pagesSeen.map((row) => [row.key, row.visits]));
-  const returning = new Map<string, { all: number; back: number }>();
+  // A page keeps its busiest lines, a source's new visits and its returning ones a line each, and folds the rest into one
+  // line a channel that says neither. So a source there by one line alone may have lost the other, and the folded line
+  // can't be split: both are unknown. A shop's home page said "0.0%" or "100.0%" of them came back (18 December 2026).
+  const returning = new Map<string, { all: number; back: number; kinds: Set<string> }>();
+  const folded = new Set<string>();
   for (const row of back) {
     const [key, kind] = splitTail(row.key);
-    const held = returning.get(key) ?? { all: 0, back: 0 };
+    if (splitChannelKey(key).source === OTHER_ROWS) folded.add(splitChannelKey(key).channel);
+    const held = returning.get(key) ?? { all: 0, back: 0, kinds: new Set<string>() };
     held.all += row.visits;
     if (kind === "returning") held.back += row.visits;
+    held.kinds.add(kind);
     returning.set(key, held);
   }
+  const cameBack = (key: string) => {
+    const { channel, source } = splitChannelKey(key);
+    const held = returning.get(key);
+    if (!held || source === OTHER_ROWS) return null;
+    const both = held.kinds.has("new") && held.kinds.has("returning");
+    return !both && folded.has(channel) ? null : share(held.back, held.all);
+  };
   const reads = new Map<string, ListRow[]>();
   for (const row of read) {
     const [key, event] = splitTail(row.key);
@@ -166,7 +189,6 @@ export function sourcesOf(
     .filter((row) => row.visits > 0)
     .map((row) => {
       const { channel, source } = splitChannelKey(row.key);
-      const came = returning.get(row.key);
       const { conversions, value } = money(row);
       return {
         key: row.key,
@@ -176,7 +198,7 @@ export function sourcesOf(
         pages: shared ? viewsPerVisit(row.views, row.visits) : pageVisits.has(row.key) ? differentPages(pageVisits.get(row.key) ?? 0, row.visits) : null,
         time: row.visits > 0 ? row.seconds / row.visits : null,
         read: readShare(reads.get(row.key) ?? [], row.visits),
-        back: came ? share(came.back, came.all) : null,
+        back: cameBack(row.key),
         conversions,
         value,
       };

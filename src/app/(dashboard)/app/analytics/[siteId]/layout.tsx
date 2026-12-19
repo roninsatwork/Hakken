@@ -1,10 +1,7 @@
 "use client";
 
 import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
-import { useEffect } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useAction } from "convex/react";
-import { api } from "@/convex/_generated/api";
 import { CalendarClock, Globe } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Header from "@/src/ui/components/layout/Header";
@@ -23,7 +20,8 @@ import { AnalyticsFilters } from "../_components/AnalyticsFilters";
 import { AnalyticsMenu } from "../_components/AnalyticsMenu";
 import { AnalyticsConnectionBanner } from "../_components/AnalyticsNotices";
 import { OpeningPeriodContext } from "../../sites/_components/useCalendarPeriod";
-import { analyticsQuery, pageForPath, useAnalyticsDates, useAnalyticsSiteId, usePeriod, useAnalyticsStatus, type AnalyticsPageId } from "../_components/useAnalytics";
+import { analyticsQuery, pageForPath, useAnalyticsSiteId, usePeriod, useAnalyticsStatus, type AnalyticsPageId } from "../_components/useAnalytics";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * One website in the Google Analytics section (docs/plans/active/google-analytics-plan.md
@@ -47,19 +45,12 @@ export default function AnalyticsSiteLayout({ children }: { children: React.Reac
   const status = useAnalyticsStatus();
   const wasOpen = useWebsiteWasOpen(siteId, Boolean(status));
   const page = pageForPath(usePathname(), siteId);
-  // Custom dates' lists are asked of Google when first asked for (googleAnalyticsLive.ts, prepareAnalyticsCustom): once a day.
-  const [choice] = useAnalyticsDates();
-  const prepare = useAction(api.googleAnalyticsLive.prepareAnalyticsCustom);
-  const custom = choice.period === "custom" ? choice : null;
-  useEffect(() => {
-    if (custom) prepare({ siteId, from: custom.from, to: custom.to }).catch(() => undefined);
-  }, [prepare, siteId, custom?.from, custom?.to]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (status === undefined) {
     return (
       <>
         <Header />
-        <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+        <LoadingBlock className="h-24" />
       </>
     );
   }
@@ -84,11 +75,13 @@ export default function AnalyticsSiteLayout({ children }: { children: React.Reac
   const state = !connection || connection.status === "CONNECTING" ? "NOT_CONNECTED" : connection.status;
   const firstComing = state === "CONNECTED" && !connection?.historyDone;
 
-  // A website whose days begin this month opens on This month until the 1st (agreed 2026-10-20).
+  // This month once Google has sent a day of it, else Last month (Anthony, 17 December 2026; `openingPeriod`).
+  // The figures count from the day after the newest, so the opening period does too (18 December 2026).
+  const today = connection?.newestDay ? shiftDay(connection.newestDay, 1) : ukDay();
   return (
-    <OpeningPeriodContext.Provider value={openingPeriod(connection?.oldestDay, ukDay())}>
+    <OpeningPeriodContext.Provider value={openingPeriod(connection?.newestDay, connection?.oldestDay, today)}>
       <Header />
-      <div className="flex flex-col gap-6 pb-8">
+      <div className="flex flex-col gap-9 pb-8">
         <DetailHeader
           layout="compact"
           back={{ label: t("back"), href: `/app/analytics${analyticsQuery(params)}` }}
@@ -156,7 +149,6 @@ function PeriodDays({ siteId, newestDay, children }: { siteId: string; newestDay
   const source = useTranslations("sidebar")("googleAnalytics");
   const page = pageForPath(usePathname(), siteId);
   const [period] = usePeriod();
-  // Custom dates are never past the newest day (useAnalyticsDates), so always have days.
   if (!newestDay || OWN_DAYS.has(page) || !isCalendarPeriod(period) || periodSpan(period, shiftDay(newestDay, 1), newestDay)) return <>{children}</>;
   return (
     <>

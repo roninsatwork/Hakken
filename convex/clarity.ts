@@ -1,4 +1,6 @@
 import { v } from "convex/values";
+import { buildUpdateSpans } from "./clarityUpdateChanges";
+import { HISTORY_REACH_DAYS } from "./utils/analyticsHistory";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { internalMutation, internalQuery, type MutationCtx, type QueryCtx } from "./_generated/server";
@@ -69,7 +71,7 @@ export const CLARITY_MONTHS_KEPT = 13;
  * 3). The 7, 30 and 90 days before them (`LAST_*`, `BEFORE_*`) are no longer
  * built; those kept wait to be cleared on Anthony's word.
  */
-type Span = "DAY" | "MONTH" | "PERIOD" | "PERIOD_BEFORE";
+type Span = "DAY" | "MONTH" | "PERIOD" | "PERIOD_BEFORE" | "UPDATE";
 /** A record's kind: the day's or period's own figures (none), or the visits by source or by browser. */
 export type ClarityKind = Doc<"clarityFigures">["kind"];
 const SPLIT_KINDS = ["SOURCES", "BROWSERS"] as const;
@@ -468,7 +470,7 @@ export const saveRecordings = internalMutation({
   },
 });
 
-const spanValidator = v.union(v.literal("MONTH"), v.literal("PERIOD"), v.literal("PERIOD_BEFORE"));
+const spanValidator = v.union(v.literal("MONTH"), v.literal("PERIOD"), v.literal("PERIOD_BEFORE"), v.literal("UPDATE"));
 
 /**
  * After a day is kept: its month of each kind, the seven calendar periods of
@@ -500,6 +502,8 @@ export const rebuildFigures = internalMutation({
       const before = span ? spanBefore(period, span) : days;
       await ctx.scheduler.runAfter(0, internal.clarity.buildSpan, { holdId: args.holdId, span: "PERIOD_BEFORE", key: period, from: before.from, to: before.to });
     }
+    // Each finished Google update's two totals, built from the days while they're held and booked before the tidying.
+    await buildUpdateSpans(ctx, args.holdId, newest);
     await ctx.scheduler.runAfter(0, internal.clarity.tidyFigures, { holdId: args.holdId });
     return null;
   },
@@ -677,6 +681,8 @@ export const tidyFigures = internalMutation({
       const months = await ctx.db.query("clarityFigures").withIndex("by_hold_span_kind_key", (q) => q.eq("companyWebsiteId", args.holdId).eq("span", "MONTH").eq("kind", kind).lt("key", firstKept)).take(10);
       for (const month of months) await ctx.db.delete(month._id);
     }
+    const updates = await ctx.db.query("clarityFigures").withIndex("by_hold_span_kind_key", (q) => q.eq("companyWebsiteId", args.holdId).eq("span", "UPDATE").eq("kind", undefined).lt("key", shiftDay(newest, -HISTORY_REACH_DAYS))).take(10);
+    for (const record of updates) await ctx.db.delete(record._id);
     // Custom dates' spans a day old: the next asker builds them again from the days now held.
     for (const span of ["PERIOD", "PERIOD_BEFORE"] as const) {
       for (const kind of [undefined, ...SPLIT_KINDS]) {

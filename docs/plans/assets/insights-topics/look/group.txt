@@ -6,15 +6,16 @@ detail-header
   page-header: ‹the record's name›
 figures
   figure: You cover →
-  figure: Topics you rank in →
-  figure: Missing keywords →
-  figure: Your pages that rank →
-chart-card: Who covers these topics
+  figure: Your topics →
+  figure: Missing →
+  figure: Ranking pages →
+chart-card
+  section-bar: Who covers these topics
   filter: Show: Keywords they rank for
+section-bar: Topics in Apps
+table-controls
+  search: Search topics…
+  filter: Show
 table: Topic | Volume | You cover | Leader | It covers | Missing
-  table-bar: Topics in Apps
-  table-controls
-    search: Search topics…
-    filter: Show
   table-footer
     select: Rows per page

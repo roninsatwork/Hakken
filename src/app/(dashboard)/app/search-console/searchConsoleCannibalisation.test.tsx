@@ -76,7 +76,7 @@ describe("Keyword cannibalisation", () => {
     await screen.findByText("door hinges");
     expect(listAsked()).toMatchObject({ dimension: "query", view: "competing", sort: "impressions", direction: "desc" });
     const boxes = within(document.querySelector('[data-part="figures"]') as HTMLElement);
-    for (const label of ["Keywords two pages share", "Pages competing", "Times Google showed them", "Clicks they got"]) expect(boxes.getByText(label)).toBeInTheDocument();
+    for (const label of ["Keywords", "Pages competing", "Impressions", "Clicks"]) expect(boxes.getByText(label)).toBeInTheDocument();
     expect(boxes.getByText("Out of 31 pages Google showed")).toBeInTheDocument();
     expect(boxes.getByText("Your home page and searches for your name are left out")).toBeInTheDocument();
   });
@@ -86,6 +86,8 @@ describe("Keyword cannibalisation", () => {
     await screen.findByText("Which page Google showed for door knobs each day");
     expect(asked).toHaveBeenCalledWith(expect.objectContaining({ key: "door knobs", searchType: "web" }));
     expect(await screen.findByText(/That happened on one day in/)).toBeInTheDocument();
+    // The dates in the middle of the sentence, never the menu's own label (data audit, 16 December 2026: "in Last 3 months").
+    expect(screen.getByText(/That happened on one day in/).textContent).not.toMatch(/ in (Last|This) /);
     // The Pages menu opens on the two pages that count, never the one under 1 in 10.
     // Its chip names the menu alone (TickSelect, 1 December 2026), so the ticks are read in its panel.
     const menu = screen.getAllByRole("button").find((button) => button.textContent?.trim() === "Pages")!;
@@ -98,11 +100,17 @@ describe("Keyword cannibalisation", () => {
     expect(nav.search).toContain("keyword=door+hinges");
   });
 
+  it("names a rolling period in the middle of its sentence as every other line does", async () => {
+    nav.search = "period=last3Months";
+    render(<SearchConsoleCompetingPage />);
+    expect(await screen.findByText(/That happened on one day in these dates\./)).toBeInTheDocument();
+  });
+
   it("keeps the table lean: a tick, the keyword and five figures, Swaps among them", async () => {
     render(<SearchConsoleCompetingPage />);
     await screen.findByText("door hinges");
     const headings = [...document.querySelectorAll("thead th")].map((cell) => cell.textContent?.trim() ?? "");
-    expect(headings.filter(Boolean).map((text) => text.replace(/[↑↓⇅]/g, "").trim())).toEqual(["On the chart", "Keyword", "Pages", "Swaps", "Shown", "Clicks", "Position"]);
+    expect(headings.filter(Boolean).map((text) => text.replace(/[↑↓⇅]/g, "").trim())).toEqual(["On the chart", "Keyword", "Pages", "Swaps", "ImpsImpressions", "Clicks", "Position"]);
     expect(screen.getByTitle("Days Google swapped the page it showed most")).toBeInTheDocument();
   });
 });

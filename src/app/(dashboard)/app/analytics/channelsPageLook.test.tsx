@@ -440,22 +440,23 @@ describe("how far people got", () => {
 describe("the table", () => {
   const table = () => within(screen.getByRole("table"));
 
-  it("shows Came from, Visits, Left straight away, Added to basket, Started checkout and Bought, each for every 100 visits", () => {
+  it("shows Came from, Visits, Left at once, Basket, Checkout and Bought, each for every 100 visits", () => {
     open();
-    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Came from", "Visits", "Left straight away", "Added to basket", "Started checkout", "Bought"]);
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Came from", "Visits", "Left at once", "Basket", "Checkout", "Bought"]);
     expect(table().getByText("1,399")).toBeTruthy();
-    expect(table().getByText("Organic Search").closest("tr")?.textContent).toContain("per 100 visits");
+    // One line a row (17 December 2026): the rate per 100 visits on the count's hover.
+    expect(table().getByText("Organic Search").closest("tr")?.querySelector('[title*="per 100 visits"]')).not.toBeNull();
     expect(screen.getByTitle(/Google counts each list on its own/)).toBeTruthy();
   });
 
-  it("a website with nothing bought shows Came from, Visits, Left straight away and Events", () => {
+  it("a website with nothing bought shows Came from, Visits, Left at once and Events", () => {
     open("", { overview: NOT_A_SHOP });
-    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Came from", "Visits", "Left straight away", "Events"]);
+    expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Came from", "Visits", "Left at once", "Events"]);
   });
 
   it("every heading sorts on the server, over the whole list", () => {
     open();
-    fireEvent.click(screen.getByRole("columnheader", { name: "Started checkout" }).querySelector("button")!);
+    fireEvent.click(screen.getByRole("columnheader", { name: "Checkout" }).querySelector("button")!);
     expect(wrote().get("sort")).toBe("checkout");
     cleanup();
     open("sort=basket&dir=desc");

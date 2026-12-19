@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "re
 import { useElementWidth } from "@/src/hooks/useElementWidth";
 import { useReducedMotion } from "@/src/hooks/useReducedMotion";
 import { ChartTooltipRow, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
+import { moveReadout } from "@/src/ui/components/charts/placeReadout";
 import { LAYER } from "@/src/ui/lib/layers";
 
 /**
@@ -66,11 +67,9 @@ export function HundredGrid({ groups, cells = 100, nowLabel, wasLabel, label }: 
   // The readout follows the pointer without drawing the squares again.
   const onMove = (event: MouseEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
-    const x = event.clientX - box.left;
     if (!tip.current) return;
-    tip.current.style.left = `${x}px`;
-    tip.current.style.top = `${event.clientY - box.top}px`;
-    tip.current.style.transform = `translate(${width > 0 && x > width - 260 ? "calc(-100% - 12px)" : "12px"}, 12px)`;
+    // By its own size, inside the window and never under the side menu (Anthony, 17 December 2026; `moveReadout`).
+    moveReadout(tip.current, event.currentTarget, { x: event.clientX - box.left, y: event.clientY - box.top });
   };
   const toggle = (key: string) => setLit((held) => (held === key ? null : key));
 
@@ -124,14 +123,14 @@ export function HundredGrid({ groups, cells = 100, nowLabel, wasLabel, label }: 
             className="grid cursor-pointer items-center border-b border-border-dim/50 py-3 transition-colors last:border-b-0 hover:bg-hover"
             style={{ gridTemplateColumns: KEY_COLUMNS, columnGap: 8, opacity: dimmed(group.key) ? 0.45 : 1 }}
           >
-            <span className="block h-3.5 w-3.5 rounded-[3px]" style={{ backgroundColor: group.colour }} />
+            <span className="block h-3.5 w-3.5" style={{ backgroundColor: group.colour }} />
             <span className="font-mono text-[24px] font-semibold tabular-nums text-foreground">{group.count}</span>
             <span className="min-w-0 text-[14px] text-foreground">{group.name}</span>
             <span className="text-right font-mono text-[13px] text-secondary">{group.was}</span>
           </div>
         ))}
       </div>
-      <div ref={tip} className={`pointer-events-none absolute ${LAYER.RAISED}`} style={{ visibility: hovered ? "visible" : "hidden" }}>
+      <div ref={tip} className={`pointer-events-none absolute w-max ${LAYER.RAISED}`} style={{ visibility: hovered ? "visible" : "hidden" }}>
         {hovered ? (
           <ChartTooltipSurface heading={hovered.name} wide>
             {hovered.readout.map((line) => <ChartTooltipRow key={line.label} value={line.value} label={line.label} />)}

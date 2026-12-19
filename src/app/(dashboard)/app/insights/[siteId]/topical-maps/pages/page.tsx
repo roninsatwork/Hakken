@@ -25,7 +25,7 @@ export default function MapPagesPage() {
   const opening: ShowKey[] | undefined = show === "have" ? ["have", "improve"] : show === "improve" || show === "write" || show === "changed" ? [show] : undefined;
   const links = model.topics.map((topic) => ({ label: topic.name, href: mapTopicHref(siteId, topic.key) }));
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-9 pb-8">
       {eyeData ? <TopicsSees screen="insights.mapPages" siteId={siteId} data={eyeData} links={links} /> : null}
       <DetailHeader
         back={{ label: t("title"), href: mapsHref(siteId) }}

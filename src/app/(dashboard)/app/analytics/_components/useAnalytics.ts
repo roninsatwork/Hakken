@@ -7,9 +7,8 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { CALENDAR_PERIODS, customSpans, stepOf, type MenuPeriod } from "@/convex/utils/calendarPeriods";
-import { customPeriodKey, customRangeOf, type CustomPeriod } from "@/convex/utils/analyticsCustomPeriod";
-import type { DateChoice } from "@/src/ui/components/screens/DatesMenu";
-import { CALENDAR_PERIOD_KEY, useDateChoice } from "../../sites/_components/useCalendarPeriod";
+import { customRangeOf, type CustomPeriod } from "@/convex/utils/analyticsCustomPeriod";
+import { CALENDAR_PERIOD_KEY, useCalendarPeriod, useDateChoice } from "../../sites/_components/useCalendarPeriod";
 import { useSiteParam } from "../../sites/_components/useSiteParam";
 import { GOOGLE_COUNTRIES } from "@/convex/utils/countryCodes";
 
@@ -156,21 +155,18 @@ export function useAnalyticsStatus() {
 
 /**
  * The Dates menu's choice (sees-header-and-rolling-dates-plan.md, part two): a period, the one the website opens on
- * (rule 6) unless another is, or custom dates no later than the website's newest whole day.
+ * (rule 6) unless another is. Custom dates aren't offered here since 18 December 2026 (Anthony: "lets remove this from this
+ * section for now"), as their lists had to be asked of Google while someone waited; an address from before that holds them
+ * opens on the website's opening period.
  */
-export function useAnalyticsDates(opening?: MenuPeriod): [DateChoice, (next: DateChoice) => void] {
-  const status = useAnalyticsStatus();
-  return useDateChoice(status?.connection?.newestDay ?? null, opening);
+export function useAnalyticsDates(opening?: MenuPeriod): [{ period: MenuPeriod }, (next: { period: MenuPeriod }) => void] {
+  return [{ period: useCalendarPeriod(opening)[0] }, useDateChoice(null, opening)[1]];
 }
 
-/** The period chosen, as a read takes it: the menu's, or custom dates' key. */
-export function usePeriod(opening?: MenuPeriod): [Period, (next: Period) => void] {
+/** The period chosen, as a read takes it. */
+export function usePeriod(opening?: MenuPeriod): [Period, (next: MenuPeriod) => void] {
   const [choice, setChoice] = useAnalyticsDates(opening);
-  const period: Period = choice.period === "custom" ? customPeriodKey(choice) : choice.period;
-  return [period, (next) => {
-    const range = customRangeOf(next);
-    setChoice(range ? { period: "custom", ...range } : { period: next as MenuPeriod });
-  }];
+  return [choice.period, (next) => setChoice({ period: next })];
 }
 
 export function useDevice(): [Device, (next: Device) => void] {

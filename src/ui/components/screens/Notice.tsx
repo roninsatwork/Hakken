@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { AlertTriangle, Info } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
 import { cn } from "@/src/ui/lib/utils";
 
 /**
@@ -20,30 +20,42 @@ import { cn } from "@/src/ui/lib/utils";
  * grey outline and no fill, the same for both tones. Only the icon takes the
  * warning colour. The drawing and the rule are in
  * docs/plans/assets/notice-look/.
+ *
+ * Two more tones came with the admin pages (docs/design-system/components/NoticeTones, agreed 17 December 2026):
+ * `problem`, a cross, for something that failed, and `done`, a tick, for all well. Each tone but `info` shows its
+ * colour in the icon and a thin line down its left edge only, never a fill.
  */
+const TONES = {
+  info: { icon: Info, colour: "text-brand", edge: "" },
+  warning: { icon: AlertTriangle, colour: "text-warning", edge: "shadow-[inset_2px_0_0_var(--color-warning)]" },
+  problem: { icon: XCircle, colour: "text-destructive", edge: "shadow-[inset_2px_0_0_var(--color-destructive)]" },
+  done: { icon: CheckCircle2, colour: "text-success", edge: "shadow-[inset_2px_0_0_var(--color-success)]" },
+} as const;
+
+export type NoticeTone = keyof typeof TONES;
+
 export function Notice({ tone = "info", children, action, className }: {
-  tone?: "info" | "warning";
+  tone?: NoticeTone;
   children: ReactNode;
   /** A button of its own, on the right. */
   action?: ReactNode;
   className?: string;
 }) {
-  const Icon = tone === "warning" ? AlertTriangle : Info;
+  const { icon: Icon, colour, edge } = TONES[tone];
   return (
     <div
       data-part="notice"
       data-part-variant={tone}
       role="status"
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-[12px] border border-border-dim p-4 text-secondary",
-        className,
-      )}
+      // The new look (docs/design-system/components/Notice): square, in a thin line, its icon and its action each split
+      // off by a line of their own.
+      className={cn("flex items-stretch border border-line text-foreground", edge, className)}
     >
-      <span className="flex min-w-0 items-start gap-3">
-        <Icon className={cn("mt-0.5 h-4 w-4 flex-shrink-0", tone === "warning" ? "text-warning" : "text-muted")} aria-hidden="true" />
-        <span className="text-[12.5px] leading-relaxed">{children}</span>
+      <span className="flex shrink-0 items-center border-r border-line px-3.5">
+        <Icon className={cn("h-4 w-4", colour)} aria-hidden="true" />
       </span>
-      {action}
+      <span className="flex min-w-0 flex-1 items-center px-4 py-3.5 text-[13px] leading-relaxed">{children}</span>
+      {action ? <span className="flex shrink-0 items-center border-l border-line px-3">{action}</span> : null}
     </div>
   );
 }

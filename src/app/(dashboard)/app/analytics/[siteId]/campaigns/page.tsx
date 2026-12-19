@@ -9,7 +9,7 @@ import { SiteViewSwitch } from "../../../sites/_components/SiteViewSwitch";
 import { useSiteParam } from "../../../sites/_components/useSiteParam";
 import { AnalyticsListScreen } from "../../_components/AnalyticsListScreen";
 import { AnalyticsSees } from "../../_components/AnalyticsSees";
-import { CameFromSelect, CampaignBoxes, CampaignDaysCard, CampaignMapCard, CampaignSquaresCard, useCameFromChoice, useCampaignNames, useCampaigns } from "../../_components/CampaignParts";
+import { CameFromSelect, CampaignBoxes, CampaignDaysCard, CampaignMapCard, CampaignSquaresCard, useCameFromChoice, useCampaignHref, useCampaignNames, useCampaigns } from "../../_components/CampaignParts";
 import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsStatus } from "../../_components/useAnalytics";
 import { useEyeNames, useWebsiteForEye } from "../../_components/useEyeFigures";
 import { spansOfList, useSpanInWords } from "../../_components/VisitsCharts";
@@ -33,6 +33,7 @@ export default function AnalyticsCampaignsPage() {
   const { name, place } = useCampaignNames();
   const inWords = useSpanInWords(...spansOfList(campaigns.every));
   const nothing = noCampaigns(campaigns.every);
+  const campaignHref = useCampaignHref();
   return (
     <AnalyticsListScreen
       header={{ icon: <Megaphone className="h-5 w-5 text-brand" />, title: t("title"), description: t("description") }}
@@ -42,7 +43,7 @@ export default function AnalyticsCampaignsPage() {
           <CampaignBoxes campaigns={campaigns} />
           {nothing ? null : (
             <>
-              <CampaignDaysCard choice={choice} campaigns={campaigns} />
+              <CampaignDaysCard choice={choice} sells={campaigns.sells} dates={spansOfList(campaigns.every)} />
               <CampaignMapCard choice={choice} campaigns={campaigns} />
               <CampaignSquaresCard choice={choice} />
             </>
@@ -55,12 +56,14 @@ export default function AnalyticsCampaignsPage() {
       searchPlaceholder={t(view === "campaign" ? "findCampaign" : "findKeyword")}
       nameOf={view === "campaign" ? name : undefined}
       nameHover={view === "campaign" ? (row) => (hasNoName(row.label) ? row.label : undefined) : undefined}
+      // Each campaign opens its own page (Anthony, 18 December 2026), and comes back to this one as it was.
+      rowHref={view === "campaign" ? (row) => campaignHref(row.key) : undefined}
       sourceName={(row) => place(row.cameFrom ?? "notKnown")}
       leaveOutColumns={campaigns.sells ? undefined : ["bought"]}
       headings={campaigns.sells ? undefined : { conversions: tt("events") }}
       filters={(
         <>
-          {view === "campaign" ? <CameFromSelect choice={choice} choices={campaigns.every?.cameFromChoices} /> : null}
+          {view === "campaign" ? <CameFromSelect choices={campaigns.every?.cameFromChoices} /> : null}
           <SiteViewSwitch label={t("showing")} options={VIEWS.map((value) => ({ value, label: t(`views.${value}`) }))} value={view} onChange={setView} />
         </>
       )}

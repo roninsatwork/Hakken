@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Ban, Brain, Check, ClipboardCheck, Lightbulb, Loader2, MessageSquare, MinusCircle, MoreHorizontal, RotateCcw, SlidersHorizontal, Timer } from "lucide-react";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
+import { MENU_PANEL } from "@/src/ui/components/screens/ControlFace";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { useCursorPagination } from "@/src/ui/components/screens/CursorPagination";
 import {
@@ -36,7 +37,10 @@ import { useToast } from "@/src/context/ToastContext";
 import { LAYER } from "@/src/ui/lib/layers";
 import type { FeedbackRecord } from "./FeedbackModal";
 
-export type StatusFilter = "ALL" | RunStatus;
+/** The statuses ticked on the runs screen's tick list; every one ticked asks for no status at all. */
+export type StatusFilter = RunStatus[];
+/** Every status a run can have, in the order the tick list shows them. */
+export const RUN_STATUSES: RunStatus[] = ["PENDING_APPROVAL", "FAILED", "SUCCESS", "RUNNING", "QUEUED", "CANCELLED"];
 
 /** The fields the feedback modal needs to seed its draft from a row. */
 export type RunFeedbackSource = {
@@ -90,16 +94,18 @@ export function RunsTable({
   // the agent has ever run on each visit, which is the read this screen exists
   // to stop doing. The filter is the reset key: changing it starts the walk
   // over, because a cursor only means something to the query it came from.
-  const pagination = useCursorPagination(statusFilter);
+  const everyStatus = statusFilter.length === RUN_STATUSES.length;
+  const pagination = useCursorPagination(statusFilter.join(","));
 
-  const runPage = useQuery(api.agentRuns.getPageForAgent, {
+  const runPage = useQuery(api.agentRuns.getPageForAgent, statusFilter.length === 0 ? "skip" : {
     agentId,
-    ...(statusFilter === "ALL" ? {} : { status: statusFilter }),
+    ...(everyStatus ? {} : { statuses: statusFilter }),
     paginationOpts: { numItems: TABLE_PAGE_SIZE, cursor: pagination.cursor },
   });
 
+  // Nothing ticked shows nothing.
   const runs = runPage?.page ?? [];
-  const isLoading = runPage === undefined;
+  const isLoading = statusFilter.length > 0 && runPage === undefined;
   const pageNumber = pagination.pageIndex + 1;
   const canGoBack = pagination.pageIndex > 0;
   const canGoForward = runPage !== undefined && !runPage.isDone;
@@ -192,7 +198,7 @@ export function RunsTable({
       empty={{
         icon: <Timer className="w-9 h-9 text-brand opacity-60" />,
         label:
-          statusFilter === "ALL"
+          everyStatus
             ? t("emptyAll")
             : t("emptyFiltered"),
       }}
@@ -499,7 +505,7 @@ function RowMenu({
           <div
             key={runId}
             style={{ top: anchor.top, right: anchor.right }}
-            className={`fixed ${LAYER.OVERLAY} w-[248px] rounded-[12px] border border-border-dim bg-card p-1.5 shadow-xl`}
+            className={`fixed ${LAYER.OVERLAY} w-[248px] p-1.5 ${MENU_PANEL}`}
           >
             {items.map((item) => (
               // Stays raw: a full-width dropdown menu row (danger rows flood red on hover) — matches no variant.
@@ -511,10 +517,10 @@ function RowMenu({
                   handleToggle();
                   item.onClick();
                 }}
-                className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-[8px] text-[12.5px] text-left transition-colors disabled:opacity-50 ${
+                className={`w-full flex items-center gap-2.5 px-2.5 py-2 text-[12.5px] text-left transition-colors disabled:opacity-50 ${
                   item.danger
                     ? "text-destructive hover:bg-destructive/10"
-                    : "text-secondary hover:text-foreground hover:bg-white/[0.05]"
+                    : "text-secondary hover:text-foreground hover:bg-foreground/[0.05]"
                 }`}
               >
                 {item.icon}

@@ -34,7 +34,7 @@ export function TitleSwitch({
     <span
       data-part="title-switch"
       data-part-label={ariaLabel}
-      className="relative inline-flex min-w-0 items-center gap-2 rounded-[6px] has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-brand"
+      className="relative inline-flex min-w-0 items-center gap-2 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-brand"
     >
       <span className="min-w-0 break-words">{label}</span>
       <ChevronDown className="pointer-events-none h-5 w-5 shrink-0 text-muted" aria-hidden="true" />

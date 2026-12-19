@@ -5,6 +5,6 @@ detail-header
   back: App developers London
   page-header: ‹the record's name›
 figures
-  figure: Searches a month
+  figure: Volume
   figure: Your place
   figure: The page it's for →

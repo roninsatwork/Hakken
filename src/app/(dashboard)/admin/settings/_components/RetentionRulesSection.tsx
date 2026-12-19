@@ -10,8 +10,11 @@ import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { Button } from "@/src/ui/components/screens/Button";
 import { useCanWriteHere } from "@/src/ui/components/screens/AccessLevel";
-import { Database, Play, Settings2, Square, ToggleLeft, ToggleRight } from "lucide-react";
+import { Database, Play, Settings2, Square } from "lucide-react";
+import { Switch } from "@/src/ui/components/screens/SettingsCard";
 import { DataTable, type DataTableColumn } from "@/src/ui/components/screens/DataTable";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { SectionLabel } from "@/src/ui/components/screens/SectionLabel";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import {
   purgePipelineKeys,
@@ -53,14 +56,13 @@ export function RetentionRulesSection() {
   const cancelPurgeMutation = useMutation(api.purges.cancelPurge);
   const runningPurges = useQuery(api.purges.getRunningPurges);
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "enabled" | "disabled">("all");
+  const [statusTicked, setStatusTicked] = useState<string[]>(["enabled", "disabled"]);
   const [page, setPage] = useState(1);
 
   const filteredKeys = purgePipelineKeys.filter((key) => {
     const configs = (purgeConfigs || {}) as Partial<PurgeConfigMap>;
     const enabled = Boolean(configs[key]?.enabled);
-    if (statusFilter === "enabled" && !enabled) return false;
-    if (statusFilter === "disabled" && enabled) return false;
+    if (!statusTicked.includes(enabled ? "enabled" : "disabled")) return false;
     const needle = searchTerm.trim().toLowerCase();
     if (!needle) return true;
     const haystack = `${t(`purges.categories.${key}.title`)} ${t(`purges.categories.${key}.description`)}`.toLowerCase();
@@ -139,7 +141,7 @@ export function RetentionRulesSection() {
         const conf = configs[key] || {};
         return (
           <>
-            <span className="text-[13px] font-mono font-medium text-foreground">
+            <span className="text-[13px] font-medium text-foreground">
               {conf.interval === "Weekly" ? (
                 `${t('purges.intervals.Weekly')} (${t(`purges.daysOfWeek.${conf.dayOfWeek !== undefined ? conf.dayOfWeek : 0}`)})`
               ) : conf.interval === "Monthly" ? (
@@ -186,7 +188,7 @@ export function RetentionRulesSection() {
                 setConfigModalData({ ...conf });
                 setIsConfigModalOpen(true);
               }}
-              className="rounded-[6px] p-1.5"
+              className="p-1.5"
               title={t('purges.table.configure')}
             >
               <Settings2 className="w-4 h-4" />
@@ -200,7 +202,7 @@ export function RetentionRulesSection() {
                   setCancelModalPipeline(key);
                   setIsCancelModalOpen(true);
                 }}
-                className="rounded-[6px] p-1.5 text-destructive hover:text-destructive hover:bg-destructive/10 animate-pulse"
+                className="p-1.5 text-destructive hover:text-destructive"
                 title={t('purges.table.stop')}
               >
                 <Square className="w-4 h-4 fill-destructive" />
@@ -214,7 +216,7 @@ export function RetentionRulesSection() {
                   setIsConfirmModalOpen(true);
                 }}
                 disabled={isManualRunning}
-                className="rounded-[6px] p-1.5 hover:text-brand hover:bg-brand/5 disabled:opacity-50"
+                className="p-1.5 hover:text-brand disabled:opacity-50"
                 title={t('purges.table.runNow')}
               >
                 <Play className="w-4 h-4" />
@@ -229,10 +231,10 @@ export function RetentionRulesSection() {
   return (
     <>
           <section className="flex flex-col gap-6">
-            <div className="flex flex-col gap-1 ml-2">
-              <h3 className="text-[11px] font-mono tracking-[0.2em] text-muted uppercase flex items-center gap-2">
-                <Database className="w-3.5 h-3.5" /> {t('purges.title')}
-              </h3>
+            <div className="flex flex-col gap-1">
+              <SectionLabel as="h3" className="flex items-center gap-2">
+                <Database className="w-3.5 h-3.5" aria-hidden="true" /> {t('purges.title')}
+              </SectionLabel>
               <p className="text-[13px] text-secondary mt-1 max-w-2xl">{t('purges.subtitle')}</p>
             </div>
 
@@ -253,30 +255,19 @@ export function RetentionRulesSection() {
                 placeholder: t('purges.table.searchPlaceholder'),
               }}
               filters={
-                <div className="flex items-center gap-1 rounded-[10px] border border-border-dim bg-sidebar/30 p-1">
-                  {([
-                    { id: 'all', label: t('purges.table.filterAll') },
-                    { id: 'enabled', label: t('purges.modals.config.enabled') },
-                    { id: 'disabled', label: t('purges.modals.config.disabled') },
-                  ] as const).map((tab) => (
-                    // Stays raw: a segmented-filter tab whose fill swaps with selection — matches no variant.
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => {
-                        setStatusFilter(tab.id);
-                        setPage(1);
-                      }}
-                      className={`rounded-[7px] px-3 py-1.5 text-[12px] font-semibold transition-colors ${
-                        statusFilter === tab.id
-                          ? 'bg-foreground/10 text-foreground'
-                          : 'text-secondary hover:text-foreground'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
+                <TickSelect
+                  label={t('purges.table.status')}
+                  everyWord={t('purges.table.filterAll')}
+                  choices={[
+                    { key: 'enabled', label: t('purges.modals.config.enabled') },
+                    { key: 'disabled', label: t('purges.modals.config.disabled') },
+                  ]}
+                  ticked={statusTicked}
+                  onChange={(next) => {
+                    setStatusTicked(next);
+                    setPage(1);
+                  }}
+                />
               }
               footer={{
                 mode: "paged",
@@ -299,13 +290,11 @@ export function RetentionRulesSection() {
           configModalData={configModalData}
           setConfigModalData={setConfigModalData}
           renderConfigToggle={() => (
-            // Stays raw: a bare toggle glyph whose colour is the state — matches no variant.
-            <button
-              onClick={() => setConfigModalData({ ...configModalData, enabled: !configModalData.enabled })}
-              className={`transition-colors flex-shrink-0 ${configModalData.enabled ? "text-brand" : "text-muted"}`}
-            >
-              {configModalData.enabled ? <ToggleRight className="w-8 h-8" /> : <ToggleLeft className="w-8 h-8" />}
-            </button>
+            <Switch
+              label={t("purges.modals.config.status")}
+              checked={Boolean(configModalData.enabled)}
+              onChange={(next) => setConfigModalData({ ...configModalData, enabled: next })}
+            />
           )}
           closeConfigModal={() => setIsConfigModalOpen(false)}
           saveConfig={async () => {

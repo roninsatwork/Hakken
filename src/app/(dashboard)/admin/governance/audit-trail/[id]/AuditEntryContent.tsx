@@ -9,6 +9,8 @@ import type { Doc } from "@/convex/_generated/dataModel";
 import { auditFieldWords } from "@/convex/auditLogService";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { CodeBlock } from "@/src/ui/components/screens/CodeBlock";
+import { SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 
 /**
  * One entry, in full.
@@ -49,7 +51,7 @@ export default function AuditEntryContent({ entry }: { entry: AuditEntry | null 
     return (
       <div className="flex flex-col gap-6">
         {back}
-        <p className="rounded-[16px] border border-border-dim bg-sidebar/40 p-8 text-[13px] text-secondary">
+        <p className="border border-line p-8 text-[13px] text-secondary">
           {/* Deleted by a retention rule, or never yours to read. The screen does
               not distinguish, because saying which would answer a question the
               reader was not entitled to ask. */}
@@ -79,11 +81,11 @@ export default function AuditEntryContent({ entry }: { entry: AuditEntry | null 
               <span className="text-[12px] text-muted">{t("valuesNotRecorded")}</span>
             ) : (
               <span className="flex flex-wrap items-center gap-2.5 text-[13px]">
-                <span className="rounded-[6px] border border-border-dim px-2 py-1 text-secondary">
+                <span className="border border-line-control px-2 py-1 text-secondary">
                   {change.from ?? t("nothing")}
                 </span>
                 <ArrowRight className="h-3.5 w-3.5 text-muted" aria-hidden="true" />
-                <span className="rounded-[6px] border border-border-dim bg-foreground/5 px-2 py-1 text-foreground">
+                <span className="border border-line-control px-2 py-1 text-foreground">
                   {change.to ?? t("nothing")}
                 </span>
               </span>
@@ -128,17 +130,17 @@ export default function AuditEntryContent({ entry }: { entry: AuditEntry | null 
         description={entry.change || t("noChangeRecorded")}
       />
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      {/* The four facts in one thin box split by lines, as a row of figures is (no card behind each). */}
+      <div className="grid border-l border-t border-line sm:grid-cols-2">
         {facts.map((fact) => (
-          <div key={fact.key} className="rounded-[12px] border border-border-dim bg-sidebar/40 p-4">
+          <div key={fact.key} className="border-b border-r border-line px-5 py-4">
             <p className="text-[12px] text-secondary">{t(`facts.${fact.key}`)}</p>
-            <p className="mt-1 break-all text-[13px] text-foreground">{fact.value}</p>
+            <p className="mt-1.5 break-all text-[13px] text-foreground">{fact.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="rounded-[16px] border border-border-dim bg-sidebar/40 p-5">
-        <p className="text-[13px] font-medium text-foreground">{t("changesTitle")}</p>
+      <SettingsCard title={t("changesTitle")}>
 
         {/* One list, whichever kind of record this is. Not every entry is a
             before-and-after: a sign-in, an export and a maintenance run all
@@ -147,7 +149,6 @@ export default function AuditEntryContent({ entry }: { entry: AuditEntry | null 
             of the page as their only answer. Both now read as the same two
             columns — what, and what it says. */}
         <CompactList
-          className="mt-2"
           rows={changeRows}
           rowKey={(row) => row.key}
           empty={t("noChangesDetail")}
@@ -166,24 +167,26 @@ export default function AuditEntryContent({ entry }: { entry: AuditEntry | null 
             },
           ]}
         />
-      </div>
+      </SettingsCard>
 
       {entry.metadata ? (
-        <details className="rounded-[16px] border border-border-dim bg-sidebar/40 p-5">
+        <details className="border-y border-line py-3">
           <summary className="cursor-pointer text-[13px] font-medium text-foreground">
             {t("rawTitle")}
           </summary>
           {/* Kept, but folded away. The record as written is the evidence; it is
               just not what a reader should have to start with. */}
-          <pre className="mt-4 overflow-x-auto whitespace-pre-wrap break-all font-mono text-[11px] text-secondary">
-            {(() => {
+          <CodeBlock
+            className="mt-4"
+            label={t("rawTitle")}
+            value={(() => {
               try {
                 return JSON.stringify(JSON.parse(entry.metadata), null, 2);
               } catch {
                 return entry.metadata;
               }
             })()}
-          </pre>
+          />
         </details>
       ) : null}
     </div>

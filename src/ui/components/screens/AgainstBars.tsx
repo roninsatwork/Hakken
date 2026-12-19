@@ -60,10 +60,10 @@ export function AgainstBars({ rows, nowKey, usualKey, namesLeft = false }: {
             onMouseEnter={() => setHovered(row.key)}
           >
             <span className={`text-[13px] text-foreground ${namesLeft ? "" : "sm:text-right"}`}>{row.label}</span>
-            <span className="relative block h-7 rounded-[3px] bg-foreground/10">
+            <span className="relative block h-7 bg-foreground/10">
               <span
                 data-bar=""
-                className="absolute inset-y-0 left-0 block rounded-[3px]"
+                className="absolute inset-y-0 left-0 block"
                 style={{ width: `${(100 * row.now) / most}%`, backgroundColor: CHART_SERIES_ORANGE, transition: still ? "none" : "width 500ms ease-out" }}
               />
               {row.usual !== null ? (
@@ -82,7 +82,7 @@ export function AgainstBars({ rows, nowKey, usualKey, namesLeft = false }: {
         );
       })}
       <div className="flex items-center justify-center gap-5 text-[12px] text-secondary">
-        <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-[3px]" style={{ backgroundColor: CHART_SERIES_ORANGE }} />{nowKey}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="inline-block h-3 w-3" style={{ backgroundColor: CHART_SERIES_ORANGE }} />{nowKey}</span>
         <span className="inline-flex items-center gap-1.5"><span className="inline-block rounded-full text-foreground" style={{ width: 3, height: 14, backgroundColor: "currentColor" }} />{usualKey}</span>
       </div>
       <MouseReadout area={area}>

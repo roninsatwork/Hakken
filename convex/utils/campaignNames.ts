@@ -5,7 +5,7 @@
  */
 
 /** Where a link was, for the sources a person would know by another name. Any other keeps its source, as it's written. */
-export const CAME_FROM_CODES = ["googleAds", "googleFreeListing", "facebookAd", "instagramAd", "microsoftAds", "googleBusinessProfile", "email", "trustpilot", "pinterest", "notKnown"] as const;
+export const CAME_FROM_CODES = ["googleAds", "googleFreeListing", "facebookAd", "instagramAd", "threadsAd", "messengerAd", "audienceNetworkAd", "microsoftAds", "googleBusinessProfile", "email", "trustpilot", "pinterest", "notKnown"] as const;
 export type CameFromCode = (typeof CAME_FROM_CODES)[number];
 
 const PAID = new Set(["cpc", "ppc", "paid", "paidsocial", "paid_social", "paid-social", "ads", "ad"]);
@@ -27,6 +27,10 @@ export function cameFromOf(sourceAndMedium: string): string {
   }
   if ((name === "fb" || name === "facebook") && PAID.has(medium)) return "facebookAd";
   if ((name === "ig" || name === "instagram") && PAID.has(medium)) return "instagramAd";
+  // Meta's own short names for the rest of the places it shows an ad, as its links write them: Campaigns said "th" and "an".
+  if ((name === "th" || name === "threads") && PAID.has(medium)) return "threadsAd";
+  if ((name === "msg" || name === "messenger") && PAID.has(medium)) return "messengerAd";
+  if (name === "an" && PAID.has(medium)) return "audienceNetworkAd";
   if ((name === "bing" || name === "microsoft") && PAID.has(medium)) return "microsoftAds";
   if (name === "trustpilot") return "trustpilot";
   if (name === "pinterest") return "pinterest";
@@ -46,6 +50,9 @@ export const CAME_FROM_WORDS: Readonly<Record<CameFromCode, string>> = {
   googleFreeListing: "Google free listing",
   facebookAd: "Facebook ad",
   instagramAd: "Instagram ad",
+  threadsAd: "Threads ad",
+  messengerAd: "Messenger ad",
+  audienceNetworkAd: "Meta Audience Network ad",
   microsoftAds: "Microsoft Ads",
   googleBusinessProfile: "Google Business Profile",
   email: "Email",

@@ -2,8 +2,9 @@
 
 import React, { useState } from "react";
 import { usePaginatedQuery, useQuery } from "convex/react";
-import { PaginationFooter, TableShell, TableHeaderRow, TableHeaderCell } from "@/src/ui/components/screens/Table";
-import { TableSearchInput } from "@/src/ui/components/screens/TableControls";
+import { PaginationFooter, SearchBar, TableShell, TableHeaderRow, TableHeaderCell } from "@/src/ui/components/screens/Table";
+import { ControlsBox } from "@/src/ui/components/screens/ControlsBox";
+import useDebounce from "@/src/hooks/useDebounce";
 import { api } from "@/convex/_generated/api";
 import { Loader2, MonitorSmartphone, MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -19,7 +20,6 @@ import { useSearchParams } from "next/navigation";
 
 export default function ProfileTabs() {
   const t = useTranslations('user.logins');
-  const tCommon = useTranslations('common');
   const tNote = useTranslations('user.assistantNote');
   const tCommunication = useTranslations('user.preferences.communication');
   const tIntegrations = useTranslations('user.preferences.integrations');
@@ -29,7 +29,8 @@ export default function ProfileTabs() {
   // A tab can be opened by its address: Telegram's page comes back to Integrations (outbox-and-preferences-plan.md, C2).
   const askedTab = useSearchParams().get("tab");
   const [activeTab, setActiveTab] = useState(askedTab === "communication" || askedTab === "integrations" ? askedTab : "preferences");
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchText, setSearchText] = useState("");
+  const searchTerm = useDebounce(searchText, 300);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 15;
 
@@ -78,37 +79,37 @@ export default function ProfileTabs() {
         >
           {t('tabs.preferences')}
           {activeTab === "preferences" && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand rounded-t-full shadow-[0_-2px_10px_rgba(var(--brand),0.5)]" />
+            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand" />
           )}
         </button>
         <Button
           variant="ghost"
           onClick={() => setActiveTab("communication")}
-          className={`px-0 pt-0 pb-3 rounded-none hover:bg-transparent relative ${activeTab === "communication" ? "text-foreground" : ""}`}
+          className={`px-0 pt-0 pb-3 hover:bg-transparent relative ${activeTab === "communication" ? "text-foreground" : ""}`}
         >
           {tCommunication('tab')}
           {activeTab === "communication" && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand rounded-t-full shadow-[0_-2px_10px_rgba(var(--brand),0.5)]" />
+            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand" />
           )}
         </Button>
         <Button
           variant="ghost"
           onClick={() => setActiveTab("integrations")}
-          className={`px-0 pt-0 pb-3 rounded-none hover:bg-transparent relative ${activeTab === "integrations" ? "text-foreground" : ""}`}
+          className={`px-0 pt-0 pb-3 hover:bg-transparent relative ${activeTab === "integrations" ? "text-foreground" : ""}`}
         >
           {tIntegrations('tab')}
           {activeTab === "integrations" && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand rounded-t-full shadow-[0_-2px_10px_rgba(var(--brand),0.5)]" />
+            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand" />
           )}
         </Button>
         <Button
           variant="ghost"
           onClick={() => setActiveTab("assistantNote")}
-          className={`px-0 pt-0 pb-3 rounded-none hover:bg-transparent relative ${activeTab === "assistantNote" ? "text-foreground" : ""}`}
+          className={`px-0 pt-0 pb-3 hover:bg-transparent relative ${activeTab === "assistantNote" ? "text-foreground" : ""}`}
         >
           {tNote('tab')}
           {activeTab === "assistantNote" && (
-            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand rounded-t-full shadow-[0_-2px_10px_rgba(var(--brand),0.5)]" />
+            <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand" />
           )}
         </Button>
         {isSuperAdmin && (
@@ -118,7 +119,7 @@ export default function ProfileTabs() {
           >
             {t('tabs.security')}
             {activeTab === "logins" && (
-              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand rounded-t-full shadow-[0_-2px_10px_rgba(var(--brand),0.5)]" />
+              <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand" />
             )}
           </button>
         )}
@@ -138,22 +139,13 @@ export default function ProfileTabs() {
       {activeTab === "logins" && isSuperAdmin && (
         <div className="flex flex-col gap-4">
 
-          {/* Header & Search */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div>
-              <h3 className="text-[15px] font-medium text-foreground tracking-wide">{t('header.title')}</h3>
-              <p className="text-[12px] text-secondary mt-0.5">{t('header.description')}</p>
-            </div>
-
-            <div className="w-full sm:w-[260px] flex">
-              <TableSearchInput
-                value={searchTerm}
-                onChange={setSearchTerm}
-                placeholder={t('searchPlaceholder')}
-                clearLabel={tCommon('clearSearch')}
-              />
-            </div>
+          <div>
+            <h3 className="text-[15px] font-medium text-foreground tracking-wide">{t('header.title')}</h3>
+            <p className="text-[12px] text-secondary mt-0.5">{t('header.description')}</p>
           </div>
+
+          {/* The search in a box of its own above the table, as every table's (ControlsBox). */}
+          <ControlsBox search={<SearchBar bare value={searchText} onChange={setSearchText} placeholder={t('searchPlaceholder')} />} />
 
           {/* Table Container */}
           <TableShell
@@ -201,10 +193,10 @@ export default function ProfileTabs() {
                   )}
 
                   {paginatedItems.map((login) => (
-                    <tr key={login._id} className="group border-b border-border-dim/50 last:border-b-0 hover:bg-white/[0.02] transition-colors">
-                      <td className="px-4 py-3">
+                    <tr key={login._id} className="group border-b border-line-faint last:border-b-0 hover:bg-foreground/[0.02] transition-colors">
+                      <td className="px-3 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-foreground/5 border border-white/5 flex items-center justify-center">
+                          <div className="w-8 h-8 border border-line flex items-center justify-center">
                             <MonitorSmartphone className="w-4 h-4 text-foreground/70" />
                           </div>
                           {/* One line, not two. The second was the raw browser
@@ -219,7 +211,7 @@ export default function ProfileTabs() {
                           </span>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3">
                         <div className="flex items-center gap-2">
                           <MapPin className="w-3.5 h-3.5 text-secondary" />
                           <div className="flex flex-col">
@@ -228,10 +220,10 @@ export default function ProfileTabs() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3">
+                      <td className="px-3 py-3">
                         <StatusLabel tone={toneForStatus(login.status)}>{login.status}</StatusLabel>
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="px-3 py-3 text-right">
                         <span className="text-[12px] text-secondary tracking-wide">
                           {new Date(login.timestamp).toLocaleString(undefined, {
                             month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'

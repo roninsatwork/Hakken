@@ -1,11 +1,8 @@
 import { isNumber, isRow, moved, partOf, rowsOf, type OwnFound, type Row } from "./shared";
-import { GROUP_LEAST, RATE_APART, namesOf, nameIn, sumOf, changeOf, perHundred, visitsBeforeOf, trustedRows, beside, headline, visitMovers, perHundredApart, leftApart, conversionsApartFromVisits, websiteOf } from "./googleAnalyticsShared";
+import { leastOf, RATE_APART, namesOf, nameIn, sumOf, changeOf, perHundred, visitsBeforeOf, trustedRows, beside, headline, visitMovers, perHundredApart, leftApart, conversionsApartFromVisits, websiteOf } from "./googleAnalyticsShared";
 
 // Campaigns -----------------------------------------------------------------
 
-/** A website bringing fewer campaign visits than this has too little for the usual bar: a campaign of 20 visits still says something. */
-const CAMPAIGNS_SMALL = 2_000;
-const CAMPAIGN_LEAST_SMALL = 20;
 /** One place holding this share of the campaigns' visits is worth saying. */
 const PLACE_HOLDS = 0.6;
 /** Losers said to explain a fall, at most, until they hold this share of it. */
@@ -100,7 +97,7 @@ export function campaignsFindings(data: Row): OwnFound[] {
     if (isNumber(before) && before > 0) found.push(moved("whole", tagged, "visits", 0, before, 1.4));
     return found;
   }
-  const least = visits >= CAMPAIGNS_SMALL ? GROUP_LEAST : CAMPAIGN_LEAST_SMALL;
+  const least = leastOf(visits);
   const head = headline("whole", tagged, "visits", visits, before, sells ? { name: boughtName, now: bought, before: boughtBefore } : { name: nameIn(names, "conversions", "Conversions"), now: conversions, before: conversionsBefore });
   if (head) found.push(head);
   // Campaigns against the whole website: their share of what's bought beside their share of its visits.

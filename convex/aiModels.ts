@@ -1,7 +1,7 @@
 import { v } from "convex/values";
-import { paginationOptsValidator } from "convex/server";
+import { paginationOptsValidator, type FilterBuilder } from "convex/server";
 import { internalMutation, internalQuery } from "./_generated/server";
-import type { Doc, Id } from "./_generated/dataModel";
+import type { DataModel, Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { normalizeSearchTerm } from "./adminQueryService";
 import { superAdminMutation, superAdminQuery, tenantQuery } from "./tenantFunctions";
@@ -59,10 +59,7 @@ export const getModelPickerOptions = tenantQuery({
   returns: aiModelShapes.modelPickerOptionsShape,
   handler: async (ctx) => {
     const [models, disabledProviders] = await Promise.all([
-      ctx.db
-        .query("aiModels")
-        .withIndex("by_enabled", (q) => q.eq("isEnabled", true))
-        .take(MODEL_CATALOG_LIMIT),
+      getEnabledModels(ctx),
       ctx.db
         .query("aiProviders")
         .withIndex("by_enabled", (q) => q.eq("isEnabled", false))
@@ -95,10 +92,7 @@ export const getActiveModels = tenantQuery({
   returns: aiModelShapes.modelListShape,
   handler: async (ctx, args) => {
     const [rawModels, disabledProviders] = await Promise.all([
-      ctx.db
-        .query("aiModels")
-        .withIndex("by_enabled", (q) => q.eq("isEnabled", true))
-        .take(MODEL_CATALOG_LIMIT),
+      getEnabledModels(ctx),
       ctx.db
         .query("aiProviders")
         .withIndex("by_enabled", (q) => q.eq("isEnabled", false))
@@ -121,6 +115,15 @@ export const getActiveModels = tenantQuery({
     // valid on the screen and fails at execution time is a trap, not a choice.
     if (args.useCase && AGENT_CAPABLE_USE_CASES.has(args.useCase)) {
       models = models.filter((model) => canProviderServeUseCase(model.providerKey, args.useCase!));
+    }
+
+    // A job's own default, as the run would pick it (`resolveModelConfig`). Ask Hakken's screens send the model marked default
+    // here with every question, and it was the platform's, so a model set for Ask Hakken alone was never used (19 December 2026).
+    const jobDefault = args.useCase
+      ? await getUseCaseDefaultModel(ctx, { useCase: args.useCase, ...(ctx.companyId ? { companyId: ctx.companyId } : {}) }, disabledProviderKeys)
+      : null;
+    if (jobDefault && models.some((model) => model._id === jobDefault._id)) {
+      models = models.map((model) => ({ ...model, isDefault: model._id === jobDefault._id }));
     }
 
     models.sort((a, b) => {
@@ -158,13 +161,40 @@ export const getPaginatedModels = superAdminQuery({
     searchTerm: v.optional(v.string()),
     statusFilter: v.optional(v.union(v.literal("active"), v.literal("inactive"))),
     providerFilter: v.optional(v.string()),
+    // The providers ticked on the catalogue's tick list (17 December 2026). One goes through its index as
+    // `providerFilter` does; more are matched as the pages are read.
+    providers: v.optional(v.array(v.string())),
     paginationOpts: paginationOptsValidator,
   },
   returns: aiModelShapes.modelPageShape,
   handler: async (ctx, args) => {
     const term = normalizeSearchTerm(args.searchTerm);
     const statusEnabled = args.statusFilter === undefined ? undefined : args.statusFilter === "active";
-    const providerFilter = args.providerFilter && args.providerFilter !== "all" ? args.providerFilter : undefined;
+    const ticked = args.providers && args.providers.length > 1 ? args.providers : null;
+    const providerFilter = args.providers?.length === 1
+      ? args.providers[0]
+      : args.providerFilter && args.providerFilter !== "all" ? args.providerFilter : undefined;
+
+    if (ticked) {
+      const anyProvider = (q: FilterBuilder<DataModel["aiModels"]>) => q.or(...ticked.map((key) => q.eq(q.field("providerKey"), key)));
+      const page = term
+        ? await ctx.db
+          .query("aiModels")
+          .withSearchIndex("search_text", (q) => {
+            const search = q.search("searchText", term);
+            return statusEnabled === undefined ? search : search.eq("isEnabled", statusEnabled);
+          })
+          .filter(anyProvider)
+          .paginate(args.paginationOpts)
+        : statusEnabled === undefined
+          ? await ctx.db.query("aiModels").filter(anyProvider).paginate(args.paginationOpts)
+          : await ctx.db
+            .query("aiModels")
+            .withIndex("by_enabled", (q) => q.eq("isEnabled", statusEnabled))
+            .filter(anyProvider)
+            .paginate(args.paginationOpts);
+      return { ...page, page: withInferredProviders(page.page) };
+    }
 
     if (term) {
       const page = await ctx.db
@@ -317,7 +347,7 @@ export const getProviders = superAdminQuery({
   },
 });
 
-async function getModelByStableId(ctx: QueryCtx, modelId: string) {
+export async function getModelByStableId(ctx: QueryCtx, modelId: string) {
   return await ctx.db
     .query("aiModels")
     .withIndex("by_model_id", (q) => q.eq("modelId", modelId))
@@ -335,7 +365,7 @@ function isSupportedDefaultUseCase(useCase: string): useCase is AiModelDefaultUs
   return DEFAULT_MODEL_USE_CASES.includes(useCase as AiModelDefaultUseCase);
 }
 
-function modelSupportsUseCase(model: Pick<Doc<"aiModels">, "supportedUseCases">, useCase: string): boolean {
+export function modelSupportsUseCase(model: Pick<Doc<"aiModels">, "supportedUseCases">, useCase: string): boolean {
   // Same rule as the screens: the Decisions job takes any short-text model, never a speech one.
   if (useCase === DECISION_MODEL_USE_CASE) {
     return (model.supportedUseCases ?? []).includes(useCase) || modelSupportsUseCase(model, "fast-chat");
@@ -712,6 +742,11 @@ async function getUseCaseDefaultModel(
   return null;
 }
 
+/** Every model switched on: what a picker offers from, whatever its provider. */
+export async function getEnabledModels(ctx: QueryCtx) {
+  return await ctx.db.query("aiModels").withIndex("by_enabled", (q) => q.eq("isEnabled", true)).take(MODEL_CATALOG_LIMIT);
+}
+
 /**
  * The providers this deployment has switched off.
  *
@@ -719,7 +754,7 @@ async function getUseCaseDefaultModel(
  * the callers below stay O(1) per model. `getActiveModels` has always used this
  * rule to decide what appears in a picker; until now the runtime did not.
  */
-async function getDisabledProviderKeys(ctx: QueryCtx) {
+export async function getDisabledProviderKeys(ctx: QueryCtx) {
   const disabledProviders = await ctx.db
     .query("aiProviders")
     .withIndex("by_enabled", (q) => q.eq("isEnabled", false))
@@ -739,7 +774,7 @@ async function getDisabledProviderKeys(ctx: QueryCtx) {
  * tracking; those are treated as Google, matching `withInferredProviders` and
  * the rule `getActiveModels` already applies.
  */
-function isModelServable(
+export function isModelServable(
   model: { isEnabled?: boolean; providerKey?: string } | null | undefined,
   disabledProviderKeys: Set<string>,
 ) {
@@ -900,10 +935,7 @@ export const getCompanyModelDefaults = superAdminQuery({
           } : null,
         };
       })),
-      ctx.db
-        .query("aiModels")
-        .withIndex("by_enabled", (q) => q.eq("isEnabled", true))
-        .take(MODEL_CATALOG_LIMIT),
+      getEnabledModels(ctx),
       ctx.db
         .query("aiProviders")
         .withIndex("by_enabled", (q) => q.eq("isEnabled", false))
@@ -1519,10 +1551,7 @@ export const getModelByIdInternal = internalQuery({
 export const getEnabledModelIdsInternal = internalQuery({
   args: {},
   handler: async (ctx) => {
-    const models = await ctx.db
-      .query("aiModels")
-      .withIndex("by_enabled", (q) => q.eq("isEnabled", true))
-      .take(MODEL_CATALOG_LIMIT);
+    const models = await getEnabledModels(ctx);
     return models.map((model) => model.modelId);
   },
 });
@@ -1539,10 +1568,7 @@ export const getEnabledModelIdsInternal = internalQuery({
 export const getEnabledTextModelIdsInternal = internalQuery({
   args: {},
   handler: async (ctx) => {
-    const models = await ctx.db
-      .query("aiModels")
-      .withIndex("by_enabled", (q) => q.eq("isEnabled", true))
-      .take(MODEL_CATALOG_LIMIT);
+    const models = await getEnabledModels(ctx);
     return models.filter((model) => canGenerateText(model)).map((model) => model.modelId);
   },
 });

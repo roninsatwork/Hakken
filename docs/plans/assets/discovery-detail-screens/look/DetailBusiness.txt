@@ -9,12 +9,14 @@ figures
   figure: Reviews
   figure: New reviews
   figure: Review responses
-chart-card: Against you and your competitors
+chart-card
+  section-bar: Against you and your competitors
+  filter: Show: Reviews
+table-download
+  download: Download CSV
+table-controls
   filter: Show: Reviews
 table: Date | Stars | Reply
   table-bar
-    download: Download CSV
-  table-controls
-    filter: Show: Reviews
   table-footer
     select: Rows per page

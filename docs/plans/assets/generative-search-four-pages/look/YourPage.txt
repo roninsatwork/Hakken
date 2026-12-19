@@ -9,12 +9,13 @@ figures
   figure: Read by ChatGPT
   figure: Link rate
   figure: Linked instead
-chart-card: Links to this page
+chart-card
+  section-bar: Links to this page
   filter: Assistants
+section-bar: Answers that linked to it or read it
+table-controls
+  filter: Show
+  search: Search questions…
 table: Question | Checked | Assistant | This page
-  table-bar: Answers that linked to it or read it
-  table-controls
-    choice: What the table shows: Answers · # | Linked instead · #
-    search: Search questions…
   table-footer
     select: Rows per page

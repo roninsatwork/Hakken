@@ -42,10 +42,16 @@ describe("InviteUsersPage", () => {
     expect(workflow).toHaveAttribute("data-role", "USER");
     expect(screen.getByRole("button", { name: "Preview invitation" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "companyAdmin" }));
+    { // A drop-down now, not a row of buttons (AGENTS.md, "No view switches").
+      const option = screen.getByRole("option", { name: "companyAdmin" }) as HTMLOptionElement;
+      fireEvent.change(option.closest("select") as HTMLSelectElement, { target: { value: option.value } });
+    }
     expect(workflow).toHaveAttribute("data-role", "ADMIN");
 
-    fireEvent.click(screen.getByRole("button", { name: "standardUser" }));
+    { // A drop-down now, not a row of buttons (AGENTS.md, "No view switches").
+      const option = screen.getByRole("option", { name: "standardUser" }) as HTMLOptionElement;
+      fireEvent.change(option.closest("select") as HTMLSelectElement, { target: { value: option.value } });
+    }
     expect(workflow).toHaveAttribute("data-role", "USER");
   });
 });

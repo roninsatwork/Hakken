@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { useMutation, useQuery } from "convex/react";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { api } from "@/convex/_generated/api";
@@ -13,6 +13,10 @@ import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
 import { Button } from "@/src/ui/components/screens/Button";
 import { useCanWriteHere } from "@/src/ui/components/screens/AccessLevel";
 import { Select } from "@/src/ui/components/screens/Select";
+import { TextAreaField } from "@/src/ui/components/screens/Field";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { FieldLabel } from "@/src/ui/components/screens/SettingsCard";
 
 /**
  * Closing a gap where you found it.
@@ -121,39 +125,32 @@ export function RegisterEntryPanel({ entry, onClose }: RegisterEntryPanelProps) 
       </p>
 
       {!editable ? (
-        <p className="rounded-[10px] border border-border-dim bg-sidebar/40 p-4 text-[13px] text-secondary">
-          {t("notEditable")}
-        </p>
+        <Notice>{t("notEditable")}</Notice>
       ) : (
         <div className="flex flex-col gap-5">
-          <div>
-            <label className="mb-1.5 block text-[12px] text-secondary" htmlFor="register-purpose">
-              {t("purposeLabel")}
-            </label>
-            <textarea
-              id="register-purpose"
-              value={purpose}
-              onChange={(event) => setPurpose(event.target.value)}
-              disabled={!canWrite}
-              rows={3}
-              placeholder={t("purposePlaceholder")}
-              className={`w-full rounded-[10px] border bg-background px-3 py-2 text-[13px] text-foreground outline-none focus:border-brand/50 disabled:opacity-60 ${
-                purpose.trim() ? "border-border-dim" : "border-[#fbbf24]/40"
-              }`}
-            />
-          </div>
+          {/* An empty purpose keeps its amber edge: it's the gap the register exists to show. */}
+          <TextAreaField
+            id="register-purpose"
+            label={t("purposeLabel")}
+            value={purpose}
+            onChange={(event) => setPurpose(event.target.value)}
+            disabled={!canWrite}
+            rows={3}
+            placeholder={t("purposePlaceholder")}
+            className={`disabled:opacity-60 ${purpose.trim() ? "" : "border-warning/40"}`}
+          />
 
           <div>
-            <label className="mb-1.5 block text-[12px] text-secondary" htmlFor="register-owner">
-              {t("ownerLabel")}
-            </label>
+            <div className="mb-1.5 flex">
+              <FieldLabel htmlFor="register-owner">{t("ownerLabel")}</FieldLabel>
+            </div>
             <Select
               id="register-owner"
               value={ownerId}
               onChange={setOwnerId}
               disabled={!canWrite || users === undefined}
               className="w-full"
-              selectClassName={entry.ownerName || ownerId ? "" : "!border-[#fbbf24]/40"}
+              selectClassName={entry.ownerName || ownerId ? "" : "border-warning/40"}
             >
               <option value="">
                 {/* Naming who holds it now rather than a blank, so choosing
@@ -174,41 +171,29 @@ export function RegisterEntryPanel({ entry, onClose }: RegisterEntryPanelProps) 
           </div>
 
           <div>
-            <p className="mb-1.5 text-[12px] text-secondary">{t("riskLabel")}</p>
-            <div className="flex flex-wrap gap-2">
-              {RATINGS.map((option) => {
-                const selected = (risk || entry.risk) === option;
-
-                return (
-                  // Stays raw: an aria-pressed rating chip whose border swaps with selection — matches no variant.
-                  <button
-                    key={option}
-                    type="button"
-                    onClick={() => setRisk(option)}
-                    disabled={!canWrite}
-                    aria-pressed={selected}
-                    className={`rounded-full border px-4 py-1.5 text-[12px] transition-colors disabled:opacity-60 ${
-                      selected
-                        ? "border-foreground/40 text-foreground"
-                        : "border-border-dim text-secondary hover:border-foreground/20"
-                    }`}
-                  >
-                    {tRegister(`risk.${option}`)}
-                  </button>
-                );
-              })}
+            <div className="mb-1.5 flex">
+              <FieldLabel>{t("riskLabel")}</FieldLabel>
             </div>
+            {/* A drop-down, not a row of buttons (AGENTS.md, "No view switches": never a choice on a form). */}
+            <Select
+              aria-label={t("riskLabel")}
+              value={risk || entry.risk}
+              onChange={(next) => setRisk(next as AiSystemRisk)}
+              disabled={!canWrite}
+              className="w-full max-w-[320px]"
+            >
+              {RATINGS.map((option) => (
+                <option key={option} value={option}>{tRegister(`risk.${option}`)}</option>
+              ))}
+            </Select>
             {entry.risk === "UNRATED" ? (
-              <p className="mt-2 flex items-start gap-1.5 text-[12px] text-[#b45309] dark:text-[#fbbf24]">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                {t("riskUnset")}
-              </p>
+              <StatusLabel tone="warning" wrap className="mt-2">{t("riskUnset")}</StatusLabel>
             ) : null}
           </div>
 
-          {error ? <p className="text-[12px] text-[#b45309] dark:text-[#fbbf24]">{error}</p> : null}
+          {error ? <StatusLabel tone="danger" wrap>{error}</StatusLabel> : null}
 
-          <div className="flex items-center justify-between gap-3 border-t border-border-dim pt-4">
+          <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
             <p className="text-[11px] text-muted">{t("recorded")}</p>
 
             {canWrite ? (
@@ -216,7 +201,7 @@ export function RegisterEntryPanel({ entry, onClose }: RegisterEntryPanelProps) 
                 variant="primary"
                 onClick={handleSave}
                 disabled={!dirty || isSaving}
-                className="flex items-center gap-2 px-4 py-2 text-[13px] shadow-none disabled:opacity-40"
+                className="flex items-center gap-2"
               >
                 {isSaving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
                 {t("save")}

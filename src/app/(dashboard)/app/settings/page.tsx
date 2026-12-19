@@ -15,7 +15,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
-import { periodSpan, ukDay } from "@/convex/utils/calendarPeriods";
+import { openingOn, periodSpan, ukDay } from "@/convex/utils/calendarPeriods";
 import { DatesMenu } from "@/src/ui/components/screens/DatesMenu";
 import { useDateChoice } from "../sites/_components/useCalendarPeriod";
 import { Leaderboard } from "@/src/ui/components/screens/Leaderboard";
@@ -71,9 +71,8 @@ const MetricBlock = ({ title, value, sub, icon: Icon, delay = 0, className = "",
     initial={{ opacity: 0, y: 15 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ delay }}
-    className={`flex flex-col gap-3 p-6 rounded-[20px] bg-card/40 backdrop-blur-2xl border border-border-dim shadow-sm relative overflow-hidden group hover:border-brand/30 transition-colors ${className}`}
+    className={`flex flex-col gap-3 p-6 border border-line relative overflow-hidden group hover:border-brand/30 transition-colors ${className}`}
   >
-    <div className="absolute top-0 right-0 w-32 h-32 bg-brand/5 blur-[40px] rounded-full pointer-events-none -translate-y-10 translate-x-10 group-hover:bg-brand/10 transition-colors" />
     <div className="flex items-center gap-3 text-secondary">
       <Icon className="w-5 h-5 opacity-70 text-brand" />
       <span className="text-[13px] font-medium tracking-wide">{title}</span>
@@ -88,7 +87,8 @@ const MetricBlock = ({ title, value, sub, icon: Icon, delay = 0, className = "",
 export default function CompanySettingsDashboard() {
   const t = useTranslations('admin.overview');
   // The Dates menu every section shares (sees-header-and-rolling-dates-plan.md), its days to today; custom dates too.
-  const [choice, setChoice] = useDateChoice();
+  // This month, as every Dates menu opens (Anthony, 17 December 2026), or Last month on the 1st.
+  const [choice, setChoice] = useDateChoice(null, openingOn(ukDay()));
   const today = ukDay();
   const span = choice.period === "custom" ? { from: choice.from, to: choice.to } : periodSpan(choice.period, today, today) ?? { from: today, to: today };
 
@@ -112,7 +112,7 @@ export default function CompanySettingsDashboard() {
 
   if (!companyId) {
     return (
-      <div className="flex flex-col gap-8 w-full pb-12 p-8 text-center text-muted font-mono uppercase tracking-widest text-sm">
+      <div className="flex flex-col gap-8 w-full pb-12 p-8 text-center text-[13px] text-secondary">
         {t('noOrganization')}
       </div>
     );
@@ -185,9 +185,9 @@ export default function CompanySettingsDashboard() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-2">
             <motion.section
               initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}
-              className="bg-card/20 border border-border-dim rounded-[24px] overflow-hidden flex flex-col shadow-inner backdrop-blur-xl"
+              className="border border-line overflow-hidden flex flex-col"
             >
-              <div className="px-6 py-5 border-b border-border-dim bg-background/30 flex flex-col gap-1.5">
+              <div className="px-6 py-5 border-b border-line flex flex-col gap-1.5">
                 <div className="flex items-center gap-3">
                   <TrendingUp className="w-4 h-4 text-brand opacity-80" />
                   <h2 className="text-[14px] font-bold text-foreground">{t('leaderboards.topTeamMembers')}</h2>
@@ -200,7 +200,7 @@ export default function CompanySettingsDashboard() {
                   nameHeader={t('leaderboards.memberHeader')}
                   name={(user) => user.name}
                   sub={(user) => user.email}
-                  avatar={{ src: (user) => user.image, shape: "circle" }}
+                  avatar={{ src: (user) => user.image }}
                   empty={t('leaderboards.empty')}
                   stats={[
                     { key: "messages", header: t('leaderboards.messagesHeader'), cell: (user) => user.messages.toLocaleString() },
@@ -217,9 +217,9 @@ export default function CompanySettingsDashboard() {
 
             <motion.section
               initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.7 }}
-              className="bg-card/20 border border-border-dim rounded-[24px] overflow-hidden flex flex-col shadow-inner backdrop-blur-xl"
+              className="border border-line overflow-hidden flex flex-col"
             >
-              <div className="px-6 py-5 border-b border-border-dim bg-background/30 flex flex-col gap-1.5">
+              <div className="px-6 py-5 border-b border-line flex flex-col gap-1.5">
                 <div className="flex items-center gap-3">
                   <Activity className="w-4 h-4 text-brand opacity-80" />
                   <h2 className="text-[14px] font-bold text-foreground">{t('leaderboards.topActiveAgents')}</h2>
@@ -232,7 +232,7 @@ export default function CompanySettingsDashboard() {
                   nameHeader={t('leaderboards.agentHeader')}
                   name={(agent) => agent.name}
                   sub={() => t('leaderboards.autonomousProcess')}
-                  avatar={{ src: (agent) => agent.avatar, shape: "rounded" }}
+                  avatar={{ src: (agent) => agent.avatar }}
                   empty={t('leaderboards.empty')}
                   stats={[
                     { key: "messages", header: t('leaderboards.messagesHeader'), cell: (agent) => agent.interactions.toLocaleString() },

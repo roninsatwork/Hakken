@@ -201,6 +201,7 @@ test environment when one is available; otherwise report the check as pending.
 - Report both the overall roadmap progress and the current slice/phase progress when they differ.
 - Update the estimate when scope changes, after meaningful implementation milestones, and before pausing, committing, or handing work back.
 - Use plain estimates such as "Overall: 10%. Current slice: 40%." Do not wait for the user to ask for percentages.
+- **Give the man-days left beside the percentages, every few steps while building** (Anthony, 17 December 2026: "can i have regular updates with % complete and man days left please"). For example: "Overall: 75%. This plan: 55% built, about 5 man-days left."
 
 ## Clear Communication
 
@@ -229,6 +230,24 @@ test environment when one is available; otherwise report the check as pending.
 - Feedback, criticism, and brainstorming do not authorize implementation.
 - If feedback materially changes an already approved direction, pause and agree the revised direction before continuing implementation.
 - Read-only investigation, repo-state checks, local evidence gathering, and non-mutating diagnostics may proceed without waiting, but agents must report what they are checking and ask before acting on any material change discovered.
+
+## Rules Live In The Repo
+
+**Read [docs/developer/working-with-anthony.md](docs/developer/working-with-anthony.md)
+before your first piece of work** (Anthony, 17 December 2026). He switches
+between Claude profiles and Codex. Until that day many of his rules sat only in
+one Claude profile's private memory, so a switch lost them. That file holds
+them now: how he asks for work and approves it, how to check it, and his rules
+for canvases, screens and words. It also lists the questions still waiting on him.
+
+- **A new rule he gives goes into the repo that day**: into `AGENTS.md`, that
+  file, or the guide it belongs to, with the date and his words. Never only
+  into a tool's private memory, which no other profile or tool can read.
+- **Where a piece of work stands goes in its plan** under `docs/plans/active/`:
+  what's built, what's committed and what waits on his go. Git already holds
+  the commits.
+- A tool's private memory may keep a pointer to the repo file, never the only
+  copy of a rule.
 
 ## What A Push Costs
 
@@ -725,6 +744,23 @@ standard is the screens redone with him, and the guide lists them.
 before drawing or building any screen** (Anthony, 2026-10-04, after drawings
 drifted from the app: "We cannot go through this with every agent").
 
+- **Drawings use made-up figures. Real data only when he asks for it** (Anthony,
+  19 December 2026: "please tell me your not using real data for a wireframe",
+  then "if i want realy data i would ask fo rit"). This covers every drawing of a
+  screen: a wireframe, a small change to a built page, one chart drawn three ways,
+  a canvas in full. Read nothing from dev for it (`npx convex run`, `npx convex
+  data`, a copied fixture), and start no helper to gather figures. Agreeing the
+  parts is not asking for real data: his own words must ask. Make up figures that
+  show the idea, and say on the canvas note that they're made up. Today's
+  page as the first board is still copied from his Chrome, as it's a picture of
+  what's there already (the agent's reading, not his words). Building and testing a page still use real data, as below. That day an
+  agent read 22 answers from dev to draw a shaded band on a chart, and he waited.
+  **The tool refuses it** ("Build the block", the same day; `.claude/settings.json`,
+  `scripts/real-data-hook.mjs`). Once he asks for a drawing, or an agent writes a
+  board, a read of dev is refused in Claude Code. It opens when his own message
+  asks for real data, and closes at his next drawing. It lifts when he says to
+  build, or when the agent edits the app's code. Don't work around it. Codex
+  doesn't run hooks, so there the written rule is all there is.
 - **A new screen starts as a wireframe** (Anthony, 2026-12-07, after the SEO
   Report canvas waited on real figures and a long word read: "i want to
   create a wireframe first going forward to other screens, agree the scope
@@ -733,13 +769,42 @@ drifted from the app: "We cannot go through this with every agent").
   mark each board `<!-- wireframe -->`, and agree the scope on it. It's
   still drawn from the kit's components, with new ones where the screen
   needs them, and follows every standard here ("it still needs to follow
-  standards"): only its figures are stand-ins. Read no
-  figures from dev and start no data helper before he agrees. Then bring in
-  the real data and draw in full, which takes the mark off. The point is
+  standards"): only its figures are stand-ins. Once he agrees the parts,
+  draw in full, which takes the mark off. The figures stay made up until
+  he asks for real ones (19 December, above). The point is
   speed ("wireframes only if its faster"): when drawing in full is quicker,
-  as for a small change to a screen already drawn, draw it in full, and
-  still gather no figures before he agrees the parts.
+  as for a small change to a screen already drawn, draw it in full, with
+  made-up figures.
 
+- **The new look is Way 4, and its parts change in place** (Anthony, 17 December
+  2026: "im loving way 4", then "anywhere they are used they are updated
+  immediately"). Read [docs/design-system/README.md](docs/design-system/README.md)
+  before building or restyling a screen: square corners, thin lines (`border-line`,
+  `border-line-faint`, `border-line-control`) instead of filled boxes, labels in
+  small capitals, numbers in JetBrains Mono. A new look reaches every page by
+  changing the shared part, never by a copy for one page. Client pages wear it now;
+  admin pages keep their own boxes and corners until each is redone.
+  `docs/design-system/which-version-where.md` records each part.
+- **A change he asks for in one place goes everywhere at once** (Anthony,
+  17 December 2026: "i ask for things and they are not rolled out everywhere
+  only in one place", then "we need consistency which is the whole point of the
+  design system"). A mark on one board, a part or a page is the standard for
+  every board on the canvas and for the shared part in the app, in the same
+  piece of work. Write it into the part's page under `docs/design-system/`,
+  put it in the canvas's one redraw tool so every board takes it, and change
+  the app's shared part. Never fix only the board he commented on. Before
+  handing back, look at every board and name any that still lack it.
+- **Every board but today's copy is drawn in the design system** (Anthony,
+  17 December 2026, of the Seven tables made lean canvas: "you have not used
+  the design system", then "we went through an entire design system ... only
+  for you to ignore it"). Its lean and row boards were copies of today's pages
+  with columns cut, so they kept today's old layout: no numbered `SectionBar`,
+  a filled figure box, a Download CSV row over the table, words in JetBrains
+  Mono. Before any board, read `docs/design-system/README.md`, `never.md` and
+  each part's README. Only the first board, today's page, is a copy. Every
+  other board takes Way 4's layout from the parts, and is checked against
+  `never.md` by eye before he sees it. `check:drawing` and the fresh reader
+  don't check the design system, so their pass proves nothing here.
 - **The look has one record: `hakken.theme.json`**, copied from Admin →
   System Settings → Global Aesthetics by `npm run theme:pull`. Never take a
   colour or font from a drawing, an old canvas, a memory or the code's
@@ -764,10 +829,20 @@ drifted from the app: "We cannot go through this with every agent").
     the move alone, with no percent under it.
   - **Headings use the industry's own terms** (Anthony, 2026-12-15: "i fail to
     understand how we can take a industry recognised term and make it
-    unrecognisable"). Impressions, never Shown. There is no letter limit: the
+    unrecognisable"). Impressions, never Shown. A table's heading says IMPS, with
+    the whole word on hover (Anthony, 2026-12-17: "smaller gaps amd called
+    impressions IMPS"), drawn with the kit's `ImpsHeading`. A figure box, a chart,
+    a hover and a download still say Impressions. There is no letter limit: the
     ten letters once written here came from "impressions is to long a heading",
     said of the Keywords board alone ("that was one table - that's not a global
     rule"). A heading never wraps.
+  - **Never a long heading** (Anthony, 17 December 2026, of "Estimated visits a
+    month" over a keyword's table of websites: "this is far too big a heading, we
+    need a rule to never have headings this long - it's destroying the table and
+    I can't see the website names"). A heading is the industry's short name
+    (Traffic, Volume, KD, IMPS), with the whole name on hover. He set no number:
+    the longest heading on the Seven tables made lean canvas's other boards is
+    14 letters ("Top of the map", "Profile check" 13), so draw none longer.
   - **The name never squeezed or wrapped.** It keeps at least 160 pixels
     (`min-w-[160px]` beside its `CUT_COLUMN` share, as All pages) and is cut to
     one line with "…", whole on hover (RecordLinkCell's `cut`).
@@ -780,6 +855,18 @@ drifted from the app: "We cannot go through this with every agent").
     build. Every column that comes off moves to the row's own page, which the
     row opens, and that page is drawn too. Being on the frozen list is never a
     reason to keep a table wide.
+  - **No table scrolls sideways at 1,330, Content gap's included** (Anthony,
+    17 December 2026, of the Seven tables made lean canvas: "build lean tables
+    and this is our standard going forward";
+    https://claude.ai/artifact/QbLJkeXj36q6vNhJmYHWpu). Each of its seven
+    tables is drawn three times: today, lean, and the page a row opens. Copy
+    them. What comes off a table goes to the row's own page. A table whose
+    rows open nothing gets a page for its row (Visits' groups). A page's
+    screen keeps its four boxes ("we should only have 4 max", 3 November), so
+    a moved figure with no box joins its chart's Show menu (All pages' Time on
+    page). Content gap's sideways scroll, approved on 30 September, ended
+    here, and `check:drawing` lets a wide table through only on a copy of
+    today's page.
   Keywords had nine columns, and in a narrower window its keyword got 68
   pixels, a word to a line. `npm run check:drawing` fails a board's table on
   too many columns, a cell of two lines and a name that wraps. A built table's column count is enforced too:
@@ -829,6 +916,17 @@ drifted from the app: "We cannot go through this with every agent").
   `npm run check:screen-kit` freezes the one-choice filters left in the app
   (`singleFilters`, may shrink, never grow) and `npm run check:drawing`
   refuses one on a board.
+- **A chart's lines are picked in a drop-down** (Anthony, 18 December 2026, of
+  a conversion's chart with fifteen channels ticked in two rows over it: "Too
+  many boxes like this is banned these need to be in a multi select drop
+  down"). Tick boxes never stand in a row over a chart, however few. They go
+  in one `TickSelect` on the chart's toolbar, named for what its lines are
+  ("Channels: Every channel", "Days: Every day", or "Show: Every line"), every
+  one ticked to start. Take it from `useSeriesTicks`
+  (`src/ui/components/screens/SeriesTicks.tsx`). A chart with one line has no
+  menu. A tick column in a table that draws its rows on the chart stays.
+  `src/chart-ticks-drift.test.ts` fails a chart that draws its own boxes and
+  `npm run check:drawing` refuses them on a board.
 - **No view switches** (Anthony, 2026-12-01, on the Local redo canvas: "we
   dont allow these switches - remember this - its a mistake every agent
   makes", then "we dont do switches in charts or tables - we do drop downs").
@@ -839,20 +937,50 @@ drifted from the app: "We cannot go through this with every agent").
   changes"), or a `TickSelect` for a filter. `npm run check:drawing` refuses
   one on a board. Competitor comparison, a competitor's page and Site
   structure still use the switch: changing them waits for Anthony's word.
+- **A redraw keeps every chart** (Anthony, 17 December 2026, when All pages'
+  lean board had lost "A map of your pages" and "Views each day": "are you
+  dropping these charts, as I spend ages designing and getting these to work. We
+  cannot lose any charts on the pages"). A board that redraws a page, a lean
+  table's included, keeps every chart and figure box today's page has, each
+  under its numbered `SectionBar`. Only what the board is about changes. A
+  chart comes off only when he asks.
 - **A redrawn board loses the copied-from-app mark.** `from-app.mjs` marks
   every board it makes `<!-- copied-from-app -->`, and `check:drawing` lets
   a marked board through, as today's page is what a redraw fixes. A redone
   board built on a copy's frame must take the mark off, or none of the
   checks reads it. That's how the Competitors boards of 1 December 2026
   reached Anthony with switches on them.
-- **A table's search sits inside the table's box** (Anthony, 2026-11-26, on the
-  Brand radar canvas: "why is this not in the table FFS i keep asking", then
-  "yes im happy with this make this a rule"). The search box, the filters and
-  the view switch go inside the table's own box, under its title and count,
-  never above it where they float between the table and the part over it.
-  `DataTable` draws it there for every table (`data-part="table-controls"`),
-  and its tests fail a search outside the box. `npm run check:drawing`
-  refuses a board with the search above its table.
+- **A table's search sits in a box of its own above the table, with a gap**
+  (Anthony, 17 December 2026, on the SEO Reports canvas: inside the table's box
+  the search "looks like one table with three rows", so "split the table out
+  onto 2 boxes with the gap between them", then "that's the new style - and
+  every table should follow this style"). It replaces the rule of 26 November,
+  which put the search inside the box. The search, the filters and any view
+  switch go in `ControlsBox`: one thin line round it, the search filling it with
+  no box of its own, each drop-down a cell split off by an upright line. The
+  table's box starts 16px below, its title (if it has one), headings and rows
+  inside. `DataTable` draws it so for every table, and its tests fail a search
+  inside the table's box. `npm run check:drawing` refuses a board with the
+  search inside its table's box. Headings are small capitals on every table,
+  and a row that opens a page is opened by the whole row, which ends in an
+  arrow, its words plain. `docs/design-system/components/ControlsBox`.
+- **A box's name is one line and the line under its number is only the move, on every box on the site**
+  (Anthony, 17 December 2026: "there are still a lot of pages that dont use the standard hero box", then "we cant
+  have [titles too long] on any box on the site", "this is across the site please"). When the (i) came in, only a
+  plain grey line moved into it, and nothing checked the rest: Search Console's keyword screen still said "▼ 6.2
+  places worse than the same days last month · Google's own average", and Countries' names were cut ("OUT OF EVERY
+  100 CLICK…"). Under the number goes "▲ 4 more" alone; what it's compared with goes in the (i) (`ChangeLine`'s
+  `against`, `FigureNote`). A name that doesn't fit at 1,330 is said short, the industry's short name where there is
+  one (CTR, KD, Volume, Traffic), with the whole name in the (i) through `about`. Only a name from the client's own
+  data (a conversion's name) may be cut, with `nameFromData`. Every screen's tests fail a box that breaks either
+  rule (`src/ui/components/screens/figureRule.ts`). `docs/design-system/components/Figure/README.md` has the widths.
+- **No count line over a table** (Anthony, 17 December 2026, of "1 website" over
+  AI search's list: "i dont want the 1 website line on the table going
+  forward"). The footer's "Showing 1-25 of 11,353" says it. `TableBar` draws no
+  count, only what else a table needs at its top (a title on a record's screen,
+  what it's compared with, its download), and isn't drawn when there's nothing
+  else. A screen reader still hears the count change. Never draw "12 keywords"
+  or "1 website" over a table, on a board or in the app.
 - **Words are Inter, numbers JetBrains Mono.**
 - **A chart never grows with the screen** (Anthony, 2026-11-05: "why is this so
   huge on full screen"). Anthony's screen is 3,200 wide. An `<svg>` with a fixed
@@ -871,6 +999,15 @@ drifted from the app: "We cannot go through this with every agent").
   competitors are all solid lines, yours orange and the rest in
   `RIVAL_COLOURS` (no amber beside your orange). A dashed line always means an
   earlier period.
+- **One line on a chart means one solid fill under it** (Anthony, 29 October
+  2026, and again on 19 December: "all single lines charrts hae to look. like
+  this", "they have toi be solid when there is ony 1 line"). The fill is the
+  line's own colour, light, the same all the way along and fading out at the
+  axis. Copy the Dashboard's Clicks from Google each week. Nothing added to the
+  chart may colour part of the fill more strongly, such as the days of a Google
+  update. Two or more lines have no fill. `SiteLineChart` draws it
+  (`lineShading`), so never fill a line by hand. This was only in the code and
+  the screen kit until 19 December, and an agent drew orange patches over it.
 - **Every chart has a hover** (Anthony, 2026-11-23: "i want hovers on all
   charts", then 2026-12-06: "every chart needs a hover"). Pointing at a bar,
   a square, a shape, a ring or a small line shows its figures in the app's
@@ -879,12 +1016,18 @@ drifted from the app: "We cannot go through this with every agent").
   count. A kit part's hover is never a choice a screen can leave off: the
   Dashboard's AI squares, scroll shapes and small lines had none for two
   weeks because `cellTooltips`, `readout` and `hover` were optional. Now
-  `Sparkline`, `ScrollPages` and `Ring` take theirs by type, `ChannelMap`
+  `DayBars`, `ScrollPages` and `Ring` take theirs by type, `ChannelMap`
   always shows its own, and a `Meter` in parts needs `lit` and `bind`.
   `src/chart-hover-drift.test.ts` fails a Recharts chart with no `Tooltip`, a
   hand-drawn chart with no readout, and a kit chart whose hover is optional.
   It can't spot a bar drawn from plain boxes on one page, so point at every
   chart you build before handing it back.
+- **A box's small chart is upright bars, never a line** (Anthony, 18 December
+  2026, of an SEO Report's Clarity boxes: "can we make these hero boxes
+  vertical bar charts instead of lien graphs", then "Everywhere"). A figure's
+  days or months under its number are drawn with the kit's `DayBars`, a bar a
+  day, with its hover. The line part, `Sparkline`, was taken out that day and
+  its five screens moved to `DayBars`. Draw boards the same way.
 - **A chart with a comparison always offers the same period last year**
   (Anthony, 2026-12-15: "every chart that has a comparison needs to have
   the same period last year", then "if a chart has a comparison it needs
@@ -897,6 +1040,10 @@ drifted from the app: "We cannot go through this with every agent").
   doesn't keep the figures a year back, that section is strengthened to
   keep them, agreed with him first, with its Google catch-up waiting for
   his go.
+  Google Analytics' Overview, Channels, Funnel, Conversions, Services and Visits are the exception (Anthony, 18 December
+  2026: "Don't worry about last years dates if it costs more we can remove it"). Holding the same dates a year back for
+  every period would ask Google for about 30% more lists every night, so they offer the dates before only. A page's own
+  "Visits by channel" keeps last year, from figures already held.
 - **A part not in the kit** is new to the screen kit: name it to Anthony
   before drawing it.
 
@@ -1043,6 +1190,10 @@ drifted from the app: "We cannot go through this with every agent").
   stop, and start again when the allowance comes back. A fill or backfill
   goes in pieces spread over hours, never all at once. Search Console and
   every other Google API follow the same rule with their own limits.
+- **Google Analytics' figures come in overnight, and only Live asks while someone's on the page** (Anthony, 18 December
+  2026: "everything would come in overnight not on demand"; of Live, "we need to keep this"). Custom dates came off the
+  section's Dates menu ("lets remove this from this section for now"), and who converted after an event moved to the nightly
+  run ("move to overnight"). `src/analytics-asks-drift.test.ts` fails a screen that asks for anything else.
 - **No queue waits on a person to press a button** (Anthony, 2026-10-05:
   "this is not a SaaS if we have to babysit this each time"). Work that stops
   at a time limit hands itself on — the DataForSEO Collector's run is one

@@ -65,7 +65,10 @@ describe("NewCompanyRulePage", () => {
     renderWithProviders(<NewCompanyRulePage />);
 
     fillIn();
-    fireEvent.click(screen.getByRole("button", { name: "HIGH" }));
+    { // A drop-down now, not a row of buttons (AGENTS.md, "No view switches").
+      const option = screen.getByRole("option", { name: "HIGH" }) as HTMLOptionElement;
+      fireEvent.change(option.closest("select") as HTMLSelectElement, { target: { value: option.value } });
+    }
     fireEvent.click(screen.getByRole("button", { name: SUBMIT }));
 
     await waitFor(() => expect(createRuleMock).toHaveBeenCalled());

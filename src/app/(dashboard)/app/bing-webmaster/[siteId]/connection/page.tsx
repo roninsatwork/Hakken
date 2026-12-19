@@ -16,7 +16,7 @@ import { formatDay } from "../../../sites/_components/siteFormat";
 import { BingConnectCard, useBeginBingConnect } from "../../_components/BingNotices";
 import { useBingSiteId, useBingStatus, type BingStatus } from "../../_components/useBing";
 
-const PANEL = "rounded-2xl border border-border-dim bg-card/40 p-6";
+const PANEL = "border border-line p-6";
 
 /**
  * A website's connection to Bing Webmaster Tools (bing-webmaster-plan.md §3;
@@ -29,7 +29,7 @@ export default function BingConnectionPage() {
   const t = useTranslations("bingWebmaster.connection");
   const status = useBingStatus();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<Plug className="h-5 w-5 text-brand" />} title={t("title")} description={t("description", { host: status?.host ?? "" })} />
       {status ? <ConnectionBody status={status} /> : null}
     </div>
@@ -81,7 +81,7 @@ function ChooseSite({ status }: { status: BingStatus }) {
         <h2 className="text-[15px] font-medium text-foreground">{t("chooseTitle")}</h2>
         <p className="text-[13px] text-secondary">{t("chooseDescription", { host: status.host })}</p>
       </div>
-      <fieldset className="flex flex-col divide-y divide-border-dim/50 overflow-hidden rounded-xl border border-border-dim">
+      <fieldset className="flex flex-col divide-y divide-border-dim/50 overflow-hidden border border-border-dim">
         <legend className="sr-only">{t("chooseTitle")}</legend>
         {choices.map((choice) => (
           <label key={choice} className="flex cursor-pointer items-center gap-4 px-4 py-3 hover:bg-hover">

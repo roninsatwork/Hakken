@@ -18,6 +18,7 @@ import { HeatmapLink, ThanLine, percent, tooFew, useClarityLinks, useClaritySees
 import { pageSees } from "@/convex/utils/sees/eyeData/clarity";
 import { ClarityScrollDaysChart } from "../../../_components/ClarityScrollDays";
 import { useClarityArgs, useClarityQuery, useClaritySiteId, useClarityStatus, useClarityChosen } from "../../../_components/useClarity";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * A page's own screen in Clarity, Way 1 of "Microsoft Clarity, redrawn" (docs/plans/active/clarity-picks-build-plan-2026-11-23.md;
@@ -56,7 +57,7 @@ export default function ClarityPageScreen() {
       action={<HeatmapLink page={path} label={t("openHeatmap")} />}
     />
   );
-  if (data === undefined) return <>{header}<div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" /></>;
+  if (data === undefined) return <>{header}<LoadingBlock className="h-40" /></>;
 
   const { now, before, website, period } = data;
   const span = periodWords(period, chosen, "pages");
@@ -96,9 +97,9 @@ export default function ClarityPageScreen() {
       <HakkenSees says={says} steps={steps} page={{ screen: "clarity.page", siteId, data: seen }} />
       <FigureRow columns={4}>
         <Figure label={tc("visits")} value={formatNumber(now.visits)} detail={<ThanLine now={now.visits} before={before?.visits} beforeWords={beforeWords} />} />
-        <Figure label={tc("read")} value={percent(now.scroll)} detail={<ThanLine now={now.scroll} before={before?.scroll} beforeWords={beforeWords} kind="share" />} />
+        <Figure label={tc("readShort")} about={tc("read")} value={percent(now.scroll)} detail={<ThanLine now={now.scroll} before={before?.scroll} beforeWords={beforeWords} kind="share" />} />
         <Figure label={tc("left")} value={formatNumber(now.quickBack)} detail={<ThanLine now={now.quickBack} before={before?.quickBack} beforeWords={beforeWords} better="down" />} />
-        <Figure label={tc("nothing")} value={formatNumber(now.dead)} detail={<ThanLine now={now.dead} before={before?.dead} beforeWords={beforeWords} better="down" />} />
+        <Figure label={tc("nothingShort")} about={tc("nothing")} value={formatNumber(now.dead)} detail={<ThanLine now={now.dead} before={before?.dead} beforeWords={beforeWords} better="down" />} />
       </FigureRow>
 
       <ChartCard title={t("beside.title")} exportName={`${status?.host ?? "site"}-clarity-page-beside`}>
@@ -114,7 +115,7 @@ export default function ClarityPageScreen() {
         />
       </ChartCard>
 
-      <ClarityScrollDaysChart byDay={data.byDay} host={status?.host ?? ""} when={span} />
+      <ClarityScrollDaysChart byDay={data.byDay} host={status?.host ?? ""} when={span} about={{ siteId: args.siteId, page: path, ...(args.device ? { device: args.device } : {}) }} />
     </>
   );
 }

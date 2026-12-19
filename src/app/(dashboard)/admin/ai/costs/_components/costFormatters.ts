@@ -23,8 +23,12 @@ export function formatSmallUsdAmount(value: number | undefined, digits = 5) {
   })}`;
 }
 
+/** The cost axis and its hover: whole dollars from $10 ($60), cents below ($2.50), two figures under a dollar. It said "$60.0000". */
 export function formatCostAxisTick(value: number | string) {
-  return formatUsdAmount(Number(value || 0), 4);
+  const amount = Number(value || 0);
+  if (amount === 0) return "$0";
+  if (Math.abs(amount) >= 10) return `$${Math.round(amount).toLocaleString("en-GB")}`;
+  return formatUsdAmount(amount, Math.abs(amount) >= 1 ? 2 : 4);
 }
 
 export function formatTokenAxisTick(value: number) {

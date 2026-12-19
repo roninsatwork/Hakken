@@ -16,10 +16,12 @@ import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { ModalFormError } from "@/src/ui/components/screens/ModalForm";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { formatDateTime } from "@/src/lib/dates";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { Switch } from "@/src/ui/components/screens/SettingsCard";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { MAX_SKILLS_PER_COMPANY } from "@/convex/utils/skillLimits";
-import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
+import { WriteButton, useCanWriteHere } from "@/src/ui/components/screens/AccessLevel";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { useTranslations } from "next-intl";
 
@@ -151,7 +153,7 @@ export default function CompanyAiSkillsPage() {
                 setGlobalSkillSearchTerm("");
                 setSelectedGlobalSkillIds([]);
               }}
-              className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-[8px] font-semibold"
+              className="shrink-0"
             >
               <Library className="h-4 w-4" />
               {t("addFromCenter")}
@@ -253,7 +255,7 @@ export default function CompanyAiSkillsPage() {
                   setDialogsActivated(true);
                   setArchiveTarget(skill);
                 }}
-                className="p-2 rounded-md text-muted hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                className="inline-flex h-7 w-7 items-center justify-center border border-transparent text-muted transition-colors hover:border-line-control hover:text-destructive"
               >
                 <Trash2 className="h-4 w-4" />
               </WriteButton>
@@ -288,17 +290,18 @@ export default function CompanyAiSkillsPage() {
                 : t("allAdded")}
             </p>
           ) : (
-            <div className="max-h-[380px] divide-y divide-border-dim overflow-y-auto rounded-[8px] border border-border-dim bg-background/50">
+            <div className="max-h-[380px] divide-y divide-line-faint overflow-y-auto border border-line">
               {importable.results.map((skill: GlobalSkill) => (
-                <label
+                <div
                   key={skill._id}
-                  className="flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors hover:bg-foreground/[0.03]"
+                  className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-foreground/[0.03]"
                 >
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    label={skill.name}
+                    labelHidden
+                    className="mt-0.5"
                     checked={selectedGlobalSkillIds.includes(skill._id)}
                     onChange={() => toggleGlobalSkill(skill._id)}
-                    className="mt-0.5"
                   />
                   <span className="min-w-0">
                     <span className="block text-[13px] font-semibold text-foreground">{skill.name}</span>
@@ -306,7 +309,7 @@ export default function CompanyAiSkillsPage() {
                       {skill.description || t("noDescription")}
                     </span>
                   </span>
-                </label>
+                </div>
               ))}
               {importable.status === "CanLoadMore" && (
                 <Button
@@ -322,9 +325,8 @@ export default function CompanyAiSkillsPage() {
 
           <div className="flex justify-end gap-2">
             <Button
-              variant="quiet"
+              variant="outline"
               onClick={() => setIsImportOpen(false)}
-              className="h-10 px-4 text-[13px] font-normal bg-transparent hover:bg-transparent"
             >
               {t("cancel")}
             </Button>
@@ -332,7 +334,7 @@ export default function CompanyAiSkillsPage() {
               type="button"
               onClick={handleImportGlobalSkill}
               disabled={selectedGlobalSkillIds.length === 0 || action.isBusy()}
-              className="flex h-10 items-center gap-2 rounded-[8px] bg-brand px-4 text-[13px] font-semibold text-on-brand hover:opacity-90 disabled:opacity-50"
+              className={buttonClasses("brand")}
             >
               {action.isBusy() && <Loader2 className="h-4 w-4 animate-spin" />}
               {selectedGlobalSkillIds.length > 1
@@ -353,10 +355,10 @@ export default function CompanyAiSkillsPage() {
             })}
           </p>
           <div className="flex justify-end gap-2">
-            <Button variant="quiet" onClick={() => setArchiveTarget(null)} disabled={action.isBusy()} className="h-10 px-4 text-[13px] font-normal bg-transparent hover:bg-transparent">
+            <Button variant="outline" onClick={() => setArchiveTarget(null)} disabled={action.isBusy()}>
               {t("cancel")}
             </Button>
-            <WriteButton type="button" onClick={handleArchiveSkill} disabled={action.isBusy()} className="flex h-10 items-center gap-2 rounded-[8px] bg-red-500 px-4 text-[13px] font-semibold text-white hover:bg-red-600 disabled:opacity-50">
+            <WriteButton type="button" onClick={handleArchiveSkill} disabled={action.isBusy()} className={buttonClasses("destructive")}>
               {action.isBusy() ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
               {t("removeConfirm")}
             </WriteButton>
@@ -378,24 +380,10 @@ function SurfaceToggle({
   isEnabled: boolean;
   onToggle: () => void;
 }) {
+  const canWriteHere = useCanWriteHere();
   return (
     <label className="flex w-fit cursor-pointer items-center gap-2">
-      <WriteButton
-        type="button"
-        role="switch"
-        aria-checked={isEnabled}
-        aria-label={label}
-        onClick={onToggle}
-        className={`relative h-[18px] w-8 shrink-0 rounded-full transition-colors ${
-          isEnabled ? "bg-brand" : "bg-foreground/15"
-        }`}
-      >
-        <span
-          className={`absolute top-[2px] h-3.5 w-3.5 rounded-full transition-[left] ${
-            isEnabled ? "left-[16px] bg-on-brand" : "left-[2px] bg-white"
-          }`}
-        />
-      </WriteButton>
+      {canWriteHere ? <Switch label={label} checked={isEnabled} onChange={onToggle} /> : null}
       <span className="text-[12px] text-secondary">{label}</span>
     </label>
   );

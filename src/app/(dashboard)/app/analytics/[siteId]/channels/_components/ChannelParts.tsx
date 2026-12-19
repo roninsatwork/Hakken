@@ -1,5 +1,6 @@
 "use client";
 
+import { analyticsLine, inSentence, partOf, useAnalyticsUpdates } from "../../../_components/analyticsUpdates";
 import type { FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
@@ -11,14 +12,15 @@ import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { SiteBarChart, SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { PAGE_ADDRESS_LOOK } from "../../../../sites/_components/SiteCells";
 import { SiteViewSwitch } from "../../../../sites/_components/SiteViewSwitch";
-import { datedRow } from "../../../../sites/_components/datedRows";
+import { datedRow, partMonth } from "../../../../sites/_components/datedRows";
 import { formatMonth, formatNumber, formatShortDay, toCsv } from "../../../../sites/_components/siteFormat";
 import { useSiteParam } from "../../../../sites/_components/useSiteParam";
 import { SearchConsoleChartCard } from "../../../../search-console/_components/SearchConsoleChartCard";
 import { usePageKinds } from "../../../../_components/usePageKinds";
 import { BeforeLine } from "../../../_components/AnalyticsFigures";
+import { formatPer100 } from "../../../_components/AnalyticsCells";
 import { formatPercent, formatTime, pathOf } from "../../../_components/analyticsFormat";
-import { coarserThanStep, perStep, shiftDays, stepKey } from "../../../_components/stepScale";
+import { coarserThanStep, monthsMatch, perStep, shiftDays, splitAtMonths, stepKey } from "../../../_components/stepScale";
 import { useAnalyticsSiteId, useAnalyticsStatus, usePageHref, usePeriod, useStep, type Step, periodWord } from "../../../_components/useAnalytics";
 
 /**
@@ -71,10 +73,10 @@ export function ChannelFigures({ figures, assistants }: { figures: ChannelTop["f
       <Figure
         label={t("conversions")}
         value={formatNumber(figures.conversions)}
-        detail={quiet(t("conversionsDetail", { rate: formatPercent(rate), siteRate: formatPercent(siteRate) }))}
+        detail={quiet(rate === null || siteRate === null ? "" : t("conversionsDetail", { rate: formatPer100(rate), siteRate: formatPer100(siteRate) }))}
       />
       <Figure
-        label={t("started")}
+        label={t("startedShort")} about={t("started")}
         value={figures.started === null ? "–" : formatNumber(figures.started)}
         detail={quiet(figures.startedBefore === null ? t("startedFirst") : t("startedDetail", { before: formatNumber(figures.startedBefore) }))}
       />
@@ -82,7 +84,7 @@ export function ChannelFigures({ figures, assistants }: { figures: ChannelTop["f
         <Figure
           label={t("elsewhere")}
           value={formatPercent(figures.visits > 0 ? figures.elsewhere / figures.visits : null)}
-          detail={quiet(t("elsewhereDetail", { count: figures.elsewhere, visits: formatNumber(figures.visits) }))}
+          detail={quiet(t("elsewhereDetail", { count: figures.elsewhere, visits: formatNumber(figures.visits), visitCount: figures.visits }))}
         />
       ) : (
         <Figure
@@ -109,9 +111,10 @@ type Bucket = { first: string; last: string; visits: number; seconds: number; co
  */
 function bucketsOf(days: readonly Day[], step: Step, shift = 0): Map<string, Bucket> {
   const buckets = new Map<string, Bucket>();
-  for (const day of days) {
-    const first = shiftDays(day.day, shift);
-    const last = shiftDays(day.lastDay ?? day.day, shift);
+  const moved = days.map((day) => ({ ...day, day: shiftDays(day.day, shift), lastDay: shiftDays(day.lastDay ?? day.day, shift) }));
+  for (const day of splitAtMonths(step, moved)) {
+    const first = day.day;
+    const last = day.lastDay;
     const key = stepKey(step, first, last);
     const bucket = buckets.get(key) ?? { first, last, visits: 0, seconds: 0, conversions: 0 };
     if (first < bucket.first) bucket.first = first;
@@ -147,13 +150,18 @@ export function ChannelDayChart({ channel, days }: { channel: string; days: Chan
   const [period] = usePeriod();
   const [measure, setMeasure] = useSiteParam<Measure>("measure", "visits", MEASURES);
   const beforeName = useBeforeName();
+  const updatesOf = useAnalyticsUpdates();
   const now = bucketsOf(days?.now ?? [], step);
   // The span before laid over these dates: where it is held by week, its points fall a week apart and the line joins them.
   const before = bucketsOf(days?.before ?? [], step, days?.shift ?? 0);
+  const againstOf = (key: string, bucket: Bucket) => {
+    const was = before.get(key);
+    return was && monthsMatch(step, bucket, was) ? was : undefined;
+  };
   const coarse = [...now.values(), ...before.values()].some((bucket) => coarserThanStep(bucket.first, bucket.last, step));
   const data = [...now.entries()].map(([key, bucket]) => datedRow(
-    { day: step === "month" ? `${key}-01` : bucket.first, lastDay: bucket.last },
-    { now: measureOf(bucket, measure, step), before: measureOf(before.get(key), measure, step), dot: bucket.conversions },
+    { day: step === "month" ? `${key}-01` : bucket.first, lastDay: bucket.last, ...partMonth(step, key, bucket.first, bucket.last) },
+    { now: measureOf(bucket, measure, step), before: measureOf(againstOf(key, bucket), measure, step), dot: bucket.conversions },
     step === "month" ? formatMonth(key) : formatShortDay(bucket.first),
   ));
   const series: SiteSeries[] = [
@@ -169,6 +177,13 @@ export function ChannelDayChart({ channel, days }: { channel: string; days: Chan
       hint={`${t(`hint.${measure}`, { step })}${coarse ? ` ${tc(`coarse.${step}`)}` : ""}${collecting ? ` ${t("collecting")}` : ""}`}
       controls={<SiteViewSwitch label={t("measureLabel")} options={MEASURES.map((value) => ({ value, label: t(`measures.${value}`) }))} value={measure} onChange={setMeasure} />}
       exportName="google-analytics-channel-daily"
+      updates={updatesOf({
+        lines: { of: "channels", lines: [channel], rest: false },
+        drawn: [analyticsLine({
+          key: measure, noun: inSentence(t(`measures.${measure}`)), count: partOf(0, measure === "dwell" ? "seconds" : measure),
+          ...(time ? { per: partOf(0, "visits"), say: (value: number) => formatTime(value) } : {}),
+        })],
+      })}
       csv={() => toCsv(["day", channel, beforeName], data.map((row) => [String(row.day), row.now as number | null, row.before as number | null]))}
       host={status?.host ?? ""}
       from={days?.from ?? null}
@@ -257,7 +272,7 @@ export function ChannelMovers({ channel, top }: { channel: string; top: ChannelT
     label: nameOf(page.address),
     detail: `${formatNumber(page.visitsBefore)} → ${formatNumber(page.visits)}`,
     change: page.visits - page.visitsBefore,
-    hover: t("hover", { page: nameOf(page.address), before: formatNumber(page.visitsBefore), visits: formatNumber(page.visits), period: tf(`periods.${periodWord(period)}`).toLowerCase(), was: tf(`before.${periodWord(period)}`) }),
+    hover: t("hover", { page: nameOf(page.address), before: formatNumber(page.visitsBefore), count: page.visitsBefore, visits: formatNumber(page.visits), period: tf(`during.${periodWord(period)}`), was: tf(`before.${periodWord(period)}`) }),
     // A page with its own screen is named as every screen names one since 16 December 2026: its address, small and blue, cut.
     ...(page.key.startsWith("~") ? { href: pageHref(page.key), labelClassName: PAGE_ADDRESS_LOOK } : {}),
     ...(page.address === NOT_SET ? { muted: true } : {}),

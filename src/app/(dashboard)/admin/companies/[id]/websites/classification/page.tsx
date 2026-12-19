@@ -52,7 +52,7 @@ function ClassificationCounts({ companyWebsiteId, show }: { companyWebsiteId: Id
   if (list === null) return <span className="text-[12px] text-muted">—</span>;
   const { summary } = list;
   return (
-    <span className="font-mono text-[12px] text-secondary">
+    <span className="text-[12px] text-secondary">
       {show === "classifications"
         ? format.number(summary.classifications)
         : t("notSortedOf", { notSorted: format.number(summary.notSorted), pages: format.number(summary.pages) })}

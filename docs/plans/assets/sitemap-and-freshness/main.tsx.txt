@@ -1,0 +1,340 @@
+// Two pages (Anthony, 18 December 2026: "yes draw the sitemap imput on thje websit eseettign pages", "then the
+// freshbness shoud sit in teh insgihts seciton"). Settings → Your websites → a website → Sitemap, in its four states, and
+// Insights → Freshness. Drawn in full on 18 December 2026 ("Draw them in full") from the app's own parts, on real figures
+// read from dev that day. Nothing is built.
+import "./opening";
+import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { ArrowUpRight, Globe, History, ListTree } from "lucide-react";
+import { ToastProvider } from "@/src/context/ToastContext";
+import { UIProvider } from "@/src/context/UIContext";
+import { UserNavTree } from "@/src/ui/components/layout/SidebarNavTrees";
+import { SubNavItem } from "@/src/ui/components/layout/SidebarNavigation";
+import Header from "@/src/ui/components/layout/Header";
+import { Button } from "@/src/ui/components/screens/Button";
+import { Change, ChangeLine } from "@/src/ui/components/screens/Change";
+import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { DataTable, type DataTableColumn } from "@/src/ui/components/screens/DataTable";
+import { DatesMenu } from "@/src/ui/components/screens/DatesMenu";
+import { DownloadButton } from "@/src/ui/components/screens/DownloadButton";
+import { ExplorerToolbar } from "@/src/ui/components/screens/ChartExplorer";
+import { Field } from "@/src/ui/components/screens/Field";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { DetailHeader, PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { SeesStandIn } from "@/src/ui/components/screens/SeesStandIn";
+import { FieldHint, SettingsCard } from "@/src/ui/components/screens/SettingsCard";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { TableBar } from "@/src/ui/components/screens/TableBar";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { SectionMenu } from "@/src/app/(dashboard)/app/_components/SectionMenu";
+import { SiteMark } from "@/src/app/(dashboard)/app/sites/_components/SiteMark";
+import { PageLinkCell } from "@/src/app/(dashboard)/app/sites/_components/SiteCells";
+import { SiteChartCard } from "@/src/app/(dashboard)/app/sites/_components/SiteChartCard";
+import { SiteBarChart } from "@/src/ui/components/charts/SiteCharts";
+import { useSitePager } from "@/src/app/(dashboard)/app/sites/_components/useSitePagedTable";
+import { OpeningPeriodContext } from "@/src/app/(dashboard)/app/sites/_components/useCalendarPeriod";
+import { CHART_SERIES_ORANGE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
+import { BANDS, rowsOf, type Band, type PageRow } from "./data";
+
+const noop = () => {};
+const APP = "http://hakken.localhost:3000";
+const RONINS_ID = "gs7g0b3vjns0phy66wh3stq0rs8evz8p";
+const HANDLES_ID = "gs7s64z25gddkrkcarvpfjxw7x8fqkwn";
+const fmt = (value: number) => value.toLocaleString("en-GB");
+const inWords = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+const short = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+// ---------------------------------------------------------------------------------------------------------------------
+// The frame: the side menu and the top bar, as the app has them on 18 December 2026.
+
+/** Each company's own menu on dev, 18 December 2026. Period House Group and Conterra Ops have Insights switched off today. */
+const MENUS: Record<string, readonly string[]> = {
+  "ronins.co.uk": ["insights", "visibility", "generativeSearch", "searchConsole", "bingWebmaster", "googleAnalytics", "clarity", "hakkenTasks"],
+  "morehandles.co.uk": ["searchConsole", "googleAnalytics"],
+  "conterraops.com": ["visibility", "generativeSearch", "searchConsole", "bingWebmaster", "googleAnalytics", "clarity", "hakkenTasks"],
+};
+const LOGO = <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="w-full h-full"><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m11.314 11.314l.707.707" /><circle cx="12" cy="12" r="3" /></svg>;
+
+function Shell({ section, host, children }: { section: "settings" | "insights"; host: string; children: ReactNode }) {
+  const [open, setOpen] = useState<Record<string, boolean>>({ insights: section === "insights" });
+  const member = { _id: "user", role: "USER" } as never;
+  return (
+    <ToastProvider><UIProvider>
+      <div className="dark">
+        <div className="relative flex min-h-screen bg-background text-foreground font-sans tracking-tight antialiased">
+          <aside className="w-[240px] shrink-0 bg-sidebar border-r border-line-faint flex flex-col">
+            <div className="flex h-16 shrink-0 items-center px-5 border-b border-line-faint">
+              <span className="flex items-center gap-3"><span className="w-[18px] h-[18px] text-brand flex items-center justify-center">{LOGO}</span><span className="font-semibold text-[16px] text-foreground tracking-tight">Hakken</span></span>
+            </div>
+            <div className="px-5 pt-8 pb-4"><span className="text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">Main navigation</span></div>
+            <nav data-hk-nav>
+              <UserNavTree activeItem="" setActiveItem={noop} openSections={open} toggleSection={(key) => setOpen((was) => ({ ...was, [key]: !was[key] }))} isSuperAdmin={false} hasCapability={(key) => MENUS[host].includes(key) || (section === "insights" && key === "insights")} user={member} />
+            </nav>
+          </aside>
+          <div className="flex flex-col flex-1 w-full min-w-0 px-8 pb-8" style={{ counterReset: "part" }}>
+            <OpeningPeriodContext.Provider value={"thisMonth" as never}>
+              <Header />
+              {children}
+            </OpeningPeriodContext.Provider>
+          </div>
+        </div>
+      </div>
+    </UIProvider></ToastProvider>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Settings → Your websites → a website → Sitemap
+
+type State = "found" | "missing" | "wrong" | "none";
+type SitemapFile = { name: string; url: string; pages: number | null; cut?: boolean };
+type Site = { id: string; host: string; address: string; read: string; pages: number; files: SitemapFile[]; menu: { topics: number; countries: number; classes: number; classify: number; tracked: number | null } };
+const MORE_HANDLES: Site = {
+  id: HANDLES_ID, host: "morehandles.co.uk", address: "https://www.morehandles.co.uk/sitemaps/morehandles.xml", read: "2026-11-26", pages: 5_000,
+  files: [
+    { name: "morehandles-1-2.xml", url: "https://www.morehandles.co.uk/sitemaps/morehandles-1-2.xml", pages: 5_000, cut: true },
+    { name: "morehandles-1-1.xml", url: "https://www.morehandles.co.uk/sitemaps/morehandles-1-1.xml", pages: null },
+  ],
+  menu: { topics: 0, countries: 1, classes: 12, classify: 10_000, tracked: null },
+};
+const CONTERRA_SITE: Site = {
+  id: "gs7h24sccnff1t3ft5k2jwggph8fp449", host: "conterraops.com", address: "https://conterraops.com/pages.xml", read: "2026-12-18", pages: 42,
+  files: [{ name: "pages.xml", url: "https://conterraops.com/pages.xml", pages: 42 }], menu: { topics: 0, countries: 3, classes: 0, classify: 7, tracked: 6 },
+};
+
+function SitemapPage({ site, opening }: { site: Site; opening: State }) {
+  const [state, setState] = useState<State>(opening);
+  const [typed, setTyped] = useState(opening === "found" ? site.address : opening === "wrong" ? `https://${site.host}/site-map` : "");
+  const base = `${APP}/app/settings/websites/${site.id}`;
+  // In Play: an address ending in .xml on the website itself is found, and anything else isn't a sitemap.
+  const check = () => setState(new RegExp(`^https://(www\\.)?${site.host.replace(/\./g, "\\.")}/.+\\.xml$`).test(typed.trim()) ? "found" : "wrong");
+  const asking = state === "missing" || state === "wrong";
+  const menu = [
+    { id: "website", label: "This website", items: [
+      { id: "names", label: "Names and business", href: base },
+      { id: "topics", label: "Key topics", href: `${base}/topics`, count: String(site.menu.topics) },
+      { id: "countries", label: "Countries", href: `${base}/countries`, count: String(site.menu.countries) },
+      { id: "collection", label: "Collection", href: `${base}/collection` },
+    ] },
+    { id: "pages", label: "Its pages", items: [
+      { id: "sitemap", label: "Sitemap", href: "#sitemap", count: state === "found" ? fmt(site.pages) : state === "none" ? "None" : "Not found" },
+      { id: "classifications", label: "Classifications", href: `${base}/classifications`, count: String(site.menu.classes) },
+      { id: "classify", label: "Classify pages", href: `${base}/classify`, count: fmt(site.menu.classify) },
+    ] },
+    // Only while the company has Visibility and Generative Search, as today.
+    ...(site.menu.tracked === null ? [] : [{ id: "tracked", label: "What's tracked", items: [
+      { id: "searches", label: "Tracked keywords", href: `${base}/tracked-searches`, count: "0" },
+      { id: "websites", label: "Tracked websites", href: `${base}/tracked-websites`, count: String(site.menu.tracked) },
+      { id: "questions", label: "Tracked AI searches", href: `${base}/tracked-questions`, count: "0" },
+    ] }]),
+  ];
+  return (
+    <Shell section="settings" host={site.host}>
+      <div className="flex flex-col gap-6 pt-8">
+        <DetailHeader layout="compact" back={{ label: "Your websites", href: `${APP}/app/settings/websites` }} icon={<SiteMark host={site.host} iconUrl={null} owned />} title={site.host} />
+        <div className="grid grid-cols-1 gap-8 xl:grid-cols-[240px_minmax(0,1fr)]">
+          <aside className="xl:self-start"><SectionMenu label={`${site.host}'s settings`} groups={menu} currentId="sitemap" openAtFirst={["website", "pages", "tracked"]} /></aside>
+          <section id="sitemap" className="flex min-w-0 flex-col gap-6">
+            <PageHeader icon={<ListTree className="h-5 w-5 text-brand" />} title="Sitemap" description="The file that lists your website's pages, and when each one last changed." />
+            {asking ? <Notice tone="warning">No sitemap was found for {site.host}. Add the sitemap&apos;s address, or say you don&apos;t have one.</Notice> : null}
+            {state === "none" ? (
+              <SettingsCard title="Your sitemap">
+                <StatusLabel tone="neutral">No sitemap</StatusLabel>
+                <FieldHint>Without a sitemap, your pages have no dates. Your next collection looks for one again.</FieldHint>
+                <div className="flex justify-end"><Button variant="outline" onClick={() => setState("missing")}>Add an address</Button></div>
+              </SettingsCard>
+            ) : (
+              <SettingsCard title="Your sitemap">
+                {state === "found" ? (
+                  <div className="flex flex-wrap items-center gap-3 pb-2">
+                    <StatusLabel tone="success">Found</StatusLabel>
+                    <span className="text-[13px] text-secondary">{fmt(site.pages)} pages, read on {inWords(site.read)}</span>
+                  </div>
+                ) : null}
+                <Field
+                  label="Sitemap address"
+                  value={typed}
+                  placeholder={`https://${site.host}/sitemap.xml`}
+                  onChange={(event) => { setTyped(event.target.value); if (state === "wrong") setState("missing"); }}
+                  hint={state === "found" ? "Change it if your pages are listed somewhere else." : `It's on ${site.host}, and often ends in sitemap.xml.`}
+                  error={state === "wrong" ? "There's no sitemap at that address. Check it and try again." : undefined}
+                />
+                <div className="flex justify-end gap-3 pt-2">
+                  {asking ? <Button variant="outline" onClick={() => setState("none")}>We don&apos;t have one</Button> : null}
+                  <Button variant="brand" disabled={typed.trim() === "" || (state === "found" && typed === site.address)} onClick={check}>Check this address</Button>
+                </div>
+              </SettingsCard>
+            )}
+            {state === "found" ? (
+              <SettingsCard title="Sitemap files">
+                <CompactList
+                  rows={site.files}
+                  rowKey={(file) => file.url}
+                  empty={null}
+                  columns={[
+                    { key: "file", cell: (file) => <a href={file.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[13px] text-foreground hover:underline">{file.name}<ArrowUpRight className="h-3.5 w-3.5 text-muted" aria-hidden="true" /></a> },
+                    { key: "state", cell: (file) => file.pages === null ? <StatusLabel tone="warning">Too big to read</StatusLabel> : file.cut ? <StatusLabel tone="warning">Only {fmt(file.pages)} pages read</StatusLabel> : <StatusLabel tone="success">Read</StatusLabel> },
+                    { key: "pages", align: "right", className: "w-40", cell: (file) => file.pages === null ? <span className="text-[12px] text-muted">–</span> : <a href={`${base}/classify`} title="See these pages" className="font-mono text-[12px] text-foreground hover:underline">{fmt(file.pages)}</a> },
+                  ]}
+                />
+              </SettingsCard>
+            ) : null}
+          </section>
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Insights → Freshness
+
+type Measure = "pages" | "clicks" | "imps";
+const MEASURES: Record<Measure, string> = { pages: "Pages", clicks: "Clicks", imps: "Impressions" };
+type Fresh = { id: string; host: string; rows: PageRow[] };
+const total = (rows: readonly PageRow[], figure: "clicks" | "was" | "imps" | "longTail" | "longWas") => rows.reduce((sum, row) => sum + row[figure], 0);
+const FRESH: Record<"ronins" | "handles" | "conterra", Fresh> = {
+  ronins: { id: RONINS_ID, host: "ronins.co.uk", rows: rowsOf("ronins") },
+  handles: { id: HANDLES_ID, host: "morehandles.co.uk", rows: rowsOf("handles") },
+  conterra: { id: "gs7h24sccnff1t3ft5k2jwggph8fp449", host: "conterraops.com", rows: rowsOf("conterra") },
+};
+const isOld = (band: string) => band === "2y" || band === "old";
+type Sort = "page" | "changed" | "clicks" | "move" | "imps" | "longTail";
+const NARROW = "w-px whitespace-nowrap";
+const mono = (value: string) => <span className="font-mono text-[12px]">{value}</span>;
+
+function FreshnessPage({ site }: { site: Fresh }) {
+  const { dated, bands } = useMemo(() => {
+    const held = new Map<string, PageRow[]>();
+    for (const row of site.rows) {
+      const band = held.get(row.band);
+      if (band) band.push(row); else held.set(row.band, [row]);
+    }
+    return { dated: site.rows.some((row) => row.changed !== null), bands: held };
+  }, [site]);
+  const of = (...keys: Band[]) => keys.flatMap((key) => bands.get(key) ?? []);
+  const old = of("2y", "old");
+  // Every age, a nought too, so a gap is seen. All at once and No date only where a website has them.
+  const offered = BANDS.filter((band) => bands.has(band.key) || (dated && band.key !== "bulk" && band.key !== "none"));
+  const every = offered.map((band) => band.key as string);
+  const [measure, setMeasure] = useState<Measure>("pages");
+  const [ticked, setTicked] = useState<string[]>(every);
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<{ key: Sort; direction: "asc" | "desc" }>(dated ? { key: "changed", direction: "asc" } : { key: "clicks", direction: "desc" });
+  const onSort = (key: string) => setSort((was) => (was.key === key ? { key: was.key, direction: was.direction === "asc" ? "desc" : "asc" } : { key: key as Sort, direction: key === "page" || key === "changed" ? "asc" : "desc" }));
+  const rows = site.rows
+    .filter((row) => ticked.includes(row.band) && row.page.includes(search.trim().toLowerCase()))
+    .sort((left, right) => {
+      const [a, z] = [left[sort.key], right[sort.key]];
+      // No date comes last either way. Pages level on the heading are listed by their impressions.
+      if (a === null || z === null) return a === z ? right.imps - left.imps : a === null ? 1 : -1;
+      return (a < z ? -1 : a > z ? 1 : 0) * (sort.direction === "asc" ? 1 : -1) || right.imps - left.imps;
+    });
+  const pager = useSitePager(rows);
+  const footer = pager.footer;
+  const opens = (page: string) => `${APP}/app/insights/${site.id}/pages/page?key=${encodeURIComponent(page.length > 1 ? page.replace(/\/+$/, "") : page)}`;
+  // A box ticks the table to the pages behind its number.
+  const pick = (event: MouseEvent) => {
+    const box = (event.target as HTMLElement).closest<HTMLElement>('[data-part="figure"]');
+    if (!box || (event.target as HTMLElement).closest("[data-figure-info]")) return;
+    const pressed = ["old", "clicks", "longTail", "lately"][[...(box.parentElement?.children ?? [])].indexOf(box)];
+    setTicked(pressed === "lately" ? ["3m"] : ["2y", "old"]);
+    setSort(pressed === "old" ? { key: "changed", direction: "asc" } : pressed === "longTail" ? { key: "longTail", direction: "desc" } : { key: "clicks", direction: "desc" });
+  };
+  const bulkDays = new Set(of("bulk").map((row) => row.changed)).size;
+  const data = offered.map((band) => ({ label: band.label, band: band.key, [measure]: measure === "pages" ? of(band.key).length : total(of(band.key), measure) }));
+  const heading = (words: string, hover: string) => <span title={hover}>{words}</span>;
+  const columns: DataTableColumn<PageRow>[] = [
+    { key: "page", header: "Page", sortable: true, className: "w-full max-w-0 min-w-[160px]", cell: (row) => <PageLinkCell href={opens(row.page)} page={row.page} /> },
+    { key: "changed", header: heading("Last changed", "The date in your sitemap"), sortable: true, align: "right", className: NARROW, cell: (row) => row.changed ? mono(short(row.changed)) : <span className="text-[12px] text-muted">No date</span> },
+    { key: "clicks", header: heading("Clicks", "Clicks from Google in these dates"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.clicks)) },
+    { key: "move", header: heading("Up or down", "Clicks, up or down since the same days last month"), sortable: true, align: "right", className: NARROW, cell: (row) => <Change by={row.move} /> },
+    { key: "imps", header: <ImpsHeading />, sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.imps)) },
+    { key: "longTail", header: heading("Long-tail", "Clicks from searches of 5 words or more that Google names"), sortable: true, align: "right", className: NARROW, cell: (row) => mono(fmt(row.longTail)) },
+  ];
+  const moved = ([now, then]: [number, number]) => <ChangeLine by={now - then} against={`There were ${then === 0 ? "none" : fmt(then)} in the same days last month.`}>{now === then ? "No change" : `${now > then ? "▲" : "▼"} ${fmt(Math.abs(now - then))} ${now > then ? "more" : "fewer"}`}</ChangeLine>;
+  return (
+    <Shell section="insights" host={site.host}>
+      <SeesStandIn section="insights" />
+      <div className="flex flex-col gap-9 pb-8 pt-8">
+        <PageHeader icon={<History className="h-6 w-6 text-brand" />} title="Freshness" description={`When each page on ${site.host} last changed, and which old ones people still find on Google.`} action={<DatesMenu value={{ period: "thisMonth" }} newest="2026-12-16" custom={false} onChange={noop} />} divider />
+        {dated ? null : <Notice tone="warning">No sitemap was found for {site.host}, so its pages have no dates. Add the sitemap&apos;s address in Settings, under Your websites.</Notice>}
+        {dated ? (
+          <>
+            <div onClickCapture={pick}>
+              <FigureRow columns={4}>
+                <Figure label="Over a year old" value={fmt(old.length)} about={`Pages that haven't changed in a year or more, out of the ${fmt(site.rows.length - of("none").length)} with a date.`} href="#pages" />
+                <Figure label="Old page clicks" value={fmt(total(old, "clicks"))} detail={moved([total(old, "clicks"), total(old, "was")])} about={`Clicks from Google to pages over a year old, out of ${fmt(total(site.rows, "clicks"))}.`} href="#pages" />
+                <Figure label="Old page long-tail" value={fmt(total(old, "longTail"))} detail={moved([total(old, "longTail"), total(old, "longWas")])} about="Clicks to pages over a year old, from searches of 5 words or more that Google names." href="#pages" />
+                <Figure label="Changed lately" value={fmt(of("3m").length)} about={`Pages that changed in the last 3 months${bulkDays > 0 ? ", leaving out any under All at once" : ""}.`} href="#pages" />
+              </FigureRow>
+            </div>
+            <SiteChartCard
+              title={`${MEASURES[measure]} by when they last changed`.replace(/^(Clicks|Impressions) by when they/, "$1 by when the page")}
+              hint={bulkDays > 0 ? `Orange bars are pages over a year old. All at once is ${fmt(of("bulk").length)} pages that share just ${bulkDays} dates.` : "Orange bars are pages over a year old."}
+              exportName={`${site.host}-freshness`}
+              csv={() => ""}
+              enoughData
+              dated={false}
+              controls={<ExplorerToolbar controls={[{ kind: "select", key: "show", label: "Show", value: measure, options: (Object.keys(MEASURES) as Measure[]).map((key) => ({ value: key, label: MEASURES[key] })), onChange: (next: string) => setMeasure(next as Measure) }]} />}
+            >
+              <SiteBarChart data={data} height={280} named keyless zeros series={[{ key: measure, name: MEASURES[measure], colour: CHART_SERIES_SLATE }]} labels={(value) => fmt(value)} highlight={{ colour: CHART_SERIES_ORANGE, rows: (row) => isOld(String(row.band)) }} />
+            </SiteChartCard>
+          </>
+        ) : null}
+        <div id="pages">
+          <DataTable
+            rows={pager.pageRows}
+            rowKey={(row) => row.page}
+            onRowClick={(row) => window.open(opens(row.page), "_blank")}
+            search={{ value: search, onChange: setSearch, placeholder: "Search pages…" }}
+            filters={<TickSelect label="Last changed" choices={offered.map((band) => ({ key: band.key, label: band.label }))} ticked={ticked} onChange={setTicked} everyWord="Any time" />}
+            cardHeader={<TableBar footer={footer} noun="pages" title="Pages" actions={<DownloadButton label="Download" onClick={noop} />} />}
+            empty={{ icon: <Globe className="h-8 w-8 text-muted/30" />, label: "No page matches that." }}
+            footer={footer}
+            sort={{ key: sort.key, direction: sort.direction, onSort }}
+            columns={columns}
+          />
+        </div>
+      </div>
+    </Shell>
+  );
+}
+
+const SETTINGS_PATH = (id: string) => `/app/settings/websites/${id}/sitemap`;
+const VIEWS: Record<string, { path: string; draw: () => ReactNode }> = {
+  found: { path: SETTINGS_PATH(HANDLES_ID), draw: () => <SitemapPage site={MORE_HANDLES} opening="found" /> },
+  missing: { path: SETTINGS_PATH(FRESH.conterra.id), draw: () => <SitemapPage site={CONTERRA_SITE} opening="missing" /> },
+  wrong: { path: SETTINGS_PATH(FRESH.conterra.id), draw: () => <SitemapPage site={CONTERRA_SITE} opening="wrong" /> },
+  none: { path: SETTINGS_PATH(FRESH.conterra.id), draw: () => <SitemapPage site={CONTERRA_SITE} opening="none" /> },
+  fresh: { path: `/app/insights/${RONINS_ID}/freshness`, draw: () => <FreshnessPage site={FRESH.ronins} /> },
+  bulk: { path: `/app/insights/${HANDLES_ID}/freshness`, draw: () => <FreshnessPage site={FRESH.handles} /> },
+  nodates: { path: "/app/insights/gs7h24sccnff1t3ft5k2jwggph8fp449/freshness", draw: () => <FreshnessPage site={FRESH.conterra} /> },
+};
+
+/** Freshness isn't in the app's menu yet: the board adds it after Cannibalisation, with the app's own menu item. */
+function mount(element: HTMLElement, view = "fresh") {
+  const chosen = VIEWS[view] ?? VIEWS.fresh;
+  window.__HK_PATH = chosen.path;
+  const root = createRoot(element);
+  root.render(chosen.draw());
+  const extra = document.createElement("div");
+  const added = createRoot(extra);
+  added.render(<SubNavItem label="Freshness" href="#freshness" isActive onClick={noop} />);
+  const timer = window.setTimeout(() => {
+    const last = [...element.querySelectorAll<HTMLElement>("[data-hk-nav] a")].find((link) => link.textContent?.trim() === "Cannibalisation");
+    if (chosen.path.includes("/insights/") && last?.parentElement) last.insertAdjacentElement("afterend", extra);
+  }, 300);
+  return () => { window.clearTimeout(timer); added.unmount(); root.unmount(); };
+}
+declare global { interface Window { HakkenBoards?: { mount: typeof mount } } }
+window.HakkenBoards = { mount };
+
+// A board asks nothing outside itself.
+const appFetch = window.fetch.bind(window);
+window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+  return /^https?:\/\//.test(url) && !url.startsWith(window.location.origin) ? Promise.reject(new Error("Off on a board")) : appFetch(input, init);
+};

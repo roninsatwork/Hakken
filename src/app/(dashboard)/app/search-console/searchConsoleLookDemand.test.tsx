@@ -113,11 +113,11 @@ describe("Demand by Classification, Way 2", () => {
     expect(await screen.findByRole("heading", { name: "Classifications" })).toBeInTheDocument();
     expect(screen.getByText("How often Google showed each of your Classifications, and the clicks they got.")).toBeInTheDocument();
     expect(within(box("Clicks")).getByText("7,124")).toBeInTheDocument();
-    expect(within(box("Clicks")).getByText("▼ 5% fewer than July")).toBeInTheDocument();
-    expect(within(box("Impressions")).getByText("▲ 3% more than July")).toBeInTheDocument();
-    expect(within(box("Click-through rate")).getByText("▼ 0.1 points lower than July")).toBeInTheDocument();
+    expect(within(box("Clicks")).getByText("▼ 5% fewer")).toBeInTheDocument();
+    expect(within(box("Impressions")).getByText("▲ 3% more")).toBeInTheDocument();
+    expect(within(box("CTR")).getByText("▼ 0.1 points lower")).toBeInTheDocument();
     expect(within(box("Average position")).getByText("12.2")).toBeInTheDocument();
-    expect(within(box("Average position")).getByText("▼ 0.5 places worse than July")).toBeInTheDocument();
+    expect(within(box("Average position")).getByText("▼ 0.5 places worse")).toBeInTheDocument();
     // The main country's kept pages: read for the dates on screen, nothing asked of Google.
     expect(demandAsks.at(-1)).toEqual({ siteId: "site_1", from: "2026-08-01", to: "2026-08-31", period: "lastMonth" });
     expect(liveAsks).toEqual([]);
@@ -142,7 +142,7 @@ describe("Demand by Classification, Way 2", () => {
   it("the table is lean: Category and five figures, one line a row, opening Pages for each Classification", async () => {
     render(<SearchConsoleDemandPage />);
     const table = await screen.findByRole("table");
-    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent?.trim())).toEqual(["Category", "Shown", "Up or down", "Clicks", "Up or down", "Pages"]);
+    expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent?.trim())).toEqual(["Category", "ImpsImpressions", "Up or down", "Clicks", "Up or down", "Pages"]);
     expect(within(table).getByText("Category")).toHaveAttribute("title", "Classification");
     expect(screen.getByText("13 classifications")).toBeInTheDocument();
     // The most impressions first, a move that didn't move said so.

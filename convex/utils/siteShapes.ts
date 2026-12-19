@@ -161,8 +161,16 @@ export const listEngineValidator = v.object({
   engine: aiEngineValidator,
   asked: v.number(),
   lastDay: v.string(),
-  named: v.array(v.object({ websiteId: v.id("websites"), times: v.number() })),
+  /**
+   * `times` every answer kept that named the website; `latest` the questions whose newest answer named it. The same
+   * questions are asked again each check, so adding up every answer counts one question many times (Anthony,
+   * 17 December 2026, on the Dashboard's AI squares: "This is garbage as constantsly search the same terms - we need to
+   * only follow that latest dates"). Absent on a summary written before then.
+   */
+  named: v.array(v.object({ websiteId: v.id("websites"), times: v.number(), latest: v.optional(v.number()) })),
   newestNamed: v.array(v.id("websites")),
+  /** The list's questions this engine has answered: the most `latest` can be. Absent on a summary written before 17 December 2026. */
+  answered: v.optional(v.number()),
 });
 export type ListEngine = Infer<typeof listEngineValidator>;
 

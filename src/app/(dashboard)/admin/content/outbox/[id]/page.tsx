@@ -13,6 +13,7 @@ import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { SettingRow, SettingsCard } from "@/src/ui/components/screens/SettingsCard";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { OUTBOX_STATUS_TONES } from "../outboxStatus";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 const BASE = "/admin/content/outbox";
 
@@ -35,7 +36,7 @@ export default function OutboxMessagePage() {
     return (
       <div className="flex flex-col gap-5" aria-busy="true">
         <DetailHeader back={back} icon={<Mail className="h-6 w-6 text-brand" />} title={t("title")} />
-        <div className="h-64 animate-pulse rounded-2xl bg-sidebar/30" />
+        <LoadingBlock className="h-64" />
       </div>
     );
   }
@@ -101,7 +102,7 @@ export default function OutboxMessagePage() {
             title={t("previewTitle")}
             sandbox=""
             srcDoc={message.preview.html}
-            className="h-[720px] w-full rounded-[12px] border border-border-dim bg-background"
+            className="h-[720px] w-full border border-line bg-background"
           />
         )}
       </SettingsCard>

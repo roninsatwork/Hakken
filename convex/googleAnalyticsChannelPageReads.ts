@@ -7,7 +7,7 @@ import { keptCountry } from "./googleAnalyticsCountries";
 import { readChannelPoints } from "./googleAnalyticsHistory";
 import { periodRange } from "./googleAnalyticsJobs";
 import { EVERY_DEVICE, splitChannelKey, type ListRow } from "./googleAnalyticsLists";
-import { SHOP_STEPS_ONLY, addInto, blank, connectionOf, conversionsOf, countedOf, readSlot, shopStepsOf, type Counted } from "./googleAnalyticsRows";
+import { SHOP_STEPS_ONLY, addInto, blank, connectionOf, conversionsOf, countedOf, eventUnits, readSlot, shopStepsOf, type Counted } from "./googleAnalyticsRows";
 import { analyticsPeriodValidator, type AnalyticsPeriod } from "./googleAnalyticsSchema";
 import { requireMySite, type SiteReader } from "./siteAccess";
 import { moduleQuery } from "./tenantFunctions";
@@ -82,28 +82,33 @@ export async function readChannelsEachDay(ctx: SiteReader, args: Args) {
   if (!held) return { ...none, live: true };
   const keyEvents = connection.events ?? [];
   const names = keyEvents.map((event) => event.eventName);
-  const timesOf = (row: ListRow, event: string) => row.eventTimes?.get(event) ?? row.counts.get(event) ?? 0;
+  const unitsOf = eventUnits(connection);
   const points = held.map((point) => {
     const channels = new Map<string, { visits: number; times: number[] }>();
     for (const row of point.rows) {
       const channel = displayOf(row.key);
       const own = channels.get(channel) ?? { visits: 0, times: names.map(() => 0) };
       own.visits += row.visits;
-      names.forEach((event, at) => (own.times[at] += timesOf(row, event)));
+      names.forEach((event, at) => (own.times[at] += unitsOf(row, event).times));
       channels.set(channel, own);
     }
     return { day: point.start, ...(point.end !== point.start ? { lastDay: point.end } : {}), channels };
   });
   const visitsOf = new Map<string, number>();
+  const timesIn = new Map<string, Map<string, number>>();
   const eventTotals = new Map<string, number>(names.map((event) => [event, 0]));
   for (const point of points) {
     for (const [channel, own] of point.channels) {
       visitsOf.set(channel, (visitsOf.get(channel) ?? 0) + own.visits);
-      names.forEach((event, at) => eventTotals.set(event, (eventTotals.get(event) ?? 0) + own.times[at]));
+      const times = timesIn.get(channel) ?? timesIn.set(channel, new Map()).get(channel)!;
+      names.forEach((event, at) => {
+        eventTotals.set(event, (eventTotals.get(event) ?? 0) + own.times[at]);
+        times.set(event, (times.get(event) ?? 0) + own.times[at]);
+      });
     }
   }
   const channels = [...visitsOf.entries()].filter(([, visits]) => visits > 0).sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0])).map(([channel]) => channel);
-  const chosen = chosenActions(eventTotals, Math.max(1, names.length), SENT_TWICE_FROM);
+  const chosen = chosenActions([...timesIn.values()], Math.max(1, names.length), SENT_TWICE_FROM);
   const totalBefore = await readSlot(ctx, holdId, slotKey("total", args.period, "BEFORE", "", country));
   const range = totalBefore ?? periodRange(args.period, "BEFORE", connection.newestDay);
   const heldBefore = range ? await readChannelPoints(ctx, connection, args.device, range.from, range.to, country) : null;
@@ -244,7 +249,7 @@ async function squaresByKind(ctx: SiteReader, hold: Doc<"companyWebsites">, peri
   const before = await readSpan("BEFORE");
   const kindVisits = new Map<string, number>();
   for (const byKind of now.cells.values()) for (const [kind, figures] of byKind) kindVisits.set(kind, (kindVisits.get(kind) ?? 0) + figures.visits);
-  // The busiest Classifications a column each, Not sorted yet among them, No page recorded last, the rest as Other groups.
+  // The busiest Classifications a column each, Unclassified among them, No page recorded last, the rest as Other groups.
   const ranked = [...kindVisits.entries()].filter(([kind]) => kind !== NO_PAGE_KIND).sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0])).map(([kind]) => kind);
   const named = ranked.slice(0, SQUARE_KINDS);
   const folded = ranked.slice(SQUARE_KINDS);

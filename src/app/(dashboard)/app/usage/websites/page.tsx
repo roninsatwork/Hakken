@@ -63,7 +63,8 @@ export default function UsageByWebsitePage() {
           >
             <FigureRow>
               <Figure
-                label={words.t("figures.creditsThisMonth")}
+                label={words.t("figures.creditsThisMonthShort")}
+                about={words.t("figures.creditsThisMonth")}
                 value={summary ? words.number(credits) : "…"}
                 detail={summary ? (counting > 0
                   ? words.t("figures.includesCounting", { counting: words.number(counting) })

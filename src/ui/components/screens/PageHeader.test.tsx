@@ -10,7 +10,7 @@ import { DetailHeader, PageHeader, PagePrimaryAction } from "./PageHeader";
  * components stopped drawing it, every screen would lose its line at once and
  * the only thing standing between the app and that is this assertion.
  */
-const HEADER_RULE = ["border-b", "border-border-dim", "pb-6"];
+const HEADER_RULE = ["border-b", "border-line", "pb-6"];
 
 // The title shares a row with the eye (HakkenSeesEye), so the header block is the part around them.
 function headerBlockOf(heading: HTMLElement) {

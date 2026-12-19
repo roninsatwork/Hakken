@@ -75,7 +75,7 @@ export function ListForm({
                 {websites ? (
                   <div className="flex flex-col gap-1.5">
                     <FieldLabel htmlFor="kr-list-site">{t("measuredAgainst")}</FieldLabel>
-                    <Select id="kr-list-site" value={siteId} onChange={setSiteId} className="w-full" selectClassName="h-[46px] rounded-[12px] text-[14px]">
+                    <Select id="kr-list-site" value={siteId} onChange={setSiteId} className="w-full" selectClassName="h-[46px] text-[14px]">
                       {websites.map((website) => <option key={website.siteId} value={website.siteId}>{website.host}</option>)}
                       <option value="">{t("noWebsite")}</option>
                     </Select>

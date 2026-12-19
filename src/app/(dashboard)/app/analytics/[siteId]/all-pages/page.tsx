@@ -9,9 +9,8 @@ import { PAGE_MOVES, type PageMove } from "@/convex/utils/pageMoves";
 import { allPagesEyeData, EYE_MOVERS } from "@/convex/utils/sees/eyeData/googleAnalyticsAllPages";
 import { viewsCountedDifferently } from "@/convex/utils/viewsCounted";
 import { Notice } from "@/src/ui/components/screens/Notice";
-import { Select } from "@/src/ui/components/screens/Select";
-import { formatNumber } from "../../../sites/_components/siteFormat";
-import { useSiteParam } from "../../../sites/_components/useSiteParam";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
+import { useTickFilter } from "../../../sites/_components/useSiteParam";
 import { AnalyticsListScreen, type ListPageAnswer } from "../../_components/AnalyticsListScreen";
 import { AnalyticsSees } from "../../_components/AnalyticsSees";
 import { AllPagesBoxes, ClassificationSelect, PagesLinesCard, PagesMapCard, useClassificationChoice, type ClassificationChoice } from "../../_components/AllPagesParts";
@@ -19,7 +18,7 @@ import { useAnalyticsArgs, useAnalyticsHref, useAnalyticsStatus, usePageHref } f
 import { useEyeNames, useWebsiteForEye } from "../../_components/useEyeFigures";
 import { formatPerVisit, pathOf } from "../../_components/analyticsFormat";
 
-const MOVES: readonly (PageMove | "all")[] = ["all", ...PAGE_MOVES];
+const MOVES: readonly PageMove[] = PAGE_MOVES;
 
 /**
  * All pages, as Way 6 (docs/plans/active/all-pages-way-6-plan-2026-11-04.md; board "Way 6" on the canvas "Hakken — All
@@ -33,7 +32,8 @@ export default function AnalyticsAllPagesPage() {
   const status = useAnalyticsStatus();
   const pageHref = usePageHref();
   const currency = status?.connection?.currency ?? null;
-  const [move, setMove] = useSiteParam<PageMove | "all">("move", "all", MOVES);
+  const moves = useTickFilter<PageMove>("move", MOVES, { fixed: true });
+  const onlyMove = moves.picked?.length === 1 ? moves.picked[0] : null;
   const choice = useClassificationChoice();
   return (
     <AnalyticsListScreen
@@ -48,28 +48,26 @@ export default function AnalyticsAllPagesPage() {
         </>
       )}
       list="page"
-      move={move}
+      move={moves.picked}
       plot
       group={choice.group}
       leaveOut={choice.leaveOut}
-      filters={(answer) => (
+      filters={() => (
         <>
-          <ClassificationSelect choice={choice} />
-          <Select
-            aria-label={tt("moves.label")}
-            value={move}
-            onChange={(next) => setMove(next as PageMove | "all")}
-            chip={{ label: tt("moves.label"), choice: tt(`moves.${move}`, { count: answer?.moves ? formatNumber(answer.moves[move]) : "…" }), changed: false }}
-          >
-            {MOVES.map((one) => <option key={one} value={one}>{tt(`moves.${one}`, { count: answer?.moves ? formatNumber(answer.moves[one]) : "…" })}</option>)}
-          </Select>
+          <ClassificationSelect choice={choice} align="start" />
+          {/* No count in a filter (Anthony, 26 November 2026); the footer says how many. */}
+          <TickSelect align="end" label={tt("moves.label")} everyWord={tt("moves.all")} choices={MOVES.map((one) => ({ key: one, label: tt(`moves.${one}`) }))} ticked={moves.ticked} onChange={moves.set} changed={false} />
         </>
       )}
       noun="pages"
+      barTitle={t("tableTitle")}
+      barDescription={t("tableDescription")}
       opening="views"
       searchPlaceholder={t("findPage")}
       rowHref={(row) => (row.key.startsWith("~") ? pageHref(row.key) : null)}
-      emptyLabel={move === "all" ? t("empty") : t(`emptyMoves.${move}`)}
+      // A move is against the Compare with dates, so the empty words name them (the fresh reader, 17 December 2026).
+      // Without earlier dates every viewed page counts as The same, so that list is empty only when no page was viewed.
+      emptyLabel={(before) => (onlyMove === null ? t("empty") : onlyMove === "none" ? t("emptyMoves.none") : before ? t(`emptyMoves.${onlyMove}`, { before }) : onlyMove === "static" ? t("empty") : t("emptyMoves.noCompare"))}
     />
   );
 }

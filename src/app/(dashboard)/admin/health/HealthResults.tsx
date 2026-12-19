@@ -3,12 +3,16 @@
 import Link from "next/link";
 import type { ComponentType } from "react";
 import { useTranslations } from "next-intl";
-import { AlertTriangle, ArrowRight, CircleCheck } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { DataTableColumn } from "@/src/ui/components/screens/DataTable";
 import { TABLE_PAGE_SIZE, paginateItems } from "@/src/ui/components/screens/pagination";
 import { formatDateTime } from "@/src/lib/dates";
-import { cn } from "@/src/ui/lib/utils";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { CompactList } from "@/src/ui/components/screens/CompactList";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { toneForStatus } from "@/src/ui/components/screens/statusTone";
 
 type HealthExample = {
   id?: string;
@@ -174,52 +178,53 @@ export function HealthAttention({
 
   return (
     <>
-      <div
-        className={cn(
-          "flex items-center gap-3 rounded-[10px] border px-4 py-3",
-          isHealthy
-            ? "border-[#10b981]/20 bg-[#10b981]/10"
-            : "border-[#f59e0b]/20 bg-[#f59e0b]/10",
-        )}
-      >
-        {isHealthy
-          ? <CircleCheck className="h-[18px] w-[18px] shrink-0 text-[#10b981]" />
-          : <AlertTriangle className="h-[18px] w-[18px] shrink-0 text-[#f59e0b]" />}
-        <span className={cn("text-[15px] font-semibold", isHealthy ? "text-[#10b981]" : "text-[#f59e0b]")}>
-          {isHealthy
-            ? t("statusHealthy")
-            : t("statusAttention", { count: attention.length })}
-        </span>
-        {health.checkedAt ? (
-          <span className={cn("text-[14px]", isHealthy ? "text-[#10b981]" : "text-[#f59e0b]")}>
-            {t("checkedAt", { date: formatDateTime(health.checkedAt) })}
+      {/* All well or something to look at, as the Admin Dashboard says it (docs/design-system/components/NoticeTones). */}
+      <Notice tone={isHealthy ? "done" : "warning"}>
+        <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <span className="font-semibold">
+            {isHealthy
+              ? t("statusHealthy")
+              : t("statusAttention", { count: attention.length })}
           </span>
-        ) : null}
-      </div>
+          {health.checkedAt ? (
+            <span className="text-secondary">
+              {t("checkedAt", { date: formatDateTime(health.checkedAt) })}
+            </span>
+          ) : null}
+        </span>
+      </Notice>
 
       {attention.length > 0 ? (
-        <div className="flex flex-col gap-2">
-          <h2 className="text-[13px] font-semibold text-foreground">{t("fixFirst")}</h2>
-          {attention.map((item) => (
-            <Link
-              key={item.key}
-              href={item.href}
-              className="flex items-start gap-3 rounded-[10px] border border-border-dim bg-card px-4 py-3 transition-colors hover:border-brand/40"
-            >
-              <AlertTriangle className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#f59e0b]" />
-              <div className="min-w-0 flex-1">
-                <div className="text-[14px] font-semibold text-foreground">{t(item.labelKey)}</div>
-                <div className="mt-0.5 text-[13px] text-secondary">
-                  {t("inLastDays", { count: item.count })}
+        <CompactList
+          framed
+          rows={attention}
+          rowKey={(item) => item.key}
+          empty={null}
+          rowLink={{ href: (item) => item.href, label: (item) => t(item.labelKey) }}
+          columns={[
+            {
+              key: "what",
+              header: t("fixFirst"),
+              cell: (item) => (
+                <div className="flex items-start gap-3">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[13px] font-medium text-foreground">{t(item.labelKey)}</div>
+                    <div className="mt-0.5 text-[12px] text-secondary">
+                      {t("inLastDays", { count: item.count })}
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <span className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[13px] text-brand">
-                {t(item.actionKey)}
-                <ArrowRight className="h-3.5 w-3.5" />
-              </span>
-            </Link>
-          ))}
-        </div>
+              ),
+            },
+            {
+              key: "action",
+              align: "right",
+              className: "whitespace-nowrap",
+              cell: (item) => <span className="text-[13px] text-secondary">{t(item.actionKey)}</span>,
+            },
+          ]}
+        />
       ) : null}
     </>
   );
@@ -250,14 +255,13 @@ export function RunObservatoryResults({
 
   return (
     <section className="flex flex-col gap-3">
-      <div>
-        <h2 className="text-[15px] font-semibold text-foreground">{t("lastDaysTitle")}</h2>
-        <p className="mt-1 text-[13px] leading-relaxed text-secondary">
-          {!totals || totals.runs === 0
-            ? t("noRuns")
-            : t("runsSummary", { runs: totals.runs, failed: totals.failedRuns, spend: formatSpend(totals.costUsd), duration: formatDuration(totals.averageLatencyMs) })}
-        </p>
-      </div>
+      <SectionBar
+        number={1}
+        title={t("lastDaysTitle")}
+        description={!totals || totals.runs === 0
+          ? t("noRuns")
+          : t("runsSummary", { runs: totals.runs, failed: totals.failedRuns, spend: formatSpend(totals.costUsd), duration: formatDuration(totals.averageLatencyMs) })}
+      />
 
       <TableComponent
         rows={paged.items}
@@ -282,7 +286,7 @@ export function RunObservatoryResults({
                   {run.objective}
                 </Link>
                 {run.error ? (
-                  <div className="mt-0.5 line-clamp-1 text-[12px] text-rose-300">{run.error}</div>
+                  <div className="mt-0.5 line-clamp-1 text-[12px] text-destructive">{run.error}</div>
                 ) : null}
               </>
             ),
@@ -296,9 +300,9 @@ export function RunObservatoryResults({
             key: "result",
             header: t("columnResult"),
             cell: (run) => (
-              <span className={cn("text-[13px]", run.status === "FAILED" ? "text-rose-300" : "text-secondary")}>
+              <StatusLabel tone={toneForStatus(run.status)}>
                 {RUN_RESULT_LABEL_KEYS[run.status] ? t(RUN_RESULT_LABEL_KEYS[run.status]) : run.status}
-              </span>
+              </StatusLabel>
             ),
           },
           {

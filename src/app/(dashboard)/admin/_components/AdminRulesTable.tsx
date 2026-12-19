@@ -1,11 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Edit2, Power, Trash2 } from "lucide-react";
 import type { Id } from "@/convex/_generated/dataModel";
-import { RowActions, RowIconButton } from "@/src/ui/components/screens/Table";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { toneForStatus, type StatusTone } from "@/src/ui/components/screens/statusTone";
@@ -29,17 +26,12 @@ type AdminRulesTableProps = {
   pageSize: number;
   onPageChange: (page: number) => void;
   getRowHref: (rule: AdminRuleTableRow) => string;
-  getEditHref: (rule: AdminRuleTableRow) => string;
-  onToggleActive: (rule: AdminRuleTableRow) => void;
-  onDelete: (rule: AdminRuleTableRow) => void;
   labels: {
     priority: string;
     rule: string;
     status: string;
-    activate: string;
-    deactivate: string;
-    edit: string;
-    delete: string;
+    on: string;
+    off: string;
   };
 };
 
@@ -70,9 +62,6 @@ export function AdminRulesTable({
   pageSize,
   onPageChange,
   getRowHref,
-  getEditHref,
-  onToggleActive,
-  onDelete,
   labels,
 }: AdminRulesTableProps) {
   const router = useRouter();
@@ -114,38 +103,14 @@ export function AdminRulesTable({
           ),
         },
         {
+          // On or off in words. Switching it and deleting it are on the rule's own page, which the row opens: a row
+          // opens its page or carries buttons, never both (docs/design-system/components/RowActions).
           key: "status",
           header: labels.status,
           align: "right",
           className: "w-[100px]",
           cell: (rule) => (
-            <RowIconButton
-              label={rule.isActive ? labels.deactivate : labels.activate}
-              onClick={() => onToggleActive(rule)}
-            >
-              <Power className={`w-4 h-4 ${rule.isActive ? "text-warning" : "opacity-40"}`} />
-            </RowIconButton>
-          ),
-        },
-        {
-          key: "actions",
-          header: "",
-          align: "right",
-          className: "w-[100px]",
-          cell: (rule) => (
-            <RowActions>
-              <Link
-                href={getEditHref(rule)}
-                onClick={(event) => event.stopPropagation()}
-                aria-label={labels.edit}
-                className="p-2 rounded-full hover:bg-foreground/5 text-secondary hover:text-foreground transition-colors"
-              >
-                <Edit2 className="w-4 h-4" />
-              </Link>
-              <RowIconButton label={labels.delete} tone="danger" onClick={() => onDelete(rule)}>
-                <Trash2 className="w-4 h-4" />
-              </RowIconButton>
-            </RowActions>
+            <StatusLabel tone={rule.isActive ? "success" : "neutral"}>{rule.isActive ? labels.on : labels.off}</StatusLabel>
           ),
         },
       ]}

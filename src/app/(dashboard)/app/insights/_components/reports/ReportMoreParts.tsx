@@ -1,5 +1,7 @@
 "use client";
 
+import { inSentence } from "@/src/lib/inSentence";
+import { reportCount, useReportUpdates } from "./reportUpdates";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
@@ -18,12 +20,13 @@ import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
 import { ScrollPages } from "@/src/ui/components/screens/ScrollPages";
 import { Select } from "@/src/ui/components/screens/Select";
-import { Sparkline } from "@/src/ui/components/screens/Sparkline";
+import { DayBars } from "@/src/ui/components/screens/DayBars";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { useEngineLabel } from "@/src/ui/components/seo/engineLabel";
 import { formatNumber, formatShortDay } from "../../../sites/_components/siteFormat";
 import { Part, ReportChartCard, ReportList, mono, numberColumn, upOrDownColumn, type ListSpec } from "./ReportParts";
 import { NotConnected, ThanBefore, monthOf, useNotConnectedWords, useReport } from "./ReportWords";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 type RowOf<Part extends ReportRowPart> = Extract<ReportRow, { part: Part }>;
 
@@ -69,6 +72,7 @@ export function PagesUpAndDown() {
   const tt = useTranslations("insights.reports.table");
   const { body, spans, host } = useReport();
   const off = useNotConnectedWords();
+  const updatesOf = useReportUpdates();
   const [show, setShow] = useState<"up" | "down">("up");
   const moved = body.pagesMoved;
   const scTo = body.dates.searchConsoleTo ?? body.dates.to;
@@ -103,6 +107,7 @@ export function PagesUpAndDown() {
           </FigureRow>
           <ReportChartCard
             part="pages-up-and-down"
+            updates={updatesOf({ of: "searchPages", lines: lines.map((line) => line.page) }, lines.map((line, at) => reportCount(`l${at}`, shortAddress(line.page, host), `${at}:clicks`)))}
             title={t("chartTitle")}
             hint={t("chartHint")}
             enoughData={weeksHeld(moved.lines)}
@@ -132,6 +137,7 @@ export function KeywordsWonAndLost() {
   const tt = useTranslations("insights.reports.table");
   const { body, spans } = useReport();
   const off = useNotConnectedWords();
+  const updatesOf = useReportUpdates();
   const moved = body.keywordsMoved;
   const spec: ListSpec<RowOf<"keywords">> = {
     table: "keywords-won-and-lost", noun: "keywords", title: t("tableTitle"), search: t("search"),
@@ -148,7 +154,7 @@ export function KeywordsWonAndLost() {
         cell: (row) => (row.position === null ? <span className="text-[12px] text-muted">{t("notShown")}</span> : mono(row.position.toFixed(1))),
       },
       // A lost keyword's Shown is its impressions in the last 12 months (`readNewLost`), so this table says so.
-      numberColumn("shown", tt("shown"), t("shownHover", { span: spans.scSpan }), (row) => row.shown),
+      numberColumn("shown", <ImpsHeading hover={t("shownHover", { span: spans.scSpan })} />, t("shownHover", { span: spans.scSpan }), (row) => row.shown),
     ],
   };
   return (
@@ -160,7 +166,10 @@ export function KeywordsWonAndLost() {
             <Figure label={t("won")} value={formatNumber(moved.won)} href="#keywords-won-and-lost-details" />
             <Figure label={t("lost")} value={formatNumber(moved.lost)} href="#keywords-won-and-lost-details" />
           </FigureRow>
-          <ReportChartCard part="keywords-won-and-lost" title={t("chartTitle")} hint={t("chartHint")} enoughData={moved.steps.length > 0}>
+          <ReportChartCard
+            part="keywords-won-and-lost"
+            updates={updatesOf({ of: "newLost" }, [reportCount("won", t("wonSeries"), "gained"), reportCount("lost", t("lostSeries"), "lost")], { apart: true })}
+            title={t("chartTitle")} hint={t("chartHint")} enoughData={moved.steps.length > 0}>
             <SiteGainLossChart
               keyless
               netLabel={t("net")}
@@ -195,7 +204,7 @@ export function QuickWins() {
     rowKey: (row) => row.keyword,
     name: { words: tt("keyword"), hover: tt("keywordHover"), text: (row) => row.keyword },
     columns: [
-      numberColumn("shown", tt("shown"), tt("shownHover", { span: spans.scSpan }), (row) => row.shown),
+      numberColumn("shown", <ImpsHeading hover={tt("shownHover", { span: spans.scSpan })} />, tt("shownHover", { span: spans.scSpan }), (row) => row.shown),
       numberColumn("position", tt("position"), tt("positionHover"), (row) => row.position, (value) => value.toFixed(1)),
       numberColumn("clicks", tt("clicks"), tt("clicksHover", { span: spans.scSpan }), (row) => row.clicks),
     ],
@@ -209,6 +218,8 @@ export function QuickWins() {
           </FigureRow>
           <ReportChartCard
             part="quick-wins"
+            // Different keywords by each week's average position: a day's can't be added up to a week's.
+            updates={{ source: "noDays", lines: [] }}
             title={t("chartTitle")}
             hint={t("chartHint")}
             enoughData={wins.weeks.some((week) => week.near !== null || week.top3 !== null)}
@@ -235,6 +246,7 @@ export function Leads() {
   const tt = useTranslations("insights.reports.table");
   const { body, spans } = useReport();
   const off = useNotConnectedWords();
+  const updatesOf = useReportUpdates();
   const leads = body.leads;
   const keys = leads.channels.map((_, at) => `c${at}`);
   const [ticked, setTicked] = useState<string[]>(keys);
@@ -272,6 +284,7 @@ export function Leads() {
           </FigureRow>
           <ReportChartCard
             part="leads"
+            updates={updatesOf({ of: "channels", lines: series.map((line) => line.name) }, series.map((line, at) => reportCount(line.key, series.length === 1 ? inSentence(t("conversions")) : line.name, `${at}:conversions`)))}
             title={t("chartTitle")}
             hint={t("chartHint")}
             enoughData={leads.channels.length > 0}
@@ -335,7 +348,7 @@ export function AiAnswers() {
         <>
           <FigureRow columns={2}>
             <Figure
-              label={t("named")}
+              label={t("namedShort")} about={t("named")}
               value={t("namedValue", { named: formatNumber(ai.named.now), questions: formatNumber(ai.questions) })}
               detail={<ThanBefore figure={named.figure} before={t("theCheck", { month: previousMonth ?? newestMonth })} {...(named.thin === "now" ? { none: t("thin") } : !previousMonth ? { none: t("noEarlierCheck") } : named.thin ? { none: t("thinBefore", { month: previousMonth }) } : {})} />}
               href="#ai-answers-details"
@@ -504,6 +517,8 @@ export function TrackedPages() {
   const series = tracked.lines
     .map((line, at) => ({ key: `t${at}`, name: shortAddress(line.page, host), colour: SITE_SERIES_COLOURS[at % SITE_SERIES_COLOURS.length] }))
     .filter((line) => ticked.includes(line.key));
+  const updatesOf = useReportUpdates();
+  const drawnLines = tracked.lines.filter((_, at) => ticked.includes(`t${at}`));
   const title = measure === "clicks" ? t("chartTitle") : measure === "visits" ? t("chartTitleVisits") : t("chartTitleConversions");
   const hint = measure === "clicks" ? t("chartHint") : measure === "visits" ? t("chartHintVisits") : t("chartHintConversions");
   const emptyText = isAnalytics ? (body.connected.analytics ? t("analyticsNotKept") : off.analytics) : tracked.lines.length > 0 ? tt("weeksNotKept") : undefined;
@@ -515,7 +530,7 @@ export function TrackedPages() {
       numberColumn("clicks", tt("clicks"), tt("clicksHover", { span: spans.scSpan }), (row) => row.clicks),
       numberColumn("before", tt("before"), tt("clicksHover", { span: spans.scBefore }), (row) => row.before),
       upOrDownColumn(tt("upOrDown"), tt("clicksChangeHover", { before: spans.scBefore }), (row) => row.clicks, (row) => row.before),
-      numberColumn("shown", tt("shown"), tt("shownHover", { span: spans.scSpan }), (row) => row.shown),
+      numberColumn("shown", <ImpsHeading hover={tt("shownHover", { span: spans.scSpan })} />, tt("shownHover", { span: spans.scSpan }), (row) => row.shown),
     ],
   };
   return (
@@ -528,6 +543,7 @@ export function TrackedPages() {
           </FigureRow>
           <ReportChartCard
             part="tracked-pages"
+            updates={updatesOf({ of: isAnalytics ? "landingPages" : "searchPages", lines: drawnLines.map((line) => line.page) }, drawnLines.map((line, at) => reportCount(line.page, drawnLines.length === 1 ? inSentence(measure === "clicks" ? t("clicks") : t(measure)) : shortAddress(line.page, host), `${at}:${measure}`)))}
             title={title}
             hint={hint}
             enoughData={held}
@@ -561,7 +577,7 @@ const percent = (value: number | null) => (value === null ? "–" : `${Math.roun
 
 /**
  * How people read your pages, from Microsoft Clarity, as its Overview draws it (Anthony's screenshot is the spec): three
- * boxes with their small lines, then the busiest pages' shapes, with no colour key as their hover names each page.
+ * boxes with their small bars (lines until 18 December 2026), then the busiest pages' shapes, with no colour key as their hover names each page.
  */
 export function HowPeopleRead() {
   const t = useTranslations("insights.reports.reading");
@@ -597,20 +613,20 @@ export function HowPeopleRead() {
           value={formatNumber(read.visits.now)}
           detail={<ThanBefore figure={read.visits} before={spans.before} />}
           href="#how-people-read-details"
-          foot={<Sparkline values={read.byDay.map((day) => day.visits)} colour={CHART_SERIES_ORANGE} label={tc("visits")} hover={{ days, figure: formatNumber, name: tc("visits") }} />}
+          foot={<DayBars values={read.byDay.map((day) => day.visits)} colour={CHART_SERIES_ORANGE} label={tc("visits")} hover={{ days, figure: formatNumber, name: tc("visits") }} />}
         />
         <Figure
-          label={tc("read")}
+          label={tc("readShort")} about={tc("read")}
           value={read.scroll.now === null ? <NoFigure /> : `${read.scroll.now.toFixed(1)}%`}
           detail={<ThanBefore figure={read.scroll} before={spans.before} points />}
           href="#how-people-read-details"
-          foot={<Sparkline values={read.byDay.map((day) => day.scroll ?? 0)} colour={CHART_SERIES_VIOLET} label={tc("read")} hover={{ days, figure: (value) => percent(value), name: tc("read") }} />}
+          foot={<DayBars values={read.byDay.map((day) => day.scroll ?? 0)} colour={CHART_SERIES_VIOLET} label={tc("read")} hover={{ days, figure: (value) => percent(value), name: tc("read") }} />}
         />
         <Figure
-          label={tc("broke")}
+          label={tc("brokeShort")} about={tc("broke")}
           value={formatNumber(read.broke.now)}
           detail={<ThanBefore figure={read.broke} before={spans.before} fewerIsBetter />}
-          foot={<Sparkline values={read.byDay.map((day) => day.broke)} colour={CHART_SERIES_ROSE} label={tc("broke")} hover={{ days, figure: formatNumber, name: tc("broke") }} />}
+          foot={<DayBars values={read.byDay.map((day) => day.broke)} colour={CHART_SERIES_ROSE} label={tc("broke")} hover={{ days, figure: formatNumber, name: tc("broke") }} />}
         />
       </FigureRow>
       <ReportChartCard part="how-people-read" title={shapes("title")} hint={shapes("hint")} enoughData={read.busiest.length > 0} emptyText={shapes("empty")}>

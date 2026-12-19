@@ -204,8 +204,9 @@ describe("AgentLogsDashboard", () => {
   it("offers the four filters a reader actually wants", () => {
     renderPage();
 
+    const show = screen.getByRole("combobox", { name: "Show" });
     for (const label of ["Everything", "Thinking", "Tools", "Problems"]) {
-      expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
+      expect(within(show).getByRole("option", { name: label })).toBeInTheDocument();
     }
   });
 
@@ -213,7 +214,7 @@ describe("AgentLogsDashboard", () => {
     dataFixture = payload({ groups: [], totalGroups: 0 });
     renderPage();
 
-    fireEvent.click(screen.getByRole("button", { name: "Problems" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Show" }), { target: { value: "PROBLEMS" } });
 
     expect(await screen.findByText("Nothing has gone wrong")).toBeInTheDocument();
   });
@@ -240,7 +241,7 @@ describe("AgentLogsDashboard", () => {
     dataFixture = payload({ windowTruncated: true });
     renderPage();
 
-    expect(await screen.findByText(/covers its most recent activity/)).toBeInTheDocument();
+    expect(await screen.findByText(/shows its latest work, not all of it/)).toBeInTheDocument();
   });
 
   it("labels work that never belonged to a job rather than inventing one", async () => {

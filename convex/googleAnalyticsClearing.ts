@@ -29,11 +29,12 @@ export async function clearSome(ctx: MutationCtx, companyWebsiteId: Id<"companyW
   const titles = await ctx.db.query("googleAnalyticsTitles").withIndex("by_hold_page", (q) => q.eq("companyWebsiteId", companyWebsiteId)).take(CLEAR_PER_CALL);
   // The channels' weeks and months, and each page over time (ga-stored-figures-plan.md SF2, SF5).
   const history = await ctx.db.query("googleAnalyticsHistory").withIndex("by_hold_grain_start", (q) => q.eq("companyWebsiteId", companyWebsiteId)).take(CLEAR_PER_CALL);
+  const updateSpans = await ctx.db.query("googleAnalyticsUpdateSpans").withIndex("by_hold_to", (q) => q.eq("companyWebsiteId", companyWebsiteId)).take(PARTS_PER_DELETE);
   const pageSeries = await ctx.db.query("googleAnalyticsPageSeries").withIndex("by_hold_last", (q) => q.eq("companyWebsiteId", companyWebsiteId)).take(CLEAR_PER_CALL);
   // What Google said is left: the last property's, never the next one's (SF18).
   const quotaSeen = await ctx.db.query("googleAnalyticsQuotaSeen").withIndex("by_hold", (q) => q.eq("companyWebsiteId", companyWebsiteId)).take(CLEAR_PER_CALL);
-  for (const row of [...days, ...periods, ...slots, ...live, ...titles, ...history, ...pageSeries, ...quotaSeen]) await ctx.db.delete(row._id);
+  for (const row of [...days, ...periods, ...slots, ...live, ...titles, ...history, ...updateSpans, ...pageSeries, ...quotaSeen]) await ctx.db.delete(row._id);
   if (days.length === CLEAR_PER_CALL || periods.length === PARTS_PER_DELETE || slots.length === CLEAR_PER_CALL || live.length === CLEAR_PER_CALL
-    || titles.length === CLEAR_PER_CALL || history.length === CLEAR_PER_CALL || pageSeries.length === CLEAR_PER_CALL) done = false;
+    || titles.length === CLEAR_PER_CALL || history.length === CLEAR_PER_CALL || pageSeries.length === CLEAR_PER_CALL || updateSpans.length === PARTS_PER_DELETE) done = false;
   return done;
 }

@@ -1,0 +1,10 @@
+import json
+z=json.load(open('sizes-1440.json'))["Main.dc.html"]
+def n(y,fill,text): return {"x":-520,"y":y,"w":440,"fill":fill,"text":text}
+notes={
+ "about":n(0,"gray","These are the four charts over time from the Dashboard and Search Console's Google updates page. The figures are made up. The update dates are Google's own.\n\nPress Play, then switch Google updates off and on over each chart."),
+ "switch":n(420,"blue","Off, the chart looks as it does in the app today. On, grey shows how long each update ran, with how far the figure went up or down above it.\n\nThe charts are drawn with it on so you can see it. In the app, each chart would open with it off."),
+ "what":n(900,"green","The up or down is for what the chart shows. On the first chart, change Show to Impressions to see the change in impressions. Change it to Average position to see how many places you moved.\n\nOn the chart of tracked websites, the change is for your website, the orange line. If you untick it, the change is for the first website still ticked."),
+ "days":n(1400,"yellow","November's core update ran from 10 to 24 November. Its figure is set against 20 October to 3 November, the same days of the week. With Google updates on, point at a G to see both figures."),
+}
+json.dump({"v":3,"createdOnFiles":{"v":1,"at":"2026-12-19T09:30:00Z"},"title":"How long each Google update ran, three ways","launch":{"view":"canvas"},"pages":[],"boards":{"Main.dc.html":{"x":0,"y":0,"w":1440,"h":z["h"],"title":z["title"],"is_interactive":True}},"order":["Main.dc.html"],"notes":notes,"designSystems":[]},open('canvas/project/canvas.json','w'),indent=1)

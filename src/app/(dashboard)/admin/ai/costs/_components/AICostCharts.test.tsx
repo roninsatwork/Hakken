@@ -24,6 +24,8 @@ vi.mock("framer-motion", () => ({
   AnimatePresence: ({ children }: { children?: React.ReactNode }) => children,
 }));
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }), usePathname: () => "/admin/ai/costs", useSearchParams: () => new URLSearchParams() }));
+
 vi.mock("@/src/ui/components/charts/ChartExportWrapper", () => ({
   default: ({ children, exportName }: { children: React.ReactNode; exportName: string }) => (
     <div data-export-name={exportName}>{children}</div>
@@ -44,6 +46,13 @@ vi.mock("recharts", () => {
   };
 
   return {
+    // What the Google updates drawn on the chart read of it (`DatedChart`), never reached while their drop-down is off.
+    DefaultLegendContent: Shell,
+    DefaultZIndexes: { grid: 0, activeDot: 0 },
+    ZIndexLayer: Shell,
+    useChartWidth: () => undefined,
+    usePlotArea: () => undefined,
+    useXAxisScale: () => undefined,
     Area: Shell,
     AreaChart: Shell,
     Bar: Shell,
@@ -90,7 +99,7 @@ describe("AI cost charts", () => {
 
     expect(screen.getByText("Daily Cost (USD)")).toBeInTheDocument();
     expect(screen.getByText("No spend yet")).toBeInTheDocument();
-    expect(screen.getAllByText("No Data")).toHaveLength(3);
+    expect(screen.getAllByText("Nothing to show for these dates")).toHaveLength(3);
   });
 
   it("renders populated timeline and distribution charts", () => {
@@ -116,12 +125,12 @@ describe("AI cost charts", () => {
       </>
     );
 
-    expect(screen.getByText("Model Invocations")).toBeInTheDocument();
-    expect(screen.getByText("Provider Distribution")).toBeInTheDocument();
-    expect(screen.getByText("Token Flux")).toBeInTheDocument();
+    expect(screen.getByText("Calls by model")).toBeInTheDocument();
+    expect(screen.getByText("Cost by provider")).toBeInTheDocument();
+    expect(screen.getByText("Tokens in and out")).toBeInTheDocument();
     expect(screen.getAllByTestId("chart-tooltip")[0]).toHaveTextContent("Spend");
     expect(screen.getAllByTestId("chart-cell")).toHaveLength(4);
-    expect(screen.queryByText("No Data")).not.toBeInTheDocument();
+    expect(screen.queryByText("Nothing to show for these dates")).not.toBeInTheDocument();
   });
 
   it("folds a long list of use cases into six slices, so the legend stays in its card", () => {

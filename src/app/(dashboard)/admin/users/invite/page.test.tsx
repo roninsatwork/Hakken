@@ -50,8 +50,8 @@ describe("InviteUsersPage", () => {
     render(<InviteUsersPage />);
 
     expect(await screen.findByTestId("invite-workflow")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Standard user" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Administrator" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Standard user" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Administrator" })).toBeInTheDocument();
     expect(screen.queryByRole("combobox", { name: "Workspace" })).not.toBeInTheDocument();
   });
 

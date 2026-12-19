@@ -153,6 +153,20 @@ describe("a change in Settings sorts the saved build again", () => {
     for (const each of [off, down]) expect((await each.groups()).map((group) => group.name)).toEqual(["Other"]);
   });
 
+  test("with Insights switched off for the company, nothing is asked, even when a build was waited for", async () => {
+    for (const status of ["DONE", "RUNNING"] as const) {
+      const { t, holdId, groups } = await seeded({ status });
+      await t.run(async (ctx) => {
+        const hold = await ctx.db.get(holdId);
+        await ctx.db.insert("featureSwitches", { companyId: hold!.companyId, featuresOff: ["insights"], updatedAt: Date.now() });
+      });
+      expect(await t.action(internal.topicKeySort.sortAgain, { companyWebsiteId: holdId })).toBeNull();
+      expect((await groups()).map((group) => group.name)).toEqual(["Other"]);
+      expect(await t.run(async (ctx) => (await ctx.db.system.query("_scheduled_functions").collect()).length)).toBe(0);
+    }
+    expect(jev.ask).not.toHaveBeenCalled();
+  });
+
   test("a change made while it sorts leaves it to the next sort, and a build still running is waited for", async () => {
     const { t, holdId, groups } = await seeded();
     jev.ask.mockImplementation(async (request: Asked) => {

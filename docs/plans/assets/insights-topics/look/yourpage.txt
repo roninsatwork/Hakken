@@ -5,14 +5,15 @@ detail-header
   back: Your pages
   page-header: ‹the record's name›
 figures
-  figure: Keywords it ranks for →
+  figure: Keywords →
   figure: Words →
-  figure: Clicks from home →
-  figure: Links in →
-chart-card: Its places and the tracked websites' best
+  figure: Click depth →
+  figure: Internal links →
+chart-card
+  section-bar: Its places and the tracked websites' best
+section-bar: Its keywords
+table-controls
+  search: Search keywords…
 table: Keyword | Volume | You | Their best | Who | Their page
-  table-bar: Its keywords
-  table-controls
-    search: Search keywords…
   table-footer
     select: Rows per page

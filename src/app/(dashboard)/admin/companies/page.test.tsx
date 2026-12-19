@@ -1,5 +1,5 @@
 import React from "react";
-import { render as renderBare, fireEvent, screen, waitFor } from "@testing-library/react";
+import { render as renderBare, fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useMutation, usePaginatedQuery, useQuery } from "convex/react";
 import { getFunctionName } from "convex/server";
@@ -222,23 +222,11 @@ describe("CompaniesPage", () => {
     expect(screen.queryByRole("textbox", { name: /name/i })).not.toBeInTheDocument();
   });
 
-  it("the pencil opens the company's Overview tab, which edits its name and plan (AC5)", () => {
+  it("opens a company from its row, with no buttons beside it: editing and deleting are on its own page", () => {
     render(<CompaniesPage />);
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Edit Company" })[0]);
-
-    expect(pushMock).toHaveBeenCalledWith("/admin/companies/company_1/overview");
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  });
-
-  it("deletes a company only after a yes", async () => {
-    render(<CompaniesPage />);
-
-    fireEvent.click(screen.getAllByRole("button", { name: "Delete Company & Wipe Data" })[0]);
-    fireEvent.click(await screen.findByRole("button", { name: "Delete Tenant" }));
-
-    await waitFor(() => {
-      expect(deleteCompany).toHaveBeenCalledWith({ id: "company_1" });
-    });
+    // A row opens its page or carries buttons, never both (docs/design-system/components/RowActions).
+    expect(screen.queryByRole("button", { name: "Edit Company" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete Company & Wipe Data" })).not.toBeInTheDocument();
   });
 });

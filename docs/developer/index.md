@@ -184,6 +184,7 @@ The movement demo is frozen unless the user explicitly asks to reopen it or a re
 
 - [Drawing and building screens — read before either](./drawing-guide.md)
 - [Writing words people read. Read this before you write any.](./writing-guide.md)
+- [Working with Anthony. Read this before your first piece of work.](./working-with-anthony.md)
 
 ## Coverage Status
 

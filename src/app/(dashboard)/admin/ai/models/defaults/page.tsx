@@ -1,56 +1,59 @@
 "use client";
 
 import { useState } from "react";
-import dynamic from "next/dynamic";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useMutation, useQuery } from "convex/react";
-import { Cpu, Loader2 } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, Cpu, Info, Loader2 } from "lucide-react";
 
 import { api } from "@/convex/_generated/api";
-import type { Id } from "@/convex/_generated/dataModel";
 import { SaveError } from "@/src/ui/components/screens/SaveControls";
-import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { PageHeader, PagePrimaryAction } from "@/src/ui/components/screens/PageHeader";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { Tooltip } from "@/src/ui/components/screens/Tooltip";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { canProviderServeUseCase, describeUseCaseProviderLimit } from "@/convex/aiModelService";
-import { cn } from "@/src/ui/lib/utils";
-import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
+import { canProviderServeUseCase } from "@/convex/aiModelService";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { Select } from "@/src/ui/components/screens/Select";
+import { useCanWriteHere, WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import {
   describeModelUseCase,
   formatModelDisplayName,
+  formatModelPrices,
   formatModelTag,
-  formatTokenCost,
   getProviderDisplayName,
   modelSupportsUseCase,
   type GlobalDefaultRow,
 } from "../_components/modelAdminUtils";
-import { useSystemSettings } from "@/src/context/SystemSettingsContext";
+import { swapTotal, useModelSwapWords, type SwapCount } from "../_components/useModelSwapWords";
 
-const loadEveryJobDialog = () => import("./ModelDefaultsEveryJobDialog");
-const ModelDefaultsEveryJobDialog = dynamic(() =>
-  loadEveryJobDialog().then((module) => module.ModelDefaultsEveryJobDialog),
-);
+const PRICE_CLASS = "font-mono text-[12.5px] text-secondary";
 
+/**
+ * Which model does each job, with one button that swaps a model for another everywhere at once (Anthony, 19 December 2026;
+ * docs/plans/active/swap-a-model-plan-2026-12-19.md). It took the place of "Use one model for every job", which set the platform's jobs
+ * alone, all of them, and left the agents with a model of their own behind.
+ */
 export default function AIModelDefaultsPage() {
   const t = useTranslations("ai.models.defaults");
   const tShared = useTranslations("ai.models.shared");
-  const { platformName } = useSystemSettings();
-  // Only models that can actually be chosen — enabled, and on a provider that is
-  // switched on. The unfiltered catalogue read that used to be here is what made
-  // this screen a four-hundred-item dropdown once a large provider synced.
-  // The compact picker read: names, providers, jobs and the two prices —
-  // not every model's prose.
+  const router = useRouter();
+  const canWriteHere = useCanWriteHere();
+  const sayCount = useModelSwapWords();
+  // Only models that can actually be chosen: switched on, on a provider that's switched on. Names, providers, jobs and the two
+  // prices, not every model's prose.
   const allModelsResult = useQuery(api.aiModels.getModelPickerOptions, {});
   const providersResult = useQuery(api.aiModels.getProviders);
   const globalDefaultsResult = useQuery(api.aiModels.getGlobalModelDefaults);
+  const lastSwap = useQuery(api.modelSwap.getLastModelSwap, {});
   const setGlobalModelDefault = useMutation(api.aiModels.setGlobalModelDefault);
   const clearGlobalModelDefault = useMutation(api.aiModels.clearGlobalModelDefault);
-  const setDefaultModel = useMutation(api.aiModels.setDefaultModel);
+  const undoModelSwap = useMutation(api.modelSwap.undoModelSwap);
   const action = useAdminAction({ scope: "admin-ai-model-defaults" });
 
   const [defaultsError, setDefaultsError] = useState("");
-  const [everyJobModelId, setEveryJobModelId] = useState("");
-  const [isEveryJobConfirmOpen, setIsEveryJobConfirmOpen] = useState(false);
+  const [undone, setUndone] = useState<{ moved: SwapCount; model: string } | null>(null);
 
   const allModels = Array.isArray(allModelsResult) ? allModelsResult : [];
   const providers = Array.isArray(providersResult) ? providersResult : [];
@@ -60,59 +63,6 @@ export default function AIModelDefaultsPage() {
     : []) as GlobalDefaultRow[];
   const isLoading = allModelsResult === undefined || providersResult === undefined || globalDefaultsResult === undefined;
 
-  /** The price of whichever model a row has chosen, so the trade-off is visible. */
-  const selectedCost = (modelId: string) => {
-    const model = allModels.find((entry) => entry.modelId === modelId);
-    if (!model) return "";
-    const input = formatTokenCost(model.standardInputCostBelow200k);
-    const output = formatTokenCost(model.outputResponseCost);
-    if (input === "—" && output === "—") return t("noPriceSet");
-    // The unit is said once, in the panel header. Printing "per million" on all
-    // ten rows was the same three words ten times down one edge.
-    return t("costInOut", { input, output });
-  };
-
-  const enabledModels = allModels.filter((model) => model.isEnabled);
-  const everyJobModel = enabledModels.find((model) => model._id === everyJobModelId);
-
-  // Which of the jobs on this screen the chosen model can actually take over.
-  // Said before the action runs rather than discovered afterwards — "every job"
-  // was never true for most models, and the rows it could not take were left
-  // pointing at whatever was there before.
-  const everyJobSplit = everyJobModel
-    ? globalDefaults.reduce<{ can: string[]; cannot: string[] }>((split, row) => {
-        const canServe = modelSupportsUseCase(everyJobModel, row.useCase)
-          && canProviderServeUseCase(everyJobModel.providerKey, row.useCase);
-        split[canServe ? "can" : "cannot"].push(row.useCase);
-        return split;
-      }, { can: [], cannot: [] })
-    : { can: [], cannot: [] };
-
-  /**
-   * Point every job at one model.
-   *
-   * This action used to be a hover-revealed *Make Default* button on a Model
-   * Catalogue row, where it read as marking a favourite. It rewrites all ten
-   * platform defaults — chat, router, title, embedding and the rest — so it
-   * belongs on the screen that shows those ten rows, and it asks first.
-   */
-  const applyToEveryJob = async () => {
-    if (!everyJobModel) return;
-    setDefaultsError("");
-    const outcome = await action.run(
-      () => setDefaultModel({ modelId: everyJobModel._id as Id<"aiModels"> }),
-      { key: "apply-every-job", suppressErrorToast: true },
-    );
-    if (outcome.ok) {
-      setIsEveryJobConfirmOpen(false);
-      setEveryJobModelId("");
-      return;
-    }
-    if (outcome.message) {
-      setDefaultsError(t("applyFailed", { message: outcome.message }));
-    }
-  };
-
   const setPlatformDefault = async (useCase: string, modelId: string) => {
     setDefaultsError("");
     const outcome = await action.run(
@@ -120,8 +70,25 @@ export default function AIModelDefaultsPage() {
       { key: `default:${useCase}`, suppressErrorToast: true },
     );
     if (!outcome.ok && outcome.message) {
-      setDefaultsError(t("updateFailed", { useCase, message: outcome.message }));
+      setDefaultsError(t("updateFailed", { useCase: formatModelTag(useCase), message: outcome.message }));
     }
+  };
+
+  const undo = async () => {
+    if (!lastSwap) return;
+    setDefaultsError("");
+    const outcome = await action.run(() => undoModelSwap({ id: lastSwap.id }), { key: "undo-swap", suppressErrorToast: true });
+    if (outcome.ok) setUndone({ moved: outcome.data, model: formatModelDisplayName({ displayName: lastSwap.from }) });
+    else if (outcome.message) setDefaultsError(t("undoFailed", { message: outcome.message }));
+  };
+
+  /** A default's price, one column for what's read and one for what's written. */
+  const price = (row: GlobalDefaultRow, side: "in" | "out") => {
+    if (action.isBusy(`default:${row.useCase}`)) {
+      return side === "in" ? null : <Loader2 className="inline-block h-4 w-4 animate-spin text-brand" aria-hidden="true" />;
+    }
+    const model = allModels.find((entry) => entry.modelId === row.default?.modelId);
+    return <span className={PRICE_CLASS}>{formatModelPrices(model)[side]}</span>;
   };
 
   return (
@@ -130,17 +97,30 @@ export default function AIModelDefaultsPage() {
         icon={<Cpu className="w-6 h-6 text-brand" />}
         title={t("headerTitle")}
         description={t("headerDescription")}
+        action={
+          <PagePrimaryAction variant="brand" icon={<ArrowLeftRight className="h-4 w-4" aria-hidden="true" />} onClick={() => router.push("/admin/ai/models/defaults/swap")}>
+            {t("swapButton")}
+          </PagePrimaryAction>
+        }
       />
       <SaveError>{defaultsError}</SaveError>
 
-      <p className="text-[13px] text-secondary">
-        {t("intro", { platformName })}
-      </p>
+      {lastSwap ? (
+        <Notice
+          tone="done"
+          action={canWriteHere && lastSwap.canUndo ? (
+            <WriteButton type="button" className={buttonClasses("quiet")} disabled={action.isBusy("undo-swap")} onClick={undo}>
+              {t("undo")}
+            </WriteButton>
+          ) : undefined}
+        >
+          {t("swapped", { what: sayCount(lastSwap.stillThere), count: swapTotal(lastSwap.stillThere), model: formatModelDisplayName({ displayName: lastSwap.to }) })}
+          {lastSwap.canUndo ? null : ` ${t("undoNeedsOld", { model: formatModelDisplayName({ displayName: lastSwap.from }) })}`}
+        </Notice>
+      ) : undone && swapTotal(undone.moved) > 0 ? (
+        <Notice>{t("undone", { what: sayCount(undone.moved), count: swapTotal(undone.moved), model: undone.model })}</Notice>
+      ) : null}
 
-      {/* The standard admin table, as the Model Catalogue and AI Providers use.
-          This screen was nine tall rows of label, paragraph, full-width dropdown
-          and a floating price — every row a different height, and nothing lining
-          up down the page. */}
       <DataTable
         rows={isLoading ? undefined : globalDefaults}
         rowKey={(row) => row.useCase}
@@ -162,161 +142,80 @@ export default function AIModelDefaultsPage() {
           {
             key: "job",
             header: t("columnJob"),
-            className: "w-[38%]",
-            cell: (row) => (
-              <>
-                <div className="text-[13px] font-semibold text-foreground">{formatModelTag(row.useCase)}</div>
-                {/* What the job is, in a sentence. The internal key used to sit
-                    here instead, printing the same word twice — once for a
-                    person and once for a machine. */}
-                {describeModelUseCase(row.useCase) && (
-                  <div className="text-[12px] leading-relaxed text-secondary mt-0.5">
-                    {tShared(describeModelUseCase(row.useCase)!)}
-                  </div>
-                )}
-                {/* A short list with no explanation reads as a bug; a short list
-                    with a reason reads as a constraint. */}
-                {describeUseCaseProviderLimit(row.useCase) && (
-                  <div className="text-[11px] leading-relaxed text-muted mt-1">
-                    {describeUseCaseProviderLimit(row.useCase)}
-                  </div>
-                )}
-              </>
-            ),
+            className: "w-[30%] min-w-[160px]",
+            cell: (row) => {
+              const name = formatModelTag(row.useCase);
+              const words = describeModelUseCase(row.useCase);
+              return (
+                <span className="flex items-center gap-2 text-[13px] text-foreground">
+                  <span className="truncate">{name}</span>
+                  {words ? (
+                    <Tooltip label={tShared(words)} side="below">
+                      <Button variant="icon" aria-label={t("aboutJob", { job: name })} className="p-0 text-muted hover:bg-transparent">
+                        <Info className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Button>
+                    </Tooltip>
+                  ) : null}
+                </span>
+              );
+            },
           },
           {
             key: "model",
             header: t("columnModel"),
             className: "w-[42%]",
             cell: (row) => {
-              // Only models that can actually do this job. The screen used to
-              // offer every enabled model for every row, so a reader could pick
-              // one that would fail at run time — and find out only when the
-              // work did not happen.
+              // Only models that can do this job, so nobody picks one that fails when it runs.
               const candidates = allModels.filter((model) =>
                 model.isEnabled
                 && modelSupportsUseCase(model, row.useCase)
                 && canProviderServeUseCase(model.providerKey, row.useCase)
               );
-              /**
-               * A default can be set to a model this row would not offer, and
-               * then the dropdown's value matches no option, so a browser
-               * silently displays the *first* one — "No platform default" —
-               * beside a price for the default that does exist. So the model
-               * that is actually set is always an option, named and marked as
-               * unable to do the job.
-               */
+              // A default can be set to a model this row wouldn't offer. A browser then shows the first option, "No platform
+              // default", for a job that has one, so the model that's set is always an option, marked as unable to do it.
               const selectedModelId = row.default?.modelId ?? "";
               const isStranded = Boolean(selectedModelId)
                 && !candidates.some((model) => model.modelId === selectedModelId);
-              const strandedModel = isStranded
-                ? allModels.find((model) => model.modelId === selectedModelId)
-                : undefined;
-              const isSaving = action.isBusy(`default:${row.useCase}`);
+              // One that's switched off isn't in the picker's list at all, so its name comes with the default itself.
+              const strandedModel = isStranded ? allModels.find((model) => model.modelId === selectedModelId) : undefined;
+              const strandedName = formatModelDisplayName(strandedModel ?? row.default?.model ?? { modelId: selectedModelId });
 
               return (
-                <>
-                  <select
+                <span className="flex items-center gap-2">
+                  <Select
+                    bare
+                    aria-label={t("modelFor", { job: formatModelTag(row.useCase) })}
                     value={selectedModelId}
-                    disabled={isSaving}
-                    onChange={(event) => setPlatformDefault(row.useCase, event.target.value)}
-                    className={cn(
-                      "w-full min-w-0 rounded-[8px] border bg-card px-3 h-9 text-[13px] text-foreground outline-none transition-all focus:border-brand/50 disabled:opacity-60",
-                      isStranded ? "border-[#f59e0b]/50" : "border-border-dim"
-                    )}
+                    disabled={!canWriteHere || action.isBusy(`default:${row.useCase}`)}
+                    onChange={(next) => setPlatformDefault(row.useCase, next)}
+                    className="w-full min-w-0"
+                    selectClassName={isStranded ? "border-warning/50" : undefined}
                   >
                     <option value="">{t("noPlatformDefault")}</option>
-                    {strandedModel && (
-                      <option value={strandedModel.modelId}>
-                        {t("cannotDoJob", { name: formatModelDisplayName(strandedModel) })}
-                      </option>
+                    {isStranded && (
+                      <option value={selectedModelId}>{t(strandedModel ? "cannotDoJob" : "switchedOff", { name: strandedName })}</option>
                     )}
                     {candidates.map((model) => (
                       <option key={model.modelId} value={model.modelId}>
                         {formatModelDisplayName(model)} · {getProviderDisplayName(model.providerKey, providerNameByKey) ?? tShared("legacyProvider")}
                       </option>
                     ))}
-                  </select>
-                  {isStranded && (
-                    <div className="text-[11px] leading-relaxed text-[#f59e0b] mt-1">
-                      {t("strandedWarning")}
-                    </div>
-                  )}
-                </>
+                  </Select>
+                  {isStranded ? (
+                    <Tooltip label={t("strandedWarning")} side="below" align="end">
+                      <Button variant="icon" aria-label={t("strandedLabel")} className="shrink-0 p-0 text-warning hover:bg-transparent hover:text-warning">
+                        <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                      </Button>
+                    </Tooltip>
+                  ) : null}
+                </span>
               );
             },
           },
-          {
-            key: "price",
-            header: t("columnPrice"),
-            align: "right",
-            className: "w-[20%]",
-            cell: (row) =>
-              action.isBusy(`default:${row.useCase}`) ? (
-                <Loader2 className="h-4 w-4 animate-spin text-brand inline-block" />
-              ) : row.default ? (
-                <span className="text-[12px] text-secondary">{selectedCost(row.default.modelId)}</span>
-              ) : (
-                // Only the exception is worth saying. A badge reading
-                // "Configured" on every row cost attention and carried no
-                // information.
-                <span className="text-[12px] text-[#f59e0b]">{t("notSet")}</span>
-              ),
-          },
+          { key: "priceIn", header: t("columnPriceIn"), align: "right", cell: (row) => price(row, "in") },
+          { key: "priceOut", header: t("columnPriceOut"), align: "right", cell: (row) => price(row, "out") },
         ]}
       />
-
-      {/* Bulk assignment lives here rather than on a catalogue row, and it names
-          what it overwrites. */}
-      {globalDefaults.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-[8px] border border-border-dim bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h3 className="text-[13px] font-semibold text-foreground">{t("everyJobTitle")}</h3>
-            <p className="mt-0.5 text-[12px] text-secondary">
-              {t("everyJobSub")}
-            </p>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <select
-              value={everyJobModelId}
-              onChange={(event) => setEveryJobModelId(event.target.value)}
-              className="h-9 min-w-0 rounded-[8px] border border-border-dim bg-background/60 px-3 text-[13px] text-foreground outline-none focus:border-brand/50 sm:w-[260px]"
-            >
-              <option value="">{t("chooseModel")}</option>
-              {enabledModels.map((model) => (
-                <option key={model._id} value={model._id}>
-                  {formatModelDisplayName(model)} · {getProviderDisplayName(model.providerKey, providerNameByKey) ?? tShared("legacyProvider")}
-                </option>
-              ))}
-            </select>
-            <WriteButton
-              type="button"
-              disabled={!everyJobModel}
-              onClick={() => {
-                void loadEveryJobDialog();
-                setIsEveryJobConfirmOpen(true);
-              }}
-              className="h-9 shrink-0 rounded-[8px] border border-border-dim px-4 text-[12px] font-medium text-secondary transition-colors hover:text-foreground disabled:opacity-40 disabled:pointer-events-none"
-            >
-              {t("apply")}
-            </WriteButton>
-          </div>
-        </div>
-      )}
-
-      {isEveryJobConfirmOpen && (
-        <ModelDefaultsEveryJobDialog
-          modelName={everyJobModel ? formatModelDisplayName(everyJobModel) : ""}
-          canCount={everyJobSplit.can.length}
-          totalCount={globalDefaults.length}
-          jobs={everyJobSplit.can.map(formatModelTag).join(", ")}
-          cannotJobs={everyJobSplit.cannot.map(formatModelTag).join(", ")}
-          cannotCount={everyJobSplit.cannot.length}
-          isApplying={action.isBusy("apply-every-job")}
-          onClose={() => setIsEveryJobConfirmOpen(false)}
-          onApply={applyToEveryJob}
-        />
-      )}
     </div>
   );
 }

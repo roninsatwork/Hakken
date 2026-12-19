@@ -68,7 +68,7 @@ describe("Keyword research's Research lists page", () => {
     expect(screen.getByText("keywordResearch.lists.figures.lists").parentElement).toHaveTextContent("2");
     expect(screen.getByText("keywordResearch.lists.figures.keywords").parentElement).toHaveTextContent("15");
     expect(screen.getByText("keywordResearch.lists.figures.volume").parentElement).toHaveTextContent("14,510");
-    expect(screen.getByText("keywordResearch.lists.figures.tracked").parentElement).toHaveTextContent("1");
+    expect(screen.getByText("keywordResearch.lists.figures.trackedShort").parentElement).toHaveTextContent("1");
 
     expect(rows()[0]).toHaveTextContent("Web design – London");
     expect(rows()[0]).toHaveTextContent("acme-agency.test");

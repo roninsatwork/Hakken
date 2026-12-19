@@ -26,6 +26,7 @@ import { recordSeen } from "@/convex/utils/sees/eyeData/bing";
 import { BingRecordChart } from "./BingCharts";
 import { pathOf } from "./BingListTable";
 import { FEW_IMPRESSIONS, useBingHref, useBingSiteId, useBingStatus, usePeriod } from "./useBing";
+import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
 /**
  * A keyword's or a page's own screen (bing-webmaster-plan.md §5, boards 4
@@ -49,7 +50,7 @@ export function BingRecordScreen({ list }: { list: "query" | "page" }) {
   // A page by its address, as its Google Analytics screen and every list name it (16 December 2026); its title under it.
   const title = record ? (list === "page" ? pathOf(record.key) : record.key) : "";
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <DetailHeader
         back={back}
         icon={list === "query" ? <Search className="h-5 w-5 text-brand" /> : <FileText className="h-5 w-5 text-brand" />}
@@ -100,7 +101,7 @@ function RecordBody({ list, record, host }: { list: "query" | "page"; record: Re
   const seen = useMemo(() => recordSeen(list, record, rows, names), [list, record, rows, names]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       {figures ? (
         <BingSees screen={list === "query" ? "keyword" : "page"} data={seen} says={[
           list === "query"
@@ -154,7 +155,7 @@ function RecordBody({ list, record, host }: { list: "query" | "page"; record: Re
               : <span className="text-[13px] text-foreground">{row.key}</span>,
           },
           { key: "clicks", header: tt("columns.clicks"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] tabular-nums text-foreground">{formatNumber(row.clicks)}</span> },
-          { key: "impressions", header: tt("columns.impressions"), align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] tabular-nums text-foreground">{formatNumber(row.impressions)}</span> },
+          { key: "impressions", header: <ImpsHeading />, align: "right", sortable: true, cell: (row) => <span className="font-mono text-[12px] tabular-nums text-foreground">{formatNumber(row.impressions)}</span> },
           {
             key: "ctr",
             header: tt("columns.ctr"),

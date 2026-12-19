@@ -7,7 +7,7 @@ import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { ListTable } from "@/src/ui/components/screens/ListTable";
 import { Notice } from "@/src/ui/components/screens/Notice";
-import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { formatLongDate } from "@/src/lib/dates";
@@ -15,7 +15,7 @@ import { inCheckOrder } from "@/convex/utils/sees/analytics";
 import { trackingHealthEyeData } from "@/convex/utils/sees/eyeData/googleAnalyticsTrackingHealth";
 import { ListDownload } from "../../../sites/_components/SiteDownloads";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
-import { useSiteParam, useSiteSearch } from "../../../sites/_components/useSiteParam";
+import { useSiteSearch, useTickFilter } from "../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../sites/_components/useSiteSort";
 import { formatDay, formatNumber } from "../../../sites/_components/siteFormat";
 import { AnalyticsGate } from "../../_components/AnalyticsNotices";
@@ -44,7 +44,7 @@ export default function AnalyticsTrackingHealthPage() {
   const siteId = useAnalyticsSiteId();
   const checkedAt = status?.connection?.health?.checkedAt;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader
         icon={<Activity className="h-5 w-5 text-brand" />}
         title={t("title")}
@@ -72,8 +72,10 @@ function HealthBody({ status }: { status: AnalyticsStatus }) {
   const siteId = useAnalyticsSiteId();
   const hrefFor = useAnalyticsHref(siteId);
   const words = useHealthWords(status);
-  const [area, setArea] = useSiteParam<HealthArea | "all">("figure", "all", ["all", ...HEALTH_AREAS]);
-  const [result, setResult] = useSiteParam<HealthResult | "all">("result", "all", ["all", ...RESULTS]);
+  const areas = useTickFilter<HealthArea>("figure", HEALTH_AREAS, { fixed: true });
+  const results = useTickFilter<HealthResult>("result", RESULTS, { fixed: true });
+  // A box is pressed in while it's the only figure ticked.
+  const pressed = areas.ticked.length === 1 ? areas.ticked[0] : null;
   const [text, setText, term] = useSiteSearch();
   const checks = status.connection?.health?.checks;
   const order = inCheckOrder(checks ?? []).map((check) => check.check);
@@ -91,17 +93,17 @@ function HealthBody({ status }: { status: AnalyticsStatus }) {
     };
   });
   const search = term.toLowerCase();
-  const chosen = rows?.filter((row) => (area === "all" || row.area === area) && (result === "all" || row.result === result)
+  const chosen = rows?.filter((row) => areas.ticked.includes(row.area) && results.ticked.includes(row.result)
     && (!search || `${row.name} ${row.found} ${row.affects}`.toLowerCase().includes(search)));
   const { rows: sorted, tableSort } = useSiteSortedList(chosen, SORTS, { opening: "result", name: (row) => row.name });
   const pager = useSitePager(sorted, { isLoading: false });
   if (!checks) return <Notice>{t("notYet")}</Notice>;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <HealthSees status={status} />
       <HealthNotice checks={checks} />
-      <HealthBoxes checks={checks} status={status} area={area} hrefFor={(chosenArea) => hrefFor("tracking-health", chosenArea === area ? { figure: "all" } : { figure: chosenArea })} />
+      <HealthBoxes checks={checks} status={status} hrefFor={(chosenArea) => hrefFor("tracking-health", chosenArea === pressed ? { figure: "all" } : { figure: chosenArea })} />
       <ListTable<Row>
         noun="checks"
         rows={pager.pageRows}
@@ -123,14 +125,8 @@ function HealthBody({ status }: { status: AnalyticsStatus }) {
         search={{ value: text, onChange: setText, placeholder: t("table.search") }}
         filters={(
           <>
-            <Select aria-label={t("table.resultChip")} value={result} onChange={(next) => setResult(next as HealthResult | "all")} chip={{ label: t("table.resultChip"), choice: result === "all" ? null : t(`results.${result}`) }}>
-              <option value="all">{t("table.everyResult")}</option>
-              {RESULTS.map((one) => <option key={one} value={one}>{t(`results.${one}`)}</option>)}
-            </Select>
-            <Select aria-label={t("table.areaChip")} value={area} onChange={(next) => setArea(next as HealthArea | "all")} chip={{ label: t("table.areaChip"), choice: area === "all" ? null : t(`areas.${area}`) }}>
-              <option value="all">{t("table.everyArea")}</option>
-              {HEALTH_AREAS.map((one) => <option key={one} value={one}>{t(`areas.${one}`)}</option>)}
-            </Select>
+            <TickSelect label={t("table.resultChip")} everyWord={t("table.everyResult")} choices={RESULTS.map((one) => ({ key: one, label: t(`results.${one}`) }))} ticked={results.ticked} onChange={results.set} />
+            <TickSelect align="end" label={t("table.areaChip")} everyWord={t("table.everyArea")} choices={HEALTH_AREAS.map((one) => ({ key: one, label: t(`areas.${one}`) }))} ticked={areas.ticked} onChange={areas.set} />
           </>
         )}
         sort={tableSort}
@@ -178,7 +174,7 @@ function HealthNotice({ checks }: { checks: readonly Check[] }) {
 }
 
 /** One box for each kind of figure, saying how far it can be trusted. Pressing one filters the table to its checks. */
-function HealthBoxes({ checks, status, area, hrefFor }: { checks: readonly Check[]; status: AnalyticsStatus; area: HealthArea | "all"; hrefFor: (area: HealthArea) => string }) {
+function HealthBoxes({ checks, status, hrefFor }: { checks: readonly Check[]; status: AnalyticsStatus; hrefFor: (area: HealthArea) => string }) {
   const t = useTranslations("googleAnalytics.health");
   const find = (id: string) => checks.find((check) => check.check === id);
   // Plain words under each box (Anthony, 2026-11-06: no icons or arrows on these boxes).
@@ -196,7 +192,7 @@ function HealthBoxes({ checks, status, area, hrefFor }: { checks: readonly Check
 
   const unknown = find("TOO_MUCH_UNKNOWN");
   const known = 100 - Math.round((unknown?.share ?? 0) * 100);
-  const came = { value: t("boxes.cameValue", { known }), detail: unknown && !unknown.passing ? off(t("boxes.cameRest")) : good(t("boxes.cameAll")) };
+  const came = { value: t("boxes.cameValue", { known }), detail: unknown && !unknown.passing ? off(t("boxes.cameRest", { missing: unknown.names?.[0] ?? "" })) : good(t("boxes.cameAll")) };
 
   const total = (status.connection?.events ?? []).filter((event) => event.counted).length;
   const never = find("NEVER_HAPPENS");
@@ -213,7 +209,7 @@ function HealthBoxes({ checks, status, area, hrefFor }: { checks: readonly Check
   const boxes = { visits, came, events, pages };
   return (
     <FigureRow columns={4}>
-      {HEALTH_AREAS.map((one) => <Figure key={one} label={t(`areas.${one}`)} value={boxes[one].value} detail={boxes[one].detail} href={hrefFor(one)} arrow={false} emphasis={area === one} />)}
+      {HEALTH_AREAS.map((one) => <Figure key={one} label={t(one === "came" ? "areas.cameShort" : `areas.${one}`)} about={one === "came" ? t("areas.came") : undefined} value={boxes[one].value} detail={boxes[one].detail} href={hrefFor(one)} arrow={false} />)}
     </FigureRow>
   );
 }

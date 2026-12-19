@@ -5,6 +5,8 @@ import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { useState } from "react";
 import { Save, Loader2 } from "lucide-react";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { Field, TextAreaField } from "@/src/ui/components/screens/Field";
 import { useAutoSetupWords } from "../_components/useAutoSetupWords";
@@ -79,7 +81,7 @@ export default function CompanyOverviewContent({
   return (
     <div className="flex flex-col gap-6 w-full">
       {isSuperAdmin && !user?.impersonatingCompanyId && <CompanyBillingCard companyId={companyId} />}
-      <div className="bg-sidebar/40 border border-border-dim rounded-[24px] backdrop-blur-xl p-6 shadow-sm flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <div className="flex flex-col gap-5">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <Field
@@ -109,18 +111,18 @@ export default function CompanyOverviewContent({
 
         </div>
 
-        <div className="flex items-center justify-between pt-4 border-t border-border-dim/50 mt-0">
+        <div className="flex items-center justify-between pt-4 border-t border-line mt-0">
           <div className="text-[13px] font-medium">
             {saveMessage.text && (
-              <span className={saveMessage.type === "success" ? "text-brand" : "text-red-500"}>
+              <StatusLabel tone={saveMessage.type === "success" ? "success" : "danger"} wrap>
                 {saveMessage.text}
-              </span>
+              </StatusLabel>
             )}
           </div>
           <WriteButton
             onClick={handleSave}
             disabled={isSaving || isPristine || !nameVal.trim()}
-            className="flex items-center gap-2 px-6 py-2.5 rounded-[12px] bg-brand text-on-brand font-bold tracking-wide hover:bg-brand/90 transition-all text-[13px] disabled:opacity-50 disabled:cursor-not-allowed shadow-[0_4px_14px_rgba(var(--brand-rgb),0.2)]"
+            className={buttonClasses("brand", "disabled:cursor-not-allowed")}
           >
             {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             {t("saveProfile")}

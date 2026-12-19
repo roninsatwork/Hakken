@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useMutation, useQuery } from "convex/react";
 
@@ -56,23 +56,13 @@ describe("System Settings → Classification", () => {
     expect(within(rowOf("Service")).getByText(`${T}.more`)).toBeInTheDocument();
   });
 
-  it("offers the bin only on an added type no classification uses, and removes it after a yes", async () => {
+  it("opens a type's own page from its row, with no buttons beside, and a new type's from Add type", () => {
     renderWithProviders(<ClassificationTypesPage />);
 
-    for (const name of ["Informational content", "Service", "Location page"]) {
-      expect(within(rowOf(name)).queryByRole("button", { name: `${T}.remove` })).not.toBeInTheDocument();
-    }
-    fireEvent.click(within(rowOf("Careers")).getByRole("button", { name: `${T}.remove` }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByText(`${T}.removeDialog.body`)).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole("button", { name: `${T}.removeDialog.confirm` }));
-    await waitFor(() => expect(remove).toHaveBeenCalledWith({ key: "k_careers" }));
-  });
-
-  it("opens a type's own page from its pencil, and a new type's from Add type", () => {
-    renderWithProviders(<ClassificationTypesPage />);
-
-    fireEvent.click(within(rowOf("Location page")).getByRole("button", { name: `${T}.edit` }));
+    // A row opens its page or carries buttons, never both (docs/design-system/components/RowActions). Removing an added
+    // type is on its own page (ClassificationTypeEditor.test.tsx).
+    expect(within(rowOf("Careers")).queryByRole("button")).not.toBeInTheDocument();
+    fireEvent.click(within(rowOf("Location page")).getByText("Location page"));
     expect(push).toHaveBeenLastCalledWith("/admin/settings/classification/k_location");
     fireEvent.click(screen.getByRole("button", { name: `${T}.add` }));
     expect(push).toHaveBeenLastCalledWith("/admin/settings/classification/new");

@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import {
   AlertTriangle,
   CheckCircle2,
-  Database,
   FileText,
   History,
   Loader2,
@@ -16,7 +15,9 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { toneForStatus } from "@/src/ui/components/screens/statusTone";
@@ -75,15 +76,11 @@ export function KnowledgeUploadModal({
       size="md"
     >
       <div className="flex flex-col gap-6 w-full pt-4">
-        {fileError && (
-          <div className="p-3 bg-destructive/10 border border-destructive/20 text-destructive rounded-lg text-[13px] flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-            <span className="font-medium">{fileError}</span>
-          </div>
-        )}
+        <SaveError>{fileError}</SaveError>
 
         <div
-          className={`relative border-2 border-dashed rounded-[16px] flex flex-col items-center justify-center p-12 transition-all ${dragActive ? "border-brand bg-brand/5 scale-[1.02]" : "border-white/10 bg-black/20 hover:border-white/20 hover:bg-black/40"} ${isUploading ? "opacity-50 pointer-events-none" : ""}`}
+          // DropArea's look (square, a dashed line, no fill), kept here for its two pickers: files and a folder.
+          className={`relative border border-dashed flex flex-col items-center justify-center p-12 transition-colors ${dragActive ? "border-foreground/50 bg-foreground/[0.03]" : "border-line-control"} ${isUploading ? "opacity-50 pointer-events-none" : ""}`}
           onDragEnter={onDrag}
           onDragLeave={onDrag}
           onDragOver={onDrag}
@@ -111,33 +108,33 @@ export function KnowledgeUploadModal({
           />
           {isUploading ? (
             <div className="flex flex-col flex-1 items-center justify-center pointer-events-none">
-              <Loader2 className="w-12 h-12 text-brand animate-spin mb-4" />
-              <p className="text-[14px] font-bold text-foreground">
+              <Loader2 className="w-6 h-6 text-secondary animate-spin mb-3" />
+              <p className="text-[13px] font-medium text-foreground">
                 {uploadProgressLabel}
               </p>
             </div>
           ) : (
             <div className="flex flex-col flex-1 items-center justify-center pointer-events-none">
-              <UploadCloud className={`w-12 h-12 mb-4 transition-colors ${dragActive ? "text-brand scale-110" : "text-secondary"}`} />
-              <p className="text-[14px] font-bold text-foreground mb-1">{t("uploadModal.dropTitle")}</p>
+              <UploadCloud className={`w-6 h-6 mb-3 transition-colors ${dragActive ? "text-foreground" : "text-secondary"}`} />
+              <p className="text-[13px] font-medium text-foreground mb-1">{t("uploadModal.dropTitle")}</p>
               <p className="text-[13px] text-muted text-center max-w-[280px] leading-relaxed mb-6">
                 {t("uploadModal.dropHint", { max: MAX_BULK_UPLOAD_FILES })}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-3">
                 <Button
-                  variant="pill"
+                  variant="brand"
                   onClick={(event) => { event.preventDefault(); inputRef.current?.click(); }}
-                  className="px-6 py-2.5 pointer-events-auto shadow-[0_0_20px_rgba(255,255,255,0.05)]"
+                  className="pointer-events-auto"
                 >
                   {t("uploadModal.browse")}
                 </Button>
-                {/* Raw: outline twin of the pill — bordered, unfilled; the kit has no outline pill variant. */}
-                <button
+                <Button
+                  variant="outline"
                   onClick={(event) => { event.preventDefault(); folderInputRef.current?.click(); }}
-                  className="px-6 py-2.5 rounded-full border border-white/15 text-foreground font-bold tracking-wide text-[13px] hover:bg-white/5 transition-all pointer-events-auto"
+                  className="pointer-events-auto"
                 >
                   {t("uploadModal.chooseFolder")}
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -150,17 +147,13 @@ export function KnowledgeUploadModal({
                 {uploadSummary}
               </p>
               {!isUploading && failedUploadCount > 0 && (
-                /* Raw: outline pill chip — bordered, unfilled; the kit has no outline pill variant. */
-                <button
-                  onClick={onRetryFailed}
-                  className="px-3 py-1.5 rounded-full border border-white/15 text-[12px] font-semibold hover:bg-white/5 transition-colors"
-                >
+                <Button variant="quiet" onClick={onRetryFailed}>
                   {t("uploadModal.retryFailed", { count: failedUploadCount })}
-                </button>
+                </Button>
               )}
             </div>
 
-            <div className="max-h-[260px] overflow-y-auto rounded-[12px] border border-white/10 divide-y divide-white/5">
+            <div className="max-h-[260px] overflow-y-auto border border-line divide-y divide-line-faint">
               {uploadQueue.map((entry) => (
                 <div key={entry.key} className="flex items-start gap-3 px-3 py-2">
                   <div className="mt-0.5 flex-shrink-0">
@@ -233,25 +226,15 @@ export function KnowledgeDocumentDeleteModal({
         <p className="text-[14px] text-secondary">
           {describe(document?.title)}
         </p>
-        {error && (
-          <div className="p-3 bg-destructive/10 border border-destructive/20 text-destructive rounded-lg text-[13px] flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-            <span className="font-medium">{error}</span>
-          </div>
-        )}
+        <SaveError>{error}</SaveError>
         <div className="flex justify-end gap-3">
-          {/* Raw: cancel in the inherited foreground colour — ghost's grey text would visibly dim it. */}
-          <button
-            onClick={onCancel}
-            disabled={isDeleting}
-            className="px-4 py-2 rounded-md hover:bg-white/5 transition-colors text-[13px] font-medium disabled:opacity-50"
-          >
+          <Button variant="ghost" onClick={onCancel} disabled={isDeleting}>
             {t("deleteModal.cancel")}
-          </button>
+          </Button>
           <WriteButton
             onClick={onConfirm}
             disabled={isDeleting}
-            className="px-4 py-2 rounded-md bg-destructive text-white transition-colors text-[13px] font-medium flex items-center gap-2 hover:bg-destructive/90 disabled:opacity-50"
+            className={buttonClasses("destructive")}
           >
             {isDeleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {t("deleteModal.confirm")}
@@ -291,21 +274,21 @@ export function KnowledgeDocumentInspectModal({
             <Loader2 className="w-6 h-6 animate-spin" />
           </div>
         ) : inspection === null ? (
-          <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-4 py-5 text-[13px] text-secondary">
+          <div className="border border-line px-4 py-5 text-[13px] text-secondary">
             {t("inspectModal.couldNotInspect")}
           </div>
         ) : (
           <>
-            <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-4 py-3 flex flex-col gap-2">
+            <div className="border border-line px-4 py-3 flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 {/* The stored status word, which has no translation yet. */}
                 <StatusLabel tone={toneForStatus(inspection.document.status)} className="capitalize">
                   {inspection.document.status}
                 </StatusLabel>
-                <span className="text-[10px] uppercase font-mono tracking-widest text-muted">
+                <span className="text-[12px] text-muted">
                   {inspection.document.format}
                 </span>
-                <span className="text-[10px] uppercase font-mono tracking-widest text-muted">
+                <span className="text-[12px] text-muted">
                   {t("inspectModal.sampledChunks", { count: inspection.chunkCount })}
                 </span>
               </div>
@@ -315,7 +298,7 @@ export function KnowledgeDocumentInspectModal({
                   {inspection.document.sourceUrl}
                 </a>
               )}
-              <div className="flex flex-wrap gap-3 text-[11px] text-muted font-mono">
+              <div className="flex flex-wrap gap-3 text-[12px] text-muted">
                 <span>{formatDate(inspection.document.createdAt)}</span>
                 {inspection.document.lastQueuedAt && <span>{t("inspectModal.queued", { date: formatDate(inspection.document.lastQueuedAt) })}</span>}
                 {inspection.document.lastIngestionStartedAt && <span>{t("inspectModal.started", { date: formatDate(inspection.document.lastIngestionStartedAt) })}</span>}
@@ -324,9 +307,7 @@ export function KnowledgeDocumentInspectModal({
                 {inspection.document.embeddingDimensions && <span>{t("inspectModal.dimensions", { count: inspection.document.embeddingDimensions })}</span>}
               </div>
               {inspection.document.lastIngestionError && (
-                <div className="rounded-[8px] border border-destructive/20 bg-destructive/10 px-3 py-2 text-[12px] text-destructive">
-                  {inspection.document.lastIngestionError}
-                </div>
+                <Notice tone="problem">{inspection.document.lastIngestionError}</Notice>
               )}
               {inspection.document.status === "failed" && (
                 <div className="pt-2">
@@ -334,7 +315,7 @@ export function KnowledgeDocumentInspectModal({
                     type="button"
                     onClick={() => onRetryDocument(inspection.document.documentId)}
                     disabled={repairingIds[inspection.document.documentId]}
-                    className="h-8 px-3 rounded-[8px] border border-warning/20 bg-warning/10 text-warning text-[12px] font-semibold flex items-center gap-2 disabled:opacity-50"
+                    className={buttonClasses("outline")}
                   >
                     {repairingIds[inspection.document.documentId] ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wrench className="w-3.5 h-3.5" />}
                     {t("inspectModal.retryIngestion")}
@@ -343,34 +324,30 @@ export function KnowledgeDocumentInspectModal({
               )}
             </div>
 
-            <div className="rounded-[8px] border border-warning/20 bg-warning/10 px-4 py-3 flex gap-3 text-warning">
-              <Database className="w-4 h-4 mt-0.5 shrink-0" />
-              <p className="text-[13px] leading-relaxed">{inspection.safetyNotice}</p>
-            </div>
+            <Notice tone="warning">{inspection.safetyNotice}</Notice>
 
             {inspection.embeddingDrift && (
-              <div className="rounded-[8px] border border-warning/20 bg-warning/10 px-4 py-3 flex flex-col gap-2 text-warning">
-                <div className="flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4" />
-                  <span className="text-[13px] font-semibold">{t("inspectModal.driftTitle")}</span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono text-warning/80">
-                  <div>{t("inspectModal.stored", { model: inspection.embeddingDrift.storedModelId || t("inspectModal.unknown"), dims: inspection.embeddingDrift.storedDimensions || "?" })}</div>
-                  <div>{t("inspectModal.active", { model: inspection.embeddingDrift.activeModelId, dims: inspection.embeddingDrift.activeDimensions || "?" })}</div>
-                </div>
+              <Notice tone="warning">
+              <span className="flex flex-col gap-2">
+                <span className="font-semibold">{t("inspectModal.driftTitle")}</span>
+                <span className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[12px] text-secondary">
+                  <span>{t("inspectModal.stored", { model: inspection.embeddingDrift.storedModelId || t("inspectModal.unknown"), dims: inspection.embeddingDrift.storedDimensions || "?" })}</span>
+                  <span>{t("inspectModal.active", { model: inspection.embeddingDrift.activeModelId, dims: inspection.embeddingDrift.activeDimensions || "?" })}</span>
+                </span>
                 <WriteButton
                   type="button"
                   onClick={() => onRetryDocument(inspection.document.documentId)}
                   disabled={repairingIds[inspection.document.documentId]}
-                  className="h-8 px-3 rounded-[8px] border border-warning/20 bg-black/20 text-warning text-[12px] font-semibold flex items-center gap-2 w-fit disabled:opacity-50"
+                  className={buttonClasses("outline", "w-fit")}
                 >
                   {repairingIds[inspection.document.documentId] ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wrench className="w-3.5 h-3.5" />}
                   {t("inspectModal.reembed")}
                 </WriteButton>
-              </div>
+              </span>
+              </Notice>
             )}
 
-            <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-4 py-3 flex flex-col gap-3">
+            <div className="border border-line px-4 py-3 flex flex-col gap-3">
               <div className="flex items-center gap-2 text-secondary">
                 <History className="w-4 h-4" />
                 <span className="text-[13px] font-semibold text-foreground">{t("inspectModal.historyTitle")}</span>
@@ -378,11 +355,11 @@ export function KnowledgeDocumentInspectModal({
               {inspection.history.length === 0 ? (
                 <div className="text-[13px] text-secondary">{t("inspectModal.noEvents")}</div>
               ) : (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col divide-y divide-line-faint">
                   {inspection.history.map((event) => (
-                    <div key={`${event.actionType}-${event.timestamp}`} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 rounded-[8px] border border-border-dim bg-black/20 px-3 py-2">
-                      <div className="text-[12px] font-semibold text-foreground">{event.actionType.toLowerCase().replaceAll("_", " ")}</div>
-                      <div className="flex flex-wrap gap-2 text-[10px] uppercase tracking-widest font-mono text-muted">
+                    <div key={`${event.actionType}-${event.timestamp}`} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 py-2">
+                      <div className="text-[12px] font-semibold text-foreground first-letter:uppercase">{event.actionType.toLowerCase().replaceAll("_", " ")}</div>
+                      <div className="flex flex-wrap gap-2 text-[12px] text-muted">
                         <span>{formatDate(event.timestamp)}</span>
                         {event.actorEmail && <span>{event.actorEmail}</span>}
                       </div>
@@ -393,19 +370,19 @@ export function KnowledgeDocumentInspectModal({
             </div>
 
             {inspection.chunks.length === 0 ? (
-              <div className="rounded-[8px] border border-border-dim bg-white/[0.02] px-4 py-5 text-[13px] text-secondary">
+              <div className="border border-line px-4 py-5 text-[13px] text-secondary">
                 {t("inspectModal.noChunks")}
               </div>
             ) : (
               <div className="flex flex-col gap-3">
                 {inspection.chunks.map((chunk) => (
-                  <div key={chunk.chunkId} className="rounded-[8px] border border-border-dim bg-black/20 px-4 py-3 flex flex-col gap-2">
-                    <div className="flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-widest font-mono text-muted">
+                  <div key={chunk.chunkId} className="border border-line px-4 py-3 flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
                       <span>{t("inspectModal.chunk", { number: chunk.index + 1 })}</span>
                       <span>{t("inspectModal.chars", { count: chunk.characterCount })}</span>
                       <span>{t("inspectModal.dimensions", { count: chunk.embeddingDimensions })}</span>
                     </div>
-                    <pre className="text-[12px] text-secondary whitespace-pre-wrap break-words leading-relaxed max-h-40 overflow-auto">
+                    <pre className="font-mono text-[12px] text-secondary whitespace-pre-wrap break-words leading-relaxed max-h-40 overflow-auto">
                       {chunk.preview}
                     </pre>
                   </div>
@@ -452,18 +429,13 @@ export function KnowledgeWebsiteDeleteModal({
           })}
         </p>
         <div className="flex justify-end gap-3">
-          {/* Raw: cancel in the inherited foreground colour — ghost's grey text would visibly dim it. */}
-          <button
-            onClick={onCancel}
-            disabled={isDeleting}
-            className="px-4 py-2 rounded-md hover:bg-white/5 transition-colors text-[13px] font-medium"
-          >
+          <Button variant="ghost" onClick={onCancel} disabled={isDeleting}>
             {t("websiteDeleteModal.cancel")}
-          </button>
+          </Button>
           <WriteButton
             onClick={onConfirm}
             disabled={isDeleting}
-            className="px-4 py-2 rounded-md bg-destructive text-white transition-colors text-[13px] font-medium flex items-center gap-2 hover:bg-destructive/90"
+            className={buttonClasses("destructive")}
           >
             {isDeleting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
             {t("websiteDeleteModal.confirm")}

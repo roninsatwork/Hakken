@@ -144,20 +144,15 @@ export default function MyProfilePage() {
               </Button>
             )}
             {saveSuccess && (
-              <div className="flex items-center gap-2 text-[#10b981] text-[13px] font-medium animate-in fade-in slide-in-from-right-2 duration-300">
+              <div className="flex items-center gap-2 text-success text-[13px] font-medium animate-in fade-in slide-in-from-right-2 duration-300">
                 <CheckCircle className="w-4 h-4" />
                 <span>{t('saved')}</span>
               </div>
             )}
-            <button
-              form="profile-form"
-              type="submit"
-              disabled={saveAction.isBusy()}
-              className="px-5 py-2 rounded-[10px] bg-foreground text-background font-medium hover:bg-foreground/90 transition-all text-[13px] flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
+            <Button form="profile-form" type="submit" variant="primary" disabled={saveAction.isBusy()}>
               <Save className="w-[14px] h-[14px]" />
               {saveAction.isBusy() ? t('saving') : t('saveChanges')}
-            </button>
+            </Button>
           </div>
         </header>
 
@@ -211,10 +206,10 @@ export default function MyProfilePage() {
                       width={44}
                       height={44}
                       unoptimized
-                      className="w-11 h-11 rounded-full object-cover border border-white/10 shrink-0"
+                      className="w-11 h-11 object-cover border border-line shrink-0"
                     />
                   ) : (
-                    <div className="w-11 h-11 rounded-full border border-dashed border-white/20 flex items-center justify-center bg-white/5 shrink-0">
+                    <div className="w-11 h-11 border border-dashed border-line-control flex items-center justify-center shrink-0">
                       <UserCircle className="w-5 h-5 text-muted" />
                     </div>
                   )}
@@ -223,7 +218,7 @@ export default function MyProfilePage() {
                       type="button"
                       onClick={() => imageInputRef.current?.click()}
                       disabled={photoAction.isBusy()}
-                      className="px-3 py-1.5 rounded-[8px] bg-foreground/10 text-foreground text-[12px] font-medium hover:bg-foreground/20 transition-all disabled:opacity-50"
+                      className="px-3 py-1.5 bg-foreground/10 text-foreground text-[12px] font-medium hover:bg-foreground/20 transition-all disabled:opacity-50"
                     >
                       {photoAction.isBusy() ? t('fields.photo.uploading') : t('fields.photo.upload')}
                     </button>

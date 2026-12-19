@@ -9,7 +9,6 @@ import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
-import { Checkbox } from "@/src/ui/components/screens/Checkbox";
 import { DataTable, type DataTableColumn } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { NoFigure } from "@/src/ui/components/screens/NoFigure";
@@ -33,6 +32,7 @@ import { ResearchFrame } from "../../_components/ResearchFrame";
 import { ResearchSees, useResearchNames } from "../../_components/ResearchSees";
 import { competitorEye } from "@/convex/utils/sees/eyeData/keywordResearch";
 import { competitorStartSees } from "@/convex/utils/sees/research";
+import { TICK_COLUMN, TickCell } from "@/src/ui/components/screens/TableTicks";
 
 type Gap = NonNullable<FunctionReturnType<typeof api.keywordResearchCompetitors.competitorGap>>;
 type Row = Gap["rows"][number];
@@ -119,9 +119,9 @@ export default function CompetitorStartPage() {
     ...(canLookUp
       ? [{
           key: "tick",
-          header: <Checkbox label={t("tickPage")} labelHidden checked={allTicked} disabled={onPage.length === 0} onChange={(next) => tick(onPage.map(keywordOf), next)} />,
-          className: "w-11",
-          cell: (row: Row) => <Checkbox label={t("tick", { keyword: row.keyword })} labelHidden checked={ticked.has(row.keyword)} onChange={(next) => tick([row.keyword], next)} />,
+          header: <TickCell label={t("tickPage")} checked={allTicked} disabled={onPage.length === 0} onChange={(next) => tick(onPage.map(keywordOf), next)} />,
+          ...TICK_COLUMN,
+          cell: (row: Row) => <TickCell label={t("tick", { keyword: row.keyword })} checked={ticked.has(row.keyword)} onChange={(next) => tick([row.keyword], next)} />,
         }]
       : []),
     { key: "keyword", header: tc("keyword"), sortable: true, className: `${CUT_COLUMN.first} min-w-[160px]`, cell: (row) => <KeywordOpener keyword={row.keyword} canLookUp={canLookUp} opener={opener} /> },
@@ -151,10 +151,9 @@ export default function CompetitorStartPage() {
             label={t("thatYouDont")}
             value={found === undefined ? <NoFigure /> : formatNumber(gap?.rows.length ?? 0)}
             detail={<span className="text-secondary">{t("gapDetail")}</span>}
-            emphasis
           />
           <Figure
-            label={t("ranksFor")}
+            label={t("ranksForShort")} about={t("ranksFor")}
             value={gap?.ranksFor == null ? <NoFigure /> : formatNumber(gap.ranksFor)}
             detail={<span className="text-secondary">{t("ranksForDetail", { country: setup?.countries.find((entry) => entry.code === website?.homeCountry)?.label ?? "" })}</span>}
           />

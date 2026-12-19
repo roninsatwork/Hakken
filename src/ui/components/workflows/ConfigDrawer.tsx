@@ -1,11 +1,14 @@
 import { useState } from "react";
-import { X, Save, Database, Code2, Wand2, Loader2 } from "lucide-react";
+import { X, Save, Wand2, Loader2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useAction } from "convex/react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import { convexHttpActionsUrl } from "@/src/lib/convexHttpActionsUrl";
 import { Button } from "@/src/ui/components/screens/Button";
+import { Field, TextAreaField } from "@/src/ui/components/screens/Field";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { Select } from "@/src/ui/components/screens/Select";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { ActionPanel, CodePanel, TriggerPanel } from "./ConfigDrawerEntryPanels";
@@ -138,6 +141,7 @@ export function ConfigDrawer({ node, allNodes = [], edges = [], onClose, onUpdat
   const { platformName } = useSystemSettings();
   const t = useTranslations('admin.workflows.designer.drawer');
   const tNode = useTranslations('admin.workflows.designer.node');
+  const tStep = useTranslations('admin.workflows.designer.library');
   const tAlerts = useTranslations('admin.workflows.designer.alerts');
   const tDesigner = useTranslations('admin.workflows.designer');
 
@@ -357,10 +361,11 @@ export function ConfigDrawer({ node, allNodes = [], edges = [], onClose, onUpdat
           animate={{ x: 0 }}
           exit={{ x: '100%' }}
           transition={{ type: 'spring', damping: 30, stiffness: 300, mass: 0.8 }}
-          className="absolute top-0 right-0 h-full w-[400px] bg-sidebar/95 backdrop-blur-3xl border-l border-border-dim z-30 shadow-2xl flex flex-col"
+          // It slides over the canvas, so it takes the side menu's fill, as an open menu does.
+          className="absolute top-0 right-0 h-full w-[400px] bg-sidebar border-l border-line z-30 flex flex-col"
         >
-          <div className="flex items-center justify-between p-6 border-b border-border-dim">
-        <h3 className="text-lg font-bold tracking-tight text-foreground">{tNode('module', { type: node.type.replace('Node', '') })}</h3>
+          <div className="flex items-center justify-between p-6 border-b border-line">
+        <h3 className="text-[16px] font-semibold text-foreground">{tNode('module', { type: tStep(`nodes.${node.type.replace('Node', '')}`) })}</h3>
         <Button variant="icon" onClick={onClose} aria-label={t('closeAria')}>
           <X className="w-5 h-5" />
         </Button>
@@ -369,30 +374,30 @@ export function ConfigDrawer({ node, allNodes = [], edges = [], onClose, onUpdat
       <div className="flex-1 overflow-y-auto p-6 custom-scrollbar">
         
         {node.type !== 'triggerNode' && node.type !== 'actionNode' && node.type !== 'logicNode' && node.type !== 'iteratorNode' && node.type !== 'mergeNode' && node.type !== 'waitNode' && node.type !== 'approvalNode' && node.type !== 'emailNode' && (
-          <div className="flex bg-sidebar/50 p-1 rounded-xl border border-border-dim mb-6">
-            {/* Both raw on purpose: halves of a segmented mode toggle — no
-                Button variant is a selected/unselected segment. */}
-            <button type="button" onClick={() => setIsDeveloperMode(false)} className={`flex-1 text-xs py-2 rounded-lg font-medium transition-all ${!isDeveloperMode ? 'bg-background shadow-sm text-foreground' : 'text-muted hover:text-foreground'}`}>{t('standardTab')}</button>
-            <button type="button" onClick={() => setIsDeveloperMode(true)} className={`flex-1 text-xs py-2 rounded-lg font-medium transition-all ${isDeveloperMode ? 'bg-background shadow-sm text-foreground' : 'text-muted hover:text-foreground'}`}>{t('developerTab')}</button>
-          </div>
+          // A drop-down, never a pair of buttons that switch (AGENTS.md, "No view switches").
+          <Select
+            value={isDeveloperMode ? "developer" : "standard"}
+            onChange={(value) => setIsDeveloperMode(value === "developer")}
+            aria-label={t('modeLabel')}
+            className="mb-6 w-full"
+            selectClassName="h-[38px]"
+          >
+            <option value="standard">{t('standardTab')}</option>
+            <option value="developer">{t('developerTab')}</option>
+          </Select>
         )}
 
 	        <form id="configForm" onSubmit={handleSave} className="flex flex-col gap-6">
             {feedbackMessage && (
-              <div className="rounded-[10px] border border-red-500/20 bg-red-500/10 px-4 py-3 text-[13px] font-medium text-red-400">
-                {feedbackMessage}
-              </div>
+              <Notice tone="problem">{feedbackMessage}</Notice>
             )}
-	          <div className="flex flex-col gap-2">
-            <label className="text-[12px] font-medium text-secondary uppercase tracking-wider">{t('nodeLabel')}</label>
-            <input
-              type="text"
-              value={formData.label}
-              onChange={(e) => setFormData({ ...formData, label: e.target.value })}
-              className="px-4 py-3 bg-background border border-border-dim rounded-[12px] text-foreground text-sm outline-none focus:border-brand/50"
-              placeholder={t('nodeLabelPlaceholder')}
-            />
-          </div>
+	          <Field
+            label={t('nodeLabel')}
+            type="text"
+            value={formData.label}
+            onChange={(e) => setFormData({ ...formData, label: e.target.value })}
+            placeholder={t('nodeLabelPlaceholder')}
+          />
 
           {node.type === 'triggerNode' && (
             <TriggerPanel formData={formData} setFormData={setFormData} webhookEndpoint={webhookEndpoint} />
@@ -439,24 +444,28 @@ export function ConfigDrawer({ node, allNodes = [], edges = [], onClose, onUpdat
             <EmailPanel formData={formData} setFormData={setFormData} upstreamNodes={upstreamNodes} />
           )}
           {node.type !== 'triggerNode' && node.type !== 'actionNode' && node.type !== 'logicNode' && node.type !== 'iteratorNode' && node.type !== 'mergeNode' && node.type !== 'waitNode' && node.type !== 'approvalNode' && node.type !== 'emailNode' && !isDeveloperMode && (
-            <div className="flex flex-col gap-3 mt-2 border border-border-dim bg-sidebar/50 p-5 rounded-[16px] relative overflow-hidden">
-               <label className="text-sm font-semibold text-foreground flex items-center gap-2">
-                  <Wand2 className="w-4 h-4" /> {t('auto.title')}
-               </label>
-               <p className="text-[13px] text-muted leading-relaxed">
+            <div className="flex flex-col gap-3 mt-2 border border-line p-5">
+               <span className="text-[13px] font-semibold text-foreground flex items-center gap-2">
+                  <Wand2 className="w-4 h-4 text-brand" aria-hidden="true" /> {t('auto.title')}
+               </span>
+               <p className="text-[13px] text-secondary leading-relaxed">
                   {t('auto.description', { platformName })}
                </p>
-               <textarea
+               <TextAreaField
+                 label={t('auto.title')}
+                 labelHidden
                  value={aiPrompt}
                  onChange={(e) => setAiPrompt(e.target.value)}
                  placeholder={t('auto.placeholder')}
-                 className="w-full bg-background border border-border-dim rounded-[12px] p-4 text-sm focus:border-foreground/50 outline-none resize-none min-h-[120px] shadow-inner mt-2"
+                 className="min-h-[120px]"
+                 wrapperClassName="mt-2"
                />
+               {/* The drawer's one cream button is Save; this is the second. */}
                <Button
-                 variant="primary"
+                 variant="outline"
                  disabled={isGenerating || !aiPrompt.trim()}
                  onClick={handleAutoConfigure}
-                 className="w-full mt-2 py-3 rounded-[12px] font-semibold shadow-foreground/20 flex items-center justify-center gap-2"
+                 className="w-full mt-2"
                >
                  {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> {tDesigner('analyzing')}</> : <><Wand2 className="w-4 h-4" /> {t('auto.button')}</>}
                </Button>
@@ -465,46 +474,37 @@ export function ConfigDrawer({ node, allNodes = [], edges = [], onClose, onUpdat
           
           {node.type !== 'triggerNode' && node.type !== 'actionNode' && node.type !== 'codeNode' && isDeveloperMode && (
             <>
-              <div className="flex flex-col gap-2">
-                <label className="text-[12px] font-medium text-secondary uppercase tracking-wider flex items-center gap-2">
-                  <Database className="w-4 h-4" /> {t('devMapping.jsonLabel')}
-                </label>
-                <textarea
-                  value={formData._inputMapping}
-                  onChange={(e) => setFormData({ ...formData, _inputMapping: e.target.value })}
-                  rows={8}
-                  className="px-4 py-3 bg-background border border-border-dim rounded-[12px] text-foreground text-[12px] outline-none focus:border-brand/50 custom-scrollbar resize-none font-mono"
-                  placeholder='{&#10;  "textToAnalyze": "{{nodes.triggerNode-123.output.emailBody}}"&#10;}'
-                />
-                <span className="text-[11px] text-muted leading-tight mt-1">
-                  {t.rich('devMapping.jsonHint', { syntax: () => <code className="text-brand">{"{{nodes.id.output}}"}</code> })}
-                </span>
-              </div>
+              {/* Code typed by hand, so it keeps the numbers' face. */}
+              <TextAreaField
+                label={t('devMapping.jsonLabel')}
+                value={formData._inputMapping}
+                onChange={(e) => setFormData({ ...formData, _inputMapping: e.target.value })}
+                rows={8}
+                className="text-[12px] font-mono custom-scrollbar"
+                placeholder='{&#10;  "textToAnalyze": "{{nodes.triggerNode-123.output.emailBody}}"&#10;}'
+                hint={t.rich('devMapping.jsonHint', { syntax: () => <code className="text-brand">{"{{nodes.id.output}}"}</code> })}
+              />
 
-              <div className="flex flex-col gap-2">
-                <label className="text-[12px] font-medium text-secondary uppercase tracking-wider flex items-center gap-2">
-                  <Code2 className="w-4 h-4" /> {t('devMapping.templateLabel')}
-                </label>
-                <textarea
-                  value={formData._inputTemplate}
-                  onChange={(e) => setFormData({ ...formData, _inputTemplate: e.target.value })}
-                  rows={6}
-                  className="px-4 py-3 bg-background border border-border-dim rounded-[12px] text-foreground text-[12px] outline-none focus:border-brand/50 custom-scrollbar resize-none font-mono"
-                  placeholder='Summarize this: {{nodes.someId.output.data}}'
-                />
-              </div>
+              <TextAreaField
+                label={t('devMapping.templateLabel')}
+                value={formData._inputTemplate}
+                onChange={(e) => setFormData({ ...formData, _inputTemplate: e.target.value })}
+                rows={6}
+                className="text-[12px] font-mono custom-scrollbar"
+                placeholder='Summarize this: {{nodes.someId.output.data}}'
+              />
             </>
           )}
 
         </form>
       </div>
 
-      <div className="p-4 border-t border-border-dim bg-sidebar/50">
+      <div className="p-4 border-t border-line">
         <Button
-          variant="primary"
+          variant="brand"
           type="submit"
           form="configForm"
-          className="w-full flex items-center justify-center gap-2 py-3 rounded-[12px] shadow-foreground/20"
+          className="w-full"
         >
           <Save className="w-4 h-4" /> {t('saveConfiguration')}
         </Button>

@@ -104,7 +104,7 @@ export default function SitePagesPage() {
   }, [table.result, figures, series, kindWords, site?.host, tn]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<FileText className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       <SiteSees screen="keywordsPages" seen={table.result?.seen} data={sees} />
       {/* A list held in part (sites-data-completeness-plan.md, §4.E): the pages are those of the searches held. */}

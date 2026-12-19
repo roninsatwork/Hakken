@@ -1,19 +1,12 @@
 "use client";
 
+import { PageHeader } from "@/src/ui/components/screens/PageHeader";
+import { formatCountFigure, formatUsdFigure } from "@/src/lib/figureFormat";
 import { useQuery, usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import { useParams } from "next/navigation";
-import {
-  Activity,
-  ArrowRight,
-  Loader2,
-  Database,
-  TerminalSquare,
-  Zap,
-  CheckCircle2,
-  AlertCircle
-} from "lucide-react";
+import { Activity, ArrowRight, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { useState } from "react";
@@ -21,6 +14,8 @@ import { usePagedRows } from "@/src/hooks/usePagedRows";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { formatDate, formatTime } from "@/src/lib/dates";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 
 export default function AgentDashboard() {
   const t = useTranslations("admin.agents.details.dashboard");
@@ -60,59 +55,30 @@ export default function AgentDashboard() {
 
   return (
     <div className="flex flex-col gap-6 animate-in fade-in slide-in-from-bottom-2 pb-12 w-full">
-      <header className="flex flex-col gap-2 border-b border-border-dim/50 pb-6 w-full mt-2">
-        <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-          <Activity className="w-5 h-5 text-brand" />
-          {t("title")}
-        </h2>
-        <p className="text-[14px] text-secondary">
-          {t("subtitle")}
-        </p>
-      </header>
+      {/* A page inside the agent's section: the kit's header, no second rule (the section drew one). */}
+      <PageHeader icon={<Activity className="w-6 h-6 text-brand" />} title={t("title")} description={t("subtitle")} />
 
-      {/* Analytics Summary Shells (Mocked for now) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="flex flex-col gap-2 p-5 rounded-[14px] bg-sidebar/40 border border-border-dim/60 shadow-sm relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-brand/5 blur-[40px] rounded-full pointer-events-none group-hover:bg-brand/10 transition-colors" />
-          <div className="flex items-center gap-2 text-[12px] font-medium tracking-widest text-muted uppercase">
-            <Zap className="w-3.5 h-3.5" /> {t("stats.generations")}
-          </div>
-          <div className="text-3xl font-bold text-foreground font-mono mt-1">
-            {stats === undefined ? <Loader2 className="w-5 h-5 animate-spin text-muted/50 mt-1" /> : stats.totalGenerations.toLocaleString()}
-          </div>
-        </div>
-        <div className="flex flex-col gap-2 p-5 rounded-[14px] bg-sidebar/40 border border-border-dim/60 shadow-sm relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 blur-[40px] rounded-full pointer-events-none group-hover:bg-indigo-500/10 transition-colors" />
-          <div className="flex items-center gap-2 text-[12px] font-medium tracking-widest text-muted uppercase">
-            <Database className="w-3.5 h-3.5" /> {t("stats.tokens")}
-          </div>
-          <div className="text-3xl font-bold text-foreground font-mono mt-1 flex flex-col gap-1">
-            {stats === undefined ? (
-              <Loader2 className="w-5 h-5 animate-spin text-muted/50 mt-1" />
-            ) : (
-              <>
-                <span>
-                  {stats.totalTokensIngested > 1000
-                    ? (stats.totalTokensIngested / 1000).toFixed(1) + 'k'
-                    : stats.totalTokensIngested.toLocaleString()}
-                </span>
-                <span className="text-[10px] tracking-widest font-mono text-muted/80 uppercase">
-                  {stats.totalInputTokens.toLocaleString()} IN • {stats.totalOutputTokens.toLocaleString()} OUT
-                </span>
-              </>
-            )}
-          </div>
-        </div>
-        <div className="flex flex-col gap-2 p-5 rounded-[14px] bg-sidebar/40 border border-border-dim/60 shadow-sm relative overflow-hidden group">
-          <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/5 blur-[40px] rounded-full pointer-events-none group-hover:bg-amber-500/10 transition-colors" />
-          <div className="flex items-center gap-2 text-[12px] font-medium tracking-widest text-muted uppercase">
-            <TerminalSquare className="w-3.5 h-3.5" /> {t("stats.opex")}
-          </div>
-          <div className="text-3xl font-bold text-foreground font-mono mt-1">
-            {stats === undefined ? <Loader2 className="w-5 h-5 animate-spin text-muted/50 mt-1" /> : `$${stats.totalOpexCost < 0.00001 && stats.totalOpexCost > 0 ? "< 0.00001" : stats.totalOpexCost.toFixed(5)}`}
-          </div>
-        </div>
-      </div>
+      <FigureRow columns={3}>
+        <Figure
+          label={t("stats.generations")}
+          value={stats === undefined ? <Loader2 className="w-5 h-5 animate-spin text-muted mt-1" /> : stats.totalGenerations.toLocaleString()}
+        />
+        <Figure
+          label={t("stats.tokens")}
+          value={stats === undefined
+            ? <Loader2 className="w-5 h-5 animate-spin text-muted mt-1" />
+            : formatCountFigure(stats.totalTokensIngested)}
+          detail={stats === undefined ? undefined : (
+            <span className="text-secondary">
+              {t("stats.inOut", { input: stats.totalInputTokens.toLocaleString(), output: stats.totalOutputTokens.toLocaleString() })}
+            </span>
+          )}
+        />
+        <Figure
+          label={t("stats.opex")}
+          value={stats === undefined ? <Loader2 className="w-5 h-5 animate-spin text-muted mt-1" /> : formatUsdFigure(stats.totalOpexCost)}
+        />
+      </FigureRow>
 
       {/* Transactions Table Container */}
       <DataTable
@@ -145,7 +111,7 @@ export default function AgentDashboard() {
             header: t("table.timestamp"),
             cell: (tx) => (
               <div className="flex flex-col">
-                <span className="text-[13px] font-medium text-foreground tracking-wide">
+                <span className="font-mono text-[13px] font-medium text-foreground">
                   {formatDate(tx.createdAt, { options: { month: 'short', day: 'numeric' } })}
                 </span>
                 <span className="text-[11px] font-mono text-muted">
@@ -158,7 +124,7 @@ export default function AgentDashboard() {
             key: "context",
             header: t("table.context"),
             cell: (tx) => (
-              <span className="text-[13px] text-foreground tracking-wide inline-block font-medium">
+              <span className="text-[13px] text-foreground inline-block font-medium">
                 {tx.actionContext}
               </span>
             ),
@@ -203,13 +169,9 @@ export default function AgentDashboard() {
             cell: (tx) => (
               <div className="flex justify-end">
                 {tx.status === "SUCCESS" ? (
-                  <div className="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-500" title={t("table.status") + ": Success"}>
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                  </div>
+                  <StatusLabel tone="success">{t("table.worked")}</StatusLabel>
                 ) : (
-                  <div className="flex items-center justify-center w-6 h-6 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-500" title={t("table.status") + ": Failed"}>
-                    <AlertCircle className="w-3.5 h-3.5" />
-                  </div>
+                  <StatusLabel tone="danger">{t("table.failed")}</StatusLabel>
                 )}
               </div>
             ),

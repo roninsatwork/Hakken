@@ -122,7 +122,7 @@ export function CursorPaginationFooter({
           type="button"
           onClick={onPrevious}
           disabled={pageIndex === 0 || isLoading}
-          className="p-1.5 rounded-[8px] border border-border-dim text-secondary disabled:opacity-40 hover:text-foreground transition-colors"
+          className="p-1.5 border border-border-dim text-secondary disabled:opacity-40 hover:text-foreground transition-colors"
           aria-label={t("previousPage")}
         >
           <ChevronLeft className="w-4 h-4" />
@@ -131,7 +131,7 @@ export function CursorPaginationFooter({
           type="button"
           onClick={onNext}
           disabled={isDone || isLoading}
-          className="p-1.5 rounded-[8px] border border-border-dim text-secondary disabled:opacity-40 hover:text-foreground transition-colors"
+          className="p-1.5 border border-border-dim text-secondary disabled:opacity-40 hover:text-foreground transition-colors"
           aria-label={t("nextPage")}
         >
           <ChevronRight className="w-4 h-4" />

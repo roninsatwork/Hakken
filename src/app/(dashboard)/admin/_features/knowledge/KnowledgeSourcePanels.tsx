@@ -6,7 +6,6 @@ import type { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import type { Doc, Id } from "@/convex/_generated/dataModel";
 import {
-  AlertCircle,
   AlignLeft,
   CheckCircle2,
   ChevronDown,
@@ -19,13 +18,18 @@ import {
   Upload,
   Wrench,
 } from "lucide-react";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { InlineSearchInput } from "@/src/ui/components/screens/Table";
 import { Field, TextAreaField } from "@/src/ui/components/screens/Field";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { formatDate } from "@/src/lib/dates";
-import type { RenderInspectAction } from "./KnowledgeManagerSections";
+import { KNOWLEDGE_ICON_BUTTON, type RenderInspectAction } from "./KnowledgeManagerSections";
+
+/** A part's own heading here, in the small spaced capitals the kit's labels use. */
+const PART_HEADING = "mb-4 text-[11px] font-medium uppercase tracking-[0.08em] text-secondary";
 
 type KnowledgeDocument = Doc<"knowledgeDocuments">;
 type KnowledgeDocumentId = Id<"knowledgeDocuments">;
@@ -49,8 +53,8 @@ export function KnowledgeTextPanel({
   const t = useTranslations("ai.knowledge.manager");
 
   return (
-    <div className="bg-sidebar/30 border border-border-dim rounded-[16px] p-6">
-      <h3 className="text-sm font-bold mb-4">{t("text.heading")}</h3>
+    <div className="border border-line p-6">
+      <h3 className={PART_HEADING}>{t("text.heading")}</h3>
       <div className="flex flex-col gap-4">
         <Field
           label={t("text.titleLabel")}
@@ -58,7 +62,6 @@ export function KnowledgeTextPanel({
           value={title}
           onChange={(event) => onTitleChange(event.target.value)}
           placeholder={t("text.titlePlaceholder")}
-          className="h-auto bg-background px-4 py-3 focus:border-brand"
         />
         <TextAreaField
           label={t("text.textLabel")}
@@ -66,13 +69,13 @@ export function KnowledgeTextPanel({
           onChange={(event) => onContentChange(event.target.value)}
           placeholder={t("text.textPlaceholder")}
           rows={6}
-          className="resize-y bg-background focus:border-brand"
+          className="resize-y"
         />
         <div className="flex justify-end">
           <WriteButton
             onClick={onSave}
             disabled={isSaving || !title.trim() || !content.trim()}
-            className="h-10 px-6 rounded-[8px] bg-secondary text-background font-medium text-[13px] hover:opacity-90 transition-all disabled:opacity-50 flex items-center gap-2"
+            className={buttonClasses("brand")}
           >
             {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
             {t("text.addText")}
@@ -132,14 +135,9 @@ export function KnowledgeWebsitePanel({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="bg-sidebar/30 border border-border-dim rounded-[16px] p-6">
-        <h3 className="text-sm font-bold mb-4">{t("website.heading")}</h3>
-        {error && (
-          <div className="mb-4 p-3 bg-destructive/10 border border-destructive/20 text-destructive rounded-lg text-[13px] flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span className="font-medium">{error}</span>
-          </div>
-        )}
+      <div className="border border-line p-6">
+        <h3 className={PART_HEADING}>{t("website.heading")}</h3>
+        {error && <Notice tone="problem" className="mb-4">{error}</Notice>}
         {/* The heading above says "Website URL", so the name is kept for a
             screen reader and not repeated on screen. A hidden label sits
             outside the flow, so the field is exactly as tall as its box
@@ -154,7 +152,7 @@ export function KnowledgeWebsitePanel({
             placeholder={t("website.urlPlaceholder")}
             disabled={isMapping || isQueueing}
             labelHidden
-            className="h-auto bg-background px-4 py-3 pr-10 focus:border-success"
+            className="pr-10"
           />
           {isMapping ? (
             <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-success animate-spin" />
@@ -171,15 +169,14 @@ export function KnowledgeWebsitePanel({
                 variant="brand"
                 onClick={onQueueMappedUrls}
                 disabled={isQueueing}
-                className="py-1.5 rounded-md flex items-center gap-2"
               >
                 {isQueueing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
                 {t("website.queueAll")}
               </Button>
             </div>
-            <div className="max-h-[300px] overflow-y-auto border border-border-dim rounded-[8px] bg-background text-[12px]">
+            <div className="max-h-[300px] overflow-y-auto border border-line text-[12px]">
               {mappedUrls.map((mappedUrl) => (
-                <div key={mappedUrl} className="py-2 px-3 border-b border-border-dim/50 last:border-0 truncate text-muted">
+                <div key={mappedUrl} className="py-2 px-3 border-b border-line-faint last:border-0 truncate text-muted">
                   {mappedUrl}
                 </div>
               ))}
@@ -190,7 +187,7 @@ export function KnowledgeWebsitePanel({
 
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-1">
-          <h3 className="text-[11px] font-bold tracking-widest text-secondary uppercase">{t("website.trained")}</h3>
+          <h3 className="text-[11px] font-medium uppercase tracking-[0.08em] text-secondary">{t("website.trained")}</h3>
           <p className="text-[12px] text-muted">
             {t("website.trainedHint")}
           </p>
@@ -203,13 +200,7 @@ export function KnowledgeWebsitePanel({
         )}
 
         {!isLoadingDocuments && Object.keys(groups).length === 0 && (
-          <div className="flex flex-col items-center justify-center py-16 px-6 text-center border border-border-dim/50 border-dashed rounded-[16px] bg-foreground/[0.02]">
-            <Globe className="w-9 h-9 text-brand mb-4 opacity-80" />
-            <h3 className="text-sm font-medium text-foreground mb-1">{t("website.emptyTitle")}</h3>
-            <p className="text-[13px] text-secondary max-w-sm">
-              {t("website.emptyDescription")}
-            </p>
-          </div>
+          <HakkenEmptyState icon={Globe} title={t("website.emptyTitle")} description={t("website.emptyDescription")} />
         )}
 
         {!isLoadingDocuments && Object.entries(groups).map(([root, docs]) => {
@@ -229,46 +220,46 @@ export function KnowledgeWebsitePanel({
           const isRefreshing = refreshingRoots[root];
 
           return (
-            <div key={root} className="flex flex-col border border-border-dim rounded-[12px] bg-sidebar/30 overflow-hidden">
-              <div className="flex items-center justify-between p-4 bg-background/50">
+            <div key={root} className="flex flex-col border border-line overflow-hidden">
+              <div className="flex items-center justify-between p-4">
                 <div className="flex items-center gap-4">
                   <Globe className="w-4 h-4 text-secondary" />
                   <div className="flex flex-col gap-0.5">
                     <span className="text-[14px] font-medium text-foreground">{root}</span>
                     <div className="flex items-center gap-2 text-[11px] text-secondary">
-                      <div className="w-24 h-1.5 bg-border-dim rounded-full overflow-hidden">
+                      <div className="w-24 h-1.5 bg-foreground/10 overflow-hidden">
                         <div className="h-full bg-brand transition-all duration-500 ease-in-out" style={{ width: `${progressPct}%` }} />
                       </div>
-                      <span className="font-mono tracking-wide">{t("website.progress", { ready: readyDocs, total: totalDocs, pct: progressPct })}</span>
+                      <span className="tabular-nums">{t("website.progress", { ready: readyDocs, total: totalDocs, pct: progressPct })}</span>
                     </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  {/* Raw: square icon chip with a brand hover — the icon variant's round shape and grey hover match no pixel of it. */}
+                  {/* Raw: the row's own icon button, as KNOWLEDGE_ICON_BUTTON draws it. */}
                   <button
+                    type="button"
                     onClick={() => onRefreshRoot(root)}
                     disabled={isRefreshing}
                     title={t("website.refreshTitle")}
-                    className="p-1.5 rounded-lg text-secondary hover:text-brand hover:bg-brand/10 transition-colors disabled:opacity-50"
+                    className={KNOWLEDGE_ICON_BUTTON}
                   >
-                    <RefreshCw className={`w-4 h-4 ${isRefreshing ? "animate-spin" : ""}`} />
+                    <RefreshCw className={isRefreshing ? "animate-spin" : ""} />
                   </button>
                   <WriteButton
                     onClick={() => onDeleteRoot(root)}
                     title={t("website.deleteDomainTitle")}
-                    className="p-1.5 rounded-lg text-secondary hover:text-destructive hover:bg-destructive/10 transition-colors"
+                    className={`${KNOWLEDGE_ICON_BUTTON} hover:text-destructive`}
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 />
                   </WriteButton>
-                  {/* Raw: borderless brand-tinted expander — accent's border and hover shade match no pixel of it. */}
-                  <button onClick={() => onToggleGroup(root)} className="ml-2 flex items-center gap-1 bg-brand/10 text-brand px-3 py-1 rounded-md text-[13px] font-medium hover:bg-brand/20 transition-colors">
-                    {t("website.pages", { count: totalDocs })} {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-                  </button>
+                  <Button variant="quiet" onClick={() => onToggleGroup(root)} aria-expanded={isExpanded} className="ml-2 flex items-center gap-1">
+                    {t("website.pages", { count: totalDocs })} {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  </Button>
                 </div>
               </div>
               {isExpanded && (
-                <div className="flex flex-col border-t border-border-dim bg-background">
-                  <div className="px-4 py-3 border-b border-border-dim/50">
+                <div className="flex flex-col border-t border-line">
+                  <div className="px-4 py-3 border-b border-line-faint">
                     <InlineSearchInput
                       value={searchTerm}
                       onChange={(next) => onSearchTermChange(root, next)}
@@ -281,12 +272,12 @@ export function KnowledgeWebsitePanel({
                       : t("website.list")}
                   </div>
                   {visibleDocs.length === 0 && (
-                    <div className="px-4 py-8 text-[13px] text-secondary border-t border-border-dim/20">
+                    <div className="px-4 py-8 text-[13px] text-secondary border-t border-line-faint">
                       {t("website.noSearchMatches")}
                     </div>
                   )}
                   {visibleDocs.map((document) => (
-                    <div key={document._id} className="flex items-center justify-between py-2.5 px-4 hover:bg-foreground/[0.02] border-t border-border-dim/20 group">
+                    <div key={document._id} className="flex items-center justify-between py-2.5 px-4 hover:bg-foreground/[0.02] border-t border-line-faint group">
                       <a href={document.sourceUrl} target="_blank" rel="noreferrer" className="text-[13px] text-brand hover:underline truncate mr-4">
                         {document.sourceUrl}
                       </a>
@@ -297,24 +288,24 @@ export function KnowledgeWebsitePanel({
                         {renderInspectAction(
                           document._id,
                           document,
-                          "text-secondary hover:text-brand transition-colors opacity-50 group-hover:opacity-100",
+                          `${KNOWLEDGE_ICON_BUTTON} opacity-50 group-hover:opacity-100`,
                         )}
                         {document.status === "failed" && (
                           <WriteButton
                             onClick={() => onRetryDocument(document._id)}
                             disabled={repairingDocumentIds[document._id]}
-                            className="text-secondary hover:text-warning transition-colors opacity-50 group-hover:opacity-100 disabled:opacity-50"
+                            className={`${KNOWLEDGE_ICON_BUTTON} opacity-50 group-hover:opacity-100`}
                             title={t("actions.retryIngestion")}
                           >
-                            {repairingDocumentIds[document._id] ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wrench className="w-4 h-4" />}
+                            {repairingDocumentIds[document._id] ? <Loader2 className="animate-spin" /> : <Wrench />}
                           </WriteButton>
                         )}
                         <WriteButton
                           onClick={() => onDeleteDocument(document)}
-                          className="text-secondary hover:text-destructive transition-colors opacity-50 group-hover:opacity-100"
+                          className={`${KNOWLEDGE_ICON_BUTTON} opacity-50 group-hover:opacity-100 hover:text-destructive`}
                           title={t("actions.deleteDocument")}
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 />
                         </WriteButton>
                       </div>
                     </div>
@@ -355,37 +346,34 @@ export function KnowledgeFilesPanel({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex justify-end">
-        {/* Raw: the dark CTA drawn with the opacity hover and no glow — primary would change its hover and add a shadow. */}
-        <button
-          onClick={onUploadClick}
-          className="h-9 px-4 rounded-[10px] bg-foreground text-background font-medium text-[13px] flex items-center gap-2 hover:opacity-90 transition-all"
-        >
+        <Button variant="brand" onClick={onUploadClick}>
           <Upload className="w-3.5 h-3.5" />
           {t("file.upload")}
-        </button>
+        </Button>
       </div>
 
       {isLoading ? (
         <div className="py-24 flex justify-center"><Loader2 className="w-6 h-6 animate-spin text-brand" /></div>
       ) : documents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-24 px-6 text-center border border-border-dim/50 border-dashed rounded-[16px] bg-foreground/[0.02]">
-          <FileText className="w-10 h-10 text-brand mb-4 opacity-80" />
-          <h3 className="text-sm font-medium text-foreground mb-1">{t("file.emptyTitle")}</h3>
+        // HakkenEmptyState's look, drawn here because its words can hold a link, which the shared part's can't.
+        <div className="flex flex-col items-center justify-center py-24 px-6 text-center">
+          <FileText className="mb-3 h-[22px] w-[22px] text-muted" strokeWidth={1.75} aria-hidden="true" />
+          <h3 className="text-[15px] font-semibold text-foreground mb-1.5">{t("file.emptyTitle")}</h3>
           <p className="text-[13px] text-secondary max-w-sm">
             {emptyDescription}
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-3 mt-2">
+        <div className="flex flex-col mt-2 border-t border-line">
           {documents.map((document) => (
-            <div key={document._id} className="p-4 rounded-[12px] bg-sidebar/50 border border-border-dim flex items-center justify-between group">
+            <div key={document._id} className="py-4 border-b border-line-faint flex items-center justify-between group">
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-lg bg-foreground/5 flex items-center justify-center text-secondary">
+                <div className="flex items-center justify-center text-secondary">
                   {document.format === "text/plain" ? <AlignLeft className="w-5 h-5" /> : <FileText className="w-5 h-5" />}
                 </div>
                 <div className="flex flex-col gap-1">
                   <h4 className="text-[14px] font-bold text-foreground">{document.title}</h4>
-                  <div className="flex items-center gap-2 text-[12px] text-muted font-mono tracking-wide">
+                  <div className="flex items-center gap-2 text-[12px] text-muted">
                     <span>{formatDate(document.createdAt)}</span>
                     <span>*</span>
                     <span className="uppercase">{document.format?.split("/").pop()?.replace("vnd.openxmlformats-officedocument.wordprocessingml.document", "docx")}</span>
@@ -424,26 +412,26 @@ export function KnowledgeFilesPanel({
                 {renderInspectAction(
                   document._id,
                   document,
-                  "p-2 rounded-lg border border-transparent text-secondary hover:text-brand hover:bg-brand/10 transition-colors opacity-0 group-hover:opacity-100",
+                  `${KNOWLEDGE_ICON_BUTTON} opacity-0 group-hover:opacity-100`,
                 )}
 
                 {document.status === "failed" && (
                   <WriteButton
                     onClick={() => onRetryDocument(document._id)}
                     disabled={repairingDocumentIds[document._id]}
-                    className="p-2 rounded-lg border border-transparent text-secondary hover:text-warning hover:bg-warning/10 transition-colors opacity-0 group-hover:opacity-100 disabled:opacity-50"
+                    className={`${KNOWLEDGE_ICON_BUTTON} opacity-0 group-hover:opacity-100`}
                     title={t("actions.retryIngestion")}
                   >
-                    {repairingDocumentIds[document._id] ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wrench className="w-4 h-4" />}
+                    {repairingDocumentIds[document._id] ? <Loader2 className="animate-spin" /> : <Wrench />}
                   </WriteButton>
                 )}
 
                 <WriteButton
                   onClick={() => onDeleteDocument(document)}
-                  className="p-2 rounded-lg border border-transparent text-secondary hover:text-destructive hover:bg-destructive/10 transition-colors opacity-0 group-hover:opacity-100"
+                  className={`${KNOWLEDGE_ICON_BUTTON} opacity-0 group-hover:opacity-100 hover:text-destructive`}
                   title={t("actions.deleteDocument")}
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 />
                 </WriteButton>
               </div>
             </div>

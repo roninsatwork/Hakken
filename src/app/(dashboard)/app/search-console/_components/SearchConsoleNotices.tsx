@@ -45,7 +45,7 @@ export function hasFigures(status: SearchConsoleStatus): boolean {
   return Boolean(connection?.newestDay) && connection?.status !== "CHOOSING";
 }
 
-const PANEL = "flex gap-5 rounded-2xl border border-border-dim bg-card/40 p-6";
+const PANEL = "flex gap-5 border border-line p-6";
 
 /**
  * A site with nothing from Search Console yet: what connecting brings, and
@@ -68,7 +68,7 @@ export function ConnectCard({ status, siteId }: { status: SearchConsoleStatus; s
   }
   return (
     <div className={PANEL}>
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand/15">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center bg-brand/15">
         <Plug className="h-5 w-5 text-brand" aria-hidden="true" />
       </span>
       <div className="flex max-w-2xl flex-col gap-3">
@@ -82,7 +82,7 @@ export function ConnectCard({ status, siteId }: { status: SearchConsoleStatus; s
             <p className="text-[12px] text-muted">{t("hint", { host: status.host })}</p>
           </div>
         ) : (
-          <p className="rounded-xl border border-border-dim px-3 py-2 text-[12.5px] text-secondary">{t("askAdmin")}</p>
+          <p className="border border-border-dim px-3 py-2 text-[12.5px] text-secondary">{t("askAdmin")}</p>
         )}
       </div>
     </div>
@@ -121,6 +121,11 @@ export function ConnectionBanner({ status, siteId }: { status: SearchConsoleStat
 /** Days the dates may begin before the first day held without a word: a week, so a new website's first days say nothing. */
 const PART_HELD_GRACE_DAYS = 7;
 
+/** Whether the notice over the page says where the website's figures begin: the dates begin over a week before it. */
+export function partHeldSaid(from: string, firstHeld: string): boolean {
+  return firstHeld > new Date(Date.parse(`${from}T00:00:00Z`) + PART_HELD_GRACE_DAYS * 86_400_000).toISOString().slice(0, 10);
+}
+
 /**
  * Dates that begin well before the first day Google holds for the website say so, on every screen (fix 5, 21 November
  * 2026): More Handles' Last 12 months counted 211 days, as Google holds nothing for it from August 2025 to April 2026.
@@ -129,9 +134,7 @@ function PartHeldNotice({ siteId, newestDay }: { siteId: Id<"companyWebsites">; 
   const t = useTranslations("searchConsole.connection");
   const range = useSearchConsoleRange(newestDay);
   const held = useQuery(api.searchConsoleSpans.searchConsoleFirstDayHeld, newestDay && !range.waiting && range.days > 0 ? { siteId, from: range.from, to: range.to } : "skip");
-  if (!held) return null;
-  const graceEnds = new Date(Date.parse(`${range.from}T00:00:00Z`) + PART_HELD_GRACE_DAYS * 86_400_000).toISOString().slice(0, 10);
-  if (held.day <= graceEnds) return null;
+  if (!held || !partHeldSaid(range.from, held.day)) return null;
   return <Notice tone="info">{t("partHeld", { day: formatDay(held.day), days: formatNumber(held.days) })}</Notice>;
 }
 

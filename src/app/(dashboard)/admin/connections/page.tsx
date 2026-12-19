@@ -4,12 +4,16 @@ import { useState } from "react";
 import { useAction, useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
-import { AlertTriangle, CircleCheck, Loader2, PlugZap } from "lucide-react";
+import { Loader2, PlugZap } from "lucide-react";
 import { api } from "@/convex/_generated/api";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
+import { buttonClasses } from "@/src/ui/components/screens/Button";
 import { TABLE_PAGE_SIZE, paginateItems } from "@/src/ui/components/screens/pagination";
 import { formatDateTime } from "@/src/lib/dates";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
@@ -70,7 +74,7 @@ export default function ConnectionsPage() {
           <WriteButton
             onClick={() => void check()}
             disabled={isChecking}
-            className="flex items-center gap-2 px-4 py-2 rounded-[10px] bg-brand text-on-brand text-[13px] font-medium disabled:opacity-40 transition-opacity"
+            className={buttonClasses("brand")}
           >
             {isChecking ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
             {isChecking ? t("checking") : t("checkNow")}
@@ -79,21 +83,18 @@ export default function ConnectionsPage() {
       />
 
       {/* No tint when something is broken (Anthony, 2026-11-24, of the notices: "i dont like the background colour of these"): the icon and the words say it. */}
-      <div className="rounded-[16px] border border-border-dim bg-card/40 px-5 py-4">
-        <p className="flex items-center gap-2 text-[14px] text-foreground">
-          {needAttention > 0 ? (
-            <AlertTriangle className="w-4 h-4 text-warning" />
-          ) : (
-            <CircleCheck className="w-4 h-4 text-info" />
-          )}
-          {connections === undefined
-            ? t("loading")
-            : needAttention > 0
-              ? t("someBroken", { count: needAttention })
-              : t("allWell")}
-        </p>
-        <p className="mt-1 text-[12.5px] text-secondary">{t("hint")}</p>
-      </div>
+      <Notice tone={connections !== undefined && needAttention > 0 ? "warning" : connections === undefined ? "info" : "done"}>
+        <span className="flex flex-col gap-0.5">
+          <span>
+            {connections === undefined
+              ? t("loading")
+              : needAttention > 0
+                ? t("someBroken", { count: needAttention })
+                : t("allWell")}
+          </span>
+          <span className="text-[12.5px] text-secondary">{t("hint")}</span>
+        </span>
+      </Notice>
 
       <DataTable
         rows={connections === undefined ? undefined : connectionPaged.items}
@@ -121,9 +122,7 @@ export default function ConnectionsPage() {
             cell: (row) => (
               <>
                 <span className="text-[14px] text-foreground">{row.name}</span>
-                <span className="block text-[11px] uppercase tracking-[0.1em] text-muted mt-0.5">
-                  {t(`kind.${row.kind}`)}
-                </span>
+                <TagLabel className="mt-0.5 flex">{t(`kind.${row.kind}`)}</TagLabel>
               </>
             ),
           },
@@ -165,10 +164,7 @@ export default function ConnectionsPage() {
         ]}
       />
 
-      <div className="flex flex-col gap-2">
-        <h2 className="text-[15px] font-semibold text-foreground">{t("jobs.title")}</h2>
-        <p className="text-[12.5px] text-secondary">{t("jobs.hint")}</p>
-      </div>
+      <SectionBar number={1} title={t("jobs.title")} description={t("jobs.hint")} />
 
       <DataTable
         rows={jobs === undefined ? undefined : jobPaged.items}

@@ -2,12 +2,19 @@ import { useMemo, useState } from "react";
 import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
 import { useQuery, useMutation, useAction } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Bot, BrainCircuit, Globe, Key, Settings2, Database, Code2, Wand2, Loader2 } from "lucide-react";
+import { Bot, Wand2, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { WorkflowCanvasEdge, WorkflowCanvasNode, WorkflowNodeUpdateHandler } from "./types";
 import { Button } from "@/src/ui/components/screens/Button";
+import { Checkbox } from "@/src/ui/components/screens/Checkbox";
+import { Field, TextAreaField } from "@/src/ui/components/screens/Field";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
+import { Notice } from "@/src/ui/components/screens/Notice";
+import { Select } from "@/src/ui/components/screens/Select";
+import { FieldHint, FieldLabel } from "@/src/ui/components/screens/SettingsCard";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 
@@ -330,31 +337,27 @@ export function AgentEditorModal({ node, allNodes = [], edges = [], onClose, onU
       <>
 	    <HakkenModal size="xl" isOpen={!!node} onClose={onClose} title={formData.name || t('configureAgent')}>
 	      {isLoading ? (
-	        <div className="py-8 text-center text-muted text-sm border border-border-dim rounded-[12px]">{t('loading')}</div>
+	        <LoadingBlock label={t('loading')} className="h-24" />
 	      ) : (
 	        <form onSubmit={handleSave} className="flex flex-col gap-6">
-            {feedbackMessage && (
-              <div className="rounded-[10px] border border-red-500/20 bg-red-500/10 px-4 py-3 text-[13px] font-medium text-red-400">
-                {feedbackMessage}
-              </div>
-            )}
+            {feedbackMessage && <Notice tone="problem">{feedbackMessage}</Notice>}
 
-	          {/* Tabs — both raw on purpose: active-underline tabs, not a Button
+	          {/* Tabs, both raw on purpose: an underline tab strip, not a Button
 	              variant's recipe. */}
-          <div className="flex border-b border-border-dim mb-2 w-full max-w-[400px]">
+          <div className="flex border-b border-line mb-2 w-full max-w-[400px]">
              <button
                 type="button"
                 onClick={() => setActiveTab('MAPPING')}
-                className={`flex-1 py-3 px-4 font-semibold text-sm transition-all border-b-2 flex items-center justify-center gap-2 ${activeTab === 'MAPPING' ? 'border-brand text-foreground' : 'border-transparent text-muted hover:text-foreground'}`}
+                className={`flex-1 py-3 px-4 font-medium text-[13px] transition-colors border-b-2 -mb-px flex items-center justify-center gap-2 ${activeTab === 'MAPPING' ? 'border-brand text-foreground' : 'border-transparent text-muted hover:text-foreground'}`}
              >
-                <Wand2 className="w-4 h-4" /> {t('tabs.aiConfiguration')}
+                <Wand2 className="w-4 h-4" aria-hidden="true" /> {t('tabs.aiConfiguration')}
              </button>
              <button
                 type="button"
                 onClick={() => setActiveTab('IDENTITY')}
-                className={`flex-1 py-3 px-4 font-semibold text-sm transition-all border-b-2 flex items-center justify-center gap-2 ${activeTab === 'IDENTITY' ? 'border-brand text-foreground' : 'border-transparent text-muted hover:text-foreground'}`}
+                className={`flex-1 py-3 px-4 font-medium text-[13px] transition-colors border-b-2 -mb-px flex items-center justify-center gap-2 ${activeTab === 'IDENTITY' ? 'border-brand text-foreground' : 'border-transparent text-muted hover:text-foreground'}`}
              >
-                <Bot className="w-4 h-4" /> {t('tabs.advancedEngine')}
+                <Bot className="w-4 h-4" aria-hidden="true" /> {t('tabs.advancedEngine')}
              </button>
           </div>
 
@@ -362,56 +365,43 @@ export function AgentEditorModal({ node, allNodes = [], edges = [], onClose, onU
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
               {/* Left Column: Core Identity & Instructions */}
               <div className="md:col-span-3 flex flex-col gap-6">
-                <div className="flex flex-col gap-2">
-                  <label className="text-[12px] font-medium text-secondary uppercase tracking-wider flex items-center gap-2">
-                    <Bot className="w-4 h-4" /> {t('identity.label')}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.name || ""}
-                    onChange={e => setFormData({ ...formData, name: e.target.value })}
-                    className="px-4 py-3 bg-background border border-border-dim rounded-[12px] text-foreground text-sm outline-none focus:border-brand/50"
-                    placeholder={t('identity.placeholder')}
-                  />
-                </div>
+                <Field
+                  label={t('identity.label')}
+                  type="text"
+                  required
+                  value={formData.name || ""}
+                  onChange={e => setFormData({ ...formData, name: e.target.value })}
+                  placeholder={t('identity.placeholder')}
+                />
 
-                <div className="flex flex-col gap-2">
-                  <label className="text-[12px] font-medium text-secondary uppercase tracking-wider flex items-center gap-2">
-                    <Key className="w-4 h-4" /> {t('directives.label')}
-                  </label>
-                  <textarea
-                    value={formData.systemPrompt || ""}
-                    onChange={e => setFormData({ ...formData, systemPrompt: e.target.value })}
-                    rows={8}
-                    className="px-4 py-3 bg-background border border-border-dim rounded-[12px] text-foreground text-sm outline-none focus:border-brand/50 custom-scrollbar resize-none font-mono"
-                    placeholder={t('directives.placeholder')}
-                  />
-                </div>
+                <TextAreaField
+                  label={t('directives.label')}
+                  value={formData.systemPrompt || ""}
+                  onChange={e => setFormData({ ...formData, systemPrompt: e.target.value })}
+                  rows={8}
+                  className="custom-scrollbar"
+                  placeholder={t('directives.placeholder')}
+                />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="flex flex-col gap-2">
-                    <label className="text-[12px] font-medium text-secondary uppercase tracking-wider">{t('variables.inputLabel')}</label>
-                    <textarea
-                      value={formData._inputFields !== undefined ? formData._inputFields : formData.inputSchema || ""}
-                      onChange={e => setFormData({ ...formData, _inputFields: e.target.value })}
-                      rows={2}
-                      className="px-4 py-3 bg-background border border-border-dim rounded-[12px] text-foreground text-[12px] outline-none focus:border-brand/50 custom-scrollbar resize-none"
-                      placeholder={t('variables.inputPlaceholder')}
-                    />
-                    <span className="text-[10px] text-muted">{t('variables.inputHint', { platformName })}</span>
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    <label className="text-[12px] font-medium text-secondary uppercase tracking-wider">{t('variables.outputLabel')}</label>
-                    <textarea
-                      value={formData._outputFields !== undefined ? formData._outputFields : formData.outputSchema || ""}
-                      onChange={e => setFormData({ ...formData, _outputFields: e.target.value })}
-                      rows={2}
-                      className="px-4 py-3 bg-background border border-border-dim rounded-[12px] text-foreground text-[12px] outline-none focus:border-brand/50 custom-scrollbar resize-none"
-                      placeholder={t('variables.outputPlaceholder')}
-                    />
-                    <span className="text-[10px] text-muted">{t('variables.outputHint', { platformName })}</span>
-                  </div>
+                  <TextAreaField
+                    label={t('variables.inputLabel')}
+                    value={formData._inputFields !== undefined ? formData._inputFields : formData.inputSchema || ""}
+                    onChange={e => setFormData({ ...formData, _inputFields: e.target.value })}
+                    rows={2}
+                    className="text-[12px] custom-scrollbar"
+                    placeholder={t('variables.inputPlaceholder')}
+                    hint={t('variables.inputHint', { platformName })}
+                  />
+                  <TextAreaField
+                    label={t('variables.outputLabel')}
+                    value={formData._outputFields !== undefined ? formData._outputFields : formData.outputSchema || ""}
+                    onChange={e => setFormData({ ...formData, _outputFields: e.target.value })}
+                    rows={2}
+                    className="text-[12px] custom-scrollbar"
+                    placeholder={t('variables.outputPlaceholder')}
+                    hint={t('variables.outputHint', { platformName })}
+                  />
                 </div>
               </div>
 
@@ -419,22 +409,24 @@ export function AgentEditorModal({ node, allNodes = [], edges = [], onClose, onU
               <div className="min-w-0 flex flex-col gap-6">
 
                 <div className="flex flex-col gap-2">
-                  <label className="text-[12px] font-medium text-secondary uppercase tracking-wider flex items-center gap-2">
-                    <Settings2 className="w-4 h-4" /> {t('engine.label')}
-                  </label>
-                  <select
+                  <FieldLabel htmlFor="agent-engine-mode">{t('engine.label')}</FieldLabel>
+                  <Select
+                    id="agent-engine-mode"
                     value={formData.modelSelectionMode}
-                    onChange={e => setFormData({ ...formData, modelSelectionMode: e.target.value as ModelSelectionMode })}
-                    className="px-3 py-3 bg-background border border-border-dim rounded-[12px] text-foreground text-sm outline-none focus:border-brand/50"
+                    onChange={value => setFormData({ ...formData, modelSelectionMode: value as ModelSelectionMode })}
+                    className="w-full"
+                    selectClassName="h-[38px]"
                   >
                     <option value="inherit">{t('engine.modes.inherit')}</option>
                     <option value="override">{t('engine.modes.override')}</option>
-                  </select>
-                  <select
+                  </Select>
+                  <Select
                     value={formData.modelId || ''}
-                    onChange={e => setFormData({ ...formData, modelId: e.target.value })}
+                    onChange={value => setFormData({ ...formData, modelId: value })}
                     disabled={formData.modelSelectionMode === "inherit"}
-                    className="px-3 py-3 bg-background border border-border-dim rounded-[12px] text-foreground text-sm outline-none focus:border-brand/50"
+                    aria-label={t('engine.placeholder')}
+                    className="w-full"
+                    selectClassName="h-[38px]"
                   >
                     <option value="" disabled>{t('engine.placeholder')}</option>
                     {activeModels.map((m) => (
@@ -448,126 +440,88 @@ export function AgentEditorModal({ node, allNodes = [], edges = [], onClose, onU
                         {t('engine.legacy', { id: formData.modelId })}
                       </option>
                     )}
-                  </select>
+                  </Select>
                 </div>
 
-                <div className="flex flex-col gap-3 p-4 border border-border-dim bg-background/50 rounded-[12px]">
-                  <label className="flex items-center gap-3 cursor-pointer group">
-                    <input
-                      type="checkbox"
-                      checked={formData.thinkingMode}
-                      onChange={e => setFormData({ ...formData, thinkingMode: e.target.checked })}
-                      className="w-4 h-4 rounded appearance-none border border-border-dim bg-card checked:bg-brand checked:border-brand transition-all flex items-center justify-center after:content-['✓'] after:text-background after:text-[10px] after:opacity-0 checked:after:opacity-100"
-                    />
-                    <div className="flex flex-col">
-                      <span className="text-sm font-medium text-foreground group-hover:text-brand transition-colors flex items-center gap-1.5"><BrainCircuit className="w-3.5 h-3.5" /> {t('thinking.label')}</span>
-                      <span className="text-[11px] text-muted leading-tight">{t('thinking.hint')}</span>
-                    </div>
-                  </label>
+                <div className="flex flex-col gap-2 border border-line p-4">
+                  <Checkbox
+                    label={t('thinking.label')}
+                    checked={formData.thinkingMode}
+                    onChange={next => setFormData({ ...formData, thinkingMode: next })}
+                  />
+                  <FieldHint>{t('thinking.hint')}</FieldHint>
                   {formData.thinkingMode && (
-                    <div className="pl-7 pt-2 border-t border-border-dim/50 mt-1 flex flex-col gap-2">
-                      <span className="text-[10px] uppercase tracking-widest text-muted">{t('thinking.effort')}</span>
-                      <div className="flex gap-2">
-                        {/* Raw on purpose: a selected/unselected segment of the
-                            effort picker — no Button variant is a segment. */}
-                        {([
-                          { value: "LOW", label: t('effort.low') },
-                          { value: "MEDIUM", label: t('effort.medium') },
-                          { value: "HIGH", label: t('effort.high') },
-                        ] as const).map(({ value: level, label }) => (
-                          <button
-                            key={level}
-                            type="button"
-                            onClick={() => setFormData({ ...formData, reasoningEffort: level })}
-                            className={`flex-1 py-1.5 rounded-[6px] text-[11px] font-medium transition-all ${formData.reasoningEffort === level
-                              ? 'bg-brand/20 text-brand border border-brand/50'
-                              : 'bg-sidebar border border-border-dim text-secondary hover:text-foreground hover:bg-foreground/5'
-                              }`}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
+                    <div className="pt-3 border-t border-line-faint mt-1 flex flex-col gap-1.5">
+                      <FieldLabel htmlFor="agent-reasoning-effort">{t('thinking.effort')}</FieldLabel>
+                      {/* A drop-down, never a row of buttons that switch (AGENTS.md, "No view switches"). */}
+                      <Select
+                        id="agent-reasoning-effort"
+                        value={formData.reasoningEffort}
+                        onChange={value => setFormData({ ...formData, reasoningEffort: value as ReasoningEffort })}
+                        className="w-full"
+                      >
+                        <option value="LOW">{t('effort.low')}</option>
+                        <option value="MEDIUM">{t('effort.medium')}</option>
+                        <option value="HIGH">{t('effort.high')}</option>
+                      </Select>
                     </div>
                   )}
                 </div>
 
-                <div className="flex flex-col gap-3 p-4 border border-border-dim bg-background/50 rounded-[12px]">
-                  <label className="flex items-center gap-3 cursor-pointer group">
-                    <input
-                      type="checkbox"
-                      checked={formData.allowInternetAccess}
-                      onChange={e => setFormData({ ...formData, allowInternetAccess: e.target.checked })}
-                      className="w-4 h-4 rounded appearance-none border border-border-dim bg-card checked:bg-brand checked:border-brand transition-all flex items-center justify-center after:content-['✓'] after:text-background after:text-[10px] after:opacity-0 checked:after:opacity-100"
-                    />
-                    <div className="flex flex-col">
-                      <span className="text-sm font-medium text-foreground group-hover:text-brand transition-colors flex items-center gap-1.5"><Globe className="w-3.5 h-3.5" /> {t('search.label')}</span>
-                      <span className="text-[11px] text-muted leading-tight">{t('search.hint')}</span>
-                    </div>
-                  </label>
+                <div className="flex flex-col gap-2 border border-line p-4">
+                  <Checkbox
+                    label={t('search.label')}
+                    checked={formData.allowInternetAccess}
+                    onChange={next => setFormData({ ...formData, allowInternetAccess: next })}
+                  />
+                  <FieldHint>{t('search.hint')}</FieldHint>
                 </div>
 
-                <div className="flex flex-col gap-3 p-4 border border-border-dim bg-background/50 rounded-[12px]">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex flex-col">
-                      <span className="text-sm font-medium text-foreground flex items-center gap-1.5">
-                        <BrainCircuit className="w-3.5 h-3.5" /> {t('skills.label')}
-                      </span>
-                      <span className="text-[11px] text-muted leading-tight">{t('skills.selectedCount', { count: formData.selectedSkillIds.length })}</span>
-                    </div>
+                <div className="flex flex-col gap-3 border border-line p-4">
+                  <div className="flex flex-col">
+                    <span className="text-[13px] font-medium text-foreground">{t('skills.label')}</span>
+                    <span className="text-[12px] text-muted">{t('skills.selectedCount', { count: formData.selectedSkillIds.length })}</span>
                   </div>
-                  <div className="max-h-[220px] overflow-y-auto custom-scrollbar flex flex-col gap-2 pr-1">
+                  <div className="max-h-[220px] overflow-y-auto custom-scrollbar flex flex-col divide-y divide-line-faint pr-1">
                     {activeSkills.length === 0 ? (
-                      <p className="rounded-[8px] border border-border-dim bg-card/60 px-3 py-2 text-[12px] text-secondary">
+                      <p className="border border-line-faint px-3 py-2 text-[12px] text-secondary">
                         {t('skills.empty')}
                       </p>
                     ) : activeSkills.map((skill) => {
                       const isSelected = formData.selectedSkillIds.includes(skill._id);
                       return (
-                        <label
-                          key={skill._id}
-                          className={`flex cursor-pointer items-start gap-3 rounded-[8px] border px-3 py-2 transition-colors ${
-                            isSelected
-                              ? "border-brand/40 bg-brand/10"
-                              : "border-border-dim bg-card/60 hover:border-border"
-                          }`}
-                        >
-                          <input
-                            type="checkbox"
+                        <div key={skill._id} className="flex flex-col gap-1 py-2">
+                          <Checkbox
+                            label={skill.name}
                             checked={isSelected}
                             onChange={() => toggleSkill(skill._id)}
-                            className="mt-0.5 h-4 w-4 rounded border-border-dim accent-brand"
+                            className="font-medium"
                           />
-                          <span className="min-w-0 flex-1">
-                            <span className="flex flex-wrap items-center gap-2">
-                              <span className="text-[12px] font-semibold text-foreground">{skill.name}</span>
-                              <span className="font-mono text-[10px] uppercase tracking-widest text-muted">{t('skills.risk', { level: skill.riskLevel.toLowerCase() })}</span>
-                            </span>
-                            <span className="mt-0.5 block line-clamp-2 text-[11px] text-secondary">{skill.description || t('skills.noDescription')}</span>
+                          <span className="pl-[26px] flex flex-col gap-0.5">
+                            <TagLabel>{t('skills.risk', { level: skill.riskLevel.toLowerCase() })}</TagLabel>
+                            <span className="line-clamp-2 text-[12px] text-secondary">{skill.description || t('skills.noDescription')}</span>
                           </span>
-                        </label>
+                        </div>
                       );
                     })}
                   </div>
-                  <span className="text-[11px] text-muted leading-tight">
-                    {t('skills.bindHint')}
-                  </span>
+                  <FieldHint>{t('skills.bindHint')}</FieldHint>
                 </div>
 
-                <div className="flex flex-col gap-2 p-4 border border-border-dim bg-background/50 rounded-[12px]">
-                  <div className="flex justify-between items-center w-full">
-                    <span className="text-sm font-medium text-foreground">{t('temperature.label', { value: Number(formData.temperature).toFixed(1) })}</span>
-                  </div>
+                <div className="flex flex-col gap-2 border border-line p-4">
+                  <FieldLabel htmlFor="agent-temperature">
+                    {t('temperature.label', { value: Number(formData.temperature).toFixed(1) })}
+                  </FieldLabel>
+                  {/* The browser's own slider, kept as the brief allows; it takes the brand colour and no box. */}
                   <input
+                    id="agent-temperature"
                     type="range"
                     min="0" max="2" step="0.1"
                     value={formData.temperature}
                     onChange={e => setFormData({ ...formData, temperature: e.target.value })}
-                    className="w-full accent-brand bg-card rounded-lg appearance-none h-1"
+                    className="w-full accent-brand"
                   />
-                  <span className="text-[11px] text-muted leading-tight mt-1">
-                    {t('temperature.hint')}
-                  </span>
+                  <FieldHint>{t('temperature.hint')}</FieldHint>
                 </div>
               </div>
             </div>
@@ -575,97 +529,93 @@ export function AgentEditorModal({ node, allNodes = [], edges = [], onClose, onU
 
           {activeTab === 'MAPPING' && (
              <div className="flex flex-col gap-6 w-full max-w-3xl mx-auto py-2">
-                <div className="flex bg-sidebar/50 p-1 rounded-xl border border-border-dim mb-2 w-[300px]">
-                  {/* Both raw on purpose: halves of a segmented mode toggle. */}
-                  <button type="button" onClick={() => setIsDeveloperMode(false)} className={`flex-1 text-xs py-2 rounded-lg font-medium transition-all ${!isDeveloperMode ? 'bg-background shadow-sm text-foreground' : 'text-muted hover:text-foreground'}`}>{t('mapping.standardTab')}</button>
-                  <button type="button" onClick={() => setIsDeveloperMode(true)} className={`flex-1 text-xs py-2 rounded-lg font-medium transition-all ${isDeveloperMode ? 'bg-background shadow-sm text-foreground' : 'text-muted hover:text-foreground'}`}>{t('mapping.developerTab')}</button>
-                </div>
+                {/* A drop-down, never a pair of buttons that switch (AGENTS.md, "No view switches"). */}
+                <Select
+                  value={isDeveloperMode ? "developer" : "standard"}
+                  onChange={(value) => setIsDeveloperMode(value === "developer")}
+                  aria-label={t('mapping.modeLabel')}
+                  className="mb-2 w-[300px]"
+                  selectClassName="h-[38px]"
+                >
+                  <option value="standard">{t('mapping.standardTab')}</option>
+                  <option value="developer">{t('mapping.developerTab')}</option>
+                </Select>
 
                 {!isDeveloperMode ? (
-                  <div className="flex flex-col gap-3 border border-border-dim bg-sidebar/50 p-6 rounded-[16px] relative overflow-hidden">
-                     <label className="text-sm font-semibold text-foreground flex items-center gap-2">
-                        <Wand2 className="w-4 h-4" /> {t('mapping.autoTitle')}
-                     </label>
-                     <p className="text-[13px] text-muted leading-relaxed">
+                  <div className="flex flex-col gap-3 border border-line p-6">
+                     <span className="text-[13px] font-semibold text-foreground flex items-center gap-2">
+                        <Wand2 className="w-4 h-4 text-brand" aria-hidden="true" /> {t('mapping.autoTitle')}
+                     </span>
+                     <p className="text-[13px] text-secondary leading-relaxed">
                         {t('mapping.autoDescription')}
                      </p>
-                     <textarea
+                     <TextAreaField
+                       label={t('mapping.autoTitle')}
+                       labelHidden
                        value={aiPrompt}
                        onChange={(e) => setAiPrompt(e.target.value)}
                        placeholder={t('mapping.autoPlaceholder')}
-                       className="w-full bg-background border border-border-dim rounded-[12px] p-4 text-sm focus:border-brand/50 outline-none resize-none min-h-[120px] shadow-inner mt-2"
+                       className="min-h-[120px]"
+                       wrapperClassName="mt-2"
                      />
+                     {/* The pop-up's one cream button is Save; this is the second. */}
                      <Button
-                       variant="primary"
+                       variant="outline"
                        disabled={isGenerating || !aiPrompt.trim()}
                        onClick={handleAutoConfigure}
-                       className="w-full mt-2 py-3 rounded-[12px] font-semibold shadow-foreground/20 flex items-center justify-center gap-2"
+                       className="w-full mt-2"
                      >
                        {isGenerating ? <><Loader2 className="w-4 h-4 animate-spin" /> {tDesigner('analyzing')}</> : <><Wand2 className="w-4 h-4" /> {t('mapping.autoConfigure')}</>}
                      </Button>
                   </div>
                 ) : (
                   <>
-                    <div className="flex flex-col gap-2">
-                      <label className="text-[12px] font-medium text-secondary uppercase tracking-wider flex items-center gap-2">
-                        <Database className="w-4 h-4" /> {t('mapping.jsonLabel')}
-                      </label>
-                      <textarea
-                        value={formData._inputMapping}
-                        onChange={(e) => setFormData({ ...formData, _inputMapping: e.target.value })}
-                        rows={10}
-                        className="w-full px-4 py-3 bg-background border border-border-dim rounded-[12px] text-foreground text-[12px] outline-none focus:border-brand/50 custom-scrollbar resize-none font-mono"
-                        placeholder='{&#10;  "textToAnalyze": "{{nodes.triggerNode-123.output.emailBody}}"&#10;}'
-                      />
-                      <span className="text-[11px] text-muted leading-tight mt-1">
-                        {t.rich('mapping.jsonHint', {
-                          syntax: () => <code className="text-brand">{"{{nodes.id.output}}"}</code>,
-                          strong: (chunks) => <strong className="text-foreground">{chunks}</strong>,
-                        })}
-                      </span>
-                    </div>
+                    {/* Code typed by hand, so it keeps the numbers' face. */}
+                    <TextAreaField
+                      label={t('mapping.jsonLabel')}
+                      value={formData._inputMapping}
+                      onChange={(e) => setFormData({ ...formData, _inputMapping: e.target.value })}
+                      rows={10}
+                      className="text-[12px] custom-scrollbar font-mono"
+                      placeholder='{&#10;  "textToAnalyze": "{{nodes.triggerNode-123.output.emailBody}}"&#10;}'
+                      hint={t.rich('mapping.jsonHint', {
+                        syntax: () => <code className="text-brand">{"{{nodes.id.output}}"}</code>,
+                        strong: (chunks) => <strong className="text-foreground">{chunks}</strong>,
+                      })}
+                    />
 
-                    <div className="flex flex-col gap-2 mt-4">
-                      <label className="text-[12px] font-medium text-secondary uppercase tracking-wider flex items-center gap-2">
-                        <Code2 className="w-4 h-4" /> {t('mapping.templateLabel')}
-                      </label>
-                      <textarea
-                        value={formData._inputTemplate}
-                        onChange={(e) => setFormData({ ...formData, _inputTemplate: e.target.value })}
-                        rows={6}
-                        className="w-full px-4 py-3 bg-background border border-border-dim rounded-[12px] text-foreground text-[12px] outline-none focus:border-brand/50 custom-scrollbar resize-none font-mono"
-                        placeholder='Summarize this: {{nodes.someId.output.data}}'
-                      />
-                    </div>
+                    <TextAreaField
+                      label={t('mapping.templateLabel')}
+                      value={formData._inputTemplate}
+                      onChange={(e) => setFormData({ ...formData, _inputTemplate: e.target.value })}
+                      rows={6}
+                      className="text-[12px] custom-scrollbar font-mono"
+                      wrapperClassName="mt-4"
+                      placeholder='Summarize this: {{nodes.someId.output.data}}'
+                    />
                   </>
                 )}
              </div>
           )}
 
-          <div className="flex flex-col sm:flex-row justify-between items-center mt-4 pt-6 border-t border-border-dim gap-4">
+          <div className="flex flex-col sm:flex-row justify-between items-center mt-4 pt-6 border-t border-line gap-4">
             <div>
               {agent?.isGlobal === false && (
-	                // Raw on purpose: an outline that floods solid brand on hover —
-	                // `outline` never fills and `accent` stays a tinted chip, so no variant is this.
-	                <button
-	                  type="button"
-	                  onClick={() => setIsPromoteModalOpen(true)}
-	                  className="px-4 py-2 rounded-[10px] text-brand hover:text-brand-foreground hover:bg-brand transition-all text-[12px] font-medium border border-brand/20 shadow-sm shadow-brand/10 w-full sm:w-auto"
+                <Button
+                  variant="outline"
+                  onClick={() => setIsPromoteModalOpen(true)}
+                  className="w-full sm:w-auto"
                 >
                   {t('promote')}
-                </button>
+                </Button>
               )}
             </div>
 
             <div className="flex gap-3 w-full sm:w-auto justify-end">
-              <Button
-                variant="ghost"
-                onClick={onClose}
-                className="rounded-[10px] text-sm hover:bg-foreground/5"
-              >
+              <Button variant="outline" onClick={onClose}>
                 {tCommon('cancel')}
               </Button>
-              <Button variant="primary" type="submit" disabled={isSaving} className="shadow-md">
+              <Button variant="brand" type="submit" disabled={isSaving}>
                 {isSaving ? tCommon('saving') : (agent?.isGlobal ? tCommon('save') : t('save'))}
               </Button>
             </div>
@@ -682,22 +632,12 @@ export function AgentEditorModal({ node, allNodes = [], edges = [], onClose, onU
         <div className="flex flex-col gap-6">
           <p className="text-[14px] text-secondary leading-relaxed">{t('promoteConfirm')}</p>
           <div className="flex justify-end gap-3">
-            <Button
-              variant="ghost"
-              onClick={() => setIsPromoteModalOpen(false)}
-              className="rounded-[10px]"
-            >
+            <Button variant="outline" onClick={() => setIsPromoteModalOpen(false)}>
               {tCommon('cancel')}
             </Button>
-            {/* Raw on purpose: a brand fill with brand-foreground text —
-                `brand` wears plain white, so no variant is this. */}
-            <button
-              type="button"
-              onClick={handlePromote}
-              className="px-5 py-2.5 rounded-[10px] bg-brand text-brand-foreground text-[13px] font-bold hover:bg-brand/90 transition-all"
-            >
+            <Button variant="brand" onClick={handlePromote}>
               {t('promote')}
-            </button>
+            </Button>
           </div>
         </div>
       </HakkenModal>

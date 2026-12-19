@@ -81,18 +81,17 @@ export default function GenerativeBuyerQuestionsPage() {
   const eyeData = useMemo(() => (data ? buyerQuestionsSeen(data.rows, engineLabel, { named: t("boxes.named"), kinds: kindWords }) : undefined), [data, engineLabel, t, kindWords]);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<UserSearch className="h-5 w-5 text-brand" />} title={t("title")} description={t("description")} />
       <SiteSees section="generativeSearch" screen="aiBuyer" eye="buyerQuestions" seen={null} data={eyeData} />
       <FigureRow columns={3}>
         <Figure
-          emphasis
           label={t("boxes.questions")}
           value={data ? all.length.toLocaleString() : "–"}
           detail={data?.writtenAt ? t("boxes.questionsDetail", { day: dayMonth(data.writtenAt, locale) }) : undefined}
         />
         <Figure label={t("boxes.credits")} value={data ? (all.length * data.perCheck).toLocaleString() : "–"} detail={data ? t("boxes.creditsDetail", { each: data.perCheck }) : undefined} />
-        <Figure label={t("boxes.named")} value={data ? namedSome.toLocaleString() : "–"} detail={data ? t("boxes.namedDetail", { count: all.length }) : undefined} />
+        <Figure label={t("boxes.namedShort")} about={t("boxes.named")} value={data ? namedSome.toLocaleString() : "–"} detail={data ? t("boxes.namedDetail", { count: all.length }) : undefined} />
       </FigureRow>
       {data ? <Notice>{t("notice", { limit: data.trackLimit })}</Notice> : null}
 

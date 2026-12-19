@@ -47,7 +47,7 @@ export default function DefaultModelConfirmation({
           <Button
             variant="quiet"
             onClick={onClose}
-            className="h-10 px-4 text-[13px] font-normal bg-transparent hover:bg-transparent"
+            className="h-10 px-4 text-[13px] font-normal"
           >
             {t("cancel")}
           </Button>
@@ -55,7 +55,7 @@ export default function DefaultModelConfirmation({
             variant="brand"
             onClick={onConfirm}
             disabled={isSubmitting}
-            className="h-10 rounded-[8px] disabled:opacity-50 flex items-center gap-2"
+            className="h-10"
           >
             {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
             {t("makeItDefault")}

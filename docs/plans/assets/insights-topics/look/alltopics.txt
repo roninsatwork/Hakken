@@ -4,11 +4,12 @@
 detail-header
   back: Topics Compared
   page-header: ‹the record's name›
-chart-card: Where you stand in each group
+chart-card
+  section-bar: Where you stand in each group
+section-bar: Topics
+table-controls
+  search: Search topics…
+  filter: Show
 table: Topic | Volume | You cover | Leader | It covers | Missing
-  table-bar: Topics
-  table-controls
-    search: Search topics…
-    filter: Show
   table-footer
     select: Rows per page

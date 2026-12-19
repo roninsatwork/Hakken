@@ -33,6 +33,7 @@ export function RecordingsList({ rows, empty, pages = true }: { rows: readonly C
     <CompactList
       rows={[...rows]}
       rowKey={(row) => row.link}
+      searchText={(row) => `${words(row)} ${sourceName(row.referrer ?? "")}`}
       empty={empty}
       columns={[
         { key: "what", header: t("columns.recording"), cell: (row) => <span className="text-[13px] text-foreground">{words(row)}</span> },

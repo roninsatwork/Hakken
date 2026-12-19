@@ -95,7 +95,7 @@ export default function BrandRadarPagePage() {
 
       {data ? (
         <FigureRow>
-          <Figure emphasis label={t("figures.cited")} value={formatNumber(data.times)} detail={<span className="text-secondary">{month ? t("figures.citedDetail", { month }) : "–"}</span>} />
+          <Figure label={t("figures.cited")} value={formatNumber(data.times)} detail={<span className="text-secondary">{month ? t("figures.citedDetail", { month }) : "–"}</span>} />
           <Figure label={t("figures.questions")} value={formatNumber(questions.length)} detail={<span className="text-secondary">{t("figures.questionsDetail", { searched: formatNumber(questions.reduce((sum, row) => sum + row.volume, 0)) })}</span>} />
           <Figure label={t("figures.namedYou")} value={formatNumber(questions.filter((row) => row.you !== null).length)} detail={<span className="text-secondary">{t("figures.namedYouDetail", { count: questions.length })}</span>} />
           {data.kind === "YOURS" ? null : <Figure label={t("figures.yourPage")} value={formatNumber(questions.filter((row) => row.yourPage !== null).length)} detail={<span className="text-secondary">{t("figures.yourPageDetail")}</span>} />}

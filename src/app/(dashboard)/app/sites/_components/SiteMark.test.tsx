@@ -32,12 +32,15 @@ describe("a website's mark", () => {
     expect(container).toHaveTextContent("K");
   });
 
-  it("keeps the square for a website the company owns and the circle for a competitor", () => {
+  // Both square in the new look (Anthony, 17 December 2026: "Square them"); a competitor's is the one with a line round it.
+  it("draws both marks square, a website the company owns filled and a competitor's in a line", () => {
     const owned = render(<SiteMark host="a.com" owned iconUrl="https://files.test/a.png" />).container.firstElementChild;
     const rival = render(<SiteMark host="b.com" owned={false} iconUrl="https://files.test/b.png" />).container.firstElementChild;
 
-    expect(owned).toHaveClass("rounded-[8px]");
-    expect(rival).toHaveClass("rounded-full");
+    expect(owned?.className).not.toMatch(/rounded/);
+    expect(rival?.className).not.toMatch(/rounded/);
+    expect(owned).toHaveClass("bg-foreground/10");
+    expect(rival).toHaveClass("border-line-control");
   });
 });
 

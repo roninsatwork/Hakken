@@ -417,12 +417,17 @@ export const getPageForAgent = adminQuery({
     agentId: v.id("agents"),
     paginationOpts: paginationOptsValidator,
     status: v.optional(agentRunStatusValidator),
+    // The runs screen's tick list (17 December 2026): several statuses, read through the agent's own runs.
+    statuses: v.optional(v.array(agentRunStatusValidator)),
   },
   returns: agentRunShapes.agentRunListPageShape,
   handler: async (ctx, args) => {
     const { userId, user } = ctx;
-
-    const baseQuery = args.status
+    const statuses = args.statuses;
+    const baseQuery = statuses
+      ? ctx.db.query("agentRuns").withIndex("by_agent_started", (q) => q.eq("agentId", args.agentId))
+          .filter((q) => q.or(...statuses.map((status) => q.eq(q.field("status"), status))))
+      : args.status
       ? ctx.db
           .query("agentRuns")
           .withIndex("by_status_started", (q) => q.eq("status", args.status!))

@@ -13,7 +13,6 @@ import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
-import { SegmentedChoice } from "@/src/ui/components/screens/SettingsCard";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { TickSelect } from "@/src/ui/components/screens/TickSelect";
@@ -31,6 +30,7 @@ import { useSite, useSiteId } from "../../../../sites/_components/useSite";
 import { useSitePager } from "../../../../sites/_components/useSitePagedTable";
 import { sharedSiteQuery, useSiteSearch } from "../../../../sites/_components/useSiteParam";
 import { useSiteSortedList, type SiteSortColumns } from "../../../../sites/_components/useSiteSort";
+import { SiteViewSwitch } from "@/src/app/(dashboard)/app/sites/_components/SiteViewSwitch";
 
 type Answer = { prompt: string; engine: string; day: string; linked: boolean };
 type Instead = { url: string; host: string; whose: "YOURS" | "RIVAL" | "OTHER"; times: number };
@@ -108,12 +108,11 @@ export default function GenerativeYourPagePage() {
   const answersPager = useSitePager(sortedAnswers, { isLoading: data === undefined });
   const insteadPager = useSitePager(sortedInstead, { isLoading: data === undefined });
   const views = data ? (
-    <SegmentedChoice
-      size="compact"
+    <SiteViewSwitch
       label={t("views.label")}
       value={view}
       onChange={(next) => setView(next)}
-      options={[{ value: "answers", label: t("views.answers", { count: answers.length }) }, { value: "instead", label: t("views.instead", { count: data.instead.length }) }]}
+      options={[{ value: "answers", label: t("views.answers") }, { value: "instead", label: t("views.instead") }]}
     />
   ) : undefined;
   const ownHost = site?.host ?? hostOfUrl(data?.url ?? "");
@@ -142,7 +141,7 @@ export default function GenerativeYourPagePage() {
 
       {data ? (
         <FigureRow>
-          <Figure emphasis label={t("boxes.linked")} value={linked.length} detail={t("boxes.linkedDetail", { count: linkers.size })} />
+          <Figure label={t("boxes.linked")} value={linked.length} detail={t("boxes.linkedDetail", { count: linkers.size })} />
           <Figure label={t("boxes.read")} value={reads} detail={t("boxes.readDetail")} />
           <Figure label={t("boxes.rate")} value={reads === 0 ? "–" : percent((readLinked / reads) * 100)} detail={reads === 0 ? t("boxes.notRead") : readLinked === 0 ? t("boxes.rateNever") : t("boxes.rateSome", { count: readLinked, of: reads })} />
           <Figure named label={t("boxes.instead")} value={top ? top.host : "–"} detail={top ? t("boxes.insteadDetail", { count: top.times }) : t("boxes.insteadNone")} />

@@ -70,7 +70,7 @@ function MapsScreen({ model }: { model: MapsModel }) {
     ...model.topics.map((topic) => ({ label: topic.name, href: mapTopicHref(siteId, topic.key) })),
   ];
   return (
-    <div className="flex flex-col gap-6 pb-8">
+    <div className="flex flex-col gap-9 pb-8">
       <TopicsSees screen="insights.topicalMaps" siteId={siteId} data={eyeData} links={links} />
       <PageHeader
         icon={mapIcon()}
@@ -81,10 +81,10 @@ function MapsScreen({ model }: { model: MapsModel }) {
         divider
       />
       <FigureRow columns={4}>
-        <Figure emphasis label={t("figures.cover")} value={cover === null ? "–" : `${cover}%`} href={mapPagesHref(siteId)} detail={cover === null ? t("figures.coverNone") : t("figures.coverDetail")} />
+        <Figure label={t("figures.coverShort")} about={t("figures.cover")} value={cover === null ? "–" : `${cover}%`} href={mapPagesHref(siteId)} detail={cover === null ? t("figures.coverNone") : t("figures.coverDetail")} />
         <Figure label={t("figures.have")} value={t("figures.haveOf", { have: fmt(have.length), pages: fmt(model.pages.length) })} href={mapPagesHref(siteId, "have")} detail={t("figures.needWork", { count: toImprove(model.pages).length })} />
         <Figure label={t("figures.write")} value={fmt(write.length)} href={mapPagesHref(siteId, "write")} detail={t("figures.writeDetail")} />
-        <Figure label={t("figures.changed")} value={fmt(changed.length)} href={changedHref(siteId, model.pages)} detail={changed.length === 1 ? changed[0].name : t("figures.changedDetail")} />
+        <Figure label={t("figures.changedShort")} about={t("figures.changed")} value={fmt(changed.length)} href={changedHref(siteId, model.pages)} detail={changed.length === 1 ? changed[0].name : t("figures.changedDetail")} />
       </FigureRow>
       <MapChartCard title={t("map.websiteTitle")} hint={t("map.websiteHint")} exportName={`${model.host}-topical-map`} enoughData={branches.length > 0}>
         <PageMindMap centre={{ name: model.host, href: mapPagesHref(siteId), host: model.host }} branches={branches} opening={OPEN_TO_START} />

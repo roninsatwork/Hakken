@@ -108,7 +108,7 @@ describe("widget configuration sections", () => {
 
     expect(screen.getByPlaceholderText("ai.widget.greeting.messagePlaceholder")).toBeDisabled();
 
-    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("switch"));
 
     expect(setEnableGreeting).toHaveBeenCalledWith(true);
 

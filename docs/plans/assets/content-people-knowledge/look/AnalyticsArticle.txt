@@ -4,16 +4,18 @@
 detail-header
   back: Articles
   page-header: ‹the record's name›
-    choice: Period: Last # days | Last # days | Last # days | Last # months
+    filter: Period
 figures
   figure: Views
   figure: Reads
-  figure: Clicks to the original
+  figure: Clicks out
   figure: In answers
-chart-card: Views and reads, by day
-  checkbox: Views
-  checkbox: Reads
+chart-card
+  section-bar: Views and reads, by day
+  filter: Show
+  filter: Google updates
+table-download
+  download: Download CSV
 table: Company | Readers | Views | Reads | Clicks | Last read
   table-bar
-    download: Download CSV
   table-footer

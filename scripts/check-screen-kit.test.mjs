@@ -873,6 +873,30 @@ describe("the one-choice filters rule", () => {
     expect(findHandWrittenParts()).toContainEqual({ rule: "singleFilters", file: probeRelative, count: 2, frozen: 0 });
   });
 
+  it("catches a drop-down whose first choice is every one, however its chip is drawn, once", () => {
+    write(
+      "export const Probe = ({ kind, setKind }: { kind: string; setKind: (next: string) => void }) => (\n" +
+        '  <Select chip={{ label: "Kind", choice: kind }} value={kind} onChange={(next) => setKind(next)}>\n' +
+        '    <option value="all">{t("filters.allKinds")}</option>\n' +
+        "  </Select>\n" +
+        ");\n"
+    );
+
+    expect(findHandWrittenParts()).toContainEqual({ rule: "singleFilters", file: probeRelative, count: 1, frozen: 0 });
+  });
+
+  it("leaves a form's choice that happens to say every alone", () => {
+    write(
+      "export const Probe = ({ who, setWho }: { who: string; setWho: (next: string) => void }) => (\n" +
+        "  <Select value={who} onChange={setWho}>\n" +
+        '    <option value="GLOBAL">{t("everyCompany")}</option>\n' +
+        "  </Select>\n" +
+        ");\n"
+    );
+
+    expect(findHandWrittenParts().filter((offender) => offender.rule === "singleFilters")).toEqual([]);
+  });
+
   it("leaves a tick list and a picker that always shows a choice alone", () => {
     write(
       "export const Probe = ({ site, kinds }: { site: { id: string; host: string }; kinds: string[] }) => (\n" +

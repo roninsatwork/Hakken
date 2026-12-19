@@ -7,6 +7,7 @@ import { holdSearch } from "./holdLists";
 import { pageKey } from "./insightsPagesRead";
 import { normaliseKeyword } from "./seoJudgments";
 import { listHold, myRivals } from "./siteAccess";
+import { linkWordsOf } from "./sitePageReach";
 import { isHost } from "./siteGoogleSerp";
 import { tenantAction, type TenantActionCtx } from "./tenantFunctions";
 import { lastMapBuild, mapPagesOf } from "./topicalMaps";
@@ -27,8 +28,6 @@ type Reader = { db: QueryCtx["db"] };
 
 /** The most keywords a pair's page looks up on the company's Visibility list, the most shown first. */
 export const VISIBILITY_KEYWORDS_READ = 500;
-/** The most of the map's page reads read to find the links into a pair's pages: a big map's pages past it aren't counted. */
-export const LINK_READS_MOST = 300;
 /** Page reads read at once, inside what one query holds: each holds the page's words too. */
 const READS_AT_ONCE = 20;
 /** The link words named for a page, the most used first. */
@@ -120,17 +119,15 @@ const saysValidator = v.object({
   words: v.number(),
   /** Its key topic on the website's topical map, and whether it's that topic's main page; null when not on it. */
   topic: v.union(v.null(), v.object({ name: v.string(), main: v.boolean() })),
-  /** Links to it from the website's other pages that were read, and the words those links use most. */
-  linksIn: v.number(),
+  /** Its internal links, the one number every screen shows (`sitePageReach.ts`), null before they're counted, and the words they use most. */
+  linksIn: v.union(v.number(), v.null()),
   linkWords: v.array(v.string()),
 });
 export type PageSays = Infer<typeof saysValidator>;
 
 const pairSaysValidator = v.object({
-  /** The website's newest topical map, when there is one: the pages it reads are what's counted. */
+  /** Whether the website has a topical map: its month is the month a page's read is looked up in. */
   mapped: v.boolean(),
-  /** Pages of the map read, and those counted for links (at most `LINK_READS_MOST`). */
-  read: v.number(),
   a: v.union(saysValidator, v.null()),
   b: v.union(saysValidator, v.null()),
 });
@@ -198,20 +195,31 @@ export const pageReadsFor = internalQuery({
   },
 });
 
+/** The two pages' internal links and the words of those links, as Site audit counts them. */
+export const pairLinksFor = internalQuery({
+  args: { siteId: v.id("companyWebsites"), pages: v.array(v.string()) },
+  returns: v.array(v.object({ links: v.union(v.number(), v.null()), words: v.array(v.string()) })),
+  handler: async (ctx, args) => {
+    const hold = await ctx.db.get(args.siteId);
+    if (!hold) return args.pages.map(() => ({ links: null, words: [] }));
+    return await Promise.all(args.pages.map((page) => linkWordsOf(ctx, hold.websiteId, page)));
+  },
+});
+
 export const pairSays = tenantAction({
   args: { siteId: v.id("companyWebsites"), a: v.string(), b: v.string() },
   returns: pairSaysValidator,
   handler: async (ctx, args): Promise<PairSays> => await saysOf(ctx, args.siteId, pageKey(args.a), pageKey(args.b)),
 });
 
-/** The two pages' reads, and the links to each from the map's other pages that were read. */
+/** The two pages' reads, and the links to each from the website's other pages. */
 async function saysOf(ctx: TenantActionCtx, siteId: Id<"companyWebsites">, a: string, b: string): Promise<PairSays> {
   const companyId = getActiveCompanyId(ctx.user);
   if (!companyId) throw appError("NOT_FOUND", "That website is not one your company holds.");
   const map: { refused: string | null; host: string; month: string | null; pages: Array<{ page: string; topic: string; main: boolean }> } =
     await ctx.runQuery(internal.insightsCannibalisationReads.mapPagesFor, { companyId: companyId as Id<"companies">, siteId });
   if (map.refused) throw appError("NOT_FOUND", map.refused);
-  if (!map.month) return { mapped: false, read: 0, a: null, b: null };
+  if (!map.month) return { mapped: false, a: null, b: null };
   const host = map.host.replace(/^www\./, "").toLowerCase();
   // The map reads a page by its address on the website's own host (`topicalMapsFullRun.ts`); either form may be held.
   const forms = (path: string) => [`https://${map.host}${path}`, `https://www.${host}${path}`, `https://${host}${path}`]
@@ -224,25 +232,14 @@ async function saysOf(ctx: TenantActionCtx, siteId: Id<"companyWebsites">, a: st
     }
     return rows;
   };
-  // The map's own pages, each read once, for the links to the pair's pages in their words.
-  const mapPaths = [...new Set(map.pages.map((page) => page.page))].slice(0, LINK_READS_MOST);
-  const mapReads = await read(mapPaths.flatMap((path) => forms(path.startsWith("/") ? path : pathOf(path))));
-  const byPage = new Map<string, (typeof mapReads)[number]>();
-  for (const row of mapReads) if (!byPage.has(pageKey(row.url))) byPage.set(pageKey(row.url), row);
-  const own = async (key: string) => byPage.get(key) ?? (await read(pathsOf(key).flatMap(forms)))[0] ?? null;
-  const says = async (key: string): Promise<PageSays | null> => {
-    const row = await own(key);
+  const links: Array<{ links: number | null; words: string[] }> = await ctx.runQuery(internal.insightsCannibalisationReads.pairLinksFor, { siteId, pages: [a, b] });
+  const says = async (key: string, linked: (typeof links)[number]): Promise<PageSays | null> => {
+    const row = (await read(pathsOf(key).flatMap(forms)))[0] ?? null;
     if (!row) return null;
-    let linksIn = 0;
     const words = new Map<string, number>();
-    for (const [from, other] of byPage) {
-      if (from === key) continue;
-      for (const link of other.links) {
-        if (!onHost(link.to, host) || pageKey(link.to) !== key) continue;
-        linksIn += 1;
-        const said = link.words.trim().toLowerCase();
-        if (said) words.set(said, (words.get(said) ?? 0) + 1);
-      }
+    for (const each of linked.words) {
+      const said = each.trim().toLowerCase();
+      if (said) words.set(said, (words.get(said) ?? 0) + 1);
     }
     const onMap = map.pages.find((page) => pageKey(page.page) === key) ?? null;
     return {
@@ -252,17 +249,9 @@ async function saysOf(ctx: TenantActionCtx, siteId: Id<"companyWebsites">, a: st
       heading: row.heading,
       words: row.words,
       topic: onMap ? { name: onMap.topic, main: onMap.main } : null,
-      linksIn,
+      linksIn: linked.links,
       linkWords: [...words].sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0])).slice(0, LINK_WORDS_NAMED).map(([said]) => said),
     };
   };
-  return { mapped: true, read: byPage.size, a: await says(a), b: await says(b) };
-}
-
-function onHost(address: string, host: string): boolean {
-  try {
-    return new URL(address).hostname.replace(/^www\./, "").toLowerCase() === host;
-  } catch {
-    return false;
-  }
+  return { mapped: true, a: await says(a, links[0]), b: await says(b, links[1]) };
 }

@@ -22,11 +22,11 @@ export default function HakkenEmptyState({
       animate={{ opacity: 1, y: 0 }}
       className="flex flex-col items-center justify-center py-16 px-6 text-center w-full"
     >
-      <div className="bg-sidebar/40 p-5 rounded-full mb-5 ring-1 ring-border-dim shadow-xl backdrop-blur-3xl">
-        <Icon className="w-8 h-8 text-secondary" strokeWidth={1.5} />
-      </div>
-      <h3 className="text-[15px] font-medium tracking-wide text-foreground mb-2">{title}</h3>
-      <p className="text-[13px] text-secondary max-w-[280px] leading-relaxed mb-6">{description}</p>
+      {/* The new look (docs/design-system/components/EmptyState, agreed 17 December 2026): a grey icon with no box of its
+          own, a short title, then one line on what will fill it. */}
+      <Icon className="mb-3 h-[22px] w-[22px] text-muted" strokeWidth={1.75} aria-hidden="true" />
+      <h3 className="text-[15px] font-semibold text-foreground mb-1.5">{title}</h3>
+      <p className="text-[13px] text-secondary max-w-md leading-relaxed mb-4">{description}</p>
       
       {action && (
         <div className="mt-2">

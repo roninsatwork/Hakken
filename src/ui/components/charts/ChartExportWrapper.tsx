@@ -1,5 +1,6 @@
 "use client";
 
+import { MENU_PANEL } from "@/src/ui/components/screens/ControlFace";
 import React, { useRef, useState } from "react";
 import { Download } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -35,6 +36,8 @@ interface ChartExportWrapperProps {
   themedBackground?: boolean;
   /** Show the button at all times, not only on hover — a phone cannot hover. */
   alwaysVisible?: boolean;
+  /** The chart starts with its numbered bar (`ChartCard` outside a section): the download sits on the bar's right, outlined. */
+  onBar?: boolean;
   /** What the download button is called for a screen reader and on screen. */
   downloadLabel?: string;
   formatLabels?: Partial<Record<ExportFormat, string>>;
@@ -189,6 +192,7 @@ export default function ChartExportWrapper({
   caption,
   themedBackground = false,
   alwaysVisible = false,
+  onBar = false,
   downloadLabel,
   formatLabels,
 }: ChartExportWrapperProps) {
@@ -253,7 +257,7 @@ export default function ChartExportWrapper({
             e.stopPropagation();
             handleExport();
           }}
-          className="absolute top-4 right-4 z-50 p-2.5 rounded-xl bg-[#0000000d] dark:bg-[#ffffff0d] backdrop-blur-md border border-[#0000001a] dark:border-[#ffffff1a] shadow-lg opacity-0 outline-none hover:bg-[#0000001a] dark:hover:bg-[#ffffff1a] hover:text-brand transition-all duration-300 group-hover:opacity-100 flex items-center justify-center cursor-pointer text-muted"
+          className="absolute top-4 right-4 z-50 p-2.5 bg-background border border-line-control opacity-0 outline-none hover:bg-hover hover:text-brand transition-all duration-300 group-hover:opacity-100 flex items-center justify-center cursor-pointer text-muted"
         >
           <Download className="w-4 h-4" />
         </button>
@@ -267,7 +271,9 @@ export default function ChartExportWrapper({
       {children}
       <div
         data-chart-export-control=""
-        className={`absolute top-4 right-4 flex flex-col items-end gap-1 ${alwaysVisible ? "" : "opacity-0 group-hover:opacity-100 focus-within:opacity-100"}`}
+        // A chart card (`alwaysVisible`) has no box in the new look, so its download sits in the top corner, level with the
+        // title: 24px lower under another chart, where the card starts with the broken line between them (`ChartCard`).
+        className={`absolute flex flex-col items-end gap-1 ${onBar ? "top-2 right-0" : alwaysVisible ? "top-0 right-0 [:is([data-chart-frame],[data-chart-export-root])+[data-chart-export-root]>&]:top-6" : "top-4 right-4 opacity-0 group-hover:opacity-100 focus-within:opacity-100"}`}
       >
         <Button
           variant="quiet"
@@ -278,13 +284,13 @@ export default function ChartExportWrapper({
             event.stopPropagation();
             setMenuOpen((open) => !open);
           }}
-          className="flex items-center gap-1.5 px-2.5 py-1 text-[11px]"
+          className={`flex h-7 items-center gap-1.5 border-line px-2.5 py-0 text-[11px] font-medium uppercase tracking-[0.08em] text-secondary hover:text-foreground ${onBar ? "border" : ""}`}
         >
           <Download className="h-3.5 w-3.5" />
           {downloadLabel ?? "Download"}
         </Button>
         {menuOpen ? (
-          <div role="menu" className="flex flex-col overflow-hidden rounded-lg border border-border-dim bg-card shadow-lg">
+          <div role="menu" className={`flex flex-col overflow-hidden ${MENU_PANEL}`}>
             {offered.map((format) => (
               <Button
                 key={format}
@@ -295,7 +301,7 @@ export default function ChartExportWrapper({
                   setMenuOpen(false);
                   void handleExport(format);
                 }}
-                className="rounded-none px-3 py-1.5 text-left text-[12px]"
+                className="px-3 py-1.5 text-left text-[12px]"
               >
                 {formatLabels?.[format] ?? format.toUpperCase()}
               </Button>

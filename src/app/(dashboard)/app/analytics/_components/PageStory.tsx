@@ -30,13 +30,13 @@ function useStoryWords() {
   const t = useTranslations("googleAnalytics.page.story");
   const tf = useTranslations("googleAnalytics.filters");
   const [period] = usePeriod();
-  return { t, tf, period: tf(`periods.${periodWord(period)}`) };
+  return { t, tf, period: tf(`periods.${periodWord(period)}`), during: tf(`during.${periodWord(period)}`) };
 }
 
 /** A source by the name people know it by, or typed in, or a channel's other sources added up, or not known. */
 export function useSourceName() {
   const { t } = useStoryWords();
-  return (row: Source) => row.name ?? (row.source === "(direct)" ? t("typedIn") : row.source === OTHER_ROWS ? t("otherSources") : t("notKnown"));
+  return (row: Pick<Source, "name" | "source">) => row.name ?? (row.source === "(direct)" ? t("typedIn") : row.source === OTHER_ROWS ? t("otherSources") : t("notKnown"));
 }
 
 /** One chart of the story: its card, the chart, or what it is waiting for. */
@@ -89,7 +89,7 @@ function WhoLooksCard({ story, host }: { story: PageStory; host: string }) {
   const comparing = by !== "country" && against === "website";
   type Bar = { key: string; label: string; value: number; website: number | null; conversions: number };
   const bars: Bar[] = by === "device"
-    ? story.devices.map((row) => ({ key: row.device, label: tf(`devices.${row.device}`), value: row.share * 100, website: row.websiteShare === null ? null : row.websiteShare * 100, conversions: 0 }))
+    ? story.devices.map((row) => ({ key: row.device, label: tf.has(`devices.${row.device}`) ? tf(`devices.${row.device}`) : row.device, value: row.share * 100, website: row.websiteShare === null ? null : row.websiteShare * 100, conversions: 0 }))
     : by === "country"
       ? story.countries.map((row) => ({ key: row.code, label: countries?.of(row.code) ?? row.code, value: row.people, website: null, conversions: 0 }))
       : (by === "age" ? story.ages : story.genders).rows.map((row) => ({
@@ -159,7 +159,7 @@ function WhoLooksCard({ story, host }: { story: PageStory; host: string }) {
  * then its busiest days of the week.
  */
 export function PageStoryCharts({ story, host }: { story: PageStory; host: string }) {
-  const { t, period } = useStoryWords();
+  const { t, during } = useStoryWords();
   const locale = useLocale();
   const weekday = useMemo(() => new Intl.DateTimeFormat(locale === "en" ? "en-GB" : locale, { weekday: "short", timeZone: "UTC" }), [locale]);
   // 2024-01-07 was a Sunday: Google's day 0.
@@ -169,7 +169,7 @@ export function PageStoryCharts({ story, host }: { story: PageStory; host: strin
   return (
     <>
       <WhoLooksCard story={story} host={host} />
-      <StoryChart title={t("weekdaysTitle")} hint={t("weekdaysHint", { period: period.toLowerCase() })} exportName="google-analytics-page-weekdays" host={host} shown={weekdays.some((row) => row.views > 0)} collecting={story.live}
+      <StoryChart title={t("weekdaysTitle")} hint={t("weekdaysHint", { period: during })} exportName="google-analytics-page-weekdays" host={host} shown={weekdays.some((row) => row.views > 0)} collecting={story.live}
         csv={() => toCsv([t("weekdaysTitle"), t("views")], weekdays.map((row) => [row.label, row.views]))}>
         <SiteBarChart data={weekdays} series={[{ key: "views", name: t("views"), colour: CHART_SERIES_ORANGE }]} labels={(value) => formatNumber(value)} />
       </StoryChart>

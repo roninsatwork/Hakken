@@ -121,7 +121,7 @@ function KeywordFigures({ lookup, figures }: { lookup: LookupOverview; figures: 
         detail={<OneLine>{t("volumeDetail")}</OneLine>}
       />
       <Figure
-        label={t("kd")}
+        label={t("kdShort")} about={t("kd")}
         value={figures.difficulty === null ? <NoFigure /> : formatNumber(figures.difficulty)}
         detail={figures.difficulty === null ? undefined : <OneLine>{tk(`difficulty.${difficultyWord(figures.difficulty)}`)}</OneLine>}
       />
@@ -195,6 +195,8 @@ function MonthsBars({ lookup, months }: { lookup: LookupOverview; months: Figure
       exportName={`${lookup.keyword.replace(/\s+/g, "-")}-search-volume`}
       csv={() => toCsv([t("month"), t("volume")], shown.map((point) => [point.month, point.volume]))}
       enoughData={rows.length > 0}
+      // How often the whole country searches it, a figure bought a month at a time: no day to set against another.
+      updates="checks"
     >
       <SiteBarChart data={rows} height={240} series={[{ key: "volume", name: t("volume"), colour: CHART_SERIES_ORANGE }]} />
     </ChartCard>
@@ -214,6 +216,7 @@ function TopFive({ lookup }: { lookup: LookupOverview }) {
       <CompactList
         rows={(lookup.top ?? []).slice(0, TOP_SHOWN)}
         rowKey={(row) => `${row.position}-${row.url}`}
+        searchText={(row) => `${row.url} ${row.title ?? ""}`}
         empty={t("noResults")}
         columns={[
           { key: "position", header: tc("position"), className: "w-[200px]", cell: (row) => <span className="font-mono text-[12px] tabular-nums text-foreground">{row.position}</span> },

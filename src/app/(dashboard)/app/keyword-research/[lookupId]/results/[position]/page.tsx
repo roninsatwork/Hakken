@@ -84,7 +84,7 @@ export default function ResultPage() {
           detail={<OneLine>{t("pageRankDetail")}</OneLine>}
         />
         <Figure
-          label={t("refDomains")}
+          label={t("refDomainsShort")} about={t("refDomains")}
           value={row.linkingSites === null ? <NoFigure /> : formatNumber(row.linkingSites)}
           detail={<OneLine>{t("refDomainsDetail")}</OneLine>}
         />
@@ -94,7 +94,7 @@ export default function ResultPage() {
           detail={<OneLine>{t("trafficDetail")}</OneLine>}
         />
         <Figure
-          label={t("keywords")}
+          label={t("keywordsShort")} about={t("keywords")}
           value={row.keywords === null ? <NoFigure /> : formatNumber(row.keywords)}
           detail={<OneLine>{t("keywordsDetail")}</OneLine>}
         />

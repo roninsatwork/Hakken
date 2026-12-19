@@ -12,6 +12,7 @@ import { LiveProblem, NothingOfKind, ResultKindSwitch, SearchConsoleGate, hasFig
 import { countryArg, useResultKind, useSearchConsoleCountry, periodArg, useSearchConsoleRange, useSearchConsoleSiteId, useSearchConsoleStatus } from "../_components/useSearchConsole";
 import { SearchConsoleSees } from "../_components/SearchConsoleSees";
 import { performanceSees } from "@/convex/utils/sees/searchConsoleScreens";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * A website's Performance (docs/plans/active/search-console-plan.md §5.1), as
@@ -56,7 +57,7 @@ export default function SearchConsolePerformancePage() {
       : !status.connection.historyWhole ? status.connection.daysFrom : null;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-9">
       <PageHeader icon={<LineChart className="h-5 w-5 text-brand" />} title={t("performance.title")} description={t("performance.description")} />
       {status ? (
         <SearchConsoleGate status={status} siteId={siteId}>
@@ -65,7 +66,7 @@ export default function SearchConsolePerformancePage() {
           {problem ? (
             <LiveProblem problem={problem} retry={retry} />
           ) : performance === undefined ? (
-            <div className="h-40 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+            <LoadingBlock className="h-40" />
           ) : totals === null ? (
             <NothingOfKind from={range.from} to={range.to} />
           ) : (

@@ -91,10 +91,10 @@ describe("Topical Maps, as the Main board", () => {
     await expectApprovedLook(container, PLAN, "main", "Insights → Topical Maps");
     expect(screen.getByText("Every page each of your key topics needs on ronins.example. The pages that sell, and the guides and case studies that send readers to them.")).toBeInTheDocument();
     // Each box opens the list it counts; one page a person set opens that page.
-    expect(screen.getByRole("link", { name: /^Searches you cover →.*18%/ })).toHaveAttribute("href", mapPagesHref(SITE));
+    expect(screen.getByRole("link", { name: /^Covered →.*18%/ })).toHaveAttribute("href", mapPagesHref(SITE));
     expect(screen.getByRole("link", { name: /^You have →/ })).toHaveAttribute("href", mapPagesHref(SITE, "have"));
     expect(screen.getByRole("link", { name: /^To write →/ })).toHaveAttribute("href", mapPagesHref(SITE, "write"));
-    expect(screen.getByRole("link", { name: /^Changed by you →.*1/ })).toHaveAttribute("href", mapPageHref(SITE, TOPIC, "flutter-app-development"));
+    expect(screen.getByRole("link", { name: /^Changed →.*1/ })).toHaveAttribute("href", mapPageHref(SITE, TOPIC, "flutter-app-development"));
     const table = screen.getByRole("table");
     expect(within(table).getByRole("link", { name: "Mobile apps" })).toHaveAttribute("href", mapTopicHref(SITE, TOPIC));
     // The map: the website in the middle, each key topic opening its groups and each group its pages, as deep as they go.
@@ -307,7 +307,7 @@ describe("A page on a map, as the Write, Guide, Improve, Have and Search boards"
     await screen.findByText("Why it's on your map");
     await expectApprovedLook(container, PLAN, "guide", "Insights → Topical Maps → a guide to write");
     expect(screen.getByText("A guide. It sends its readers to Mobile apps.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /^It sends readers to →.*Mobile apps/ })).toHaveAttribute("href", mapPageHref(SITE, TOPIC, TOPIC));
+    expect(screen.getByRole("link", { name: /^Links to →.*Mobile apps/ })).toHaveAttribute("href", mapPageHref(SITE, TOPIC, TOPIC));
     expect(screen.queryByText("What the page needs")).toBeNull();
   });
 

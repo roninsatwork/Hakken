@@ -34,7 +34,13 @@ website's first collection at once (`searchConsoleFirstCollection.ts`). It fetch
 **Each night.** The Search Console Collector's schedule, set on Admin → Schedules and saved in the database, starts one
 run a website (`searchConsoleAgentRun.ts`). Its time is not in the code. A run fetches the days since the newest held
 and the last 4 again (`searchConsoleRunDays.ts:REFETCH_DAYS = 4`), plus any day inside the 90 whose lines are missing
-(`searchConsoleRunDays.ts:withMissingLines`, `searchConsoleRollups.ts:linesMissingFrom`). Then it settles: it builds the
+(`searchConsoleRunDays.ts:withMissingLines`, `searchConsoleRollups.ts:linesMissingFrom`). It also fetches a day's lists
+once more when they came in before Google had finished them, 3 days after the day ends
+(`searchConsoleRunDays.ts:listsDue`, `LISTS_SETTLE_DAYS = 3`, the time kept on `searchConsoleDays.listsAt`). To see
+what the next run will fetch for that reason, run `searchConsoleListsAt:listsDueDays` for each website before it
+starts. The first night after this came in, 17 Dec 2026, fetched every other website's 90 days again (2,262 asks on
+three websites): see [the results](results/2026-12-16-search-console-ronins-periods.md#the-nightly-run-on-17-december).
+Then it settles: it builds the
 ready-made periods (`searchConsolePeriods.ts:buildSitePeriods`, run by `searchConsoleSettle.ts:settlePart`) and drops
 lines past 90 days (`searchConsoleRollups.ts:dropOldLinesOf`). A backstop job rebuilds any website a week old at 05:00
 UTC each day (`crons.ts`, "search-console-weekly-rebuild").
@@ -168,8 +174,10 @@ findings of its own). Ask Anthony first, as the README says.
   catch-up (`searchConsoleCatchUp.ts:requestSearchConsoleCatchUp`, at most once in 2 minutes), which rebuilds the
   website's periods and asks Google for the long ones. The notice "held to … bringing to …" shows it started. Note it.
   Don't wait on it, and don't open screens again to hurry it.
-- **Any figure screen with a country not kept ready or custom dates.** Boxes ask `searchConsoleLiveDays` (one ask).
-  Lists ask `searchConsoleLiveList` (pairs, keywords or pages and the span before, up to 50,000 rows each).
+- **Any figure screen with a country not kept ready.** Boxes ask `searchConsoleLiveDays` (one ask).
+- **Any figure screen with a country not kept ready or custom dates.** Lists ask `searchConsoleLiveList` (pairs,
+  keywords or pages and the span before, up to 50,000 rows each). Custom dates' boxes read the kept day totals
+  (`readPerformance`) and ask nothing. Volatility and New and lost read what's kept on custom dates too.
 - **A Device filter on a table** (SC5, SC6, SC9, SC15, SC19): the list is asked of Google.
 - **SC2, SC3, SC8 and SC14**: one ask per ticked row every time the screen opens (`searchConsoleKeySeries`). Each
   opens with its 3 busiest rows with a click ticked (`OPENING_TICKED`), on the first page in the opening order.
@@ -207,7 +215,8 @@ findings of its own). Ask Anthony first, as the README says.
    the catch-up notice. Never check a list against Google while it shows.
 7. **Long periods are asked a week at a time.** Last 3, 6 and 12 months reach before the 90 days of lines, so their
    lists are Google's weekly answers added up, each cut at 50,000 rows. Spot it: "searches let go"
-   (`searchesLetGo`) and Position bands' "21 and below" note.
+   (`searchesLetGo`) and Position bands' "21 and below" note, shown only when the dates begin over a week before the
+   lines (`searchConsoleLinesFrom`), so on Last 6 and 12 months.
 8. **Gaps in history.** A period is compared only when the days before are held with no gap of 28 days
    (`searchConsoleDays.ts:spanCovered`, `MISSING_STRETCH_DAYS = 28`). A period whose first held day is more than 7
    days after its start shows `PartHeldNotice`. The 21 November audit found Last 12 months on More Handles covers about
@@ -227,7 +236,11 @@ findings of its own). Ask Anthony first, as the README says.
     with no row looks like a day with no clicks. Volatility joins its line across a day with no score instead.
 15. **Tracked charts ask Google, not the kept days.** SC2, SC3, SC8 and SC14's ticked lines are asked live on every
     open, while P8 keeps tracked pages' days for Insights. The two can disagree.
-16. **Custom dates lose the eye's fixed lines** on most screens, and are always asked of Google.
+16. **Custom dates lose the eye's fixed lines** on most screens, and their lists are always asked of Google, even
+    inside the 90 days of lines. Their boxes read the kept day totals.
+17. **A position on a half rounds to the even tenth,** as Search Console writes it: 9.25 is 9.2 and 8.75 is 8.8
+    (`formatPosition`, since 16 December 2026). A downloaded file rounds the same way (`filePosition`).
+    Spot it: a position 0.1 off Google's on about one row in 150.
 
 ## Controls
 
@@ -236,8 +249,10 @@ findings of its own). Ask Anthony first, as the README says.
 - **Dates menu** (`sites/_components/SiteDateRange.tsx`, every screen inside a website, SC24 included where it does
   nothing). This week, Last week, Last 2 weeks, This month, Last month, Last 3 months, Last 6 months, Last 12 months
   and Custom dates (`convex/utils/calendarPeriods.ts:CALENDAR_PERIODS`).
-  - It opens on Last month (`OPENING_PERIOD`), or This month when the website holds nothing of last month
-    (`openingPeriod`). The choice is kept in the address as `period`, with `from` and `to` for custom dates.
+  - Search Console opens on This month once Google has sent a day of it (`openingThisMonth`, Anthony, 17 Dec 2026).
+    On a month's first two or three days, before it has, it opens on Last month (`OPENING_PERIOD`), or This month when
+    the website holds nothing of last month (`openingPeriod`). The other sections open on Last month. The choice is
+    kept in the address as `period`, with `from` and `to` for custom dates.
   - Every period ends on the newest day held (`periodSpan`). A rolling period counts back from it.
   - Custom dates stop at the newest day. The menu sets no oldest day. The server refuses more than
     `consoleLongestRange` (800) days.
@@ -277,7 +292,8 @@ findings of its own). Ask Anthony first, as the README says.
   month" (`searchConsole.list.period`).
 - **Automated tests:** `search-console/searchConsole.test.tsx`; `convex/searchConsoleReads.test.ts`. The seven columns
   are frozen in `scripts/table-columns-allowlist.json`.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month against October. Pass on its day totals. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last month. Pass on its day totals, every day from 23 Apr 2026. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -318,7 +334,7 @@ findings of its own). Ask Anthony first, as the README says.
 - **Automated tests:** `searchConsoleTracked.test.tsx`, `trackedSees.test.ts`, `searchConsoleLook.test.tsx`,
   `searchConsoleCountry.test.tsx`; `convex/searchConsoleReads.test.ts`, `convex/searchConsoleKeywordTable.test.ts`;
   `convex/utils/sees/searchConsolePeriods.test.ts` (fixture `moreHandlesSearchConsoleTracked`).
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month against October. Pass. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -328,7 +344,7 @@ findings of its own). Ask Anthony first, as the README says.
 | SC2.4 | Box: Average position | Position weighted by impressions | As SC2.1 · Figure: Position, weighted by each keyword's impressions | As SC2.1 · Worked out: Σ positionSum ÷ Σ impressions | none |
 | SC2.5 | Chart: each ticked keyword, by step | A line per ticked keyword; the dates before dashed in the same colour; G marks; hover per step | Source: Search Console website · Report: Performance · Filters: Query exactly the keyword, Search type, Country · Dates: as chosen, by date · Figure: Clicks, Impressions or Position by date | Fetched: `searchConsoleKeySeries` asked live each open · Saved: nothing · Read: `useTickedDays` · Worked out: days into steps; a missing day drawn as 0; position weighted, a gap with no impressions | SC6.5 |
 | SC2.6 | Table: Keyword | Every tracked keyword, shown or not | Source: none, Hakken's own · Check: the keywords pressed Track on SC6 | Fetched: none · Saved: `searchConsoleTracked` (kind query) · Read: `readList` with `applyView("tracked")`, `withTracked` adds keywords not shown as nought rows | menu count |
-| SC2.7 | Table: Clicks, Impressions ("Shown"), CTR, Position | Each tracked keyword's figures | Source: Search Console website · Report: Performance → Queries · Filters: Search type, Country, Query exactly the keyword · Dates: as chosen · Figure: Clicks, Impressions, CTR, Position | As SC2.1 · Worked out: position = positionSum ÷ impressions; "–" with no impressions | SC5.7, SC6.1 to SC6.4 |
+| SC2.7 | Table: Clicks, Impressions, CTR, Position | Each tracked keyword's figures | Source: Search Console website · Report: Performance → Queries · Filters: Search type, Country, Query exactly the keyword · Dates: as chosen · Figure: Clicks, Impressions, CTR, Position | As SC2.1 · Worked out: position = positionSum ÷ impressions; "–" with no impressions | SC5.7, SC6.1 to SC6.4 |
 | SC2.8 | Table: Up or down | Clicks now less clicks in the dates before | As SC2.7 · Dates: the dates before too · Figure: Clicks, both periods | As SC2.1, BEFORE part · Worked out: now − before; blank when the dates before aren't held | SC5.7 |
 
 - **Recompute:** each line's total in SC2.5 equals its row's Clicks. SC2.1 equals the sum of SC2.7's Clicks over every
@@ -353,14 +369,15 @@ findings of its own). Ask Anthony first, as the README says.
 - **Controls:** as SC2. Chart lines are named by address. Limit `consoleTrackedPagesPerSite` (100). Download: Page,
   Clicks, Up or down, Impressions, CTR (%), Position, Moved, Keywords, Top keyword.
 - **Automated tests:** as SC2; `src/page-names-drift.test.ts` holds the address naming.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month against October. Pass. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last month against October: its one tracked page. Pass. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
 | SC3.1 to SC3.4 | Boxes: Clicks, Impressions, Click-through rate, Average position | Every tracked page together, the chosen country | Source: Search Console website · Report: Performance → Pages · Filters: Search type, Country as chosen, Page exactly each tracked address · Dates: as chosen · Figure: Clicks, Impressions, CTR, Position | Fetched: P2 (asked with the Country filter) · Saved: `searchConsolePeriods` list `countryPage` NOW and BEFORE · Read: `searchConsoleListPage` → `readList` · Worked out: `summary.trackedList` | SC9.1 to SC9.4, added up |
 | SC3.5 | Chart: each ticked page | As SC2.5, a line per page | Source: Search Console website · Report: Performance · Filters: Page exactly the address, Search type, Country · Dates: as chosen, by date · Figure: Clicks, Impressions or Position | Fetched: `searchConsoleKeySeries` live · Saved: nothing · Read: `useTickedDays` · Worked out: as SC2.5 | SC9.5 |
 | SC3.6 | Table: Page | Every tracked page, by address in blue | Source: none, Hakken's own · Check: the pages pressed Track on SC9 | Saved: `searchConsoleTracked` (kind page) · Read: `readList` `tracked` view | menu count |
-| SC3.7 | Table: Clicks, Up or down, Impressions ("Shown"), CTR, Position | Each tracked page's figures | As SC3.1 to SC3.4, a page at a time | As SC3.1 to SC3.4 | SC8.6, SC9.1 to SC9.4 |
+| SC3.7 | Table: Clicks, Up or down, Impressions, CTR, Position | Each tracked page's figures | As SC3.1 to SC3.4, a page at a time | As SC3.1 to SC3.4 | SC8.6, SC9.1 to SC9.4 |
 
 - **Recompute:** as SC2.
 - **Links:** a page opens SC9, with `back=`.
@@ -394,7 +411,8 @@ findings of its own). Ask Anthony first, as the README says.
   `searchConsoleCountry.test.tsx`; `convex/searchConsole.test.ts`, `convex/searchConsoleReads.test.ts`,
   `convex/searchConsoleCountriesKept.test.ts`; `convex/utils/sees/searchConsolePeriods.test.ts` (More Handles and
   Ronins, every period).
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, every period the Dates menu offers. Pass, after the click-through rate box was fixed. Its boxes name the month since the same day. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md) [results/2026-12-16-search-console-ronins-periods.md](results/2026-12-16-search-console-ronins-periods.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, every period the Dates menu offers. Pass on every figure. Fault, fixed the same day on Anthony's word: on Last 6 months its boxes said the days before "aren't held yet", where Google holds nothing before 23 Apr 2026. They now say "Google only holds figures from 23 Apr 2026. There's nothing to compare with the 6 months before". Where the notice over the page names that day already, they say "Nothing to compare with" the dates before (`partHeldSaid`). [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -440,14 +458,15 @@ findings of its own). Ask Anthony first, as the README says.
   `searchConsoleCountry.test.tsx`; `convex/searchConsoleKeywordTable.test.ts`, `convex/searchConsoleKeptSums.test.ts`,
   `convex/searchConsoleLongLists.test.ts`, `convex/searchConsoleLiveCuts.test.ts`; eye fixture
   `moreHandlesSearchConsoleKeywords`. No test names `searchLinesCover`.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, every period the Dates menu offers. Pass, after lists fetched too early were fetched again and a position on a half was rounded as Google does. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md) [results/2026-12-16-search-console-ronins-periods.md](results/2026-12-16-search-console-ronins-periods.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, every period the Dates menu offers. Pass, positions included. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
 | SC5.1 to SC5.4 | Boxes: Clicks, Impressions, Click-through rate, Average position | The website's totals, hidden searches in | As SC4.1 to SC4.4 | As SC4.1 to SC4.4 | SC4.1 to SC4.4 |
 | SC5.5 | Line under the boxes | "{named} of your {total} clicks came from searches Google names. The other {hidden}…" | Source: Search Console website · Report: Performance → Queries, exported (or the API past 1,000 rows) · Filters: Search type, Country · Dates: as chosen · Figure: Clicks added up over every query, against Total clicks | Fetched: F2 and F1 · Saved: `searchConsolePeriods` list `query`; `searchConsoleDays` · Read: `searchConsoleListPage` (`summary.clicks`, every keyword before search and filters) and `searchConsolePerformance` · Worked out: named capped at total; hidden = total − named | SC4.6, SC19.4 |
 | SC5.6 | Chart: ticked keywords and the whole website | A solid line per ticked keyword; the website as a dashed slate line | Keywords: Source: Search Console website · Report: Performance · Filters: Query exactly the keyword, Search type, Country · Dates: as chosen, by date · Figure: Clicks, Impressions or Position. Website: as SC4.5 | Keywords: `searchConsoleKeySeries`, asked live · Website: `searchConsoleDays` · Worked out: days into steps; a missing day 0; a part week or month at each end is a part sum | SC6.5, SC4.5 |
-| SC5.7 | Table: Keyword, Clicks, Impressions ("Shown"), CTR, Position | Every keyword Google named, up to `consoleListRows` | Source: Search Console website · Report: Performance → Queries (1,000 rows on screen; export or API for more) · Filters: Search type, Country, Device if chosen · Dates: as chosen · Figure: Clicks, Impressions, CTR, Position | Fetched: F2 (F3 before 21 Nov 2026; long periods by `longListRows`) · Saved: `searchConsolePeriods` list `query` · Read: `keywordListOf` · Worked out: from `query` lines when `searchLinesCover`, else pair sums; position = positionSum ÷ impressions | SC2.7, SC6.1 to SC6.4, SC15.6, SC19.6 |
+| SC5.7 | Table: Keyword, Clicks, Impressions, CTR, Position | Every keyword Google named, up to `consoleListRows` | Source: Search Console website · Report: Performance → Queries (1,000 rows on screen; export or API for more) · Filters: Search type, Country, Device if chosen · Dates: as chosen · Figure: Clicks, Impressions, CTR, Position | Fetched: F2 (F3 before 21 Nov 2026; long periods by `longListRows`) · Saved: `searchConsolePeriods` list `query` · Read: `keywordListOf` · Worked out: from `query` lines when `searchLinesCover`, else pair sums; position = positionSum ÷ impressions | SC2.7, SC6.1 to SC6.4, SC15.6, SC19.6 |
 | SC5.8 | Table: Up or down | Clicks now less the dates before, or "New" | As SC5.7 · Dates: the dates before too · Figure: Clicks, both | As SC5.7, BEFORE part · Worked out: now − before | SC2.8 |
 
 - **Recompute:** SC5.5's named figure equals the sum of the download's Clicks when the list is under the cut and
@@ -480,14 +499,15 @@ findings of its own). Ask Anthony first, as the README says.
 - **Automated tests:** `searchConsoleLookRecords.test.tsx`, `searchConsoleCountry.test.tsx`;
   `convex/searchConsoleReads.test.ts`, `convex/searchConsoleCountriesKept.test.ts`; eye fixture
   `moreHandlesSearchConsoleKeywordScreen`.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month against October. Pass. Its boxes name the month since the same day. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last month against October: "door handles". Pass. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
 | SC6.1 to SC6.4 | Boxes: Clicks, Impressions, Click-through rate, Average position | The keyword's totals, against the dates before ("New in these dates" with none) | Source: Search Console website · Report: Performance · Filters: Query exactly the keyword, Search type, Country as chosen · Dates: as chosen · Figure: Total clicks, Total impressions, Average CTR, Average position | Fetched: `searchConsoleKeySeries` (dimension date, query filter, country filter) · Saved: nothing · Read: `searchConsoleKeySeries` · Worked out: `totalsOf`, position weighted by impressions | SC5.7, SC2.7 |
 | SC6.5 | Chart: the keyword by step | An orange line; the dates before grey and dashed | As SC6.1 to SC6.4, by date | As SC6.1 · Worked out: days into steps, a missing day 0 | SC5.6, SC2.5 |
 | SC6.6 | Chart: Pages Google showed (two strips of 100) | Impressions above, clicks below, for the 6 pages most shown and "the other N" | Source: Search Console website · Report: Performance → Pages · Filters: Query exactly the keyword, Search type, Country, Device if chosen · Dates: as chosen · Figure: Impressions, Clicks | Fetched: `searchConsoleLiveList` within (dimensions query and page) · Saved: nothing · Read: the live rows before search and the Tracked and Position filters · Worked out: shares of 100 (`keywordSees.ts:NAMED = 6`) | SC6.7 |
-| SC6.7 | Table: Page, Clicks, Up or down, Impressions ("Shown"), CTR, Position | Each page Google showed for the keyword | As SC6.6 · Figure: Clicks, Impressions, CTR, Position per page | As SC6.6 · Worked out: Up or down from the dates before's pairs | SC9.7 (this keyword's row) |
+| SC6.7 | Table: Page, Clicks, Up or down, Impressions, CTR, Position | Each page Google showed for the keyword | As SC6.6 · Figure: Clicks, Impressions, CTR, Position per page | As SC6.6 · Worked out: Up or down from the dates before's pairs | SC9.7 (this keyword's row) |
 
 - **Recompute:** SC6.5 summed equals SC6.1. SC6.7's clicks add up to about SC6.1. Its impressions add up to more than
   SC6.2, because each page shown counts.
@@ -510,7 +530,8 @@ findings of its own). Ask Anthony first, as the README says.
 - **Controls:** Dates, step, Country (narrows the devices only), Kind of result. Each table has its own search, sort,
   pager and download. No chart.
 - **Automated tests:** no screen test found. `convex/searchConsoleCountriesKept.test.ts`.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month against October. Pass. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last month: "door handles". Pass. Rows with no clicks run A to Z here, by impressions in Google. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -536,18 +557,19 @@ findings of its own). Ask Anthony first, as the README says.
   Download of a live list: `searchConsoleLiveAsks.ts:searchConsoleLivePageKeywords`.
 - **Controls:** Dates, step, Country, Kind of result. Table: search; Tracked, Position and Page type or Classification
   filters (one-choice); tick boxes (up to 5; opens with the 3 busiest with a click); pager; Download all (Page, Clicks,
-  Impressions, CTR (%), Position, Keywords, Top keyword, Track). Chart: Show (Clicks, Impressions or Position); Compare
+  Impressions, CTR (%), Position, Keywords, Top keyword, Long-tail clicks (since 19 December 2026, IN26.3), Track). Chart: Show (Clicks, Impressions or Position); Compare
   with (No comparison, which it opens on, or the dates before).
 - **Automated tests:** `searchConsoleLookRecords.test.tsx`, `searchConsoleBoxesFirst.test.tsx`,
   `searchConsoleCountry.test.tsx`; `convex/searchConsoleLiveCuts.test.ts`, `convex/insightsPages.test.ts`; eye fixture
   test in `searchConsolePeriods.test.ts`.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, every period the Dates menu offers. Pass, after a position on a half was rounded as Google does. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md) [results/2026-12-16-search-console-ronins-periods.md](results/2026-12-16-search-console-ronins-periods.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, every period the Dates menu offers, through the screen's read (the screen asks Google when opened). Pass. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
 | SC8.1 to SC8.4 | Boxes: Clicks, Impressions, Click-through rate, Average position | The website's totals in the country, hidden searches in | As SC4.1 to SC4.4 | As SC4.1 to SC4.4 | SC4.1 to SC4.4, SC13.1 to SC13.4 |
 | SC8.5 | Chart: ticked pages | A line per ticked page; the dates before dashed when chosen | Source: Search Console website · Report: Performance · Filters: Page exactly the address, Search type, Country · Dates: as chosen, by date · Figure: Clicks, Impressions or Position | Fetched: `searchConsoleKeySeries` live · Saved: nothing · Worked out: days into steps, a missing day 0; starts at the connection's `daysFrom` | SC9.5, SC3.5 |
-| SC8.6 | Table: Page, Clicks, Up or down, Impressions ("Shown"), CTR, Position | Every page shown in the country, by address in blue | Source: Search Console website · Report: Performance → Pages · Filters: Search type, Country as chosen · Dates: as chosen · Figure: Clicks, Impressions, CTR, Position | Fetched: P2 (`longListRows`, pages with the Country filter, 25,000 a request) · Saved: `searchConsolePeriods` list `countryPage` NOW and BEFORE · Read: `searchConsoleListPage` → `readList` · Worked out: position = positionSum ÷ impressions; Up or down = now − before | SC3.7, SC9.1 to SC9.4, Insights → Pages |
+| SC8.6 | Table: Page, Clicks, Up or down, Impressions, CTR, Position | Every page shown in the country, by address in blue | Source: Search Console website · Report: Performance → Pages · Filters: Search type, Country as chosen · Dates: as chosen · Figure: Clicks, Impressions, CTR, Position | Fetched: P2 (`longListRows`, pages with the Country filter, 25,000 a request) · Saved: `searchConsolePeriods` list `countryPage` NOW and BEFORE · Read: `searchConsoleListPage` → `readList` · Worked out: position = positionSum ÷ impressions; Up or down = now − before | SC3.7, SC9.1 to SC9.4, Insights → Pages |
 
 - **Recompute:** a row's figures equal SC9's boxes. The rows add up to less than SC8.1, because a page's figures in one
   country leave out hidden searches. No line on the screen says so.
@@ -566,14 +588,15 @@ findings of its own). Ask Anthony first, as the README says.
   `searchConsolePageMonths` is not read here.
 - **Controls:** as SC6. "Track this page" (limit 100). "Open the page" opens the address in a new tab.
 - **Automated tests:** `searchConsoleLookRecords.test.tsx`; eye fixture test in `searchConsolePeriods.test.ts`.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month against October. Pass. Its boxes name the month since the same day. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last month against October: /door-handles.html. Pass. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
 | SC9.1 to SC9.4 | Boxes: Clicks, Impressions, Click-through rate, Average position | The page's totals in the country | Source: Search Console website · Report: Performance · Filters: Page exactly the address, Search type, Country as chosen · Dates: as chosen · Figure: Total clicks, Total impressions, Average CTR, Average position | Fetched: `searchConsoleKeySeries` (dimension date, page filter, country filter) · Saved: nothing · Worked out: `totalsOf` | SC8.6, SC3.7 |
 | SC9.5 | Chart: the page by step | An orange line; the dates before dashed | As SC9.1, by date | As SC9.1 | SC8.5 |
 | SC9.6 | Chart: Keywords (two strips of 100) | The 6 top keywords and the rest | Source: Search Console website · Report: Performance → Queries · Filters: Page exactly the address, Search type, Country, Device if chosen · Dates: as chosen · Figure: Impressions, Clicks | Fetched: `searchConsoleLiveList` within (dimensions query and page) · Saved: nothing · Worked out: shares of 100 | SC9.7 |
-| SC9.7 | Table: Keyword, Clicks, Up or down, Impressions ("Shown"), CTR, Position | Every keyword Google showed the page for | As SC9.6 · Figure: per keyword | As SC9.6 | SC6.7 (this page's row) |
+| SC9.7 | Table: Keyword, Clicks, Up or down, Impressions, CTR, Position | Every keyword Google showed the page for | As SC9.6 · Figure: per keyword | As SC9.6 | SC6.7 (this page's row) |
 
 - **Recompute:** SC9.5 summed equals SC9.1. SC9.7's clicks add up to at most SC9.1 (hidden searches). No line says so.
 - **Links:** the back row; a keyword opens SC6; Open the page. No link to SC10.
@@ -588,7 +611,8 @@ findings of its own). Ask Anthony first, as the README says.
 - **Reads:** `searchConsoleKeySplits` with dimension `page`, two asks every open.
 - **Controls:** as SC7.
 - **Automated tests:** none found.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month against October. Pass. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last month: /door-handles.html. Pass. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -615,7 +639,8 @@ findings of its own). Ask Anthony first, as the README says.
   Impressions, Last crawled).
 - **Automated tests:** `searchConsoleLookIndexing.test.tsx` ("Indexing, the summary"); `convex/searchConsoleIndexing.test.ts`;
   `convex/searchConsolePageChecks.test.ts`; `convex/utils/sees/searchConsoleIndexingPeriods.test.ts`.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk: not run, as index checks are off there. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last month. Pass: every reason is in Google's report with more pages, and the counts add up. Crawled dates are as old as each page's last check, up to about two weeks. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -625,7 +650,7 @@ findings of its own). Ask Anthony first, as the README says.
 | SC11.4 | Box: Clicks on pages not indexed | Clicks in the dates on pages Google gave a reason for; "About 1 in N", "Most of" or "None of" your clicks | Source: Search Console website · Report: Performance → Pages · Filters: Search type Web, Country as chosen, Page each address in SC12's lists · Dates: as chosen · Figure: Clicks, added up | Fetched: P2 (or the live ask) · Saved: `searchConsolePeriods` list `countryPage` · Read: `searchConsoleIndexing` · Worked out: sum over the pages with a reason; N = round(all pages' clicks ÷ these clicks) | SC11.7's Clicks, added up |
 | SC11.5 | Line: pages checked so far, and "Full report in Search Console" | "X of your Y pages are checked so far. The rest are done by about {day}." | Source: none, Hakken's own · Check: checked = indexed + reasons on the newest day; the day = today + (known − checked) ÷ 1,600 | Saved: `pageIndexDays` (`indexed`, `reasons`, `known`) · Read: `searchConsoleIndexing` · Worked out: `restDoneBy`; the link opens `search.google.com/search-console/index?resource_id=<property>` | none |
 | SC11.6 | Chart: Pages not indexed each day | Stacked bars, one a day, a part per reason, for the 90 days to the newest check, whatever dates are chosen | Source: none, Hakken's own · Check: a day's bar equals that day's saved reasons; it is not Google's Pages chart | Saved: `pageIndexDays.reasons[].pages` (`utils/pageIndexChecks.ts:DAYS_KEPT = 90`) · Read: `searchConsoleIndexing` · Worked out: a day with no row has no bar; no comparison; the hint says the line rises as more pages are checked | SC11.1 (newest bar) |
-| SC11.7 | Table: Reason, Source, Pages, Clicks, Impressions ("Shown"), Crawled | Each reason Google gave, opens on Pages most first | Pages: as SC11.1. Clicks and Impressions: as SC11.4. Crawled: Source: Search Console website · Report: URL Inspection · Figure: Last crawl | Fetched: P10, P2 · Saved: `pageIndexChecks` (`reason`, `lastCrawlTime`), `countryPage` · Read: `searchConsoleIndexing` · Worked out: pages per reason; Crawled = the newest crawl among its pages | SC12.1 |
+| SC11.7 | Table: Reason, Source, Pages, Clicks, Impressions, Crawled | Each reason Google gave, opens on Pages most first | Pages: as SC11.1. Clicks and Impressions: as SC11.4. Crawled: Source: Search Console website · Report: URL Inspection · Figure: Last crawl | Fetched: P10, P2 · Saved: `pageIndexChecks` (`reason`, `lastCrawlTime`), `countryPage` · Read: `searchConsoleIndexing` · Worked out: pages per reason; Crawled = the newest crawl among its pages | SC12.1 |
 
 - **Recompute:** SC11.1 + SC11.2 = the "checked" figure in SC11.5. SC11.1 equals SC11.7's Pages added up.
 - **Links:** a reason opens SC12. "Full report in Search Console" opens Google in a new tab.
@@ -653,12 +678,13 @@ findings of its own). Ask Anthony first, as the README says.
   (Page, Main page, Last crawled, Last shown, Clicks, Impressions).
 - **Automated tests:** `searchConsoleLookIndexing.test.tsx` ("a reason's own page"); `convex/searchConsoleIndexing.test.ts`
   ("a reason's own page", "the boxes for each kind of reason").
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk: not run, as index checks are off there. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Page with redirect, Last month. Pass on three pages by URL Inspection. The redirect box said the other 23 "go to pages not checked yet", where 4 have no other page and 19 go to addresses never checked. Fixed the same day: it counts only the pages Google picked another for, and says where they go ("The other 19 go to pages not checked yet or to addresses outside your website's pages"). [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
 | SC12.1 | Box: Pages | The reason's pages | Source: Search Console website · Report: URL Inspection on three of the rows · Figure: Page indexing status equals the reason | Fetched: P10 · Saved: `pageIndexChecks.reason` · Read: `searchConsoleIndexingReason` · Worked out: count | SC11.7's row |
-| SC12.2 to SC12.4 | The other three boxes, by the reason's kind (`reasonBoxes`) | error: Last shown, Clicks they still got, In your sitemap. keptOut: In your sitemap, Clicks, Last visited. duplicate: Google picked another page, Go to a page in Google, Clicks. notChosen: In your sitemap, Linked from your pages, Last visited. unknown: Still shown in {month}, Clicks, In your sitemap | Clicks: as SC11.4. Sitemap and Last visited: Source: Search Console website · Report: URL Inspection · Figure: Sitemaps, Last crawl. Google picked: URL Inspection's Google-selected canonical | Fetched: P10, P2 and the `page` lines · Saved: `pageIndexChecks` (`googleCanonical`, `lastCrawlTime`, sitemap), `countryPage` · Read: `searchConsoleIndexingReason`, `searchConsoleIndexingDays` · Worked out: counts and sums; "Still shown in" uses the UK month | SC12.6 |
+| SC12.2 to SC12.4 | The other three boxes, by the reason's kind (`reasonBoxes`) | error: Last shown, Clicks they still got, In your sitemap. keptOut: In your sitemap, Clicks, Last visited. duplicate: Google picked another page, Go to a page in Google (its line says where the rest go: not checked yet, not indexed either, an address on the website not on its list, or another website), Clicks. notChosen: In your sitemap, Linked from your pages, Last visited. unknown: Still shown in {month}, Clicks, In your sitemap | Clicks: as SC11.4. Sitemap and Last visited: Source: Search Console website · Report: URL Inspection · Figure: Sitemaps, Last crawl. Google picked: URL Inspection's Google-selected canonical | Fetched: P10, P2 and the `page` lines · Saved: `pageIndexChecks` (`googleCanonical`, `lastCrawlTime`, sitemap), `countryPage` · Read: `searchConsoleIndexingReason`, `searchConsoleIndexingDays` · Worked out: counts and sums; "Still shown in" uses the UK month | SC12.6 |
 | SC12.5 | Chart: Impressions or Clicks each day | One line over every kept day, whatever dates are chosen | Source: Search Console website · Report: Performance · Filters: Page each of the reason's addresses, Search type Web, **no Country** · Dates: the 90 days kept · Figure: Impressions or Clicks by date | Fetched: F4 · Saved: `searchConsoleLists` list `page` · Read: `searchConsoleIndexingDays` · Worked out: the reason's pages summed a day | none (every country, while the boxes are one country's) |
 | SC12.6 | Table: Page and the kind's columns | error: Crawled, Last shown, Clicks, Impressions. keptOut and notChosen: Crawled, Clicks, Impressions. duplicate: Main page, Crawled, Clicks, Impressions. unknown: Last shown, Days, Clicks, Impressions. Opens on Impressions, most first | Crawled and Main page: URL Inspection. Clicks and Impressions: as SC11.4, a page at a time | As SC12.2 to SC12.4 | SC9.1 (a row's page) |
 
@@ -687,14 +713,15 @@ findings of its own). Ask Anthony first, as the README says.
 - **Automated tests:** `searchConsoleLookDemand.test.tsx`, `searchConsoleBoxesFirst.test.tsx`;
   `convex/searchConsoleLiveCuts.test.ts`, `convex/searchConsoleCountriesKept.test.ts`; eye fixture test "Demand by
   Classification"; `convex/chatAppEyes/searchConsole.test.ts`.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month, Last 3 months and Last 12 months. Pass. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md) [results/2026-12-16-search-console-ronins-periods.md](results/2026-12-16-search-console-ronins-periods.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last 3 months. Pass. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
 | SC13.1 to SC13.4 | Boxes: Clicks, Impressions, Click-through rate, Average position | The country's totals, hidden searches in | As SC4.1 to SC4.4 | As SC4.1 to SC4.4 | SC4.1 to SC4.4 |
 | SC13.5 | Chart: What Google shows, and what gets clicked | Two strips of 100: impressions above, clicks or pages below; top 6 by impressions and the rest | Source: none, Hakken's own grouping of Google's pages · Check: export Performance → Pages (Country, Web, the dates), fold "#" links into their page, sort three pages by the Classification rules and add them up | Fetched: P2 · Saved: `searchConsolePeriods` list `countryPage` · Read: `searchConsoleDemand` · Worked out: `demandOf`, shares of 100 | SC4.8 |
 | SC13.6 | Chart: Out of every 100 clicks (or impressions) | A grid of 100, top 4 and the rest; with Compare with, the dates before's count beside each | As SC13.5 | As SC13.5, BEFORE part too | SC4.7 (Classification) |
-| SC13.7 | Table: Classification ("Category"), Impressions ("Shown"), Up or down, Clicks, Up or down, Pages | One row per Classification and Unclassified, opens on Impressions, most first | As SC13.5 · Figure: Impressions, Clicks and pages per group | As SC13.5 | SC8 filtered by `?kind=` |
+| SC13.7 | Table: Classification ("Category"), Impressions, Up or down, Clicks, Up or down, Pages | One row per Classification and Unclassified, opens on Impressions, most first | As SC13.5 · Figure: Impressions, Clicks and pages per group | As SC13.5 | SC8 filtered by `?kind=` |
 
 - **Recompute:** SC13.7's Clicks add up to SC13.6's total, which is below SC13.1 (hidden searches). The gap shows
   nowhere.
@@ -720,7 +747,8 @@ findings of its own). Ask Anthony first, as the README says.
   sorting, pager and download.
 - **Automated tests:** `searchConsoleLookPlaces.test.tsx`, `searchConsoleCountry.test.tsx`;
   `convex/searchConsoleCountriesKept.test.ts`; eye fixture test "Countries and devices".
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month, This month, Last 3, 6 and 12 months. Pass, after lists fetched too early were fixed and fetched again. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md) [results/2026-12-16-search-console-ronins-periods.md](results/2026-12-16-search-console-ronins-periods.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last month and Last 3 months, through the screen's read (the screen asks Google when opened). Pass. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -729,8 +757,8 @@ findings of its own). Ask Anthony first, as the README says.
 | SC14.3 | Box: From other countries | Every country's clicks less the chosen one's | As SC14.1 · Figure: Total clicks less the country's | As SC14.1 · Worked out: `placesFigures` | none |
 | SC14.4 | Box: Countries with a click | "X of Y": rows with a click out of all rows, against the dates before | As SC14.1 · Figure: count of rows with Clicks > 0 | As SC14.1 · Worked out: count | SC14.6's count |
 | SC14.5 | Chart: Clicks each day, week or month | A solid line per ticked country; the dates before dashed when chosen; "Lower is better" for position | Source: Search Console website · Report: Performance · Filters: Country each ticked one, Search type · Dates: as chosen, by date · Figure: Clicks, Impressions or Position | Fetched: `searchConsoleKeySeries` live · Saved: nothing · Worked out: days into steps, a missing day 0 | SC14.6 (each line's total) |
-| SC14.6 | Table: Country, Clicks, Up or down, Impressions ("Shown"), CTR, Position | Every country, and Unknown | As SC14.1 · Figure: each row | As SC14.1, NOW and BEFORE | SC7.1 for one keyword |
-| SC14.7 | Table: Devices in {country} | Device, Clicks, Up or down, Impressions ("Shown"), CTR, Position | Source: Search Console website · Report: Performance → Devices · Filters: Search type, Country as chosen · Dates: as chosen · Figure: each row | Fetched: F6 · Saved: `searchConsolePeriods` list `device` · Read: `searchConsoleSplitList` | SC4.7 (Device) |
+| SC14.6 | Table: Country, Clicks, Up or down, Impressions, CTR, Position | Every country, and Unknown | As SC14.1 · Figure: each row | As SC14.1, NOW and BEFORE | SC7.1 for one keyword |
+| SC14.7 | Table: Devices in {country} | Device, Clicks, Up or down, Impressions, CTR, Position | Source: Search Console website · Report: Performance → Devices · Filters: Search type, Country as chosen · Dates: as chosen · Figure: each row | Fetched: F6 · Saved: `searchConsolePeriods` list `device` · Read: `searchConsoleSplitList` | SC4.7 (Device) |
 
 - **Recompute:** each SC14.5 line's total equals its SC14.6 row. SC14.7's clicks should add up to the chosen country's
   totals on SC4 (unconfirmed).
@@ -754,13 +782,15 @@ findings of its own). Ask Anthony first, as the README says.
   Chart: `searchConsolePeriods.ts:searchConsoleChartFigures` → `readChartFigures` (siteId, searchType, country, from,
   to, step) → `searchConsoleWeeks` DAY, WEEK or MONTH rows (`top3`, `top10`, `top20`, `rest`).
 - **Controls:** Dates, step, Country, Kind of result (Discover and Google News say they keep no searches). Chart: a
-  tick list of Top 3, 4–10, 11–20 and 21 and below (21 and below unticked to start; one always stays). Table: search;
+  tick list of Top 3, 4–10, 11–20 and 21 and below (21 and below unticked to start only when the dates begin over a
+  week before the lines, so on Last 6 and 12 months; one always stays). Table: search;
   Band, Intent and Device filters (one-choice; Device asks Google); pager; Download all (Keyword, Position, Up or down,
   Clicks, Impressions). No Compare with: the boxes always compare with the dates before.
 - **Automated tests:** `searchConsoleLookChanges.test.tsx` ("Position bands"), `searchConsoleCountry.test.tsx`;
   `convex/searchConsoleChanges.test.ts`, `convex/searchConsolePeriods.test.ts`, `convex/searchConsoleKeptSums.test.ts`;
   eye fixture `moreHandlesSearchConsolePositionBands`.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month, Last 3 months and Last 12 months. Pass on its figures. Its note on older weeks is true only on Last 6 and 12 months, left for Anthony. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md) [results/2026-12-16-search-console-ronins-periods.md](results/2026-12-16-search-console-ronins-periods.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last 3 months. Pass on its figures. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -769,14 +799,15 @@ findings of its own). Ask Anthony first, as the README says.
 | SC15.3 | Box: 11–20 | As SC15.1, above 10 to 20 | As SC15.1 · Figure: Position > 10 and ≤ 20 | As SC15.1, `bands["11-20"]` | SC5.7 |
 | SC15.4 | Box: 21 and below | Bands 21–50 and 51+ together; no good or bad colour | As SC15.1 · Figure: Position > 20 | As SC15.1, `bands["21-50"] + bands["51+"]` | SC5.7 |
 | SC15.5 | Chart: Keywords in each band | Stacked bars, one a day, week or month; hover per bar | Source: Search Console website · Report: Performance → Queries · Filters: Web, Country = main · Dates: that bar's days · Figure: count of queries by Position band | Fetched: F2; H2 before the lines (dimension query, a week or month an ask, 50,000 rows at most) · Saved: `searchConsoleWeeks.top3`, `top10`, `top20`, `rest` (`searchConsoleKeptSums.ts:figureOf`) · Read: `readChartFigures` · Worked out: a bar's keywords summed over its days and banded | none |
-| SC15.6 | Table: Keyword, Band, Position, Up or down, Clicks, Impressions ("Shown") | Each keyword with its band; opens on Clicks, most first | As SC15.1 · Figure: each query's Position, Clicks, Impressions | As SC15.1 · Worked out: Up or down = position before − position now; null if not shown in both | SC5.7, SC6.1 to SC6.4 |
+| SC15.6 | Table: Keyword, Band, Position, Up or down, Clicks, Impressions | Each keyword with its band; opens on Clicks, most first | As SC15.1 · Figure: each query's Position, Clicks, Impressions | As SC15.1 · Worked out: Up or down = position before − position now; null if not shown in both | SC5.7, SC6.1 to SC6.4 |
 
 - **The chart:** no comparison, so no same dates last year. Every day, week or month touching the dates is drawn whole
   (`searchConsolePeriods.ts:287`): Last month (1 to 30 November 2026) on Weekly has a first bar from 26 October to 1
   November. Last 12 months on Monthly starting 15 December 2025 also counts 1 to 14 December 2025. Such bars aren't
   marked as part of one. Days before the lines fall back to weeks ("Each day is kept from {day}…"), weeks past 183 days
   to months ("Shown by month…"). Past `consoleChartWeeks` it cuts and says so. A period with no row isn't drawn. The 21
-  and below note always shows.
+  and below note shows only when the dates begin over a week before the lines (Anthony, 17 Dec 2026: on Last 6 and 12
+  months), as the weeks after hold every keyword.
 - **Recompute:** Top 3 equals the table's count with Band 1–3, and so on. The four boxes add up to the keywords with
   impressions. The boxes count past the table's cut. The bars don't add up to the boxes: each bar counts its own days'
   keywords. On Last month with Monthly picked, the one bar equals the boxes.
@@ -807,7 +838,8 @@ findings of its own). Ask Anthony first, as the README says.
   `convex/searchConsoleChanges.test.ts`, `convex/searchConsoleRegisterCounts.test.ts`,
   `convex/searchConsoleRegisterRebuild.test.ts`; `src/ui/components/screens/GainLossCard.test.tsx`; eye fixture
   `moreHandlesSearchConsoleNewLost`.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month and Last 3 months. Fault, not fixed: 9 of 15,876 keywords on Last 3 months have no impressions in Search Console. The fix is Anthony's choice. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md) [results/2026-12-16-search-console-ronins-periods.md](results/2026-12-16-search-console-ronins-periods.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last 3 months. Fault, not fixed: 8 of 48,580 keywords have no impressions, as on Ronins. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -816,7 +848,7 @@ findings of its own). Ask Anthony first, as the README says.
 | SC16.3 | Box: New pages | Pages first shown in the dates | As SC16.1 on the Pages tab, Page exactly the address | As SC16.1, kind page, from pair rows only | none |
 | SC16.4 | Box: Lost pages | Pages not shown for 14 days | As SC16.2 for pages | As SC16.2, kind page | none |
 | SC16.5 | Chart: Keywords gained and lost | Gained above the line, Lost below, "Gained minus lost" beside each bar | Source: none, Hakken's own · Check: the bars added up equal SC16.1 and SC16.2 | Read: `readNewLost` `periods` · Worked out: day counts put into each step (`stepStart`); a step with none counts 0 | SC16.1, SC16.2 |
-| SC16.6 | Table: Keyword, Status, When, Clicks, Impressions ("Shown"), Position | New and lost keywords, newest When first | New row: Source: Search Console website · Report: Performance → Queries · Filters: Web, Country = main, Query exactly the keyword · Dates: the period chosen (Last 3 months on custom dates) · Figure: Clicks, Impressions, Position. Lost row: the same over Last 12 months | Read: `readNewLost` · Worked out: a new row's figures from the period's `query` list; a lost row's from Last 12 months' (`searchConsoleChanges.ts:268`, `:280`) | SC5.7, SC6 |
+| SC16.6 | Table: Keyword, Status, When, Clicks, Impressions, Position | New and lost keywords, newest When first | New row: Source: Search Console website · Report: Performance → Queries · Filters: Web, Country = main, Query exactly the keyword · Dates: the period chosen (Last 3 months on custom dates) · Figure: Clicks, Impressions, Position. Lost row: the same over Last 12 months | Read: `readNewLost` · Worked out: a new row's figures from the period's `query` list; a lost row's from Last 12 months' (`searchConsoleChanges.ts:268`, `:280`) | SC5.7, SC6 |
 
 - **The chart:** no comparison. Bars run from `stepStart(max(from, oldestDay))` to `to`, so on Weekly or Monthly the
   first bar is dated the Monday or the 1st before the dates, while counting only days inside them. Part bars aren't
@@ -828,7 +860,11 @@ findings of its own). Ask Anthony first, as the README says.
   figures start on {start}, so a keyword counts as new from {day}."; "Nothing was shown in these dates."; "The table
   lists the newest {count}"; the lost rows' Last 12 months line.
 - **Against the source:** Search Console has no such report. Check rows one at a time as SC16.1 and SC16.2 say. The
-  register starts at the first collection, not 16 months back. A keyword that comes back moves its last day on, so its
+  register starts at the first collection, not 16 months back. A day's keywords and pages are noted only once Google
+  has finished the day (`listsSettled`: three days after it ends, at the run that fetches it again), and lost is judged
+  from the newest finished day (`newestFinishedDay`), since 17 Dec 2026. Before, a keyword Google showed in a day's first
+  lists and dropped once the day was finished stayed in the register with no impressions (8 of 48,580 on More
+  Handles). `searchConsoleRegisterSettle.ts:settleEverywhere` set every register by its finished days once, that day. A keyword that comes back moves its last day on, so its
   old Lost leaves every past date range. Google sends at most 50,000 pair rows a day, so on a big website a long-tail
   keyword can look lost. A page shown only for hidden searches never counts.
 - **The eye:** `searchConsole.newLost`. Own findings: `newLostFindings`. Seen lines: `newLostSees`, none on custom dates.
@@ -850,7 +886,8 @@ findings of its own). Ask Anthony first, as the README says.
 - **Automated tests:** `searchConsoleLookVolatility.test.tsx`; `convex/utils/searchConsoleVolatility.test.ts`;
   `convex/utils/sees/searchConsole.test.ts` (`volatilitySees`); eye fixture `moreHandlesSearchConsoleVolatility`. No
   backend test of `readVolatility` was found.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month, Last week and Last 3 months. Pass on the clicks box; the score has no source to check against. Its boxes keep the newest day on every period, as planned. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md) [results/2026-12-16-search-console-ronins-periods.md](results/2026-12-16-search-console-ronins-periods.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last 3 months. Pass on the clicks box. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -888,7 +925,8 @@ findings of its own). Ask Anthony first, as the README says.
 - **Automated tests:** `searchConsoleLookChanges.test.tsx` ("Google updates"); `convex/searchConsoleChanges.test.ts`;
   `convex/utils/googleUpdatesFeed.test.ts`; `src/ui/components/charts/GoogleUpdateMarkers.test.tsx`; eye fixture
   `moreHandlesSearchConsoleUpdates`. No test of `searchConsoleLiveUpdates` was found.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month against October. Pass. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last 3 months. Pass. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -922,16 +960,17 @@ findings of its own). Ask Anthony first, as the README says.
 - **Automated tests:** `searchConsoleLookBreakdowns.test.tsx` ("Brand and non-brand"); `convex/searchConsoleChanges.test.ts`,
   `convex/searchConsoleKeywordTable.test.ts`, `convex/utils/searchConsoleViews.test.ts`; eye fixture test "Brand and
   non-brand".
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month, Last 3 months and Last 12 months. Pass. It counts ronins.ai searches as brand: ronins.ai isn't Anthony's company, and he chose to keep counting them (17 Dec 2026: "this is not us but incldue it"). [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md) [results/2026-12-16-search-console-ronins-periods.md](results/2026-12-16-search-console-ronins-periods.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last 3 months. Pass, after the Out of every 100 clicks box's change was worked out from the shares as they are, not rounded. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
 | SC19.1 | Box: Clicks from brand searches | Clicks from keywords holding the brand words, against the dates before | Source: Search Console website · Report: Performance → Queries · Filters: Search type, Country as chosen, Query custom regex for the brand words · Dates: as chosen · Figure: Clicks, added up | Fetched: F2 · Saved: `searchConsolePeriods` list `query` with brand flags (`searchConsolePeriodTerms.ts`) · Read: `searchConsoleListPage` → `keywordListOf` · Worked out: `searchConsoleKeywordTable.ts:summaryOfAll`; brand = each brand word starts a word of the keyword, in order (`utils/searchConsoleViews.ts:isBrand`) | SC4.6 |
 | SC19.2 | Box: Clicks from other searches | Clicks from every other keyword Google names | As SC19.1 · Filters: Query regex that doesn't match | As SC19.1 · Worked out: `nonBrandClicks` | SC4.6 |
-| SC19.3 | Box: Out of every 100 clicks | Brand clicks in every 100 clicks, one decimal; the change in points | As SC19.1 and SC4.1 · Figure: SC19.1 ÷ Total clicks × 100 | As SC19.1 and SC4.1 · Worked out: `BrandParts.tsx:brandOutOf100` | none |
+| SC19.3 | Box: Out of every 100 clicks | Brand clicks in every 100 clicks, one decimal; the change in points | As SC19.1 and SC4.1 · Figure: SC19.1 ÷ Total clicks × 100 | As SC19.1 and SC4.1 · Worked out: `BrandParts.tsx:brandOutOf100`; the change from the two shares unrounded, then to one decimal (`brandShareMove`, since 17 Dec 2026) | none |
 | SC19.4 | Box: Searches Google hides | Every click less brand and other clicks | Source: Search Console website · Report: Performance · Filters: Search type, Country · Dates: as chosen · Figure: Total clicks less the Queries tab's clicks added up | As SC19.1 and SC4.1 · Worked out: `BrandParts.tsx:hiddenClicksOf` = max(0, every − brand − other) | SC4.6, SC5.5 |
 | SC19.5 | Chart: brand and other clicks each day, week or month | Brand searches (orange) and other searches (blue); or each as a share | Source: Search Console website · Report: Performance chart · Filters: Search type, Country, Query regex for the brand words, then not · Dates: as chosen · Figure: Clicks by date | Fetched: F2, H2 · Saved: `searchConsoleWeeks.brandClicks`, `otherClicks`, judged by the words when each row was written · Read: `readChartFigures` · Worked out: summed a step; a share uses the step's clicks from `searchConsoleDays` inside the dates only (`BrandParts.tsx:99`) | none |
-| SC19.6 | Table: Keyword, Clicks, Up or down, Impressions ("Shown"), CTR, Position | Each keyword, opens on Clicks | As SC5.7 | As SC5.7 | SC5.7, SC6 |
+| SC19.6 | Table: Keyword, Clicks, Up or down, Impressions, CTR, Position | Each keyword, opens on Clicks | As SC5.7 | As SC5.7 | SC5.7, SC6 |
 
 - **The chart:** whole weeks and months touching the dates (trap 4). In "Out of every 100" an edge week's brand clicks
   are set against only the clicks inside the dates, so its share is too high. No comparison.
@@ -958,14 +997,15 @@ findings of its own). Ask Anthony first, as the README says.
   result. Chart: Count (Clicks, or Out of every 100). Table: search, sorting, pager, Download all (adds CTR).
 - **Automated tests:** `searchConsoleLookBreakdowns.test.tsx` ("Rich results"); `convex/searchConsoleChanges.test.ts`;
   eye fixture test "Rich results". No test names `keepLookMonths` or `readLookMonths`.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month against October. Pass. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last month against October. Pass. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
 | SC20.1 | Box: Clicks from rich results | Every kind's clicks added up, against the dates before | Source: Search Console website · Report: Performance → Search appearance · Filters: Search type, Country as chosen · Dates: as chosen · Figure: Clicks, added up over the kinds | Fetched: F7 · Saved: `searchConsolePeriods` list `appearance` · Read: `searchConsoleSplitList` · Worked out: sum; the change only when every kind has the dates before | SC20.4 added up |
 | SC20.2 | Box: Out of every 100 clicks | round(100 × SC20.1 ÷ all clicks); "–" when there are none | As SC20.1 and SC4.1 | As SC20.1 and SC4.1 | none |
 | SC20.3 | Box: Pages with extra details | Pages of the one kind on most pages, "Shown as {kind}", "Out of N pages Google showed" | Source: Search Console website · Report: Performance → Pages · Filters: Search appearance = the kind, Country · Dates: as chosen · Figure: count of rows | Fetched: P6 (`pagesPerAppearance`, one ask a kind) · Saved: `searchConsolePeriods` `appearance` counts · Read: `searchConsoleSplitList` · Worked out: the largest count; N from SC8's count | SC20.4's biggest Pages, SC8 |
-| SC20.4 | Table: Rich result, Clicks, Up or down, Impressions ("Shown"), Position, Pages | One row a kind; Pages "–" for kinds not counted | As SC20.1, a kind at a time; Pages as SC20.3 | As SC20.1 and SC20.3 | SC4.7 (How Google showed you) |
+| SC20.4 | Table: Rich result, Clicks, Up or down, Impressions, Position, Pages | One row a kind; Pages "–" for kinds not counted | As SC20.1, a kind at a time; Pages as SC20.3 | As SC20.1 and SC20.3 | SC4.7 (How Google showed you) |
 | SC20.5 | Chart: Clicks each month, by how Google showed you | Stacked bars for the newest month ("so far") and the 5 before: the top 3 kinds, "Other rich results" and "Plain results" | Source: Search Console website · Report: Performance → Search appearance, and Performance totals · Filters: Country · Dates: each calendar month · Figure: Clicks a kind, and Total clicks | Fetched: F1, F7 · Saved: `searchConsoleDays` (months summed), `searchConsoleWeeks.looks` (MONTH, `keepLookMonths`) · Read: `searchConsoleLookMonths` · Worked out: plain = month clicks − every kind, never below 0; a month with no kinds kept is left out, and the hint says so | SC4.1 a month |
 
 - **Recompute:** each SC20.5 bar's total equals that month's clicks on SC4 (custom dates for the month).
@@ -991,7 +1031,8 @@ findings of its own). Ask Anthony first, as the README says.
 - **Automated tests:** `searchConsoleLookBreakdowns.test.tsx` ("Click rate by position"); `convex/searchConsoleChanges.test.ts`;
   `convex/utils/searchConsoleViews.test.ts` (`ctrCurve`); eye fixture test "Click rate by position". No test of
   `keepDeviceCurves`.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month and Last 3 months. Pass from the keyword list; mobile and desktop not checked. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md) [results/2026-12-16-search-console-ronins-periods.md](results/2026-12-16-search-console-ronins-periods.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last 3 months. Pass from its own table; mobile and desktop are Hakken's own workings. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -999,7 +1040,7 @@ findings of its own). Ask Anthony first, as the README says.
 | SC21.2 | Box: Positions 4 to 10 | As SC21.1 | As SC21.1 | As SC21.1 | SC21.5 |
 | SC21.3 | Box: Positions 11 to 20 | As SC21.1 | As SC21.1 | As SC21.1 | SC21.5 |
 | SC21.4 | Chart: Click-through rate at each position, on mobile and desktop | A pair of bars a position: Mobile (orange), Desktop (blue) | Source: Search Console API · Report: Performance → Queries · Filters: Device Mobile, then Desktop, Search type, Country · Dates: as chosen · Figure: as SC21.1 at each rounded position | Fetched: P5 (`keepDeviceCurves` → `deviceCurvesOf`, a week a request) or live · Saved: `searchConsolePeriods` lists `mobileCurve`, `desktopCurve` · Read: `readCurve` → `curveOfRows` · Worked out: `ctrCurve` a device, the weeks added up keyword by keyword; a position with no impressions drawn as 0 | SC21.5 Mobile and Desktop |
-| SC21.5 | Table: Position, Keywords, Impressions ("Shown"), Clicks, Mobile, Desktop | Each position up to `consoleCurvePositions` (20), opens on 1 | As SC21.1 and SC21.4 · Figure: count of queries, Impressions, Clicks, each device's rate | As SC21.1 and SC21.4 | SC21.1 to SC21.3 |
+| SC21.5 | Table: Position, Keywords, Impressions, Clicks, Mobile, Desktop | Each position up to `consoleCurvePositions` (20), opens on 1 | As SC21.1 and SC21.4 · Figure: count of queries, Impressions, Clicks, each device's rate | As SC21.1 and SC21.4 | SC21.1 to SC21.3 |
 
 - **Recompute:** each box equals Σ clicks ÷ Σ impressions × 100 over its table rows.
 - **Links:** none. Rows and boxes open nothing.
@@ -1023,7 +1064,8 @@ findings of its own). Ask Anthony first, as the README says.
   Classification and Position (one-choice); pager; Download all. No Device. Filters never move the boxes or chart.
 - **Automated tests:** `searchConsoleLowCtr.test.tsx`, `searchConsoleLookChanges.test.tsx` ("Low click rate");
   `convex/utils/searchConsoleViews.test.ts` (`lowCtrOf`, `applyView`); eye fixture test "Shown but not clicked".
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month, Last 3 months and Last 12 months. Pass. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md) [results/2026-12-16-search-console-ronins-periods.md](results/2026-12-16-search-console-ronins-periods.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last 3 months. Pass. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -1032,7 +1074,7 @@ findings of its own). Ask Anthony first, as the README says.
 | SC22.3 | Box: Clicks they got | Clicks of the pages listed | As SC22.2 · Figure: Clicks | As SC22.1 · Worked out: `summary.clicks` | none |
 | SC22.4 | Box: Clicks you'd usually get | The listed pages' usual clicks; "That's {count} more than they got" | Source: none, Hakken's own · Check: the rule in SC22.1 | As SC22.1 · Worked out: `summary.expected`, Σ round(impressions × usual rate) | none |
 | SC22.5 | Chart: Clicks at each position in Google | A bar a position, 1 to 20: clicks they got above, usual clicks below; Count Pages shows pages with few clicks over all pages there | Source: none, Hakken's own · Check: as SC22.1, grouped by rounded position | As SC22.1 · Worked out: `utils/searchConsoleViews.ts:lowCtrOf` | none |
-| SC22.6 | Table: Page, Impressions ("Shown"), Position, Clicks, Usually | Each listed page, opens on the most clicks short (`gap`, not a column) | Source: Search Console website · Report: Performance → Pages · Filters: Country, Search type · Dates: as chosen · Figure: Clicks, Impressions, Position, with "#" links added in | As SC22.1 · Worked out: expected = round(impressions × usual); gap = expected − clicks | SC8.6, SC9.1 (pages with no "#" links) |
+| SC22.6 | Table: Page, Impressions, Position, Clicks, Usually | Each listed page, opens on the most clicks short (`gap`, not a column) | Source: Search Console website · Report: Performance → Pages · Filters: Country, Search type · Dates: as chosen · Figure: Clicks, Impressions, Position, with "#" links added in | As SC22.1 · Worked out: expected = round(impressions × usual); gap = expected − clicks | SC8.6, SC9.1 (pages with no "#" links) |
 
 - **Recompute:** SC22.3 equals the table's Clicks added up over every page; SC22.4 the Usually column.
 - **Links:** a row opens SC9. The eye's links open SC9. The boxes open nothing.
@@ -1059,7 +1101,8 @@ findings of its own). Ask Anthony first, as the README says.
 - **Automated tests:** `searchConsoleCannibalisation.test.tsx`, `searchConsoleLookBreakdowns.test.tsx`;
   `convex/searchConsoleCannibalisation.test.ts`, `convex/searchConsoleKeywordTable.test.ts`,
   `convex/utils/searchConsoleViews.test.ts`; eye fixture test "Keyword cannibalisation".
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk, Last month and Last 3 months. Pass, after its chart note named the dates as the menu does. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md) [results/2026-12-16-search-console-ronins-periods.md](results/2026-12-16-search-console-ronins-periods.md)
+- **Checked against the source:** 17 Dec 2026 on morehandles.co.uk, Last month: "handles" and "tubular latch". Pass. [results/2026-12-17-search-console-morehandles.md](results/2026-12-17-search-console-morehandles.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
@@ -1068,7 +1111,7 @@ findings of its own). Ask Anthony first, as the README says.
 | SC23.3 | Box: Times Google showed them | The listed keywords' own impressions | Source: Search Console website · Report: Performance → Queries · Filters: Country, Search type, Query each listed keyword · Dates: as chosen · Figure: Impressions, added up | Fetched: F2 · Saved: `searchConsolePeriods` list `query` · Worked out: `summary.impressions` (a search counted once, home page included) | none |
 | SC23.4 | Box: Clicks they got | The listed keywords' clicks | As SC23.3 · Figure: Clicks | As SC23.3 · Worked out: `summary.clicks` | none |
 | SC23.5 | Chart: Which page Google showed for {keyword} each day | A line a page, Impressions or Position each day; "That happened on # days…" | Source: Search Console API · Report: Performance · Filters: Query exactly the keyword, Country, Search type · Dates: as chosen · Figure: Impressions and Position by date and page | Fetched: `searchConsoleKeywordPagesByDay`, live · Saved: nothing · Worked out: `keywordPagesOf`: "#" folded, home page out, 1 in 10 or more; a day with none is 0 for impressions and no point for position; Swaps = days the top page differs from the last day's | none |
-| SC23.6 | Table: Keyword, Pages, Swaps, Impressions ("Shown"), Clicks, Position | Each listed keyword, opens on Impressions | Impressions, Clicks, Position: as SC23.3. Pages and Swaps: Source: none, Hakken's own · Check: the Pages tab, and each day's top page by date | Fetched: F2, F3 · Saved: `searchConsolePeriods` lists `query`, `competing` (Swaps in `counts`, `searchConsoleKeptSums.ts:swapsOf`) · Read: `keywordListOf` · Worked out: `competingOf`; Swaps "–" for Last 3 months and longer, and for other dates | SC5.7, SC6 |
+| SC23.6 | Table: Keyword, Pages, Swaps, Impressions, Clicks, Position | Each listed keyword, opens on Impressions | Impressions, Clicks, Position: as SC23.3. Pages and Swaps: Source: none, Hakken's own · Check: the Pages tab, and each day's top page by date | Fetched: F2, F3 · Saved: `searchConsolePeriods` lists `query`, `competing` (Swaps in `counts`, `searchConsoleKeptSums.ts:swapsOf`) · Read: `keywordListOf` · Worked out: `competingOf`; Swaps "–" for Last 3 months and longer, and for other dates | SC5.7, SC6 |
 
 - **The chart:** position axis not turned over: a higher line is a lower place. No comparison. At most 400 days.
 - **Recompute:** SC23.3 equals the table's Impressions added up over every page of it. The chart's Swaps sentence and
@@ -1087,7 +1130,8 @@ findings of its own). Ask Anthony first, as the README says.
 
 - **Address:** `…/connection` · **Opened from:** the menu's Settings → Connection; the Choosing panel's link. Google's
   sign-in comes back here.
-- **Reads:** `convex/searchConsoleConnect.ts:searchConsoleStatus` (siteId), a query. Nothing asks Google on opening:
+- **Reads:** `convex/searchConsoleConnect.ts:searchConsoleStatus` (siteId), a query, and `searchConsoleLinesFrom` (siteId)
+  for where the lines begin. Nothing asks Google on opening:
   the gate, the catch-up and the "no days yet" notice are all skipped here. Google is reached only by a button.
 - **Controls** (admins only; anyone else sees "ask an admin" and disabled choices): Connect Search Console
   (`beginSearchConsoleConnect`); one choice a property with its permission, then Use this property
@@ -1096,14 +1140,14 @@ findings of its own). Ask Anthony first, as the README says.
   the layout's banner. The Dates and Country menus show and change nothing. Never press any of these in a test.
 - **Automated tests:** `searchConsole.test.tsx`; `convex/searchConsole.test.ts`, `convex/collectionKills.test.ts`,
   `convex/googleAnalyticsConnect.test.ts`.
-- **Checked against the source:** never. A run that checks it puts its date and results file here.
+- **Checked against the source:** 16 Dec 2026 on ronins.co.uk. Two faults, fixed the same day: it said the lists go back to 8 Jul 2026, and they begin on 17 Sep; and it said older dates are asked of Google, where custom dates are. [results/2026-12-16-search-console-ronins.md](results/2026-12-16-search-console-ronins.md) [results/2026-12-16-search-console-ronins-periods.md](results/2026-12-16-search-console-ronins-periods.md)
 
 | Id | Part | What it shows | Truth from the source | Trace inside Hakken | Also shown on |
 |---|---|---|---|---|---|
 | SC24.1 | Status line | "Connected and working since {day}", or "Connected, but not updating" | Source: Search Console website · Report: Settings → Users and permissions · Filters: none · Dates: today · Figure: the account still listed, with its permission | Saved: `searchConsoleConnections.status`, `problem`, `connectedAt` · Read: `searchConsoleStatus` | SC1.2 |
 | SC24.2 | Line: where the figures come from | "…from Google Search Console every morning…" | Source: none, Hakken's own · Check: the Search Console Collector's schedule on Admin → Schedules | none | none |
 | SC24.3 | Last update | "today at {time}" or "on {when}", "with figures up to {day}"; or "Your first figures are on their way." | Source: Search Console website · Report: Performance · Figure: the newest day with data, which should be the same or a day ahead | Saved: `lastCollectedAt`, `newestDay` · Read: `searchConsoleStatus` | SC1.7 |
-| SC24.4 | History | "Your totals go back to {daysFrom}. Each search and page goes back to {oldestDay}", or one day | Source: Search Console website · Report: Performance, Dates: Last 16 months · Figure: the first day with data | Saved: `daysFrom`, `oldestDay` · Read: `searchConsoleStatus` · Worked out: none. Whether `oldestDay` moves on as lines past 90 days are dropped is unconfirmed | none |
+| SC24.4 | History | "Your totals go back to {daysFrom}. Each search and page is kept day by day back to {the day the lines begin}", or one day | Source: Search Console website · Report: Performance, Dates: Last 16 months · Figure: the first day with data. Check: the second day is where the lines begin, `dayLineOf` (17 Sep 2026 on ronins.co.uk on 16 Dec) | Saved: `daysFrom`; the day lines in `searchConsoleLists` · Read: `searchConsoleStatus`, `searchConsoleLinesFrom` · Worked out: `dayLineOf`. It read `oldestDay` until 16 Dec 2026, which never moves on: ronins.co.uk's said 8 Jul 2026 | none |
 | SC24.5 | Account | "It's connected with {account}…", or "the same account as Google Analytics" | Source: Search Console website · Report: Settings → Users and permissions · Figure: the account | Saved: the connection's account; `analyticsBeside` · Read: `searchConsoleStatus` | Google Analytics → Connection |
 | SC24.6 | Property | Domain {host} or address {property}, with the permission | Source: Search Console website · Report: the property picker and Settings → Users and permissions · Figure: the property's name and the permission | Saved: `property`, `permission` · Read: `searchConsoleStatus` | none |
 | SC24.7 | Choose list | Each property the account can read, with its permission | Source: Search Console website · Report: the property picker · Figure: the properties listed | Fetched: `searchConsoleConnect.ts` after sign-in · Saved: `choices` · Read: `searchConsoleStatus` | none |

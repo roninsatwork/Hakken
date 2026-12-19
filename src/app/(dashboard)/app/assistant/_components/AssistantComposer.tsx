@@ -116,7 +116,7 @@ export function AssistantComposer({
                 on its bottom edge. */}
             <div
               data-part="message-box"
-              className={`flex items-center gap-2.5 rounded-[12px] border bg-background/60 dark:bg-black/25 px-3.5 py-3 transition-colors ${
+              className={`flex items-center gap-2.5 border bg-transparent px-3.5 py-3 transition-colors ${
                 isDragging
                   ? "border-brand border-dashed"
                   : isRecording
@@ -155,7 +155,7 @@ export function AssistantComposer({
                 type="submit"
                 disabled={!content.trim() && !isSubmitting}
                 aria-label={t("controls.send")}
-                className={`w-7 h-7 flex-shrink-0 flex items-center justify-center rounded-[8px] transition-all ${
+                className={`w-7 h-7 flex-shrink-0 flex items-center justify-center transition-all ${
                   content.trim() || isSubmitting
                     ? "bg-brand text-on-brand hover:brightness-110 active:scale-95"
                     : "bg-foreground/10 text-muted pointer-events-none"
@@ -171,7 +171,7 @@ export function AssistantComposer({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isSubmitting || isRecording}
-                className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-[8px] border border-border-dim text-[12px] text-secondary hover:text-foreground hover:bg-foreground/5 transition-colors disabled:opacity-50"
+                className="h-7 px-2.5 inline-flex items-center gap-1.5 border border-border-dim text-[12px] text-secondary hover:text-foreground hover:bg-foreground/5 transition-colors disabled:opacity-50"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {t("controls.attach")}
@@ -181,7 +181,7 @@ export function AssistantComposer({
                 type="button"
                 onClick={onToggleRecording}
                 disabled={isTranscribing}
-                className={`h-7 px-2.5 inline-flex items-center gap-1.5 rounded-[8px] border text-[12px] transition-colors ${
+                className={`h-7 px-2.5 inline-flex items-center gap-1.5 border text-[12px] transition-colors ${
                   isRecording
                     ? "border-brand/40 bg-brand/10 text-brand"
                     : "border-border-dim text-secondary hover:text-foreground hover:bg-foreground/5"
@@ -203,7 +203,7 @@ export function AssistantComposer({
                   type="button"
                   onClick={onStartVoice}
                   disabled={isSubmitting || isRecording}
-                  className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-[8px] border border-border-dim text-[12px] text-secondary hover:text-foreground hover:bg-foreground/5 transition-colors disabled:opacity-50"
+                  className="h-7 px-2.5 inline-flex items-center gap-1.5 border border-border-dim text-[12px] text-secondary hover:text-foreground hover:bg-foreground/5 transition-colors disabled:opacity-50"
                   title={t("controls.voice")}
                 >
                   <AudioLines className="w-3.5 h-3.5" />

@@ -9,7 +9,8 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
+import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 
 /**
  * The money view (Anthony's pick, 2026-08-17): what the AI handled this
@@ -89,22 +90,13 @@ export function MoneyViewScreen({
         description={companyId ? t("subtitleCompany") : t("subtitleGlobal")}
       />
 
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+      <FigureRow>
         {tiles.map((tile) => (
-          <div
-            key={tile.label}
-            className="rounded-[14px] border border-border-dim bg-sidebar px-5 py-4"
-          >
-            <p className="text-[10.5px] uppercase tracking-[0.12em] text-muted font-medium">
-              {tile.label}
-            </p>
-            <p className="text-[26px] font-bold tracking-tight tabular-nums mt-1">{tile.value}</p>
-            <p className="text-[11.5px] text-muted mt-0.5">{tile.detail}</p>
-          </div>
+          <Figure key={tile.label} label={tile.label} value={tile.value} detail={<span className="text-muted">{tile.detail}</span>} />
         ))}
-      </div>
+      </FigureRow>
 
-      <div className="flex items-center justify-between gap-4 flex-wrap rounded-[14px] border border-brand/30 bg-brand/5 px-5 py-4">
+      <div className="flex items-center justify-between gap-4 flex-wrap border border-line px-5 py-4">
         <div>
           <p className="text-[19px] font-bold tracking-tight">
             {t("worth", { hours: view.hours })}
@@ -128,7 +120,7 @@ export function MoneyViewScreen({
                 max={120}
                 value={perConversation ?? String(view.minutesPerConversation)}
                 onChange={(event) => setPerConversation(event.target.value)}
-                className="w-16 bg-background border border-border-dim rounded-[8px] px-2 py-1.5 text-[13px] text-foreground focus:outline-none focus:border-brand/50"
+                className="w-16 border border-line-control bg-transparent px-2 py-1.5 font-mono text-[13px] tabular-nums text-foreground focus:outline-none focus:border-brand/50"
               />
             </label>
             <label className="flex items-center gap-1.5">
@@ -139,13 +131,13 @@ export function MoneyViewScreen({
                 max={120}
                 value={perCall ?? String(view.minutesPerCall)}
                 onChange={(event) => setPerCall(event.target.value)}
-                className="w-16 bg-background border border-border-dim rounded-[8px] px-2 py-1.5 text-[13px] text-foreground focus:outline-none focus:border-brand/50"
+                className="w-16 border border-line-control bg-transparent px-2 py-1.5 font-mono text-[13px] tabular-nums text-foreground focus:outline-none focus:border-brand/50"
               />
             </label>
             <WriteButton
               onClick={() => void saveAssumptions()}
               disabled={isSaving}
-              className="px-3.5 py-1.5 rounded-[9px] bg-brand text-on-brand text-[12px] font-medium disabled:opacity-40"
+              className={buttonClasses("brand")}
             >
               {isSaving ? t("assumptions.saving") : t("assumptions.save")}
             </WriteButton>

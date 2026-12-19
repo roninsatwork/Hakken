@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { api } from "./_generated/api";
 import schema from "./schema";
 import { useFixedDay } from "@/src/test/realTime";
+import { keepPageLinks } from "@/src/test/pageLinkFixtures";
 
 /**
  * The Topical Authority detail screens' own reads (`topicPageScreens.ts`; the Topics canvas, signed off on 6 December
@@ -62,6 +63,8 @@ async function seeded(t: Harness) {
     await crawled("/web-apps/", 1500, 2, 12);
     await crawled("/about/", 400, 1, 30);
     await crawled("/gone/", 0, 3, 1, 404);
+    // Internal links as every screen shows them: two pages link to /web-apps/ in their words, though the audit counts 12 with the menu.
+    await keepPageLinks(ctx, you, [{ page: "/", depth: 0, to: { "/web-apps/": "web apps" } }, { page: "/web-apps/", depth: 2 }, { page: "/about/", depth: 1, to: { "/web-apps/": "apps" } }]);
     return { siteId, buildId, userId };
   });
   return { ...held, you, rival, member: t.withIdentity({ subject: held.userId }) };
@@ -79,7 +82,7 @@ describe("your pages across every topic", () => {
     // The audit's page that answered with an error is left out; a trailing slash is one page.
     expect([...byPage.keys()].sort()).toEqual(["/", "/about/", "/web-apps/"]);
     // Two keywords in App development. Cheap flights is outside the business, so it's left out.
-    expect(byPage.get("/web-apps/")).toMatchObject({ keywords: 2, best: 2, topics: 1, topic: { key: "apps", name: "App development" }, words: 1500, depth: 2, linksIn: 12 });
+    expect(byPage.get("/web-apps/")).toMatchObject({ keywords: 2, best: 2, topics: 1, topic: { key: "apps", name: "App development" }, words: 1500, depth: 2, linksIn: 2 });
     // The home page counts like any page, with its topic (8 December 2026: "home in").
     expect(byPage.get("/")).toMatchObject({ keywords: 1, best: 5, topic: { key: "apps", name: "App development" }, depth: 0 });
     expect(byPage.get("/about/")).toMatchObject({ keywords: 0, best: null, topic: null, words: 400 });
@@ -91,7 +94,7 @@ describe("your pages across every topic", () => {
     const read = await member.query(api.topicPageScreens.yourTopicPage, { siteId, page: "/web-apps/" });
     expect(read?.rows.map((row) => row.keyword).sort()).toEqual(["web app agency", "web app development"]);
     expect(read?.mainTopic).toEqual({ key: "apps", name: "App development" });
-    expect(read?.audit).toEqual({ day: "2026-12-02", words: 1500, depth: 2, linksIn: 12 });
+    expect(read?.audit).toEqual({ day: "2026-12-02", words: 1500, depth: 2, linksIn: 2 });
     // A page of the website that ranks for nothing and is in no audit still opens: What to do sends people to such pages.
     await t.run(async (ctx) => await ctx.db.insert("holdPages", { companyWebsiteId: siteId, page: "/quiet/", crawled: false, shown: true, clicks: 0, ranks: false, pageType: "SERVICE" }));
     expect(await member.query(api.topicPageScreens.yourTopicPage, { siteId, page: "/quiet/" })).toMatchObject({ rows: [], audit: null, held: true });

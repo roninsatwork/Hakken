@@ -20,6 +20,11 @@ import {
   type LabelRef,
 } from "@/src/app/(dashboard)/admin/agents/_lib/observabilityFormat";
 import { classifyLogEntry, type LogCategory } from "@/convex/agentLogGroupingService";
+import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
+import { CodeBlock } from "@/src/ui/components/screens/CodeBlock";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { TagLabel } from "@/src/ui/components/screens/TagLabel";
+import { toneForStatus } from "@/src/ui/components/screens/statusTone";
 
 type FilterKey = "ALL" | "THINKING" | "TOOLS" | "PROBLEMS";
 type LogsData = FunctionReturnType<typeof api.agentLogs.getJobGroups>;
@@ -124,15 +129,7 @@ function EmptyLogs({ hasSearch, filter }: { hasSearch: boolean; filter: FilterKe
             body: t("empty.allBody"),
           };
 
-  return (
-    <div className="w-full min-h-[280px] border border-border-dim bg-card rounded-[14px] flex flex-col items-center justify-center gap-4 px-6 text-center">
-      <DatabaseZap className="w-9 h-9 text-muted/40" />
-      <div className="flex flex-col gap-1.5 items-center">
-        <span className="text-[15px] font-semibold text-foreground tracking-tight">{message.title}</span>
-        <span className="text-secondary text-[13px] max-w-md">{message.body}</span>
-      </div>
-    </div>
-  );
+  return <HakkenEmptyState icon={DatabaseZap} title={message.title} description={message.body} />;
 }
 
 type Group = {
@@ -194,11 +191,11 @@ function JobGroup({
   const durationMs = job?.completedAt ? job.completedAt - job.startedAt : undefined;
 
   return (
-    <div className="border border-border-dim rounded-[14px] bg-card overflow-hidden">
-      <div className="flex items-center gap-3 px-5 py-3.5 bg-white/[0.02] border-b border-border-dim min-w-0">
-        <span className={`text-[11px] font-medium px-2.5 py-1 rounded-full whitespace-nowrap shrink-0 w-[86px] text-center ${statusTone(job?.status)}`}>
+    <div className="border border-line overflow-hidden">
+      <div className="flex items-center gap-3 px-5 py-3.5 border-b border-line min-w-0">
+        <StatusLabel tone={job ? toneForStatus(job.status) : "neutral"} className="w-[86px] shrink-0">
           {job ? label(describeRunStatus(job.status)) : t("noJob")}
-        </span>
+        </StatusLabel>
         <div className="flex-1 min-w-0">
           <p className="text-[13.5px] text-foreground truncate">
             {job?.objective ?? t("outsideJob")}
@@ -223,7 +220,7 @@ function JobGroup({
           const repeats = entry.failureKey ? failureCounts[entry.failureKey] ?? 0 : 0;
 
           return (
-            <div key={entry._id} className="border-t border-border-dim/40 first:border-t-0">
+            <div key={entry._id} className="border-t border-line-faint first:border-t-0">
               {renderEntryToggle({
                 isOpen,
                 onClick: () => onToggleEntry(entry._id),
@@ -236,16 +233,18 @@ function JobGroup({
                         second: "2-digit",
                       })}
                     </span>
-                    <span className={`text-[10.5px] px-2 py-1 rounded-[6px] whitespace-nowrap shrink-0 w-[74px] text-center ${categoryTone(classifyLogEntry(entry))}`}>
-                      {t(categoryKey(classifyLogEntry(entry)))}
-                    </span>
+                    {classifyLogEntry(entry) === "PROBLEM" ? (
+                      <StatusLabel tone="danger" className="w-[74px] shrink-0">{t(categoryKey("PROBLEM"))}</StatusLabel>
+                    ) : (
+                      <TagLabel className="w-[74px] shrink-0">{t(categoryKey(classifyLogEntry(entry)))}</TagLabel>
+                    )}
                     <span className="flex-1 min-w-0 text-[12.5px] truncate">
                       <span className="text-foreground">{label(describeInteractionType(entry.interactionType))}</span>
                       <span className="text-muted"> — {summariseLogContent(entry.promptContent) ?? tLabels("log.nothingRecorded")}</span>
                     </span>
                     <span className="text-[11px] tabular-nums whitespace-nowrap shrink-0 hidden sm:flex items-center gap-1">
                       {entry.durationMs !== undefined && (
-                        <span className="text-muted">{formatDuration(entry.durationMs)} ·</span>
+                        <span className="font-mono text-muted">{formatDuration(entry.durationMs)} ·</span>
                       )}
                       <span className={outcomeTone(entry.outcome)}>{t(outcomeKey(entry.outcome))}</span>
                     </span>
@@ -256,12 +255,8 @@ function JobGroup({
               {isOpen && (
                 <div className="px-5 pb-4 pt-1 flex flex-col gap-3">
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-                    <Pane title={t("whatWeSent")} body={entry.promptContent} />
-                    <Pane
-                      title={t("whatCameBack")}
-                      body={entry.responseContent}
-                      isError={entry.outcome === "FAILED"}
-                    />
+                    <CodeBlock label={t("whatWeSent")} value={entry.promptContent} className="min-w-0 max-h-[320px]" />
+                    <CodeBlock label={t("whatCameBack")} value={entry.responseContent} className="min-w-0 max-h-[320px]" />
                   </div>
                   {repeats > 1 && (
                     <p className="text-[12px] text-muted">
@@ -284,29 +279,6 @@ function JobGroup({
   );
 }
 
-function Pane({ title, body, isError }: { title: string; body: string; isError?: boolean }) {
-  return (
-    <div className="min-w-0">
-      <div className="text-[11px] text-muted mb-1.5">{title}</div>
-      <pre
-        className={`text-[11.5px] leading-relaxed font-mono m-0 px-3 py-2.5 rounded-[10px] border border-border-dim bg-sidebar/60 overflow-x-auto whitespace-pre-wrap break-words max-h-[280px] ${
-          isError ? "text-rose-400" : "text-secondary"
-        }`}
-      >
-        {body}
-      </pre>
-    </div>
-  );
-}
-
-function statusTone(status: string | undefined) {
-  if (status === "SUCCESS") return "bg-emerald-500/10 text-emerald-500";
-  if (status === "FAILED") return "bg-rose-500/10 text-rose-500";
-  if (status === "PENDING_APPROVAL") return "bg-amber-500/10 text-amber-500";
-  if (status === "RUNNING" || status === "QUEUED") return "bg-brand/10 text-brand";
-  return "bg-foreground/5 text-secondary";
-}
-
 function outcomeKey(outcome: string | undefined) {
   if (outcome === "SUCCESS") return "outcome.worked";
   if (outcome === "FAILED") return "outcome.failed";
@@ -314,8 +286,8 @@ function outcomeKey(outcome: string | undefined) {
 }
 
 function outcomeTone(outcome: string | undefined) {
-  if (outcome === "SUCCESS") return "text-emerald-500";
-  if (outcome === "FAILED") return "text-rose-500";
+  if (outcome === "SUCCESS") return "text-success";
+  if (outcome === "FAILED") return "text-destructive";
   return "text-muted";
 }
 
@@ -326,8 +298,3 @@ function categoryKey(category: LogCategory) {
   return "category.other";
 }
 
-function categoryTone(category: LogCategory) {
-  if (category === "TOOL") return "bg-brand/10 text-brand";
-  if (category === "PROBLEM") return "bg-rose-500/10 text-rose-500";
-  return "bg-foreground/5 text-secondary";
-}

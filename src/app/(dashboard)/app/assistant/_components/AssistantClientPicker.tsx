@@ -9,6 +9,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Button } from "@/src/ui/components/screens/Button";
 import { LAYER } from "@/src/ui/lib/layers";
+import { MENU_PANEL } from "@/src/ui/components/screens/ControlFace";
 
 /**
  * Which client a new conversation answers for — a super admin's choice in Ask
@@ -84,9 +85,9 @@ export function AssistantClientPicker({
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ duration: 0.15 }}
             role="listbox"
-            className={`absolute bottom-full left-16 mb-2 w-[240px] bg-card border border-border-dim rounded-[14px] shadow-2xl p-1.5 ${LAYER.PAGE_MENU} flex flex-col max-h-[320px] overflow-y-auto custom-scrollbar`}
+            className={`absolute bottom-full left-16 mb-2 w-[240px] ${MENU_PANEL} p-1.5 ${LAYER.PAGE_MENU} flex flex-col max-h-[320px] overflow-y-auto custom-scrollbar`}
           >
-            <div className={`px-3 py-2 border-b border-border-dim mb-1 sticky top-0 bg-card ${LAYER.RAISED}`}>
+            <div className={`px-3 py-2 border-b border-line mb-1 sticky top-0 bg-sidebar ${LAYER.RAISED}`}>
               <span className="text-[11px] font-medium text-muted tracking-widest uppercase">{t("title")}</span>
             </div>
             {(companies ?? []).map((company) => (
@@ -113,7 +114,7 @@ function ClientRow({ name, chosen, onPick }: { name: string; chosen: boolean; on
       role="option"
       aria-selected={chosen}
       onClick={onPick}
-      className="w-full flex items-center justify-between px-3 py-2 rounded-[10px] font-normal hover:bg-foreground/5 text-left"
+      className="w-full flex items-center justify-between px-3 py-2 font-normal hover:bg-foreground/5 text-left"
     >
       <span className={`text-[14px] ${chosen ? "text-foreground font-medium" : "text-secondary"}`}>{name}</span>
       {chosen && <Check className="w-4 h-4 text-brand" />}

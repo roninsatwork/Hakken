@@ -8,15 +8,16 @@ figures
   figure: Reviews →
   figure: Local pack →
   figure: Photos
-chart-card: Your profile over time
+chart-card
+  section-bar: Your profile over time
   filter: Compare: Competitors
   filter: Show: Average rating
   filter: Businesses
+table-download
+  download: Download CSV
+table-controls
+  search: Find a detail…
+  filter: Show: Your profile
 table: Detail | On Google | Check
-  table-bar
-    download: Download CSV
-  table-controls
-    search: Find a detail…
-    filter: Show: Your profile
   table-footer
     select: Rows per page

@@ -57,7 +57,7 @@ export function ScrollPages({ pages, average, visitsWord, averageWord, legend }:
               <div
                 role="img"
                 aria-label={`${page.label}: ${scroll}%`}
-                className="relative w-full overflow-hidden rounded-[10px] border border-border-dim bg-foreground/5"
+                className="relative w-full overflow-hidden border border-border-dim bg-foreground/5"
                 style={{ height: 200, maxWidth: 96 }}
               >
                 <div data-scroll-fill="" data-reveal="fall" className="absolute inset-x-0 top-0" style={{ height: `${scroll}%`, backgroundColor: page.colour, opacity: 0.85 }} />
@@ -85,7 +85,7 @@ export function ScrollPages({ pages, average, visitsWord, averageWord, legend }:
         <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12px] text-secondary">
           {legend.map((item) => (
             <span key={item.name} className="inline-flex items-center gap-1.5">
-              <span aria-hidden className="inline-block h-3 w-3 rounded-[3px]" style={{ backgroundColor: item.colour }} />
+              <span aria-hidden className="inline-block h-3 w-3" style={{ backgroundColor: item.colour }} />
               {item.name}
             </span>
           ))}

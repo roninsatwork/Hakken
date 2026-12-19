@@ -6,14 +6,15 @@ detail-header
   page-header: ‹the record's name›
 figures
   figure: Channels
-  figure: Articles collected
+  figure: Articles
   figure: In knowledge
   figure: Newest
+table-download
 table: Channel | Address | Collect | Status | Last read | Found | Actions
   table-bar
+table-controls
+  search: Find one of their articles…
+  filter: Channel
 table: Article | Channel | Published | Words kept | In knowledge | Actions
   table-bar
-  table-controls
-    search: Find one of their articles…
-    filter: Channel
   table-footer

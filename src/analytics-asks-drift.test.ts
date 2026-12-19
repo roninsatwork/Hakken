@@ -6,23 +6,23 @@ import { readRepoFile, relativePath, repoRoot, walkFiles } from './test/driftUti
  * A Google Analytics screen never asks Google (docs/plans/active/ga-stored-figures-plan.md
  * SF1; Anthony, 2026-10-14: "calling Google won't scale because of rate
  * limits"). Every figure a screen draws is read from what each collection
- * stores; the only asks left are Live, Google's realtime figures, and an
- * event's funnel, kept a week (SF8), and custom dates' lists, which no run
- * prepares: asked once a day when a screen first asks for them, within the
- * website's allowance (sees-header-and-rolling-dates-plan.md, part two, rule
- * 4; Anthony, 2026-10-29: "i want custom dates"). A screen that starts asking
- * again — a new action called from a screen, another public action beside
- * these, a read that falls back to a list asked live — fails here.
+ * stores; the only ask left is Live, Google's realtime figures. Until 18
+ * December 2026 an event's page asked for its funnel when it opened, and
+ * custom dates' lists were asked when someone typed them. Anthony that day:
+ * Live, "we need to keep this"; custom dates, "lets remove this from this
+ * section for now"; the funnel, "move to overnight". A screen that starts
+ * asking again, whether by an action called from a screen or a public action
+ * in the live module, fails here.
  */
 
 const SCREENS = path.join(repoRoot, 'src/app/(dashboard)/app/analytics');
 const EXTENSIONS = new Set(['.ts', '.tsx']);
 
-/** The actions a Google Analytics screen may call: Live's realtime figures, an event's funnel, and custom dates' lists (the layout, once a day). */
-const ALLOWED_ACTIONS = new Set(['googleAnalyticsRealtime.askGoogleAnalyticsRealtime', 'googleAnalyticsLive.askEventFunnel', 'googleAnalyticsLive.prepareAnalyticsCustom']);
+/** The one action a Google Analytics screen may call: Live's realtime figures. */
+const ALLOWED_ACTIONS = new Set(['googleAnalyticsRealtime.askGoogleAnalyticsRealtime']);
 
 /**
- * Where a read may take a list kept with the live ones: the event funnel's, the module that reads it, and Conversions'
+ * Where a read may take a list kept with the funnels: the event funnel's, the module that reads it, and Conversions'
  * "What people did before converting", which reads each action's funnel the night's run kept (ga-conversions-visitors-plan.md CV4).
  */
 const LIVE_READERS = new Set(['convex/googleAnalyticsEventReads.ts', 'convex/googleAnalyticsRows.ts', 'convex/googleAnalyticsConversionReads.ts']);
@@ -30,7 +30,7 @@ const LIVE_READERS = new Set(['convex/googleAnalyticsEventReads.ts', 'convex/goo
 const screenFiles = () => walkFiles(SCREENS, EXTENSIONS).filter((file) => !/\.test\.tsx?$/.test(file));
 
 describe('no Google Analytics screen asks Google (SF1)', () => {
-  test('a screen calls no action but Live and the event funnel', () => {
+  test('a screen calls no action but Live', () => {
     const called = screenFiles().flatMap((file) => {
       const text = readRepoFile(relativePath(file));
       return [...text.matchAll(/useAction\(\s*api\.(\w+)\.(\w+)/g)].map((match) => ({ file: relativePath(file), action: `${match[1]}.${match[2]}` }));
@@ -39,13 +39,10 @@ describe('no Google Analytics screen asks Google (SF1)', () => {
     expect(called.filter((call) => !ALLOWED_ACTIONS.has(call.action))).toEqual([]);
   });
 
-  test('the live module answers for the event funnel and custom dates alone', () => {
+  test('the live module has no action a screen could call', () => {
     const text = readRepoFile('convex/googleAnalyticsLive.ts');
     const actions = [...text.matchAll(/export const (\w+)\s*=\s*(?:tenant|module)Action\(/g)].map((match) => match[1]);
-    expect(actions).toEqual(['askEventFunnel', 'prepareAnalyticsCustom']);
-    // Only the layout asks for them, so a page cannot ask twice.
-    const askers = screenFiles().filter((file) => readRepoFile(relativePath(file)).includes('prepareAnalyticsCustom')).map((file) => relativePath(file));
-    expect(askers).toEqual(['src/app/(dashboard)/app/analytics/[siteId]/layout.tsx']);
+    expect(actions).toEqual([]);
   });
 
   test('no read falls back to a list asked live, but the event funnel', () => {

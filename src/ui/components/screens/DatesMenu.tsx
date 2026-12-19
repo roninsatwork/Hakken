@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { CALENDAR_PERIODS, customSpans, periodSpan, ukDay, type MenuPeriod } from "@/convex/utils/calendarPeriods";
 import { LAYER } from "@/src/ui/lib/layers";
 import { cn } from "@/src/ui/lib/utils";
+import { ControlWords, MENU_PANEL, controlFrame } from "./ControlFace";
 import { Button } from "./Button";
 
 /**
@@ -33,6 +34,11 @@ type DatesMenuProps = {
   value: DateChoice;
   /** The newest day the section holds, `YYYY-MM-DD`; null while unknown, when today stands in. */
   newest: string | null;
+  /**
+   * The day the section counts its periods from, where that isn't the UK's today. Google Analytics' is the day after its
+   * newest: with collection behind, the menu named days its figures didn't cover (18 December 2026).
+   */
+  today?: string;
   /** The oldest day held, for custom dates' lower bound; none when any day may be asked. */
   oldest?: string | null;
   /** The chip's name: "Dates" unless the screen says otherwise. */
@@ -44,7 +50,7 @@ type DatesMenuProps = {
   | { custom: false; onChange: (choice: { period: MenuPeriod }) => void }
 );
 
-export function DatesMenu({ value, newest, oldest, label, ...rest }: DatesMenuProps) {
+export function DatesMenu({ value, newest, today: counted, oldest, label, ...rest }: DatesMenuProps) {
   const custom = rest.custom !== false;
   const onChange = rest.onChange as (choice: DateChoice) => void;
   const t = useTranslations("common.periods");
@@ -53,7 +59,7 @@ export function DatesMenu({ value, newest, oldest, label, ...rest }: DatesMenuPr
   const wrapper = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<{ from: string; to: string } | null>(null);
-  const today = ukDay();
+  const today = counted ?? ukDay();
   const end = newest ?? today;
 
   useEffect(() => {
@@ -92,16 +98,13 @@ export function DatesMenu({ value, newest, oldest, label, ...rest }: DatesMenuPr
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((before) => !before)}
-        className={cn(
-          "inline-flex h-[38px] items-center gap-1.5 whitespace-nowrap rounded-[10px] border px-3 py-0 text-[13px] font-normal text-foreground hover:text-foreground",
-          narrowed ? "border-secondary/40 bg-hover" : "border-border-dim bg-background hover:bg-hover/40",
-        )}
+        className={controlFrame(narrowed, "min-h-0 hover:text-foreground")}
       >
-        <span className="min-w-0 truncate"><span className="text-secondary">{name}:</span> {words}</span>
-        <ChevronDown className={cn("pointer-events-none h-4 w-4", narrowed ? "text-foreground" : "text-muted")} aria-hidden="true" />
+        <ControlWords label={name} value={words} />
+        <ChevronDown className="pointer-events-none h-3.5 w-3.5 text-secondary" aria-hidden="true" />
       </Button>
       {open ? (
-        <div id={panelId} role="menu" aria-label={name} className={cn("absolute right-0 top-full mt-1 flex w-max min-w-[220px] flex-col gap-0.5 rounded-[10px] border border-border-dim bg-card p-2 shadow-lg", LAYER.PAGE_MENU)}>
+        <div id={panelId} role="menu" aria-label={name} className={cn("absolute right-0 top-full mt-1 flex w-max min-w-[220px] flex-col", MENU_PANEL, LAYER.PAGE_MENU)}>
           {CALENDAR_PERIODS.map((period) => {
             const span = periodSpan(period, today, end);
             const chosen = !isCustomDates(value) && value.period === period;
@@ -113,18 +116,19 @@ export function DatesMenu({ value, newest, oldest, label, ...rest }: DatesMenuPr
                 aria-checked={chosen}
                 onClick={() => choose({ period })}
                 className={cn(
-                  "flex w-full items-center justify-between gap-8 rounded-[8px] border px-3 py-1.5 text-left text-[13px] font-normal tracking-wide transition-colors hover:bg-transparent",
-                  chosen ? "bg-foreground/10 border-border-dim shadow-sm text-foreground font-medium hover:bg-foreground/10" : "border-transparent text-secondary hover:text-foreground",
+                  // A square row; the chosen one cream with dark words (docs/design-system/components/DatesMenu).
+                  "flex h-9 w-full items-center justify-between gap-8 px-3 py-0 text-left text-[13px] font-normal transition-colors",
+                  chosen ? "bg-brand text-on-brand font-medium hover:bg-brand" : "text-foreground hover:bg-foreground/[0.05]",
                 )}
               >
                 <span>{t(period)}</span>
-                <span className="text-[12px] tabular-nums text-secondary">{span ? spanWords(span.from, span.to, locale) : t("noneYet")}</span>
+                <span className={cn("text-[12px] tabular-nums", chosen ? "text-on-brand/70" : "text-secondary")}>{span ? spanWords(span.from, span.to, locale) : t("noneYet")}</span>
               </Button>
             );
           })}
           {custom ? (
-            <div className={cn("mt-0.5 flex flex-col gap-2 rounded-[8px] border px-3 py-1.5", isCustomDates(value) ? "border-border-dim bg-foreground/10" : "border-transparent")}>
-              <div className="flex items-center justify-between gap-8 text-[13px] tracking-wide text-foreground">
+            <div className={cn("flex flex-col gap-2 border-t border-line px-3 py-2", isCustomDates(value) ? "bg-foreground/[0.06]" : "")}>
+              <div className="flex items-center justify-between gap-8 text-[13px] text-foreground">
                 <span>{t("custom")}</span>
                 <span className="text-[12px] text-secondary">{t("customHint")}</span>
               </div>
@@ -137,7 +141,7 @@ export function DatesMenu({ value, newest, oldest, label, ...rest }: DatesMenuPr
                   min={oldest ?? undefined}
                   max={end}
                   onChange={(event) => setDraft({ ...drafting, from: event.target.value })}
-                  className="h-[34px] rounded-[8px] border border-border-dim bg-background px-2 text-[13px] text-foreground outline-none focus:border-brand/50"
+                  className="h-[34px] border border-line-control bg-transparent px-2 text-[13px] text-foreground outline-none focus:border-brand/50"
                 />
                 <span className="text-[12px] text-secondary">{t("customTo")}</span>
                 <label className="sr-only" htmlFor={`${panelId}-to`}>{t("customToLabel")}</label>
@@ -148,9 +152,9 @@ export function DatesMenu({ value, newest, oldest, label, ...rest }: DatesMenuPr
                   min={oldest ?? undefined}
                   max={end}
                   onChange={(event) => setDraft({ ...drafting, to: event.target.value })}
-                  className="h-[34px] rounded-[8px] border border-border-dim bg-background px-2 text-[13px] text-foreground outline-none focus:border-brand/50"
+                  className="h-[34px] border border-line-control bg-transparent px-2 text-[13px] text-foreground outline-none focus:border-brand/50"
                 />
-                <Button variant="outline" disabled={!draftOk} onClick={() => choose({ period: "custom", from: drafting.from, to: drafting.to })} className="h-[34px] rounded-[8px] px-3 text-[13px]">
+                <Button variant="outline" disabled={!draftOk} onClick={() => choose({ period: "custom", from: drafting.from, to: drafting.to })} className="h-[34px] px-3 text-[13px]">
                   {t("customShow")}
                 </Button>
               </div>

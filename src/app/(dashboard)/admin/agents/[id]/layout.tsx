@@ -6,16 +6,17 @@ import Image from "next/image";
 import type { Id } from "@/convex/_generated/dataModel";
 import type { ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, BookOpen, Settings, Terminal, Library, Scale, Bot, Cpu, LayoutDashboard, FileText, Play, Loader2, Brain, BrainCircuit, Timer, ClipboardCheck, Activity, Ban } from "lucide-react";
+import { BookOpen, Settings, Terminal, Library, Scale, Bot, Cpu, LayoutDashboard, FileText, Play, Loader2, Brain, BrainCircuit, Timer, ClipboardCheck, Activity, Ban, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import HakkenModal from "@/src/ui/components/feedback/HakkenModal";
 import { DetailLayout } from "@/src/ui/components/screens/DetailLayout";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { WriteButton } from "@/src/ui/components/screens/AccessLevel";
-import { Button } from "@/src/ui/components/screens/Button";
+import { Button, buttonClasses } from "@/src/ui/components/screens/Button";
 import { AUTO_SETUP } from "@/convex/utils/autoSetupAgent";
+import { RowIconButton } from "@/src/ui/components/screens/Table";
+import { AgentDeleteDialog } from "../AgentDeleteDialog";
 
 
 export default function AgentDashboardLayout({ children }: { children: ReactNode }) {
@@ -43,6 +44,9 @@ export default function AgentDashboardLayout({ children }: { children: ReactNode
 
   const runManualSchedule = useMutation(api.scheduler.manualRunSchedule);
   const cancelRun = useMutation(api.agentRuns.cancelRun);
+  const deleteAgent = useMutation(api.agents.deleteAgent);
+  const tList = useTranslations("admin.agents");
+  const [deleting, setDeleting] = useState(false);
   const action = useAdminAction({ scope: "admin-agent-header" });
   const [stopRunId, setStopRunId] = useState<Id<"agentRuns"> | null>(null);
   const [modalState, setModalState] = useState<{ title: string; message: string } | null>(null);
@@ -93,7 +97,7 @@ export default function AgentDashboardLayout({ children }: { children: ReactNode
     return <div className="p-8 text-secondary">{t("loading")}</div>;
   }
   if (agent === null) {
-    return <div className="p-8 text-red-500">{t("notFound")}</div>;
+    return <div className="p-8 text-destructive">{t("notFound")}</div>;
   }
 
   const tabs = [
@@ -148,6 +152,15 @@ export default function AgentDashboardLayout({ children }: { children: ReactNode
   // the whole agent detail screen down to its error boundary.
   const activeRun = runningRuns?.page?.[0] ?? pendingApprovalRuns?.page?.[0] ?? queuedRuns?.page?.[0] ?? null;
   const isRunStateLoading = runningRuns === undefined || pendingApprovalRuns === undefined || queuedRuns === undefined;
+  const handleConfirmDelete = async () => {
+    const outcome = await action.run(() => deleteAgent({ id: agentId }), {
+      key: "delete",
+      suppressErrorToast: true,
+      fallbackMessage: tList("errors.delete"),
+    });
+    if (outcome.ok) router.push("/admin/agents");
+  };
+
   const hasActiveRun = activeRun !== undefined && activeRun !== null;
   const isStoppingAgent = action.isBusy("stop");
   const isPrimaryActionBusy = action.isBusy() || isRunStateLoading;
@@ -166,11 +179,11 @@ export default function AgentDashboardLayout({ children }: { children: ReactNode
             width={40}
             height={40}
             unoptimized
-            className="w-10 h-10 rounded-full border border-border-dim object-cover shadow-sm bg-card"
+            className="w-10 h-10 border border-line object-cover"
           />
         ) : (
-          <div className="w-10 h-10 rounded-[10px] bg-card border border-border-dim flex items-center justify-center text-brand shadow-sm">
-            <Bot className="w-5 h-5" />
+          <div className="flex items-center justify-center text-brand">
+            <Bot className="w-6 h-6" />
           </div>
         )
       }
@@ -178,14 +191,16 @@ export default function AgentDashboardLayout({ children }: { children: ReactNode
       description={agent.description || t('noDescription')}
       tabs={tabs}
       rootHref={`/admin/agents/${agentId}`}
+      back={{ label: t("backButton"), href: "/admin/agents" }}
       actions={
         <>
             {/* Auto Setup starts only from a company's Websites tab (auto-setup-plan.md, decision 1): its page says so, and keeps Stop for a run under way. */}
             {startsElsewhere && !hasActiveRun ? (
               <p className="max-w-[280px] text-[12px] leading-relaxed text-secondary">{tAutoSetup("startHere")}</p>
             ) : (
-            /* Raw: run/stop swaps solid brand for rose with its state — no kit variant is stateful. */
-            <button
+            /* Outlined, as every tab has its own cream button (one cream button a page); while a run is under way it becomes the outlined red Stop. */
+            <Button
+              variant={hasActiveRun ? "destructive" : "outline"}
               onClick={() => {
                 if (hasActiveRun) {
                   setStopRunId(activeRun._id);
@@ -198,9 +213,6 @@ export default function AgentDashboardLayout({ children }: { children: ReactNode
                 void handleManualRun();
               }}
               disabled={isPrimaryActionBusy}
-              className={`px-5 py-2 rounded-[10px] text-white font-medium hover:opacity-90 transition-all text-[13px] flex items-center gap-2 shadow-sm disabled:opacity-50 ${
-                hasActiveRun ? "bg-rose-600" : "bg-brand"
-              }`}
             >
               {isPrimaryActionBusy ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -210,15 +222,16 @@ export default function AgentDashboardLayout({ children }: { children: ReactNode
                 <Play className="w-3.5 h-3.5 fill-current" />
               )}
               {hasActiveRun ? t("headerStop") : t("headerRun")}
-            </button>
+            </Button>
             )}
-            <Link
-              href="/admin/agents"
-              className="px-5 py-2 rounded-[10px] bg-foreground/5 text-foreground font-medium hover:bg-foreground/10 transition-all text-[13px] flex items-center gap-2 border border-border-dim/50"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              {t("backButton")}
-            </Link>
+            {/* Delete is on the agent's own page, not its row in the list: a row opens its page or carries buttons,
+                never both (docs/design-system/components/RowActions). An agent holding a role is switched off, never
+                deleted (`agents.deleteAgent` refuses it), so only one a person made offers it. */}
+            {agent.systemKey ? null : (
+              <RowIconButton label={tList("buttons.delete")} tone="danger" onClick={() => { action.clearError(); setDeleting(true); }}>
+                <Trash2 className="w-4 h-4" />
+              </RowIconButton>
+            )}
         </>
       }
     >
@@ -239,14 +252,13 @@ export default function AgentDashboardLayout({ children }: { children: ReactNode
               variant="outline"
               onClick={() => setStopRunId(null)}
               disabled={isStoppingAgent}
-              className="py-2.5 disabled:opacity-50"
             >
               {t("stopModal.keep")}
             </Button>
             <WriteButton
               onClick={() => void handleConfirmStop()}
               disabled={isStoppingAgent}
-              className="px-5 py-2.5 rounded-[10px] bg-rose-600 text-white font-medium text-[13px] hover:opacity-90 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+              className={buttonClasses("destructive", "disabled:cursor-not-allowed")}
             >
               {isStoppingAgent ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Ban className="w-3.5 h-3.5" />}
               {t("stopModal.stop")}
@@ -267,13 +279,24 @@ export default function AgentDashboardLayout({ children }: { children: ReactNode
              <Button
                variant="brand"
                onClick={() => setModalState(null)}
-               className="px-5 shadow-sm"
              >
-                Acknowledge
+                {t("manualRun.acknowledge")}
              </Button>
           </div>
         </div>
       </HakkenModal>
+
+      <AgentDeleteDialog
+        agentName={agent.name ?? ""}
+        isOpen={deleting}
+        isSubmitting={action.isBusy("delete")}
+        error={action.error ?? ""}
+        onClose={() => {
+          setDeleting(false);
+          action.clearError();
+        }}
+        onConfirm={() => void handleConfirmDelete()}
+      />
     </DetailLayout>
   );
 }

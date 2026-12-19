@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { Field, TextAreaField } from "@/src/ui/components/screens/Field";
+import { ContentRecordDelete } from "../_components/ContentRecordDelete";
 import { ContentEditPage, TranslationStatus } from "../_components/ContentEditPage";
 import { useContentForm } from "../_components/useContentForm";
 
@@ -31,6 +32,7 @@ export function GoogleUpdateEditor({ updateId }: { updateId?: Id<"googleUpdates"
   const update = useQuery(api.googleUpdates.getGoogleUpdate, updateId ? { updateId } : "skip");
   const createUpdate = useMutation(api.googleUpdates.createGoogleUpdate);
   const saveUpdate = useMutation(api.googleUpdates.updateGoogleUpdate);
+  const deleteUpdate = useMutation(api.googleUpdates.deleteGoogleUpdate);
   const row = updateId ? update : null;
   const editor = useContentForm({
     scope: "admin-google-update",
@@ -61,6 +63,19 @@ export function GoogleUpdateEditor({ updateId }: { updateId?: Id<"googleUpdates"
       icon={<Sparkles className="h-6 w-6 text-brand" />}
       title={row ? row.titleEn : t("createTitle")}
       description={t("editorSubtitle")}
+      headerAction={row ? (
+        <ContentRecordDelete
+          scope="admin-google-update-delete"
+          remove={() => { return deleteUpdate({ updateId: row._id }); }}
+          deleteFailed={t("errors.deleteFailed")}
+          backHref={BACK_HREF}
+          label={t("delete")}
+          title={t("deleteTitle")}
+          warning={t("deleteWarning")}
+        >
+          {t.rich("deleteConfirm", { title: row.titleEn, highlight: (chunks) => <strong className="font-semibold text-foreground">{chunks}</strong> })}
+        </ContentRecordDelete>
+      ) : undefined}
       error={editor.error}
       isSaving={editor.isSaving}
       saveLabel={updateId ? t("save") : t("create")}

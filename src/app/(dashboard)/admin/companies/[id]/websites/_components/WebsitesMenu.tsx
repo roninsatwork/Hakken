@@ -66,7 +66,7 @@ export function WebsitesMenu({ companyId }: { companyId: Id<"companies"> }) {
           hrefFor={(hold) => switchHref(companyId, place.page, { siteId: hold.siteId, relationship: hold.relationship })}
           all={{ label: t("chooser.all"), href: switchHref(companyId, place.page, null) }}
           triggerId="websites-section-site"
-          triggerClassName="flex h-10 w-full items-center justify-between gap-2 rounded-[10px] border border-border-dim bg-background px-3 py-0 text-[13px] text-foreground hover:bg-foreground/5 hover:text-foreground"
+          triggerClassName="flex h-10 w-full items-center justify-between gap-2 border border-line-control bg-transparent px-3 py-0 text-[13px] text-foreground hover:bg-foreground/[0.04] hover:text-foreground"
           renderTrigger={(isOpen) => (
             <>
               {chosen ? (

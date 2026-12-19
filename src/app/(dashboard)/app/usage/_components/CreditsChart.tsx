@@ -1,5 +1,7 @@
 "use client";
 
+import { countLine, updatesFrom } from "@/src/ui/components/charts/ChartUpdates";
+import { inSentence } from "@/src/lib/inSentence";
 import { useMemo } from "react";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
@@ -67,7 +69,7 @@ export function chartSpan(period: ChartPeriod, now: Date = new Date()): ChartSpa
   return { from: range.from, to: range.to, step: range.step, month: null };
 }
 
-export type ChartBar = { label: string; heading: string; credits: number };
+export type ChartBar = { label: string; heading: string; credits: number; day: string; lastDay: string };
 
 /** The chart's bars: each day, week or month in the span with its credits, named along the axis and in full on hover. */
 export function chartBars(span: ChartSpan, credits: ReadonlyMap<string, number>, words: UsageWords): ChartBar[] {
@@ -79,7 +81,7 @@ export function chartBars(span: ChartSpan, credits: ReadonlyMap<string, number>,
   const bars: ChartBar[] = [];
   if (span.step === "day") {
     for (let day = span.from; day <= span.to; day = shift(day, 1)) {
-      bars.push({ label: span.month ? String(Number(day.slice(8, 10))) : formatShortDay(day), heading: words.weekday(atNoon(day)), credits: credits.get(day) ?? 0 });
+      bars.push({ label: span.month ? String(Number(day.slice(8, 10))) : formatShortDay(day), heading: words.weekday(atNoon(day)), credits: credits.get(day) ?? 0, day, lastDay: day });
     }
     return bars;
   }
@@ -87,14 +89,14 @@ export function chartBars(span: ChartSpan, credits: ReadonlyMap<string, number>,
     for (let start = mondayOf(span.from); start <= span.to; start = shift(start, 7)) {
       const first = start < span.from ? span.from : start;
       const last = shift(start, 6) > span.to ? span.to : shift(start, 6);
-      bars.push({ label: formatShortDay(start), heading: words.t("overview.weekStarting", { day: formatDayInWords(start) }), credits: sum(first, last) });
+      bars.push({ label: formatShortDay(start), heading: words.t("overview.weekStarting", { day: formatDayInWords(start) }), credits: sum(first, last), day: first, lastDay: last });
     }
     return bars;
   }
   for (let month = span.from.slice(0, 7); month <= span.to.slice(0, 7); month = nextMonth(month)) {
     const first = `${month}-01` < span.from ? span.from : `${month}-01`;
     const last = lastDayOf(month) > span.to ? span.to : lastDayOf(month);
-    bars.push({ label: formatShortMonth(month), heading: words.month(month), credits: sum(first, last) });
+    bars.push({ label: formatShortMonth(month), heading: words.month(month), credits: sum(first, last), day: first, lastDay: last });
   }
   return bars;
 }
@@ -130,6 +132,7 @@ export function CreditsChart({ words }: { words: UsageWords }) {
       title={words.t(span.step === "day" ? "overview.eachDay" : span.step === "week" ? "overview.eachWeek" : "overview.eachMonth")}
       hint={span.step === "day" ? words.t("overview.eachDayHint", { month: when }) : words.t(span.step === "week" ? "overview.eachWeekHint" : "overview.eachMonthHint", { when })}
       exportName="usage-credits"
+      updates={{ source: updatesFrom(api.creditUsage.usageUpdates, {}), lines: [countLine("credits", inSentence(credits), words.number)] }}
       host="usage"
       waiting={data === undefined ? undefined : null}
       controls={controls}

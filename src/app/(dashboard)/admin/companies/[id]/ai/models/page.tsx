@@ -6,6 +6,8 @@ import { canProviderServeUseCase, describeUseCaseProviderLimit } from "@/convex/
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { SaveError } from "@/src/ui/components/screens/SaveControls";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { Select } from "@/src/ui/components/screens/Select";
+import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import {
   describeModelUseCase,
   formatModelDisplayName,
@@ -14,7 +16,6 @@ import {
   getProviderDisplayName,
   modelSupportsUseCase,
 } from "@/src/app/(dashboard)/admin/ai/models/_components/modelAdminUtils";
-import { cn } from "@/src/ui/lib/utils";
 import { useAdminAction } from "@/src/hooks/useAdminAction";
 import { useMutation, useQuery } from "convex/react";
 import { Cpu, Loader2 } from "lucide-react";
@@ -193,7 +194,7 @@ export default function CompanyModelDefaultsPage() {
                   </div>
                 </>
               ) : (
-                <span className="text-[13px] text-[#f59e0b]">{t("notSet")}</span>
+                <StatusLabel tone="warning">{t("notSet")}</StatusLabel>
               ),
           },
           {
@@ -234,15 +235,13 @@ export default function CompanyModelDefaultsPage() {
 
               return (
                 <>
-                  <select
+                  <Select
                     value={selectedModelId}
                     disabled={isSaving}
                     aria-label={t("selectAria", { useCase: formatModelTag(row.useCase) })}
-                    onChange={(event) => handleChange(row.useCase, event.target.value)}
-                    className={cn(
-                      "h-9 w-full min-w-0 rounded-[8px] border bg-card px-3 text-[13px] text-foreground outline-none transition-all focus:border-brand/50 disabled:opacity-60",
-                      isStranded ? "border-[#f59e0b]/50" : "border-border-dim"
-                    )}
+                    onChange={(value) => handleChange(row.useCase, value)}
+                    className="w-full min-w-0"
+                    selectClassName={isStranded ? "border-warning/50" : undefined}
                   >
                     {/* Also the way to clear an override. There used to be a
                         second control beside this one doing the same thing. */}
@@ -257,9 +256,9 @@ export default function CompanyModelDefaultsPage() {
                         {formatModelDisplayName(model)} · {getProviderDisplayName(model.providerKey, providerNameByKey) ?? tShared("legacyProvider")}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   {isStranded && (
-                    <div className="mt-1 text-[11px] leading-relaxed text-[#f59e0b]">
+                    <div className="mt-1 text-[12px] leading-relaxed text-warning">
                       {t("strandedWarning", { reason: strandedReason })}
                     </div>
                   )}
@@ -295,7 +294,7 @@ export default function CompanyModelDefaultsPage() {
                 // Only the exception is worth saying. A pill reading "Inherited"
                 // on every row cost attention and carried no information the
                 // dropdown beside it did not already give.
-                <span className="text-[12px] text-[#f59e0b]">{t("notSet")}</span>
+                <StatusLabel tone="warning">{t("notSet")}</StatusLabel>
               );
             },
           },

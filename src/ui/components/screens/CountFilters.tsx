@@ -57,7 +57,7 @@ export function CountFilters<Key extends string>({
             aria-pressed={pressed}
             onClick={() => onChange(item.key)}
             className={cn(
-              "inline-flex min-h-10 items-center gap-1.5 rounded-none border-b-2 px-0 py-0 text-[13px] hover:bg-transparent",
+              "inline-flex min-h-10 items-center gap-1.5 border-b-2 px-0 py-0 text-[13px] hover:bg-transparent",
               pressed
                 ? "border-foreground font-medium text-foreground"
                 : "border-transparent font-normal text-secondary hover:text-foreground",

@@ -22,6 +22,8 @@ import { useTranslations } from "next-intl";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
+import { Select } from "@/src/ui/components/screens/Select";
+import { TickSelect } from "@/src/ui/components/screens/TickSelect";
 import { TABLE_PAGE_SIZE } from "@/src/ui/components/screens/pagination";
 import { formatDate } from "@/src/lib/dates";
 
@@ -41,6 +43,11 @@ function relativeDays(timestamp: number | null) {
   return months === 1 ? "1 month ago" : `${months} months ago`;
 }
 
+/**
+ * One of the directory's filters, on the kit's drop-down chip in the table's own controls box. Each still picks one
+ * value, because the directory's read takes one company, one role and one activity band (an activity band can't be
+ * ticked with another: the last 7 days sit inside the last 30). The chip always says what it shows.
+ */
 function FilterSelect({
   label,
   value,
@@ -48,6 +55,7 @@ function FilterSelect({
   options,
   disabled = false,
   title,
+  changed,
 }: {
   label: string;
   value: string;
@@ -55,21 +63,22 @@ function FilterSelect({
   options: Array<{ value: string; label: string }>;
   disabled?: boolean;
   title?: string;
+  /** Drawn grey once it no longer shows everything. */
+  changed: boolean;
 }) {
   return (
-    <label className="flex items-center gap-2 text-[12px] text-muted" title={title}>
-      <span className="uppercase tracking-[0.1em]">{label}</span>
-      <select
+    <span title={title} className="flex">
+      <Select
         value={value}
         disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-        className="bg-card/40 border border-border-dim rounded-[10px] px-3 py-2 text-[13px] text-foreground outline-none disabled:opacity-40 disabled:cursor-not-allowed"
+        onChange={onChange}
+        chip={{ label, choice: options.find((option) => option.value === value)?.label ?? "", changed }}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>{option.label}</option>
         ))}
-      </select>
-    </label>
+      </Select>
+    </span>
   );
 }
 
@@ -78,7 +87,8 @@ export default function UserDirectoryPage() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [companyId, setCompanyId] = useState<string>("any");
-  const [role, setRole] = useState<RoleFilter>("any");
+  // A tick list (AGENTS.md: "Filters are tick lists"); both ticked asks for no role.
+  const [roles, setRoles] = useState<string[]>(["USER", "ADMIN"]);
   const [activity, setActivity] = useState<ActivityFilter>("any");
   const [sortBy, setSortBy] = useState<SortBy>("lastLogin");
 
@@ -91,14 +101,16 @@ export default function UserDirectoryPage() {
     {
       searchTerm: searching ? searchTerm.trim() : undefined,
       companyId: companyId === "any" ? undefined : (companyId as Id<"companies">),
-      role: role === "any" ? undefined : role,
+      role: roles.length === 1 ? (roles[0] as Exclude<RoleFilter, "any">) : undefined,
       activity,
       sortBy,
     },
     { initialNumItems: TABLE_PAGE_SIZE }
   );
 
-  const loading = status === "LoadingFirstPage";
+  // Neither role ticked shows nobody.
+  const loading = roles.length > 0 && status === "LoadingFirstPage";
+  const people = roles.length === 0 ? [] : results;
 
   return (
     <div className="flex flex-col gap-6 w-full">
@@ -109,72 +121,79 @@ export default function UserDirectoryPage() {
         description={t("description")}
       />
 
-      <div className="flex flex-wrap items-center gap-4">
-        <FilterSelect
-          label={t("filters.company")}
-          value={companyId}
-          onChange={setCompanyId}
-          options={[
-            { value: "any", label: t("filters.allCompanies") },
-            ...(companies ?? []).map((company: { _id: string; name: string }) => ({
-              value: company._id,
-              label: company.name,
-            })),
-          ]}
-        />
-        <FilterSelect
-          label={t("filters.role")}
-          value={role}
-          onChange={(value) => setRole(value as RoleFilter)}
-          options={[
-            { value: "any", label: t("filters.allRoles") },
-            { value: "USER", label: t("filters.roleUser") },
-            { value: "ADMIN", label: t("filters.roleAdmin") },
-          ]}
-        />
-        <FilterSelect
-          label={t("filters.activity")}
-          value={activity}
-          onChange={(value) => setActivity(value as ActivityFilter)}
-          options={[
-            { value: "any", label: t("filters.anyActivity") },
-            { value: "active7", label: t("filters.active7") },
-            { value: "active30", label: t("filters.active30") },
-            { value: "dormant", label: t("filters.dormant") },
-            { value: "never", label: t("filters.never") },
-          ]}
-        />
-        {/*
-          Convex search indexes support equality filters only, never ranges, so
-          a query cannot both full-text search and range-sort. The control is
-          disabled with a reason rather than silently ignored.
-        */}
-        <FilterSelect
-          label={t("filters.sortBy")}
-          value={sortBy}
-          disabled={searching}
-          title={searching ? t("filters.sortUnavailable") : undefined}
-          onChange={(value) => setSortBy(value as SortBy)}
-          options={[
-            { value: "lastLogin", label: t("filters.sortLastLogin") },
-            { value: "loginCount", label: t("filters.sortLoginCount") },
-          ]}
-        />
-        {searching && (
-          <span className="text-[12px] text-muted italic">{t("filters.sortUnavailable")}</span>
-        )}
-      </div>
+      {searching && (
+        <p className="text-[12px] text-muted">{t("filters.sortUnavailable")}</p>
+      )}
 
       <DataTable
-        rows={loading ? undefined : results}
+        rows={loading ? undefined : people}
         rowKey={(person) => person._id}
         search={{ value: searchTerm, onChange: setSearchTerm, placeholder: t("searchPlaceholder") }}
+        filters={
+          <>
+            {/* One company at a time, as the website picker shows one website: the list is read through the
+                company's own index. The same goes for Activity, a period. */}
+            <FilterSelect
+              label={t("filters.company")}
+              value={companyId}
+              changed={companyId !== "any"}
+              onChange={setCompanyId}
+              options={[
+                { value: "any", label: t("filters.allCompanies") },
+                ...(companies ?? []).map((company: { _id: string; name: string }) => ({
+                  value: company._id,
+                  label: company.name,
+                })),
+              ]}
+            />
+            <TickSelect
+              label={t("filters.role")}
+              everyWord={t("filters.everyRole")}
+              choices={[
+                { key: "USER", label: t("filters.roleUser") },
+                { key: "ADMIN", label: t("filters.roleAdmin") },
+              ]}
+              ticked={roles}
+              onChange={setRoles}
+            />
+            <FilterSelect
+              label={t("filters.activity")}
+              value={activity}
+              changed={activity !== "any"}
+              onChange={(value) => setActivity(value as ActivityFilter)}
+              options={[
+                { value: "any", label: t("filters.anyActivity") },
+                { value: "active7", label: t("filters.active7") },
+                { value: "active30", label: t("filters.active30") },
+                { value: "dormant", label: t("filters.dormant") },
+                { value: "never", label: t("filters.never") },
+              ]}
+            />
+            {/*
+              Convex search indexes support equality filters only, never ranges, so
+              a query cannot both full-text search and range-sort. The control is
+              disabled with a reason rather than silently ignored.
+            */}
+            <FilterSelect
+              label={t("filters.sortBy")}
+              value={sortBy}
+              changed={false}
+              disabled={searching}
+              title={searching ? t("filters.sortUnavailable") : undefined}
+              onChange={(value) => setSortBy(value as SortBy)}
+              options={[
+                { value: "lastLogin", label: t("filters.sortLastLogin") },
+                { value: "loginCount", label: t("filters.sortLoginCount") },
+              ]}
+            />
+          </>
+        }
         empty={{ icon: <UserRound className="w-6 h-6 text-muted" />, label: t("empty") }}
         /* Was a bare "load more" link centred in its own bar. The house footer
            says how many are showing as well as offering the next page. */
         footer={{
           mode: "loadMore",
-          visibleCount: results.length,
+          visibleCount: people.length,
           canLoadMore: status === "CanLoadMore",
           isLoading: status === "LoadingMore",
           onLoadMore: () => loadMore(TABLE_PAGE_SIZE),
@@ -199,10 +218,10 @@ export default function UserDirectoryPage() {
                     width={32}
                     height={32}
                     unoptimized
-                    className="rounded-full w-8 h-8 object-cover"
+                    className="h-8 w-8 object-cover"
                   />
                 ) : (
-                  <span className="w-8 h-8 rounded-full bg-foreground/5 grid place-items-center text-[12px] text-muted">
+                  <span className="grid h-8 w-8 place-items-center border border-line text-[12px] text-muted">
                     {(person.name ?? person.email ?? "?").slice(0, 1).toUpperCase()}
                   </span>
                 )}

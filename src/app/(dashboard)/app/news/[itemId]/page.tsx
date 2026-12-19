@@ -17,6 +17,7 @@ import { localDay } from "../../_learn/learnDates";
 import { StoryBody, StoryKicker } from "../_components/NewsStory";
 import { useCountReading } from "../../_learn/useReading";
 import { useOwnWebsite } from "../../_learn/useOwnWebsite";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /**
  * One story on its own page (docs/plans/active/knowledge-news-and-digest-
@@ -43,7 +44,7 @@ export default function NewsStoryPage() {
     return (
       <>
         <Header />
-        <div className="h-24 animate-pulse rounded-2xl bg-sidebar/30" aria-busy="true" />
+        <LoadingBlock className="h-24" />
       </>
     );
   }

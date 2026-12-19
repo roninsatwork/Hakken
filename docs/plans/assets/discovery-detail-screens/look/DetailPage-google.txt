@@ -6,14 +6,14 @@ detail-header
   page-header: ‹the record's name›
 figures
   figure: Read by ChatGPT
-  figure: How often it wins
+  figure: Win rate
   figure: Cited instead
-  figure: Quoted by Google's AI
+  figure: AI Overviews
+table-download
+  download: Download CSV
+table-controls
+  filter: Show
+  search: Find in this list…
 table: Question | Asked a month | You came
-  table-bar
-    download: Download CSV
-  table-controls
-    choice: What the list shows: Answers that read it · # | Cited instead · # | Google's AI · #
-    search: Find in this list…
   table-footer
     select: Rows per page

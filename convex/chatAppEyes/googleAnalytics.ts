@@ -1,5 +1,5 @@
 import type { Id } from "../_generated/dataModel";
-import { readCampaignActions } from "../googleAnalyticsCampaignReads";
+import { readCampaignActions, readCampaignPage } from "../googleAnalyticsCampaignReads";
 import { readChannelSquares, readChannelSteps, readChannelsEachDay } from "../googleAnalyticsChannelPageReads";
 import { readChannelDays, readChannelTop } from "../googleAnalyticsChannelReads";
 import { readCampaignChart, readChart, readPeriodBeforeChart } from "../googleAnalyticsChartReads";
@@ -41,14 +41,19 @@ import {
 import { conversionPagesEyeData, conversionsEyeData, eventEyeData, squareOfKey } from "../utils/sees/eyeData/googleAnalyticsConversions";
 import { flowForEye, funnelEyeData, leftEachDayForEye } from "../utils/sees/eyeData/googleAnalyticsFunnel";
 import { ANALYTICS_EYE_NAMES, firstStepOf, overviewEyeData, overviewWordsFrom } from "../utils/sees/eyeData/googleAnalyticsOverview";
-import { pageAnswerOf, pageEyeData } from "../utils/sees/eyeData/googleAnalyticsPage";
+import { pageAnswerOf, pageEyeData, viewsElsewhere } from "../utils/sees/eyeData/googleAnalyticsPage";
 import { productsEyeData } from "../utils/sees/eyeData/googleAnalyticsProducts";
 import {
   OPENING_SERVICES_VIEW, serviceDaysArgs, serviceGroupsFrom, serviceMonthLines, serviceMonthPicks, servicesBoxed,
   servicesDotsForEye, servicesEachStepForEye, servicesMapForEye,
 } from "../utils/sees/eyeData/googleAnalyticsServices";
 import { eyeWithParts, websiteForEye, withoutMoney } from "../utils/sees/eyeData/googleAnalyticsShared";
-import { type VisitsEyeReads, visitsEyeData } from "../utils/sees/eyeData/googleAnalyticsVisits";
+import { OTHER_ROWS } from "../utils/analyticsSharedLists";
+import { campaignPageEyeData } from "../utils/sees/eyeData/googleAnalyticsCampaignPage";
+import { pageSourceEyeData, type PageSource } from "../utils/sees/eyeData/googleAnalyticsPageSource";
+import { GROUP_LOOKUP, type VisitsEyeReads, visitorGroupEyeData, visitsEyeData } from "../utils/sees/eyeData/googleAnalyticsVisits";
+import { spanNameOf } from "../utils/sees/eyeData/searchConsoleWords";
+import { NO_PAGE_KIND, OTHER_KIND } from "../utils/sees/analyticsChannel";
 import type { Finding } from "../utils/sees/findings";
 import { englishNames, englishWords, pluralWords } from "../utils/sees/serverWords";
 import { groupNameInEnglish } from "../utils/serviceGroups";
@@ -138,6 +143,9 @@ const OPENING_PAGE = { page: 1, rows: 25 } as const;
 
 // Visits and Products.
 
+/** The lists a group of visitors can come from (`visits/group/page.tsx`). */
+const VISITOR_LISTS: readonly string[] = ["visitorType", "browser", "system", "age", "gender", "interest"];
+
 const VISITS_EYE_READS: EyeReads = {
   "ga.visits.visitors": (reader, args) => readVisitors(reader, args as never),
   "ga.visits.groups": (reader, args) => readVisitorGroups(reader, args as never),
@@ -176,6 +184,28 @@ const VISITS_EYES: EyeBuilders = {
       run("ga.visits.pageKinds", args),
     ]);
     return visitsEyeData({ visitors, list, groups, days, kinds } as VisitsEyeReads, visitsWords());
+  },
+  /**
+   * A group of visitors' own page (`visits/group/page.tsx`), for `ask.key` as "<list>:<group>", such as "browser:Chrome"
+   * or "visitorType:new": its row of Visits' saved list, every device, the main country.
+   */
+  "googleAnalytics.visitorGroup": async (run, ask) => {
+    const [list, ...rest] = (ask.key ?? "").split(":");
+    const label = rest.join(":").trim();
+    if (!VISITOR_LISTS.includes(list) || !label) return null;
+    if (!await connectionWithFigures(run, ask.siteId)) return null;
+    type Page = { rows: ReadonlyArray<Parameters<typeof visitorGroupEyeData>[0] & { landsMost?: { kind: string; name: string | null; share: number } | null }>; spanBefore: { from: string | null; to: string | null } | null } | null;
+    const page = await run("ga.listPage", { ...openingArgs(ask), list, q: label, ...GROUP_LOOKUP }) as Page;
+    const row = page?.rows.find((one) => one?.label === label) ?? null;
+    const words = englishWords("googleAnalytics.visitorGroup");
+    const common = englishWords("sites.common");
+    const kinds = englishWords("googleAnalytics.channelPage.kinds");
+    const kind = row?.landsMost?.kind;
+    const landsMost = !row?.landsMost ? null : row.landsMost.name ?? (kind === NOT_SORTED_KIND ? common("notSorted") : kind === NO_PAGE_KIND ? kinds("noPage") : kind === OTHER_KIND ? kinds("other") : PAGE_TYPE_LIST.includes(kind ?? "") ? common(`pageTypes.${kind}`) : kind ?? null);
+    const spanBefore = page?.spanBefore?.from && page.spanBefore.to ? { from: page.spanBefore.from, to: page.spanBefore.to } : null;
+    const before = spanNameOf(spanBefore, "en") ?? englishWords("googleAnalytics.filters.before")(ask.period);
+    const group = visitsWords().visitorWord(label.toLowerCase()) ?? label;
+    return visitorGroupEyeData(row, { list: englishWords("googleAnalytics.visitors.views")(list), group, landsMost, before }, { visits: words("visits"), engaged: words("engaged"), conversions: words("conversions"), landsMost: words("landsMost") });
   },
   /**
    * Products (`products/page.tsx`), only for a shop: the boxes and steps the shop picked, the table by product as it
@@ -342,6 +372,7 @@ type ListPage = Awaited<ReturnType<typeof readListPage>>;
 const CAMPAIGNS_EYE_READS: EyeReads = {
   "ga.campaigns.chart": (reader, args) => readCampaignChart(reader, args as never),
   "ga.campaigns.actions": (reader, args) => readCampaignActions(reader, args as never),
+  "ga.campaigns.one": (reader, args) => readCampaignPage(reader, args as never),
   "ga.services": (reader, args) => readServices(reader, args as never),
   "ga.services.days": (reader, args) => readServiceDays(reader, args as never),
 };
@@ -370,6 +401,34 @@ const CAMPAIGNS_EYES: EyeBuilders = {
       campaignMap: campaignMapForEye(mapList, "visits", campaignMapRows(mapList, "visits"), names),
       whatPeopleDid: whatPeopleDidForEye(actions, englishThingDone(connection), names.name),
     });
+  },
+
+  /** One campaign's own page (`campaigns/campaign/page.tsx`), for `ask.key` as its name, or the key its page is opened by: the busiest of that name. */
+  "googleAnalytics.campaign": async (run, ask) => {
+    const asked = ask.key?.trim();
+    if (!asked) return null;
+    const connection = await connectionWithFigures(run, ask.siteId);
+    if (!connection) return null;
+    const args = openingArgs(ask);
+    const [every, overview] = await Promise.all([
+      run("ga.listPage", { ...args, list: "campaign", sort: "visits", direction: "desc", page: 1, rows: EYE_CAMPAIGNS }) as Promise<ListPage>,
+      run("ga.overview", args) as Promise<Overview>,
+    ]);
+    const t = englishWords("googleAnalytics.campaigns");
+    const names = campaignNamesFrom(t);
+    const row = every?.rows.find((one) => one.key === asked) ?? every?.rows.find((one) => [one.label, names.name(one)].some((name) => name.toLowerCase() === asked.toLowerCase()));
+    if (!row) return null;
+    const [page, chart] = await Promise.all([
+      run("ga.campaigns.one", { ...args, campaign: row.key }) as Promise<Awaited<ReturnType<typeof readCampaignPage>>>,
+      run("ga.campaigns.chart", { ...args, campaign: row.key }) as Promise<Awaited<ReturnType<typeof readCampaignChart>>>,
+    ]);
+    const words = englishWords("googleAnalytics.campaignPage");
+    const sells = isShop(connection.shop, overview?.now?.purchases, overview?.before?.purchases);
+    const data = campaignPageEyeData(page, sells, {
+      name: names.name(row), place: names.place(row.cameFrom ?? "notKnown"), thing: englishThingDone(connection),
+      names: { left: words("left"), bought: words("bought"), conversions: words(sells ? "conversions" : "events"), allCampaigns: englishEyeNames().tagged },
+    });
+    return eyeWithParts(data, { campaignByDay: campaignsByDayForEye(chart) });
   },
 
   /** Services (`services/page.tsx`, `ServicesSees`), with its month chart's, dots' and map's parts (`ServiceParts.tsx`). */
@@ -517,13 +576,35 @@ const PAGE_EYES: EyeBuilders = {
     const args = openingArgs(ask);
     const page = asked.startsWith("~") ? asked : await run("ga.page.key", { ...args, page: asked }) as string | null;
     if (!page) return null;
-    const [main, told, boxes, explorer] = await Promise.all([
-      run("ga.page.main", { ...args, page }) as Promise<Main>,
-      run("ga.page.story", { ...args, page }) as Promise<Told>,
-      run("ga.page.boxes", { ...args, page }) as Promise<PageBoxes>,
-      run("ga.page.channels", { ...args, page }) as Promise<Explorer>,
+    const read = async (of: string) => await Promise.all([
+      run("ga.page.main", { ...args, page: of }) as Promise<Main>,
+      run("ga.page.story", { ...args, page: of }) as Promise<Told>,
+      run("ga.page.boxes", { ...args, page: of }) as Promise<PageBoxes>,
+      run("ga.page.channels", { ...args, page: of }) as Promise<Explorer>,
     ]);
+    const first = await read(page);
+    // The page's views may be under its other spelling, with or without its last slash: the screen moves to it too.
+    const other = asked.startsWith("~") && viewsElsewhere(first[0], first[1]) ? await run("ga.page.key", { ...args, page }) as string | null : null;
+    const [main, told, boxes, explorer] = other ? await read(other) : first;
     return pageEyeData({ answer: pageAnswerOf(main, told), boxes, explorer }, englishEyeNames());
+  },
+  /** One source of a page's visits (`all-pages/page/source/page.tsx`), for `ask.key` as "<page>|<source>", such as "/ai-agency/|google". */
+  "googleAnalytics.pageSource": async (run, ask) => {
+    const [asked, ...rest] = (ask.key ?? "").split("|");
+    const source = rest.join("|").trim().toLowerCase();
+    if (!asked.trim() || !source) return null;
+    if (!(await connectionWithFigures(run, ask.siteId))) return null;
+    const args = openingArgs(ask);
+    const page = asked.startsWith("~") ? asked : await run("ga.page.key", { ...args, page: asked.trim() }) as string | null;
+    if (!page) return null;
+    const told = await run("ga.page.story", { ...args, page }) as Told;
+    if (!told || told.story.live) return null;
+    const ts = englishWords("googleAnalytics.page.story");
+    const nameOf = (row: PageSource) => row.name ?? (row.source === "(direct)" ? ts("typedIn") : row.source === OTHER_ROWS ? ts("otherSources") : ts("notKnown"));
+    const row = [...told.story.sources].sort((left, right) => right.visits - left.visits).find((one) => one.key.toLowerCase() === source || nameOf(one).toLowerCase() === source);
+    if (!row) return null;
+    const t = englishWords("googleAnalytics.pageSource");
+    return pageSourceEyeData(told.story.sources, row.key, { name: nameOf(row), names: { others: t("chart.otherSources"), allVisits: t("allVisits"), allConversions: t("allConversions"), pages: t("pages"), read: ts("readEnd"), back: ts("back") } });
   },
 };
 

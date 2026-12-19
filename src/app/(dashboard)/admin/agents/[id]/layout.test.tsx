@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { useMutation, useQuery } from "convex/react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { convexPath } from "@/src/test/siteViewFixtures";
 import AgentDashboardLayout from "./layout";
 
 type QueryMock = {
@@ -81,6 +82,7 @@ vi.mock("next-intl", () => ({
 
 describe("AgentDashboardLayout navigation", () => {
   let manualRunMock: ReturnType<typeof vi.fn>;
+  let deleteAgentMock: ReturnType<typeof vi.fn>;
   let cancelRunMock: ReturnType<typeof vi.fn>;
   let activeRunMock: unknown;
 
@@ -88,8 +90,8 @@ describe("AgentDashboardLayout navigation", () => {
     vi.clearAllMocks();
     manualRunMock = vi.fn().mockResolvedValue("execution_1");
     cancelRunMock = vi.fn().mockResolvedValue(true);
+    deleteAgentMock = vi.fn().mockResolvedValue(null);
     activeRunMock = null;
-    let mutationCallIndex = 0;
     vi.mocked(usePathname).mockReturnValue("/admin/agents/agent_1/knowledge");
     vi.mocked(useSearchParams).mockReturnValue(new URLSearchParams() as never);
     (useQuery as unknown as QueryMock).mockImplementation((_query, args) => {
@@ -105,13 +107,14 @@ describe("AgentDashboardLayout navigation", () => {
         avatar: "",
       };
     });
-    vi.mocked(useMutation).mockImplementation(() => {
-      mutationCallIndex += 1;
-      if (mutationCallIndex % 2 === 1) {
-        return manualRunMock as never;
-      }
-      return cancelRunMock as never;
-    });
+    // By name, not by call order: the header also asks for Delete (docs/design-system/components/RowActions).
+    vi.mocked(useMutation).mockImplementation(((reference: unknown) => {
+      const name = convexPath(reference);
+      if (name.endsWith("manualRunSchedule")) return manualRunMock;
+      if (name.endsWith("cancelRun")) return cancelRunMock;
+      if (name.endsWith("deleteAgent")) return deleteAgentMock;
+      return vi.fn();
+    }) as never);
   });
 
   it("groups dense agent sections into secondary dropdown tabs", () => {
@@ -153,7 +156,7 @@ describe("AgentDashboardLayout navigation", () => {
     expect(within(menu).getByRole("menuitem", { name: "Skills" })).toHaveAttribute("href", "/admin/agents/agent_1/skills");
     expect(within(menu).getByRole("menuitem", { name: /Knowledge/ })).toHaveAttribute("href", "/admin/agents/agent_1/knowledge");
     expect(within(menu).getByRole("menuitem", { name: "Memory" })).toHaveAttribute("href", "/admin/agents/agent_1/memory");
-    expect(within(menu).getByRole("menuitem", { name: /Knowledge/ })).toHaveClass("bg-brand");
+    expect(within(menu).getByRole("menuitem", { name: /Knowledge/ })).toHaveAttribute("aria-current", "page");
     expect(within(menu).getByLabelText("Knowledge selected")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Instructions" }));
@@ -213,6 +216,33 @@ describe("AgentDashboardLayout navigation", () => {
     });
     expect(screen.queryByText("This agent has no job of its own, so tell it what you want this time.")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Run it" })).not.toBeInTheDocument();
+  });
+
+  it("offers Delete on the agent's own page, asks yes or no first, then deletes it", async () => {
+    render(
+      <AgentDashboardLayout>
+        <section>Agent body</section>
+      </AgentDashboardLayout>
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "buttons.delete" }));
+    expect(await screen.findByText("modal.deleteConfirm")).toBeInTheDocument();
+    expect(deleteAgentMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole("button", { name: "buttons.delete" }).at(-1)!);
+    await waitFor(() => expect(deleteAgentMock).toHaveBeenCalledWith({ id: "agent_1" }));
+  });
+
+  it("never offers Delete on an agent holding a role: it is switched off instead", () => {
+    (useQuery as unknown as QueryMock).mockImplementation((_query, args) =>
+      args && "paginationOpts" in args
+        ? { page: [], isDone: true, continueCursor: "" }
+        : { _id: "agent_1", name: "Search Console: Collector Agent", description: "", avatar: "", systemKey: "search-console-collector" });
+    render(
+      <AgentDashboardLayout>
+        <section>Agent body</section>
+      </AgentDashboardLayout>
+    );
+    expect(screen.queryByRole("button", { name: "buttons.delete" })).not.toBeInTheDocument();
   });
 
   it("turns the header Run Agent action into Stop Agent for an active job", async () => {

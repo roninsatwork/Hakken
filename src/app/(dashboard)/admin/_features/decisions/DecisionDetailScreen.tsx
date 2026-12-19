@@ -8,6 +8,7 @@ import { api } from "@/convex/_generated/api";
 import type { Id } from "@/convex/_generated/dataModel";
 import { formatCurrencyUsd } from "@/src/lib/currency";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
+import { CodeBlock } from "@/src/ui/components/screens/CodeBlock";
 import { DecisionLabel } from "@/src/ui/components/screens/DecisionLabel";
 import { DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
@@ -97,7 +98,7 @@ export function DecisionDetailScreen({
       {data && (
         <p className="text-[12.5px] leading-relaxed text-secondary">
           {t("detail.weekLine", {
-            ran: data.isCapped ? t("ranAtLeast", { count: data.ranThisWeek }) : data.ranThisWeek,
+            ran: data.isCapped ? t("ranAtLeast", { count: data.ranThisWeek }) : t("ran", { count: data.ranThisWeek }),
             handed: data.handedThisWeek,
             cost: formatCurrencyUsd(data.costThisWeekUsd),
           })}{" "}
@@ -110,13 +111,8 @@ export function DecisionDetailScreen({
       )}
 
       <div className="grid gap-4 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section className="rounded-[12px] border border-border-dim bg-card p-4">
-          <h3 className="text-[14px] font-semibold text-foreground tracking-tight">{t("detail.questionTitle")}</h3>
-          <pre className="mt-3 max-h-[360px] overflow-auto whitespace-pre-wrap break-words rounded-[8px] bg-background p-3 font-mono text-[11.5px] leading-relaxed text-secondary">
-            {data?.decision.question ?? ""}
-          </pre>
-        </section>
-        <section className="rounded-[12px] border border-border-dim bg-card p-4">
+        <CodeBlock label={t("detail.questionTitle")} value={data?.decision.question ?? ""} className="max-h-[420px]" />
+        <section className="border border-line p-4">
           <h3 className="text-[14px] font-semibold text-foreground tracking-tight">{t("detail.answersTitle")}</h3>
           <ul className="mt-3 flex flex-col gap-2">
             {(data?.decision.answers ?? []).map((answer) => (

@@ -11,6 +11,8 @@ import type { Id } from "@/convex/_generated/dataModel";
 import { DataTable } from "@/src/ui/components/screens/DataTable";
 import { BackRow, DetailHeader } from "@/src/ui/components/screens/PageHeader";
 import { Notice } from "@/src/ui/components/screens/Notice";
+import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
+import { SectionBar } from "@/src/ui/components/screens/SectionBar";
 import { StatusLabel } from "@/src/ui/components/screens/StatusLabel";
 import { TagLabel } from "@/src/ui/components/screens/TagLabel";
 import HakkenEmptyState from "@/src/ui/components/feedback/HakkenEmptyState";
@@ -80,7 +82,7 @@ export default function SeoCycleDetailPage() {
     return (
       <div className="flex w-full flex-col gap-6 pb-12">
         <BackRow {...back} />
-        <div role="status" aria-busy="true" aria-label={t("loading")} className="h-24 animate-pulse rounded-2xl bg-sidebar/30" />
+        <LoadingBlock label={t("loading")} className="h-24" />
       </div>
     );
   }
@@ -123,21 +125,12 @@ export default function SeoCycleDetailPage() {
 
       {cycle.cappedReason ? <Notice>{cycle.cappedReason}</Notice> : null}
 
-      {/*
-        Section heading above the table, matching `admin/websites/[websiteId]`
-        — the sibling screen in this same feature. An earlier version put the
-        title inside `cardHeader`, where it renders flush against the card edge
-        while the columns stay indented, which is the exact failure the
-        screen-kit guard describes in its own words.
-      */}
-      <div className="flex flex-col gap-2">
-        <h2 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">
-          {t("linesTitle")}
-        </h2>
-        <p className="max-w-3xl text-[13px] text-secondary">
-          {lines?.isCapped ? t("linesCapped") : t("linesSubtitle")}
-        </p>
-      </div>
+      {/* The table's heading is the kit's section bar (docs/design-system/components/SectionBar). */}
+      <SectionBar
+        number={1}
+        title={t("linesTitle")}
+        description={lines?.isCapped ? t("linesCapped") : t("linesSubtitle")}
+      />
 
       <DataTable
         rows={lines === undefined ? undefined : lines.data}

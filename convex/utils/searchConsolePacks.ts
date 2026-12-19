@@ -226,7 +226,7 @@ export function unpackNumbers(stored: StoredNumbers): number[] {
   return values;
 }
 
-const PACKED_COLUMNS = ["clicks", "impressions", "positionSums", "counts", "volumes"] as const;
+const PACKED_COLUMNS = ["clicks", "impressions", "positionSums", "counts", "volumes", "longTail"] as const;
 type PackedColumn = (typeof PACKED_COLUMNS)[number];
 
 /**
@@ -307,13 +307,15 @@ export function packedColumns(part: {
   positionSums: readonly number[];
   counts?: readonly number[];
   volumes?: readonly number[];
-}): { clicks: string; impressions: string; positionSums: string; counts?: string; volumes?: string } {
+  longTail?: readonly number[];
+}): { clicks: string; impressions: string; positionSums: string; counts?: string; volumes?: string; longTail?: string } {
   return {
     clicks: packNumbers(part.clicks),
     impressions: packNumbers(part.impressions),
     positionSums: packNumbers(part.positionSums),
     ...(part.counts ? { counts: packNumbers(part.counts) } : {}),
     ...(part.volumes ? { volumes: packNumbers(part.volumes) } : {}),
+    ...(part.longTail ? { longTail: packNumbers(part.longTail) } : {}),
   };
 }
 

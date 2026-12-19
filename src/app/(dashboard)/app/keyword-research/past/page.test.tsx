@@ -72,7 +72,7 @@ describe("Keyword research's Past lookups page", () => {
     open();
 
     // Three lookups since 28 September; one in the top 10; one not in the top 100; one under 30 difficulty.
-    expect(screen.getByText("keywordResearch.past.figures.lookedUp").parentElement).toHaveTextContent("3");
+    expect(screen.getByText("keywordResearch.past.figures.lookedUpShort").parentElement).toHaveTextContent("3");
     expect(screen.getByText(/^keywordResearch\.past\.figures\.since .*28/)).toBeInTheDocument();
     expect(screen.getByText("keywordResearch.past.figures.top10").parentElement).toHaveTextContent("1");
     expect(screen.getByText("keywordResearch.past.figures.notInTop100").parentElement).toHaveTextContent("1");
