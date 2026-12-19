@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
+import type { CardUpdates } from "@/src/ui/components/charts/ChartUpdates";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { formatDay } from "../../sites/_components/siteFormat";
 
@@ -13,7 +14,7 @@ import { formatDay } from "../../sites/_components/siteFormat";
  * website; this one is told the host, dates and step, and lays its
  * drop-downs out in a row.
  */
-export function SearchConsoleChartCard({ title, hint, controls, exportName, csv, host, from, to, step, children }: {
+export function SearchConsoleChartCard({ title, hint, controls, exportName, csv, host, from, to, step, updates, children }: {
   title: string;
   hint: ReactNode;
   controls?: ReactNode;
@@ -24,6 +25,8 @@ export function SearchConsoleChartCard({ title, hint, controls, exportName, csv,
   to: string | null;
   /** What each point or bar is, as the chart draws it. */
   step?: "day" | "week" | "month";
+  /** A chart over time's Google updates (`ChartCard`). */
+  updates?: CardUpdates;
   children: ReactNode;
 }) {
   const { platformName } = useSystemSettings();
@@ -38,6 +41,8 @@ export function SearchConsoleChartCard({ title, hint, controls, exportName, csv,
       exportName={exportName}
       csv={csv}
       caption={caption}
+      updates={updates}
+
     >
       {children}
     </ChartCard>

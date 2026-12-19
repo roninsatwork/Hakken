@@ -1,5 +1,6 @@
 "use client";
 
+import type { CardUpdates } from "@/src/ui/components/charts/ChartUpdates";
 import type { ReactNode } from "react";
 import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { formatNumber, toCsv } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
@@ -14,7 +15,7 @@ type BarRow = { label: string } & Record<string, unknown>;
  * step 7). Visits' who, a page's who looks and its visitors, and both of Products' charts each wrote their own until then. It's given
  * plain figures and reads nothing. Each bar says its figure. The hover lists every series, and a card that needs more hands over its own.
  */
-export function BarsCard({ title, hint, exportName, csvHeading, csv, host, waiting, controls, nothingTicked = null, rows, series, figure, drawnColumn = false, totalOf, readout, stacked = false, upright = false, labels, formatScale, highlight, anything, empty }: {
+export function BarsCard({ title, hint, exportName, csvHeading, csv, host, waiting, controls, nothingTicked = null, rows, series, figure, drawnColumn = false, totalOf, readout, stacked = false, upright = false, labels, formatScale, highlight, anything, empty, updates }: {
   title: string;
   hint: string;
   exportName: string;
@@ -52,6 +53,8 @@ export function BarsCard({ title, hint, exportName, csvHeading, csv, host, waiti
   highlight?: { colour: string; rows: (row: Record<string, unknown>) => boolean };
   anything: boolean;
   empty: string;
+  /** Upright bars of days, weeks or months: their Google updates (`ChartCard`). Bars of named things have none. */
+  updates?: CardUpdates;
 }) {
   const standard = ({ row, heading }: { row: Record<string, unknown>; heading: ReactNode }): ChartReadoutTableProps => ({
     heading,
@@ -67,6 +70,7 @@ export function BarsCard({ title, hint, exportName, csvHeading, csv, host, waiti
       title={title}
       hint={hint}
       exportName={exportName}
+      updates={updates}
       csv={csv ?? (() => toCsv([csvHeading ?? "", ...series.map((entry) => entry.name)], rows.map((row) => [row.label, ...series.map((entry) => (row[entry.key] as number | null | undefined) ?? null)])))}
       host={host}
       from={null}

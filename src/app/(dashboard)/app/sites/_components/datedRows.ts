@@ -62,17 +62,15 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
  * The dates a chart's rows run over, first day to newest, when every row is
  * dated; null for a chart of named things, or one with nothing on it.
  */
-export function chartDates(rows: ReadonlyArray<Record<string, unknown>>): { days: string[]; from: string; to: string } | null {
+export function chartDates(rows: ReadonlyArray<Record<string, unknown>>): { days: string[]; lasts: string[]; from: string; to: string } | null {
   if (rows.length === 0) return null;
   const days: string[] = [];
   for (const row of rows) {
     if (typeof row.day !== "string" || !DAY.test(row.day)) return null;
     days.push(row.day);
   }
-  const newest = days[days.length - 1];
-  const lastDay = rows[rows.length - 1].lastDay;
-  const to = typeof lastDay === "string" && DAY.test(lastDay) && lastDay > newest ? lastDay : newest;
-  return { days, from: days[0], to };
+  const lasts = rows.map(({ lastDay }, at) => (typeof lastDay === "string" && DAY.test(lastDay) && lastDay > days[at] ? lastDay : days[at]));
+  return { days, lasts, from: days[0], to: lasts[lasts.length - 1] };
 }
 
 /** The first day of each day, week (from Monday) or month between two days, oldest first. */

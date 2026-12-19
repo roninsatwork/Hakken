@@ -1,5 +1,6 @@
 "use client";
 
+import { pagesUpdates } from "./pagesUpdates";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
@@ -11,7 +12,7 @@ import { DaysChart, type DaysLine, type DaysPoint } from "@/src/ui/components/sc
 import { formatDayInWords } from "../../../sites/_components/siteFormat";
 import type { Against } from "./PagesWords";
 import { Updating } from "./Updating";
-import { useActionRead } from "./useActionRead";
+import { useActionRead } from "@/src/hooks/useActionRead";
 
 /**
  * What the chart can draw (insights-pages-plan-2026-12-15.md): Search Console's clicks and impressions, and Google
@@ -131,6 +132,7 @@ export function PagesChart({ siteId, period, keys, sections, host, names, agains
         title={title}
         hint={hint}
         exportName={exportName}
+        updates={pagesUpdates({ siteId, period, keys }, drawn.map((measure) => ({ key: measure.key, noun: label(measure.key) })))}
         csvDay={tp("stepColumn", { step })}
         host={host}
         step={step}

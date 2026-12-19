@@ -9,7 +9,8 @@ figures
   figure: Clicks
 chart-card
   section-bar: Pages not indexed each day
-filter: Show
+  filter: Show
+  filter: Google updates
 section-bar: Why pages aren't indexed
   table-download
     download: Download all (CSV)

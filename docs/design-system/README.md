@@ -138,14 +138,17 @@ Each part has its own page under `components/`.
 
 ## Charts
 
-The charts stay as they are today. The new look changes what's round them, not the charts. Two things are new:
+The charts stay as they are today. The new look changes what's round them, not the charts. Three things are new:
 
-- The Search Console chart marks each Google update with a G.
+- Every chart over time marks each Google update with a G.
+- Every chart over time has a "Google updates" drop-down, last in its row, that opens on Off (Anthony, 19 December 2026). On, it shows grey
+  for as long as each update ran and the change above it. A hero box's small bars never have one, and neither does a chart drawn from a monthly check.
 - The small chart under a figure has a bar for each day, not a line (`DayBars`).
 
 Every chart still keeps the rules in `AGENTS.md`:
 
 - It has a hover, and no key under it.
+- With one line, it has one solid fill under the line, light and the same all the way along. With two or more lines, it has none.
 - It's full width.
 - It's drawn in real pixels, so it never stretches.
 - It's as bright as the next chart.

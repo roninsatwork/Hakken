@@ -1,5 +1,7 @@
 "use client";
 
+import { updatesFrom } from "@/src/ui/components/charts/ChartUpdates";
+import { inSentence } from "@/src/lib/inSentence";
 import { useMemo } from "react";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -106,6 +108,7 @@ export default function ClarityErrorsPage() {
     const earlier = data.beforeByDay[at];
     return {
       key: day.day,
+      day: day.day,
       label: dayLabel(day.day),
       heading: formatDay(day.day),
       top: day.errors ?? 0,
@@ -133,6 +136,10 @@ export default function ClarityErrorsPage() {
         exportName={`${status?.host ?? "site"}-clarity-errors-by-day`}
         csv={() => toCsv([tc("day"), nowName, beforeWords ?? ""], bars.map((bar) => [bar.key, bar.top, bar.bottom]))}
         enoughData={bars.length > 0}
+        updates={{
+          source: updatesFrom(api.clarityUpdateChanges.clarityUpdates, { siteId: args.siteId, pages: [], ...(args.device ? { device: args.device } : {}) }),
+          lines: [{ key: "errors", noun: inSentence(tc("broke")), moves: "count", count: (parts) => parts["website:errors"] ?? 0, say: formatNumber }],
+        }}
         emptyText={t("dayChart.empty")}
       >
         <MirrorBars

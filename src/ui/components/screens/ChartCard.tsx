@@ -2,6 +2,7 @@
 
 import { useContext, useId, useMemo, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { ChartUpdatesMenu, ChartUpdatesProvider, useCardUpdates, type CardUpdates } from "@/src/ui/components/charts/ChartUpdates";
 import ChartExportWrapper from "@/src/ui/components/charts/ChartExportWrapper";
 import { cn } from "@/src/ui/lib/utils";
 import { useSeesChart } from "./hakkenSeesStore";
@@ -29,20 +30,19 @@ const FRAME =
  * the card has no download: a panel of figures in the same frame as the
  * charts beside it. One part where Sites, Search Console and the Overview's
  * panels drew three (2026-10-03 clean-up).
+ *
+ * A chart over time hands over its `updates`, and its card draws the Google updates drop-down after its other controls
+ * (google-update-lengths-plan-2026-12-19.md). One drawn from a check about once a month says "checks". Left out, a chart
+ * over time fails its screen's tests (`src/test/chartUpdatesRule.ts`).
  */
-export function ChartCard({
-  title,
-  icon,
-  hint,
-  controls,
-  exportName,
-  csv,
-  caption,
-  enoughData = true,
-  emptyText,
-  className,
-  children,
-}: {
+export function ChartCard({ updates, ...card }: ChartCardProps & {
+  updates?: CardUpdates;
+}) {
+  // The address key of its drop-down: the download's name where there is one, as no two charts on a page share it.
+  return updates ? <ChartUpdatesProvider updates={updates} name={card.exportName ?? card.title}><Card {...card} /></ChartUpdatesProvider> : <Card {...card} />;
+}
+
+type ChartCardProps = {
   title: string;
   /** The section's icon on its numbered bar, as the side menu draws it. */
   icon?: ReactNode;
@@ -60,7 +60,24 @@ export function ChartCard({
   /** Layout only — a height, a scroll, a place in a grid. Never a colour, a frame or a font. */
   className?: string;
   children: ReactNode;
-}) {
+};
+
+function Card({
+  title,
+  icon,
+  hint,
+  controls: own,
+  exportName,
+  csv,
+  caption,
+  enoughData = true,
+  emptyText,
+  className,
+  children,
+}: ChartCardProps) {
+  // The drop-down comes last in the row, after the chart's own, and only where the chart has one.
+  const updates = useCardUpdates();
+  const controls = updates?.menu ? <div className="flex flex-wrap items-center gap-2">{own}<ChartUpdatesMenu /></div> : own;
   const t = useTranslations("ui.chart");
   // The chart's title and its download's figures, for Ask Hakken to redraw from when a conversation starts on this
   // page (ask-hakken-every-chart-page-plan-2026-11-03.md, shared work 9): every chart in the app, read only when asked.

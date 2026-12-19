@@ -10,8 +10,9 @@ figures
   figure: Average position
 chart-card
   section-bar: Clicks each day
-filter: Show
-filter: Compare with
+  filter: Show
+  filter: Compare with
+  filter: Google updates
 table-download
   download: Download all (CSV)
 table-controls

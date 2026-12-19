@@ -1,5 +1,6 @@
 "use client";
 
+import { useConsoleLines, useConsoleUpdates } from "./consoleUpdates";
 import { useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
@@ -152,7 +153,16 @@ export function lineOf(days: readonly Day[], measure: Measure): Pick<DaysLine, "
  * The day chart, one figure at a time with the span before laid under. Performance's, and a keyword's own screen's
  * (search-console-keyword-screen-way-2-plan-2026-11-17.md), which names its own download (`exportName`).
  */
-export function PerformanceDaysCard({ figures, host, heldFrom, exportName }: { figures: SiteFigures; host: string; heldFrom: string | null; exportName?: string }) {
+export function PerformanceDaysCard({ figures, host, heldFrom, exportName, record }: {
+  figures: SiteFigures;
+  host: string;
+  heldFrom: string | null;
+  exportName?: string;
+  /** The one keyword or page the card is about, on its own screen; the whole website without it. */
+  record?: { dimension: "query" | "page"; key: string };
+}) {
+  const sourceOf = useConsoleUpdates();
+  const updateLine = useConsoleLines();
   const t = useTranslations("searchConsole.performance.days");
   const tc = useTranslations("searchConsole.chart");
   const dates = usePerformanceDates();
@@ -180,6 +190,7 @@ export function PerformanceDaysCard({ figures, host, heldFrom, exportName }: { f
       title={t("title", { name: names[measure], step: range.step })}
       hint={hint}
       exportName={exportName ?? `${host}-search-console-performance`}
+      updates={{ source: sourceOf(record ? { dimension: record.dimension, rows: [record.key] } : undefined), lines: [updateLine(measure, record ? { row: 0 } : {})] }}
       csvDay={tc("day")}
       host={host}
       step={range.step}

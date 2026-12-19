@@ -1,5 +1,7 @@
 "use client";
 
+import type { UpdateLine } from "@/src/ui/components/charts/ChartUpdates";
+import { useConsoleChartUpdates } from "./consoleUpdates";
 import { useTranslations } from "next-intl";
 import { ChangeLine } from "@/src/ui/components/screens/Change";
 import { DaysChart, type DaysLine, type DaysPoint } from "@/src/ui/components/screens/DaysChart";
@@ -113,11 +115,19 @@ export function BrandDaysCard({ periods, step, figures, host, inNow, note, expor
     { key: "other", name: tp("squares.groups.named"), colour: CHART_SERIES_BLUE, points: periods.map((period) => point(period, period.otherClicks)), ...(sharing ? { per } : {}) },
   ];
   const names: Record<Show, string> = { clicks: t("clicks"), share: t("share") };
+  const tu = useTranslations("sites.googleUpdates");
+  const source = useConsoleChartUpdates("chart");
+  const updateLines: UpdateLine[] = ([["brandClicks", tp("squares.groups.brand")], ["otherClicks", tp("squares.groups.named")]] as const).map(([part, noun]) => ({
+    key: part, noun, moves: sharing ? "rate" : "count", say: sharing ? oneDecimal : formatNumber, count: (parts) => parts[part] ?? 0, ...(sharing ? { per: (parts) => parts.clicks ?? 0, scale: 100 } : {}),
+  }));
+  // Both of the searches Google names, out of every click once: each line's share is out of the same clicks.
+  const allNamed: UpdateLine = { ...updateLines[0], key: "together", noun: tu("together"), count: (parts) => (parts.brandClicks ?? 0) + (parts.otherClicks ?? 0) };
   return (
     <DaysChart
       title={tp("days.title", { name: names[show], step })}
       hint={[t("hint", { when: inNow }), ...(note ? [note] : [])].join(" ")}
       exportName={exportName}
+      updates={{ source, lines: updateLines, together: allNamed }}
       csvDay={t("day")}
       host={host}
       step={step}

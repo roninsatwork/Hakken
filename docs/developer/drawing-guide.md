@@ -48,11 +48,19 @@ agent does it again. The why and the record of what was built:
 
 ## Drawing
 
+- **Figures are made up. Real data only when Anthony asks for it** (19 December
+  2026: "if i want realy data i would ask fo rit"). Read nothing from dev for a
+  drawing, whatever its size, and say on the canvas note that the figures are
+  made up. The full rule is in AGENTS.md, "Drawing And Building Screens".
 - **Copy parts whole from `parts.html`**: its class names, icons and order.
   Change words and rows only. Never draw a part by eye, never copy another
   canvas's styles, never upload anything but the kit's `kit.css`.
 - **Words are Inter, numbers JetBrains Mono**, from the one Google Fonts
   link in `parts.html`. No other font.
+- **A chart with one line has one solid fill under it**, light and the same all
+  the way along, as the Dashboard's Clicks from Google each week (Anthony,
+  19 December 2026: "they have toi be solid when there is ony 1 line"). Two or
+  more lines have none. `SiteLineChart` draws it.
 - **No colours of your own.** The theme's classes carry every colour;
   charts take `chartPalette.ts` (orange `#f97316` first). Keywords are
   white (`RecordLinkCell`), page addresses blue (`PageLinkCell`), title
@@ -116,7 +124,7 @@ agent does it again. The why and the record of what was built:
   marked board through as today's page, so a redone board left marked is never
   checked at all.
 - **The whole screen**, in the app's frame — the menu, the top bar, the
-  page — with real-looking rows and working clicks (sorting, filters,
+  page — with made-up rows and working clicks (sorting, filters,
   ticks, links between screens).
 - **A table's rows are written out**, with holes (`{{rows.r3.tracked}}`)
   for what changes — never an `<sc-for>` or `<sc-if>` inside a table: a

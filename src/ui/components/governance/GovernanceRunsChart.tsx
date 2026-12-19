@@ -1,5 +1,8 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { DatedChart } from "@/src/ui/components/charts/DatedChart";
+import { countLine, daysHere, together } from "@/src/ui/components/charts/ChartUpdates";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { ChartReveal, revealKey } from "@/src/ui/components/screens/ChartReveal";
 
@@ -41,6 +44,8 @@ function formatDay(date: string): string {
 export function GovernanceRunsChart({ data, labels }: GovernanceRunsChartProps) {
   // Roughly six dates across the axis whatever the range, so ninety days does
   // not turn its labels into a grey smear.
+  const t = useTranslations("sites.googleUpdates");
+  const lines = (["finished", "waited", "unfinished"] as const).map((key) => countLine(key, labels[key], (value) => value.toLocaleString("en-GB")));
   const tickGap = Math.max(1, Math.ceil(data.length / 6));
 
   const bandLabel: Record<string, string> = {
@@ -49,12 +54,20 @@ export function GovernanceRunsChart({ data, labels }: GovernanceRunsChartProps) 
     unfinished: labels.unfinished,
   };
 
+  const rows = data.map((day) => ({ ...day, day: day.date }));
   return (
+    <DatedChart
+      name="governance-runs"
+      rows={rows}
+      updates={{ source: daysHere(data, (day) => day.date, ({ finished, waited, unfinished }) => ({ finished, waited, unfinished })), lines, together: together(lines, t("together")) }}
+    >
+      {({ top, axis, lengths }) => (
     <ChartReveal replay={revealKey(data, "date")} motion="rise">
       <ResponsiveContainer width="100%" height={200} debounce={50}>
-        <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -20 }} barCategoryGap="18%">
+        <BarChart data={rows} margin={{ top: top(4), right: 4, bottom: 0, left: -20 }} barCategoryGap="18%">
           <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="text-border-dim" />
           <XAxis
+            {...axis}
             dataKey="date"
             axisLine={false}
             tickLine={false}
@@ -92,8 +105,11 @@ export function GovernanceRunsChart({ data, labels }: GovernanceRunsChartProps) 
           <Bar dataKey="finished" stackId="runs" isAnimationActive={false} fill={RUN_OUTCOME_COLOURS.finished} />
           <Bar dataKey="waited" stackId="runs" isAnimationActive={false} fill={RUN_OUTCOME_COLOURS.waited} />
           <Bar dataKey="unfinished" stackId="runs" isAnimationActive={false} fill={RUN_OUTCOME_COLOURS.unfinished} radius={[3, 3, 0, 0]} />
+        {lengths}
         </BarChart>
       </ResponsiveContainer>
     </ChartReveal>
+      )}
+    </DatedChart>
   );
 }

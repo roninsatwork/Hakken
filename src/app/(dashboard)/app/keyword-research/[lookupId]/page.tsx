@@ -195,6 +195,8 @@ function MonthsBars({ lookup, months }: { lookup: LookupOverview; months: Figure
       exportName={`${lookup.keyword.replace(/\s+/g, "-")}-search-volume`}
       csv={() => toCsv([t("month"), t("volume")], shown.map((point) => [point.month, point.volume]))}
       enoughData={rows.length > 0}
+      // How often the whole country searches it, a figure bought a month at a time: no day to set against another.
+      updates="checks"
     >
       <SiteBarChart data={rows} height={240} series={[{ key: "volume", name: t("volume"), colour: CHART_SERIES_ORANGE }]} />
     </ChartCard>

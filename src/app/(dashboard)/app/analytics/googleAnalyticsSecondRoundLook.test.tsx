@@ -230,7 +230,7 @@ describe("Google Analytics' second-round looks", () => {
     render(<AnalyticsPageScreen />);
     const card = (await screen.findByText("Time on page each day")).closest("[data-part='chart-card']")!.parentElement as HTMLElement;
     expect(within(card).getByRole("combobox", { name: "Show" })).toHaveValue("time");
-    expect(within(card).getAllByRole("option").map((option) => option.textContent)).toEqual(["Views", "Time on page", "Conversions per 100 visits"]);
+    expect(within(within(card).getByRole("combobox", { name: "Show" })).getAllByRole("option").map((option) => option.textContent)).toEqual(["Views", "Time on page", "Conversions per 100 visits"]);
     within(card).getByText(/Time spent on this page in a visit, each day/);
 
     cleanup();

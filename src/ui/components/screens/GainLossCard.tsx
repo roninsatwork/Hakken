@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { formatDay } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 import { SiteGainLossChart, type GainLossSeries, type GainLossStep } from "@/src/ui/components/charts/SiteGainLossChart";
+import type { CardUpdates } from "@/src/ui/components/charts/ChartUpdates";
 import { ChartCard } from "./ChartCard";
 import { useSeriesTicks } from "./SeriesTicks";
 
@@ -41,6 +42,7 @@ export function GainLossCard({
   empty = null,
   filling = false,
   height,
+  updates,
 }: {
   title: string;
   hint?: string;
@@ -61,14 +63,18 @@ export function GainLossCard({
   empty?: string | null;
   filling?: boolean;
   height?: number;
+  /** Its Google updates (`ChartCard`): "checks" for Visibility's, drawn from its checks. */
+  updates?: CardUpdates;
 }) {
   const tr = useTranslations("sites.range");
   const { platformName } = useSystemSettings();
   const choice = useSeriesTicks(series, { bars: true });
+  // The change over the chart is for what's drawn: with Gained unticked, it's Lost's.
+  const drawn = !ticks || !updates || updates === "checks" ? updates : { ...updates, lines: updates.lines.filter((line) => choice.shown.some((entry) => entry.key === line.key)) };
   const stepWords = { day: tr("daily"), week: tr("weekly"), month: tr("monthly") } as const;
   const caption = [host, from && to ? `${formatDay(from)} – ${formatDay(to)}` : null, step ? stepWords[step] : null, platformName].filter(Boolean).join(" · ");
   return (
-    <ChartCard title={title} hint={hint} controls={ticks ? choice.menu : undefined} exportName={exportName} csv={csv} caption={caption} enoughData={!filling}>
+    <ChartCard title={title} hint={hint} controls={ticks ? choice.menu : undefined} exportName={exportName} csv={csv} caption={caption} enoughData={!filling} updates={drawn}>
       {loading ? (
         <div data-part="gain-loss-waiting" className="animate-pulse bg-foreground/[0.04]" style={{ height: height ?? 280 }} aria-busy="true" />
       ) : empty ? (

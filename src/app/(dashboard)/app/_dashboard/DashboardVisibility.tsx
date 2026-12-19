@@ -57,6 +57,8 @@ function DashboardRivals({ siteId }: { siteId: Id<"companyWebsites"> }) {
   const series = ticked.map((host) => ({ key: host, name: host, colour: colours.get(host) ?? CHART_SERIES_BLUE }));
   return (
     <ChartCard
+      // Drawn from each check, about one a month: no figure for each day (Anthony, 19 December 2026: "leave it off for thise charts").
+      updates="checks"
       title={t("rivalsTitle")}
       hint={[t("rivalsHint"), notChecked].filter(Boolean).join(" ")}
       exportName="dashboard-you-and-your-tracked-websites"

@@ -11,7 +11,8 @@ figures
   figure: In your sitemap
 chart-card
   section-bar: Impressions each day
-filter: Show
+  filter: Show
+  filter: Google updates
 section-bar: Examples
   table-download
     download: Download all (CSV)

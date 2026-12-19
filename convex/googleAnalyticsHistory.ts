@@ -9,7 +9,7 @@ import { addInto, blank } from "./googleAnalyticsRows";
 import { DAYS_PER_STEP, SPLIT_ROWS, STEP_BUDGET_MS, askList, collectDays, countryIdOf, dayFactsOf, failed, openSession, slotKey, type StepResult } from "./googleAnalyticsCollect";
 import { PART_ROWS } from "./utils/searchConsolePacks";
 import { RUN_DAY_MS, afterTheHour } from "./googleAnalyticsBudget";
-import { fillStepKey, fillReachedOf, withoutReached } from "./googleAnalyticsFillAfter";
+import { fillStepKey, type FillChain, fillReachedOf, withoutReached } from "./googleAnalyticsFillAfter";
 import { shiftDay } from "./searchConsoleDays";
 import { coverageOf, filledLists, withCoverage } from "./googleAnalyticsCoverage";
 import { spansOf } from "./googleAnalyticsLateDays";
@@ -440,7 +440,7 @@ export type FillWatch = { key: string; booking?: number; careful: boolean };
  */
 export async function beginFillStep(
   ctx: ActionCtx,
-  chain: "GA_FILL_DAYS" | "GA_FILL_PAGES",
+  chain: FillChain,
   args: FillArgs,
 ): Promise<{ go: true; watched: FillWatch; again: (atMs: number) => Promise<unknown> } | { go: false; outcome: FillOutcome }> {
   const key = fillStepKey(chain, args.connectionId, args.country ?? "");

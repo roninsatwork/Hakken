@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ChartReadoutTable, type ChartReadoutTableProps } from "@/src/ui/components/charts/ChartReadoutTable";
+import type { CardUpdates } from "@/src/ui/components/charts/ChartUpdates";
 import { SiteBarChart, SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { SearchConsoleChartCard } from "@/src/app/(dashboard)/app/search-console/_components/SearchConsoleChartCard";
 import { Select } from "./Select";
@@ -54,7 +55,7 @@ export function ExplorerToolbar({ controls }: { controls: readonly ExplorerContr
  * As bars (`bars`), for figures over the dates chosen rather than over time (Anthony, 2026-10-20: a page's "Visitors to
  * this page", page-visitors-explorer-plan.md): bars along, each saying its figure, the same toolbar and hover table.
  */
-export function ChartExplorer({ title, hint, exportName, csv, host, from, to, step, waiting, controls, nothingTicked, data, series, readout, anything, empty, bars, height }: {
+export function ChartExplorer({ title, hint, exportName, csv, host, from, to, step, waiting, controls, nothingTicked, data, series, readout, anything, empty, bars, height, updates }: {
   /** What the chart shows and what each line is, as the dropdowns set them: "Conversions, by channel". */
   title: string;
   hint: ReactNode;
@@ -85,13 +86,14 @@ export function ChartExplorer({ title, hint, exportName, csv, host, from, to, st
   bars?: { labels: (value: number, key: string, row: Record<string, unknown>) => string | null; stacked?: boolean; upright?: boolean; keyless?: boolean; formatScale?: (value: number) => string; highlight?: { colour: string; rows: (row: Record<string, unknown>) => boolean } };
   /** The lines' height, where the chart sits over a long table and should stay short: All pages' Views each day. */
   height?: number;
+  /** A chart over time's Google updates (`ChartCard`). Bars of named things have none. */
+  updates?: CardUpdates;
 }) {
   const table = (point: { row: Record<string, unknown>; heading: ReactNode }) => <ChartReadoutTable {...readout(point)} />;
   return (
-    <SearchConsoleChartCard title={title} hint={hint} exportName={exportName} csv={csv} host={host} from={from} to={to} step={step}>
+    <SearchConsoleChartCard title={title} hint={hint} exportName={exportName} csv={csv} host={host} from={from} to={to} step={step} updates={waiting === null ? updates : undefined} controls={waiting === null ? <ExplorerToolbar controls={controls} /> : undefined}>
       {waiting === undefined ? null : waiting !== null ? <p className="py-10 text-center text-[12px] text-muted">{waiting}</p> : (
         <div className="flex flex-col gap-5">
-          <ExplorerToolbar controls={controls} />
           {nothingTicked !== null ? <p className="py-10 text-center text-[13px] text-muted">{nothingTicked}</p>
             : !anything ? <p className="py-10 text-center text-[12px] text-muted">{empty}</p>
               : bars ? <SiteBarChart horizontal={!bars.upright} data={data} series={series} stacked={bars.stacked} labels={bars.labels} readout={table} keyless={bars.keyless} formatScale={bars.formatScale} highlight={bars.highlight} height={height} />

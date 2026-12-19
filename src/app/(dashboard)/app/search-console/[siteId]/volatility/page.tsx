@@ -1,5 +1,6 @@
 "use client";
 
+import { useConsoleChartUpdates } from "../../_components/consoleUpdates";
 import { useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { Activity } from "lucide-react";
@@ -90,6 +91,7 @@ export default function SearchConsoleVolatilityPage() {
   const seesData = useMemo(() => volatilityEyeData({ facts, rows: shownRows, periods }, wordsReader(t), { shortDay: formatShortDay }), [facts, shownRows, periods, t]);
   const moved = shownRows?.find((row) => row.clicks > 0 && row.positionChange !== null);
   const seesLinks = useMemo(() => (moved ? [{ label: moved.key, href: recordHref("keywords/keyword", moved.key) }] : []), [moved, recordHref]);
+  const updatesSource = useConsoleChartUpdates("chart");
   return (
     <SearchConsoleListScreen
       icon={<Activity className="h-5 w-5 text-brand" />}
@@ -168,6 +170,12 @@ export default function SearchConsoleVolatilityPage() {
             }]}
             />
           )}
+          updates={{
+            source: updatesSource,
+            // A day's score is out of 10, so an update's is the average of its days that have one: two decimals, so a small
+            // move isn't two equal figures.
+            lines: series.map((line) => ({ key: line.key, noun: line.name, moves: "rate", count: (parts: Record<string, number>) => parts[line.key] ?? 0, per: (parts: Record<string, number>) => parts.scored ?? 0, say: (value: number) => value.toFixed(2) })),
+          }}
           exportName={`${host}-search-console-volatility-${list.range.from}-to-${list.range.to}`}
           host={host}
           from={chart.from}

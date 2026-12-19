@@ -4,7 +4,8 @@
 page-header: Pages
 chart-card
   section-bar: How far down people read, each day
-filter: Show
+  filter: Show
+  filter: Google updates
 table-download
   download: Download CSV
 table-controls

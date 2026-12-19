@@ -1,5 +1,6 @@
 "use client";
 
+import type { CardUpdates } from "@/src/ui/components/charts/ChartUpdates";
 import { useState, type ReactNode } from "react";
 import { FileText } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -41,7 +42,7 @@ export function Part({ id, title, line, children }: { id: string; title: string;
  * report's dates and the platform's name). It reads the website from the saved report, never Visibility's site read
  * (`SiteChartCard`), so the report opens whether Visibility is on or off.
  */
-export function ReportChartCard({ part, title, hint, controls, enoughData = true, emptyText, children }: {
+export function ReportChartCard({ part, title, hint, controls, enoughData = true, emptyText, updates, children }: {
   /** The part's name in the downloaded file. */
   part: string;
   title: string;
@@ -49,6 +50,8 @@ export function ReportChartCard({ part, title, hint, controls, enoughData = true
   controls?: ReactNode;
   enoughData?: boolean;
   emptyText?: string;
+  /** A chart over time's Google updates (`ChartCard`). */
+  updates?: CardUpdates;
   children: ReactNode;
 }) {
   const { platformName } = useSystemSettings();
@@ -62,6 +65,7 @@ export function ReportChartCard({ part, title, hint, controls, enoughData = true
       caption={[host, spans.span, platformName].join(" · ")}
       enoughData={enoughData}
       emptyText={emptyText}
+      updates={updates}
     >
       {children}
     </ChartCard>

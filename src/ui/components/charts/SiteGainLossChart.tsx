@@ -193,7 +193,7 @@ export function SiteGainLossChart({ steps, series, netLabel, startLegend, height
         {/* Bars either side of the line: along the dates from the left, as the lines do, rather than rising through the losses first. */}
         <ChartReveal replay={revealKey(data, "day")}>
           <ResponsiveContainer width="100%" height={height} debounce={50}>
-            <BarChart data={data} stackOffset="sign" barCategoryGap="25%" maxBarSize={MAX_BAR} margin={{ top: 22, right: 28, bottom: detailed ? 16 : 0, left: 0 }}>
+            <BarChart data={data} stackOffset="sign" barCategoryGap="25%" maxBarSize={MAX_BAR} margin={{ top: google.top(22), right: 28, bottom: detailed ? 16 : 0, left: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="text-border-dim" />
               <XAxis {...AXIS_PROPS} interval="preserveStartEnd" minTickGap={16} {...google.axis("day")} tick={<StepTick steps={steps} />} />
               {/*

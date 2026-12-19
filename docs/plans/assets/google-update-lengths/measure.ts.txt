@@ -1,0 +1,4 @@
+// What a chart counts, day by day, so its updates can say what changed while each one ran.
+import { createContext } from "react";
+export type Measured = { newest: string; over: (from: string, to: string) => number; say: (value: number) => string; noun: string; places: boolean; /** A rate or an estimate goes higher or lower, not more or fewer. */ level?: boolean };
+export const Measure = createContext<Measured | null>(null);

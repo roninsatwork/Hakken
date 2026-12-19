@@ -265,7 +265,7 @@ function KeyEventsTable({ channel, counted, setCounted, filters, days }: {
   );
   return (
     <div className="flex flex-col gap-4">
-      <KeyEventsDailyChart days={days} />
+      <KeyEventsDailyChart channel={channel} days={days} />
       <DataTable
         rows={paged.pageRows}
         rowKey={(row) => row.eventName}

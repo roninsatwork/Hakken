@@ -9,7 +9,8 @@ figures
   figure: Share of events
 chart-card
   section-bar: Visits from campaigns each day
-filter: Show
+  filter: Show
+  filter: Google updates
 chart-card
   section-bar: All your campaigns
 filter: Count

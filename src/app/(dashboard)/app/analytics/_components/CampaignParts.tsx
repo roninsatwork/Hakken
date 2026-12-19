@@ -1,5 +1,6 @@
 "use client";
 
+import { analyticsLine, inSentence, partOf, useAnalyticsUpdates } from "./analyticsUpdates";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
@@ -151,6 +152,7 @@ export function CampaignDaysCard({ choice, campaign, sells, dates }: {
   const chart = useQuery(api.googleAnalyticsChartReads.analyticsCampaignChart, status?.connection?.newestDay ? { ...args, ...(choice?.cameFrom ? { cameFrom: choice.cameFrom } : {}), ...(campaign !== undefined ? { campaign } : {}) } : "skip");
   const spans = useSpanWords(...dates);
   const inWords = useSpanInWords(...dates);
+  const updatesOf = useAnalyticsUpdates();
   const before = chart?.before ?? null;
   const drawn = Boolean(before?.drawn) && (before?.points.length ?? 0) > 0;
   const comparing = against === "before" && drawn;
@@ -172,6 +174,13 @@ export function CampaignDaysCard({ choice, campaign, sells, dates }: {
       title={campaign !== undefined && show !== "left" ? to(`daily.${said(show, sells) as "visits"}.${step}`) : t(`title.${said(show, sells)}.${step}`)}
       hint={comparing ? t("hintAgainst", { now: spans.now, before: inWords.before }) : t("hint", { now: spans.now })}
       exportName={campaign !== undefined ? "google-analytics-campaign-each-day" : "google-analytics-campaigns-each-day"}
+      updates={updatesOf({
+        lines: { of: "campaigns", ...(choice?.cameFrom ? { cameFrom: choice.cameFrom } : {}), ...(campaign !== undefined ? { campaign } : {}) },
+        drawn: [analyticsLine({
+          key: show, noun: inSentence(t(`show.${said(show, sells)}`)),
+          count: (parts) => figureOf({ day: "", visits: partOf(0, "visits")(parts), engaged: partOf(0, "engaged")(parts), conversions: partOf(0, "conversions")(parts), bought: partOf(0, "bought")(parts) }, show),
+        })],
+      })}
       csvDay={t("csvDay")}
       host={status?.host ?? ""}
       step={step}

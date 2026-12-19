@@ -1,5 +1,6 @@
 "use client";
 
+import { analyticsLine, inSentence, partOf, useAnalyticsUpdates } from "./analyticsUpdates";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
@@ -115,6 +116,7 @@ export function LeftEachDayCard({ answer }: { answer: ListPageAnswer | undefined
   const dates = spansOfList(answer);
   const spans = useSpanWords(...dates);
   const inWords = useSpanInWords(...dates);
+  const updatesOf = useAnalyticsUpdates();
   const comparing = against === "before" && Boolean(before?.held) && (before?.points.length ?? 0) > 0;
   const toPoints = (points: readonly DayPoint[]) => points.map((point) => ({ day: point.day, ...(point.lastDay ? { lastDay: point.lastDay } : {}), value: leftEachDayFigure(point, show) }));
   // A day September didn't have, like 31 October's, has no figure rather than none.
@@ -130,6 +132,13 @@ export function LeftEachDayCard({ answer }: { answer: ListPageAnswer | undefined
       title={t(`title.${said(show)}.${step}`)}
       hint={comparing ? t("hintAgainst", { now: spans.now, before: inWords.before }) : t("hint", { now: spans.now })}
       exportName="google-analytics-left-straight-away"
+      updates={updatesOf({
+        lines: { of: "site" },
+        drawn: [analyticsLine({
+          key: show, noun: inSentence(t(`show.${said(show)}`)),
+          count: (parts) => leftEachDayFigure({ day: "", visits: partOf(0, "visits")(parts), engaged: partOf(0, "engaged")(parts), conversions: partOf(0, "conversions")(parts) }, show),
+        })],
+      })}
       csvDay={t("csvDay")}
       host={status?.host ?? ""}
       step={step}

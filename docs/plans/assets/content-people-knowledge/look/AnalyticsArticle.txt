@@ -13,6 +13,7 @@ figures
 chart-card
   section-bar: Views and reads, by day
   filter: Show
+  filter: Google updates
 table-download
   download: Download CSV
 table: Company | Readers | Views | Reads | Clicks | Last read

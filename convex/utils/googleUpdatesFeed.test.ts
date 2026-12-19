@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { comingInOf, expectedDaysOf, feedUpdates, type FeedIncident } from "./googleUpdatesFeed";
+import { comingInOf, expectedDaysOf, feedUpdates, releasedOnOf, type FeedIncident } from "./googleUpdatesFeed";
 
 /**
  * Google's Search Status page filed as Google updates
@@ -99,6 +99,31 @@ describe("Google's update list from its Search Status page (V14)", () => {
       url: "https://status.search.google.com/incidents/Dec2026",
     });
     expect(filed).not.toHaveProperty("comingIn");
+  });
+
+  test("a release posted late starts on the day Google's words name, not the day of the post, and says the post's day", () => {
+    // Google's own note for December 2026, posted a fortnight after the update came out (read 19 December 2026).
+    const posted: FeedIncident = {
+      ...ANNOUNCED,
+      end: "2026-12-18T10:10:00+00:00",
+      updates: [
+        ...ANNOUNCED.updates!,
+        { when: "2026-12-16T16:35:00+00:00", text: "Released the December 2026 core update on December 2, 2026. This core update applies to all locations and languages where Google Search is available. The rollout may take up to 3 weeks to complete.", status: "SERVICE_INFORMATION" },
+        { when: "2026-12-18T10:09:00+00:00", text: "The rollout was complete as of December 18, 2026.", status: "AVAILABLE" },
+      ],
+      most_recent_update: { status: "AVAILABLE" },
+    };
+    expect(feedUpdates([posted])).toEqual([expect.objectContaining({ startedOn: "2026-12-02", finishedOn: "2026-12-18", postedOn: "2026-12-16" })]);
+    expect(feedUpdates([SPAM])[0]).not.toHaveProperty("postedOn");
+  });
+
+  test("the day a release names: none, one after the post, or no real day is no day", () => {
+    expect([
+      releasedOnOf("Released the December 2026 core update on December 2, 2026. More words.", "2026-12-16"),
+      releasedOnOf("Released the June 2026 spam update. It was announced on June 2, 2026.", "2026-06-24"),
+      releasedOnOf("Released the December 2026 core update on December 20, 2026.", "2026-12-16"),
+      releasedOnOf("Released the February 2026 core update on February 31, 2026.", "2026-03-16"),
+    ]).toEqual(["2026-12-02", null, null, null]);
   });
 
   test("the month an announcement names, or none", () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import { ColumnUpdates, GoogleUpdateFrame, useGoogleUpdates } from "@/src/ui/components/charts/GoogleUpdateMarkers";
 import { useRef, useState } from "react";
 import { useElementWidth } from "@/src/hooks/useElementWidth";
 import { useReducedMotion } from "@/src/hooks/useReducedMotion";
@@ -18,6 +19,8 @@ export type MirrorBar = {
   bottom: number;
   /** The hover's lines. */
   readout: ReadonlyArray<{ value: string; label: string }>;
+  /** The day a bar stands for, when the bars are days: the chart then shows Google's updates (`ChartCard`'s `updates`). */
+  day?: string;
 };
 
 /** A run of steps with a name, up to and including the bar keyed `upTo`: Google's top 3, its first page. */
@@ -67,6 +70,9 @@ export function MirrorBars({ bars, zones, topLabel, bottomLabel, replay, topColo
     return span;
   });
   const zoneOf = (at: number) => Math.max(0, spans.findIndex((span) => at >= span.from && at <= span.to));
+  // Bars of days show how long each Google update ran while the card's drop-down is on, behind the half the dates chosen are in.
+  const google = useGoogleUpdates(bars.map((bar) => ({ day: bar.day, label: bar.label })));
+  const above = google.top(0);
   const grow = still ? "none" : "height 500ms ease-out";
   const columns = { gridTemplateColumns: `repeat(${Math.max(1, bars.length)}, minmax(0, 1fr))` };
   return (
@@ -76,6 +82,9 @@ export function MirrorBars({ bars, zones, topLabel, bottomLabel, replay, topColo
           <span key={span.name} className="truncate px-1" style={{ gridColumn: `${span.from + 1} / ${span.to + 2}` }}>{span.name}</span>
         ))}
       </div>
+      <GoogleUpdateFrame google={google}>
+        <ColumnUpdates google={google} plot={{ left: 0, right: width, top: above, axis: above + HALF }} width={width} height={above + 2 * HALF + LINE} />
+        <div style={{ paddingTop: above }}>
       <ChartReveal replay={replay ?? `${bars.length}:${bars[0]?.key ?? ""}:${bars.at(-1)?.key ?? ""}`} motion="rise" figures="[data-reveal]">
         <div className="grid" style={columns}>
           {bars.map((bar, at) => (
@@ -99,6 +108,8 @@ export function MirrorBars({ bars, zones, topLabel, bottomLabel, replay, topColo
           ))}
         </div>
       </ChartReveal>
+        </div>
+      </GoogleUpdateFrame>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13px] text-secondary">
         <span className="inline-flex items-center gap-2"><span className="block h-3 w-3" style={{ backgroundColor: topColour }} />{topLabel}</span>
         <span className="inline-flex items-center gap-2"><span className="block h-3 w-3" style={{ backgroundColor: bottomColour }} />{bottomLabel}</span>

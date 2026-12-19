@@ -1,7 +1,8 @@
 "use client";
 
+import { analyticsLine, partOf, useAnalyticsUpdates } from "../../../_components/analyticsUpdates";
 import { useTranslations } from "next-intl";
-import { GOOGLE_AI_CHANNEL } from "@/convex/utils/aiAssistants";
+import { AI_ASSISTANTS_CHANNEL, GOOGLE_AI_CHANNEL } from "@/convex/utils/aiAssistants";
 import { CHART_SERIES_AMBER, CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_SLATE, CHART_SERIES_TEAL, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
 import { SITE_SERIES_COLOURS, SiteBarChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { datedRow, partMonth } from "../../../../sites/_components/datedRows";
@@ -30,6 +31,7 @@ export function AssistantsChart({ days }: { days: ChannelDays | undefined }) {
   const status = useAnalyticsStatus();
   const [step] = useStep();
   const [period] = usePeriod();
+  const updatesOf = useAnalyticsUpdates();
   const names = days?.sources ?? [];
   const series: SiteSeries[] = [
     ...names.map((name, index) => ({ key: `line${index}`, name, colour: SITE_SERIES_COLOURS[index % SITE_SERIES_COLOURS.length] })),
@@ -58,6 +60,10 @@ export function AssistantsChart({ days }: { days: ChannelDays | undefined }) {
       title={t(`title.${step}`)}
       hint={`${t("hint", { period: tf(`periods.${periodWord(period)}`) })}${coarse ? ` ${tc(`coarse.${step}`)}` : ""}${collecting ? ` ${t("collecting")}` : ""}`}
       exportName="google-analytics-ai-assistants"
+      updates={updatesOf({
+        lines: { of: "sources", channel: AI_ASSISTANTS_CHANNEL, lines: [...names], rest: days?.rest === true },
+        drawn: series.map((entry, at) => analyticsLine({ key: entry.key, noun: entry.name, count: partOf(at, "visits") })),
+      })}
       csv={() => toCsv(["day", ...series.map((entry) => entry.name)], data.map((row) => [String(row.day), ...series.map((entry) => (row as Record<string, unknown>)[entry.key] as number)]))}
       host={status?.host ?? ""}
       from={days?.from ?? null}

@@ -9,7 +9,7 @@ figures
   figure: Positions # to #
 chart-card
   section-bar: Click-through rate at each position, on mobile and desktop
-filter: Show
+  filter: Show
 table-download
   download: Download all (CSV)
 table-controls

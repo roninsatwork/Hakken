@@ -9,6 +9,7 @@ figures
   figure: Error days
 chart-card
   section-bar: Visits where the page broke, each day
+  filter: Google updates
 mirror-bars
 table-download
   download: Download CSV

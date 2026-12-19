@@ -291,7 +291,7 @@ export function SiteLineChart({
     <GoogleUpdateFrame google={google}>
       <ChartReveal replay={revealKey(data, xKey)}>
         <ResponsiveContainer width="100%" height={height} debounce={50}>
-          <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <ComposedChart data={data} margin={{ top: google.top(8), right: 8, bottom: 0, left: 0 }}>
             {filled ? (
               <defs>
                 <linearGradient id={fillId} x1="0" y1="0" x2="0" y2="1">
@@ -380,7 +380,7 @@ export function SiteStackedAreaChart({
     <GoogleUpdateFrame google={google}>
       <ChartReveal replay={revealKey(data, xKey)}>
         <ResponsiveContainer width="100%" height={height} debounce={50}>
-          <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <AreaChart data={data} margin={{ top: google.top(8), right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="text-border-dim" />
             <XAxis {...AXIS_PROPS} minTickGap={24} {...google.axis(xKey)} />
             <YAxis width={48} allowDecimals={false} tickFormatter={formatCompact} {...AXIS_PROPS} />
@@ -581,7 +581,7 @@ export function SiteBarChart({
             layout={horizontal ? "vertical" : "horizontal"}
             barSize={horizontal ? ALONG_BAR : undefined}
             barGap={horizontal ? ALONG_BAR_GAP : undefined}
-            margin={{ top: labels && !horizontal && (!stacked || wholes.length > 0) ? 20 : 8, right: labels && horizontal ? (stacked ? BAR_LABEL_ROOM : labelRoom) : 8, bottom: 0, left: horizontal ? 8 : 0 }}
+            margin={{ top: google.top(labels && !horizontal && (!stacked || wholes.length > 0) ? 20 : 8), right: labels && horizontal ? (stacked ? BAR_LABEL_ROOM : labelRoom) : 8, bottom: 0, left: horizontal ? 8 : 0 }}
           >
             {rowLines ? (
               <CartesianGrid vertical={false} horizontal horizontalCoordinatesGenerator={rowLines} stroke="currentColor" className="text-border-dim" />
@@ -825,7 +825,7 @@ function BarLineChart({ data, series, line, xKey, height, scale, google, formatV
     <GoogleUpdateFrame google={google}>
       <ChartReveal replay={revealKey(data, xKey)} motion="rise">
         <ResponsiveContainer width="100%" height={height} debounce={50}>
-          <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+          <ComposedChart data={data} margin={{ top: google.top(8), right: 8, bottom: 0, left: 0 }}>
             <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="currentColor" className="text-border-dim" />
             <XAxis {...AXIS_PROPS} minTickGap={12} {...google.axis(xKey)} />
             <YAxis yAxisId="bars" width={48} {...scale} {...AXIS_PROPS} />

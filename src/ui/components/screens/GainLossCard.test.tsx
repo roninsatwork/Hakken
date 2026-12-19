@@ -28,6 +28,7 @@ const card = (over: Partial<Parameters<typeof GainLossCard>[0]> = {}) => render(
     series={SERIES}
     netLabel="Gained minus lost"
     startLegend="Gained"
+    updates="checks"
     {...over}
   />,
 );

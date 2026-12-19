@@ -1,5 +1,6 @@
 "use client";
 
+import { analyticsLine, inSentence, partOf, useAnalyticsUpdates } from "./analyticsUpdates";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -170,6 +171,7 @@ export function OverviewDaysCard({ reads, status, onDays }: { reads: OverviewRea
   const { spans, inWords } = useDates(reads);
   const chart = useQuery(api.googleAnalyticsChartReads.analyticsChart, args);
   const before = useQuery(api.googleAnalyticsChartReads.analyticsPeriodBeforeChart, args);
+  const updatesOf = useAnalyticsUpdates();
   const { shop } = reads;
   const events = chart?.events ?? [];
   const timesOf = (name: string) => {
@@ -215,11 +217,22 @@ export function OverviewDaysCard({ reads, status, onDays }: { reads: OverviewRea
     ...(comparing && before ? [{ key: "before", name: spans.beforeTitle, colour: CHART_COMPARATOR_GREY, dashed: true, gaps: true, points: pointsOf(before.points as unknown as DayRow[]) }] : []),
   ];
   onDays?.(chart);
+  // The same figure from what each update's days add up to: a day's own sums, all at once.
+  const dayOf = (parts: Record<string, number>): DayRow => {
+    const part = (name: string) => partOf(0, name)(parts);
+    return { day: "", visits: part("visits"), engaged: part("engaged"), views: part("views"), length: part("length"), conversions: part("conversions"), events: events.map((_, at) => part(`e${at}c`)), eventTimes: events.map((_, at) => part(`e${at}t`)) };
+  };
+  const { ratio, plain } = line;
+  const updates = updatesOf({
+    lines: { of: "site" }, events,
+    drawn: [analyticsLine({ key: id, noun: inSentence(line.name), count: (parts) => (ratio ? ratio.top : plain!)(dayOf(parts)), ...(ratio ? { per: (parts: Record<string, number>) => ratio.bottom(dayOf(parts)), scale: ratio.scale } : {}) })],
+  });
   return (
     <DaysChart
       title={t("title", { name: line.name, step })}
       hint={<span title={t("listsDiffer")}>{comparing ? t("hintAgainst", { now: spans.now, before: inWords.before }) : held ? t("hint", { now: spans.now }) : t("hintNotHeld", { now: spans.now })}</span>}
       exportName="google-analytics-overview"
+      updates={updates}
       csvDay={t("csvDay")}
       host={status.host}
       step={step}

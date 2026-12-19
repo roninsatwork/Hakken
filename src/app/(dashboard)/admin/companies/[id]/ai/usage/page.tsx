@@ -1,5 +1,6 @@
 "use client";
 
+import { countLine, datedHere } from "@/src/ui/components/charts/ChartUpdates";
 import {
   CHART_SERIES_EMERALD,
   CHART_SERIES_VIOLET,
@@ -30,6 +31,7 @@ import { Figure, FigureRow } from "@/src/ui/components/screens/Figure";
 import { SectionBar } from "@/src/ui/components/screens/SectionBar";
 import { IncompleteFiguresNotice } from "@/src/ui/components/screens/IncompleteFiguresNotice";
 
+const DatedChart = dynamic(() => import("@/src/ui/components/charts/DatedChart").then((module) => module.DatedChart));
 const AreaChart = dynamic(() => import("recharts").then((module) => module.AreaChart));
 const Area = dynamic(() => import("recharts").then((module) => module.Area));
 const XAxis = dynamic(() => import("recharts").then((module) => module.XAxis));
@@ -165,69 +167,74 @@ export default function CompanyAiUsagePage() {
             <div className="w-full flex flex-col gap-[22px] min-h-[400px]">
               <SectionBar number={1} icon={<TrendingUp />} title={getAggregationLabel(data.aggregates.aggregationType)} />
 
-              <div className="w-full h-[300px] min-h-[300px]">
+              <div className="w-full min-h-[300px]">
                 {data.timeline && data.timeline.length > 0 ? (
-                  <ChartReveal replay={revealKey(data.timeline, "date")}>
-                    <ResponsiveContainer width="100%" height={300} debounce={50}>
-                      <AreaChart data={data.timeline}>
-                        <defs>
-                          <linearGradient id="colorInternal" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor={CHART_SERIES_VIOLET} stopOpacity={0.1} />
-                            <stop offset="95%" stopColor={CHART_SERIES_VIOLET} stopOpacity={0} />
-                          </linearGradient>
-                          <linearGradient id="colorExternal" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor={CHART_SERIES_EMERALD} stopOpacity={0.1} />
-                            <stop offset="95%" stopColor={CHART_SERIES_EMERALD} stopOpacity={0} />
-                          </linearGradient>
-                        </defs>
-                        <XAxis
-                          dataKey="date"
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fontSize: 11, fill: '#888888' }}
-                          dy={10}
-                        />
-                        <YAxis
-                          yAxisId="left"
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{ fontSize: 11, fill: '#888888' }}
-                          width={40}
-                        />
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ffffff10" />
-                        <RechartsTooltip
-                          cursor={CHART_CROSSHAIR}
-                          content={
-                            <ChartTooltip
-                              seriesLabel={(entry) =>
-                                entry.dataKey === "internalMessages" ? t("internalExecutions") : t("externalWidgetTraffic")
+                  <DatedChart name="company-messages" xKey="date" rows={data.timeline} updates={{ source: datedHere(data.timeline, ({ internalMessages, externalMessages }) => ({ internalMessages, externalMessages })), lines: [countLine("internalMessages", t("internalExecutions"), (value) => value.toLocaleString("en-GB")), countLine("externalMessages", t("externalWidgetTraffic"), (value) => value.toLocaleString("en-GB"))] }}>
+                    {({ top, axis, lengths }) => (
+                      <ChartReveal replay={revealKey(data.timeline, "date")}>
+                        <ResponsiveContainer width="100%" height={300} debounce={50}>
+                          <AreaChart data={data.timeline} margin={{ top: top(5), right: 5, bottom: 5, left: 5 }}>
+                            <defs>
+                              <linearGradient id="colorInternal" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor={CHART_SERIES_VIOLET} stopOpacity={0.1} />
+                                <stop offset="95%" stopColor={CHART_SERIES_VIOLET} stopOpacity={0} />
+                              </linearGradient>
+                              <linearGradient id="colorExternal" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor={CHART_SERIES_EMERALD} stopOpacity={0.1} />
+                                <stop offset="95%" stopColor={CHART_SERIES_EMERALD} stopOpacity={0} />
+                              </linearGradient>
+                            </defs>
+                            <XAxis {...axis}
+                              dataKey="date"
+                              axisLine={false}
+                              tickLine={false}
+                              tick={{ fontSize: 11, fill: '#888888' }}
+                              dy={10}
+                            />
+                            <YAxis
+                              yAxisId="left"
+                              axisLine={false}
+                              tickLine={false}
+                              tick={{ fontSize: 11, fill: '#888888' }}
+                              width={40}
+                            />
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ffffff10" />
+                            <RechartsTooltip
+                              cursor={CHART_CROSSHAIR}
+                              content={
+                                <ChartTooltip
+                                  seriesLabel={(entry) =>
+                                    entry.dataKey === "internalMessages" ? t("internalExecutions") : t("externalWidgetTraffic")
+                                  }
+                                />
                               }
                             />
-                          }
-                        />
 
-                        {/* No entrance animation: it can wedge and render the series as nothing — see GovernanceRunsChart.tsx. */}
-                        <Area isAnimationActive={false}
-                          yAxisId="left"
-                          type="monotone"
-                          dataKey="internalMessages"
-                          stroke={CHART_SERIES_VIOLET}
-                          strokeWidth={3}
-                          fillOpacity={1}
-                          fill="url(#colorInternal)"
-                        />
-                        <Area isAnimationActive={false}
-                          yAxisId="left"
-                          type="monotone"
-                          dataKey="externalMessages"
-                          stroke={CHART_SERIES_EMERALD}
-                          strokeWidth={3}
-                          fillOpacity={1}
-                          fill="url(#colorExternal)"
-                        />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </ChartReveal>
+                            {/* No entrance animation: it can wedge and render the series as nothing — see GovernanceRunsChart.tsx. */}
+                            <Area isAnimationActive={false}
+                              yAxisId="left"
+                              type="monotone"
+                              dataKey="internalMessages"
+                              stroke={CHART_SERIES_VIOLET}
+                              strokeWidth={3}
+                              fillOpacity={1}
+                              fill="url(#colorInternal)"
+                            />
+                            <Area isAnimationActive={false}
+                              yAxisId="left"
+                              type="monotone"
+                              dataKey="externalMessages"
+                              stroke={CHART_SERIES_EMERALD}
+                              strokeWidth={3}
+                              fillOpacity={1}
+                              fill="url(#colorExternal)"
+                            />
+                            {lengths}
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      </ChartReveal>
+                    )}
+                  </DatedChart>
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center text-muted opacity-50 relative z-10 bottom-8">
                     <AreaChart className="w-12 h-12 mb-3" />

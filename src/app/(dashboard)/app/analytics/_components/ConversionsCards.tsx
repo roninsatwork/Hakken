@@ -1,5 +1,7 @@
 "use client";
 
+import { OTHER_KIND } from "@/convex/utils/sees/analyticsChannel";
+import { analyticsLine, inSentence as lowered, partOf, useAnalyticsUpdates } from "./analyticsUpdates";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
@@ -122,6 +124,7 @@ export function ConversionsByKindCard({ event, name }: { event?: string; /** How
   const dates = useDrawnDates(lines?.points);
   const choices = useQuery(api.searchConsoleCountries.searchConsoleCountryChoices, { siteId: args.siteId });
   const columnName = useColumnName(columns, [], choices?.main ?? null);
+  const updatesOf = useAnalyticsUpdates();
   const controls = (
     <>
       {event ? null : <Choice label={t("conversion")} value={chosen} choices={events.length > 0 ? events : [chosen]} word={nameOf} onChange={setEventName} />}
@@ -147,6 +150,19 @@ export function ConversionsByKindCard({ event, name }: { event?: string; /** How
         csvHead: { day: t("csv.day"), visits: t("csv.visits"), did: t("csv.did"), times: t("csv.times"), rate: t("csv.rate") },
       }}
       exportName="google-analytics-conversions-by-kind"
+      updatesFor={(shown) => {
+        // "Other" is every kind the lines don't name; every other column is one channel, kind, device or country.
+        const named = shown.filter((key) => key !== OTHER_KIND);
+        const rest = columns === "kind" && named.length < shown.length;
+        const asked = columns === "kind" ? { of: "kinds" as const, lines: (lines?.columns ?? []).map((column) => column.key).filter((key) => key !== OTHER_KIND), rest }
+          : columns === "channel" ? { of: "channels" as const, lines: named, rest: false } : { of: columns === "device" ? "devices" as const : "countries" as const, lines: named };
+        const line = (key: string) => {
+          const at = key === OTHER_KIND ? asked.lines.length : asked.lines.indexOf(key);
+          const did = partOf(at, count === "events" ? "e0t" : "e0v");
+          return analyticsLine({ key, noun: columnName(key), count: did, ...(count === "rate" ? { per: partOf(at, "visits"), scale: 100, say: (value: number) => `${value.toFixed(1)}%` } : {}) });
+        };
+        return updatesOf({ lines: asked, events: [chosen], drawn: shown.map(line) });
+      }}
       caption={status?.host}
       emptyText={lines === undefined ? undefined : t("noDays")}
     />
@@ -178,6 +194,7 @@ export function ConversionsOverTimeCard({ opening }: { opening?: { event?: strin
   const before = useQuery(api.googleAnalyticsChartReads.analyticsPeriodBeforeChart, status?.connection?.newestDay && compare === "before" ? args : "skip");
   const dates = useDrawnDates(chart?.points);
   const beforeName = useBeforeName();
+  const updatesOf = useAnalyticsUpdates();
   const at = (chart?.events ?? []).indexOf(chosen);
   const atBefore = (before?.events ?? []).indexOf(chosen);
   const points = (chart?.points ?? []).map((point) => ({ day: point.day, lastDay: point.lastDay, visits: point.visits, did: at >= 0 ? (point.eventVisits ?? point.events)[at] ?? 0 : 0 }));
@@ -212,6 +229,12 @@ export function ConversionsOverTimeCard({ opening }: { opening?: { event?: strin
         csvHead: { day: t("csv.day"), visits: t("csv.visits"), did: t("csv.did"), figure: t(`shows.${show}`) },
       }}
       exportName="google-analytics-conversions-over-time"
+      updates={updatesOf({
+        lines: { of: "site" }, events: [chosen],
+        drawn: [analyticsLine(show === "rate"
+          ? { key: "rate", noun: lowered(t("shows.rate")), count: partOf(0, "e0v"), per: partOf(0, "visits"), scale: 100, say: (value: number) => `${value.toFixed(1)}%` }
+          : { key: "per", noun: lowered(t("shows.per")), count: partOf(0, "visits"), per: partOf(0, "e0v") })],
+      })}
       caption={[status?.host, from && to ? `${formatDay(from)} – ${formatDay(to)}` : null].filter(Boolean).join(" · ")}
       emptyText={chart === undefined ? undefined : t("noDays")}
     />

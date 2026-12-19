@@ -15,8 +15,9 @@ filter: Colour shows
 page-map
 chart-card
   section-bar: Views each day
-filter: Show
-filter: Your whole website
+  filter: Show
+  filter: Your whole website
+  filter: Google updates
 section-bar: Every page
   table-download
     download: Download CSV

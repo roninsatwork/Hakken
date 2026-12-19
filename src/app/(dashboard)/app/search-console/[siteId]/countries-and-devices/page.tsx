@@ -123,6 +123,7 @@ export default function SearchConsolePlacesPage() {
               <PlacesBoxes figures={countryList?.problem ? null : figures} country={chosenWords} against={dates.inBefore} />
               {countries ? (
                 <TickedDaysCard
+            dimension="country"
                   words="searchConsole.places.chart"
                   ticked={ticked}
                   host={host}

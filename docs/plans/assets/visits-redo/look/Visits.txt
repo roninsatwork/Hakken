@@ -9,13 +9,14 @@ figures
   figure: Visits a person
 chart-card
   section-bar: New and returning visits by day
-filter: Compare with
+  filter: Compare with
+  filter: Google updates
 chart-card
   section-bar: What people looked at, by classification
 chart-card
   section-bar: New and returning visits
-filter: By
-filter: Compare with
+  filter: By
+  filter: Compare with
 notice (info)
 section-bar: Every group
   table-download

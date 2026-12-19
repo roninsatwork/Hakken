@@ -12,22 +12,24 @@ figures
 chart-card
   section-bar: Views each day
   filter: Show: Views
+  filter: Google updates
 chart-card
   section-bar: Visitors each day
-filter: Show
-filter: Conversions
-filter: Channels
-filter: Lines
-filter: Compare with
+  filter: Show
+  filter: Conversions
+  filter: Channels
+  filter: Lines
+  filter: Compare with
+  filter: Google updates
 chart-card
   section-bar: Websites that sent visitors
-filter: By
-filter: Show
-filter: Showing
-filter: Split by
+  filter: By
+  filter: Show
+  filter: Showing
+  filter: Split by
 chart-card
   section-bar: Who looks at this page, by country
-filter: By
+  filter: By
 chart-card
   section-bar: Busiest days of the week
 section-bar: Where visitors came from

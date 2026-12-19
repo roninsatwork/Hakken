@@ -1,5 +1,9 @@
 "use client";
 
+import { rateSaid } from "@/src/ui/components/charts/ChartUpdates";
+import { inSentence } from "@/src/lib/inSentence";
+import { partOf } from "@/src/ui/components/charts/ChartUpdates";
+import { useReportUpdates } from "./reportUpdates";
 import { useState } from "react";
 import { useQuery } from "convex/react";
 import { Trophy } from "lucide-react";
@@ -134,6 +138,7 @@ export function Volatility() {
   const sc = useTranslations("searchConsole.volatility");
   const { body } = useReport();
   const off = useNotConnectedWords();
+  const updatesOf = useReportUpdates();
   const [ticked, setTicked] = useState<string[]>([...VOLATILITY_LINES]);
   const names: Record<VolatilityLine, string> = { score: sc("series"), up: sc("up"), down: sc("down") };
   const rows = body.volatility;
@@ -147,6 +152,10 @@ export function Volatility() {
   return (
     <ReportChartCard
       part="volatility"
+      updates={updatesOf({ of: "volatility" }, series.map((line) => {
+        const part = { score: "volatility", up: "volatilityUp", down: "volatilityDown" }[line.key];
+        return { key: line.key, noun: line.name, moves: "rate", count: (parts) => parts[part] ?? 0, per: (parts) => parts.scored ?? 0, say: (value) => value.toFixed(2) };
+      }), { apart: true })}
       title={t("title")}
       hint={t("hint")}
       enoughData={scored}
@@ -267,7 +276,11 @@ export function Leaderboards() {
 type Source = "analytics" | "searchConsole";
 type AnalyticsDay = SeoReportBody["performance"]["analytics"][number];
 type SearchDay = SeoReportBody["performance"]["searchConsole"][number];
-type Line<Day> = { id: string; name: string; of: (day: Day) => number | null; whole: boolean; lowerBetter?: boolean };
+type Line<Day> = {
+  id: string; name: string; of: (day: Day) => number | null; whole: boolean; lowerBetter?: boolean;
+  /** The figure over several days, as a Google update's change adds it up: what it counts, for every so many of what. */
+  over: [count: (parts: Record<string, number>) => number, per?: string, scale?: number];
+};
 
 const ratio = (top: number, bottom: number, scale: number) => (bottom > 0 ? Math.round((top / bottom) * scale * 10) / 10 : null);
 
@@ -288,29 +301,31 @@ export function Performance() {
   const [against, setAgainst] = useState("before");
   // The Overview's day chart for Google Analytics (OverviewParts.tsx): a shop counts conversions, others call them events.
   const analyticsLines: Line<AnalyticsDay>[] = [
-    { id: "visits", name: ga("visits"), of: (day) => day.visits, whole: true },
-    { id: "views", name: ga("views"), of: (day) => day.views, whole: true },
-    { id: "pages", name: ga("pages"), of: (day) => ratio(day.views, day.visits, 1), whole: false },
-    { id: "length", name: ga("length"), of: (day) => (day.visits > 0 ? Math.round(day.seconds / day.visits) : null), whole: true },
-    { id: "stayed", name: ga("stayed"), of: (day) => day.engaged, whole: true },
-    { id: "left", name: ga("left"), of: (day) => ratio(Math.max(0, day.visits - day.engaged), day.visits, 100), whole: false },
+    { id: "visits", name: ga("visits"), of: (day) => day.visits, whole: true, over: [partOf(0, "visits")] },
+    { id: "views", name: ga("views"), of: (day) => day.views, whole: true, over: [partOf(0, "views")] },
+    { id: "pages", name: ga("pages"), of: (day) => ratio(day.views, day.visits, 1), whole: false, over: [partOf(0, "views"), "0:visits"] },
+    { id: "length", name: ga("length"), of: (day) => (day.visits > 0 ? Math.round(day.seconds / day.visits) : null), whole: true, over: [partOf(0, "length"), "0:visits"] },
+    { id: "stayed", name: ga("stayed"), of: (day) => day.engaged, whole: true, over: [partOf(0, "engaged")] },
+    { id: "left", name: ga("left"), of: (day) => ratio(Math.max(0, day.visits - day.engaged), day.visits, 100), whole: false, over: [(parts) => Math.max(0, partOf(0, "visits")(parts) - partOf(0, "engaged")(parts)), "0:visits", 100] },
     ...(performance.shop
-      ? [{ id: "conversions", name: ga("conversions"), of: (day: AnalyticsDay) => day.conversions, whole: true }]
+      ? [{ id: "conversions", name: ga("conversions"), of: (day: AnalyticsDay) => day.conversions, whole: true, over: [partOf(0, "conversions")] as Line<AnalyticsDay>["over"] }]
       : [
-        { id: "conversions", name: ga("events"), of: (day: AnalyticsDay) => day.conversions, whole: true },
-        { id: "conversionsRate", name: ga("eventsRate"), of: (day: AnalyticsDay) => ratio(day.conversions, day.visits, 100), whole: false },
+        { id: "conversions", name: ga("events"), of: (day: AnalyticsDay) => day.conversions, whole: true, over: [partOf(0, "conversions")] as Line<AnalyticsDay>["over"] },
+        { id: "conversionsRate", name: ga("eventsRate"), of: (day: AnalyticsDay) => ratio(day.conversions, day.visits, 100), whole: false, over: [partOf(0, "conversions"), "0:visits", 100] as Line<AnalyticsDay>["over"] },
       ]),
   ];
   // Search Console's Performance chart (PerformanceDaysCard).
   const searchLines: Line<SearchDay>[] = [
-    { id: "clicks", name: t("clicks"), of: (day) => day.clicks, whole: true },
-    { id: "impressions", name: t("impressions"), of: (day) => day.impressions, whole: true },
-    { id: "ctr", name: t("ctr"), of: (day) => ratio(day.clicks, day.impressions, 100), whole: false },
-    { id: "position", name: t("position"), of: (day) => day.position, whole: false, lowerBetter: true },
+    { id: "clicks", name: t("clicks"), of: (day) => day.clicks, whole: true, over: [(parts) => parts.clicks ?? 0] },
+    { id: "impressions", name: t("impressions"), of: (day) => day.impressions, whole: true, over: [(parts) => parts.impressions ?? 0] },
+    { id: "ctr", name: t("ctr"), of: (day) => ratio(day.clicks, day.impressions, 100), whole: false, over: [(parts) => parts.clicks ?? 0, "impressions", 100] },
+    { id: "position", name: t("position"), of: (day) => day.position, whole: false, lowerBetter: true, over: [(parts) => parts.placed ?? 0, "impressions"] },
   ];
   const isAnalytics = from === "analytics";
   const lines = (isAnalytics ? analyticsLines : searchLines) as Line<AnalyticsDay | SearchDay>[];
   const line = lines.find((one) => one.id === shown[from]) ?? lines[0];
+  const updatesOf = useReportUpdates();
+  const [count, per, scale = 1] = line.over;
   const saved = (isAnalytics ? performance.analytics : performance.searchConsole) as (AnalyticsDay | SearchDay)[];
   const byDay = new Map(saved.map((day) => [day.day, day]));
   // The last 90 days to the part's own last day, each beside the same place in the 90 days before.
@@ -337,6 +352,10 @@ export function Performance() {
     <Part id="performance" title={t("title")} line={t("line")}>
       <ReportChartCard
         part="performance"
+        updates={updatesOf({ of: isAnalytics ? "analytics" : "site" }, [{
+          key: line.id, noun: inSentence(line.name), moves: line.lowerBetter ? "places" : per ? "rate" : "count",
+          count, ...(per ? { per: (parts: Record<string, number>) => parts[per] ?? 0, scale } : {}), say: line.whole ? (value) => formatNumber(Math.round(value)) : per && scale === 100 ? rateSaid : (value) => value.toFixed(1),
+        }])}
         title={t("chartTitle", { name: line.name })}
         hint={hint}
         enoughData={on && data.some((row) => row.now !== null)}

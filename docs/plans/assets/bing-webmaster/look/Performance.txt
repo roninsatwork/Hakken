@@ -10,7 +10,10 @@ figures
 chart-card
   section-bar: Clicks and impressions over time
   filter: Show
+  filter: Google updates
 chart-card
   section-bar: Bing's share of your search clicks, week by week
+  filter: Google updates
 chart-card
   section-bar: Clicks each week, Bing against Google
+  filter: Google updates

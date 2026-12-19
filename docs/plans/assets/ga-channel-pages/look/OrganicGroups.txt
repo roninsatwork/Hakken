@@ -12,6 +12,7 @@ figures
 chart-card
   section-bar: Organic Search a day, against the month before
   filter: Show
+  filter: Google updates
 chart-card
   section-bar: Where Organic Search lands, by page classification
 chart-card

@@ -10,7 +10,8 @@ figures
   figure: Hidden searches
 chart-card
   section-bar: Clicks each week
-filter: Show
+  filter: Show
+  filter: Google updates
 table-download
   download: Download all (CSV)
 table-controls

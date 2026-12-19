@@ -1,5 +1,6 @@
 "use client";
 
+import { analyticsLine, partOf, useAnalyticsUpdates } from "./analyticsUpdates";
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { FunctionReturnType } from "convex/server";
@@ -81,6 +82,7 @@ export function VisitsLineCard({ spans: words, host }: { spans: SpanWords; host:
   const answer = useQuery(api.googleAnalyticsVisitorReads.analyticsVisitorDays, status?.connection?.newestDay ? args : "skip");
   const points = answer?.points;
   const pointsBefore = answer?.pointsBefore;
+  const updatesOf = useAnalyticsUpdates();
   const comparing = against === "before" && Boolean(pointsBefore && pointsBefore.length > 0);
   // The eye reads each day's visits by its date, never a day's place in a list (visits-redo-plan-2026-11-03.md, step 2),
   // with the names it says weekends against weekdays in (pageOwnFindings.ts).
@@ -105,6 +107,7 @@ export function VisitsLineCard({ spans: words, host }: { spans: SpanWords; host:
       title={t(`line.title.${step}`)}
       hint={comparing ? t(`line.compareHint.${step}`, { span: words.now, before: words.before }) : t("line.hint", { span: words.now })}
       exportName="google-analytics-new-and-returning"
+      updates={updatesOf({ lines: { of: "visitors" }, drawn: (["new", "returning"] as const).map((key, at) => analyticsLine({ key, noun: t(`line.${key}`), count: partOf(at, "visits") })) })}
       csvDay="day"
       host={host}
       step={step}

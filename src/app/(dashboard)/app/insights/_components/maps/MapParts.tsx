@@ -84,13 +84,14 @@ export function MapsWebsitePicker() {
 /**
  * A Topical Maps chart: the kit's `ChartCard`, with the caption a downloaded chart carries, the website and the platform's
  * name. It reads the website from the map, never Visibility's site read (`SiteChartCard`), so the pages open whether
- * Visibility is on or off, as Topics' `TopicChartCard` does.
+ * Visibility is on or off, as Topics' `TopicChartCard` does. Its charts over time are a map's cover and places, checked
+ * once a month, and the months a plan still has to come.
  */
 export function MapChartCard({ title, hint, exportName, enoughData, controls, children }: { title: string; hint: ReactNode; exportName: string; enoughData: boolean; controls?: ReactNode; children: ReactNode }) {
   const { platformName } = useSystemSettings();
   const { model } = useMaps();
   const caption = [model?.host, platformName].filter(Boolean).join(" · ");
-  return <ChartCard title={title} hint={hint} exportName={exportName} caption={caption} enoughData={enoughData} controls={controls}>{children}</ChartCard>;
+  return <ChartCard title={title} hint={hint} exportName={exportName} caption={caption} enoughData={enoughData} controls={controls} updates="checks">{children}</ChartCard>;
 }
 
 /** A website with no map yet: being made, stopped, or waiting for its key topics. Under the page's title. */

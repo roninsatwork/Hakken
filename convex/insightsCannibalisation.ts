@@ -486,7 +486,7 @@ export const pairDays = tenantAction({
   },
 });
 
-async function pairTargetOf(ctx: TenantActionCtx, args: { siteId: Id<"companyWebsites">; period: CalendarPeriod; a: string; b: string }) {
+export async function pairTargetOf(ctx: TenantActionCtx, args: { siteId: Id<"companyWebsites">; period: CalendarPeriod; a: string; b: string }) {
   const companyId = getActiveCompanyId(ctx.user);
   if (!companyId) throw appError("NOT_FOUND", "That website is not one your company holds.");
   const found: { refused: string | null; host: string; newest: string | null; keywords: string[] } = await ctx.runQuery(internal.insightsCannibalisation.pairTarget, {

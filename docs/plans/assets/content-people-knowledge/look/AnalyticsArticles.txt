@@ -8,6 +8,7 @@ page-header: Articles
 chart-card
   section-bar: Views, reads and clicks, by day
   filter: Show
+  filter: Google updates
 table-download
   download: Download CSV
 table-controls

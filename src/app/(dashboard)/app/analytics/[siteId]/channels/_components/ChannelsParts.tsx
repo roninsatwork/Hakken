@@ -1,5 +1,6 @@
 "use client";
 
+import { analyticsLine, partOf, useAnalyticsUpdates } from "../../../_components/analyticsUpdates";
 import { useMemo } from "react";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
@@ -125,6 +126,7 @@ export function ChannelDaysCard({ channels }: { channels: Channels }) {
   const [step] = useStep();
   const eventName = useThingDone();
   const chart = useEachDay();
+  const updatesOf = useAnalyticsUpdates();
   const spanWords = useSpanWords(...spansOfList(channels.every));
   const every = useMemo(() => chart?.channels ?? [], [chart?.channels]);
   const events = useMemo(() => chart?.events ?? [], [chart?.events]);
@@ -151,6 +153,10 @@ export function ChannelDaysCard({ channels }: { channels: Channels }) {
     }] : []),
   ];
   const counting = tickedEvents.length === 0 ? "visits" : "times";
+  const updateLine = (at: number, name: string) => analyticsLine({
+    key: name, noun: name, count: tickedEvents.length === 0 ? partOf(at, "visits") : (parts) => tickedEvents.reduce((sum, _, event) => sum + partOf(at, `e${event}t`)(parts), 0),
+  });
+  const rest = ticked.length < every.length;
   const title = tickedEvents.length === 0 ? t(`title.visits.${step}`)
     : tickedEvents.length === 1 ? t(`title.event.${step}`, { event: eventName(tickedEvents[0]) })
       : t(`title.events.${step}`);
@@ -170,6 +176,10 @@ export function ChannelDaysCard({ channels }: { channels: Channels }) {
         coarse ? tc(`coarse.${step === "month" ? "week" : step}`) : null,
       ].filter(Boolean).join(" ")}
       exportName="google-analytics-channels-each-day"
+      updates={updatesOf({
+        lines: { of: "channels", lines: ticked, rest }, events: tickedEvents,
+        drawn: ticked.map((channel, at) => updateLine(at, channel)), also: rest ? [updateLine(ticked.length, tc("everythingElse"))] : [],
+      })}
       csvDay={t("csvDay")}
       host={status?.host ?? ""}
       step={step}

@@ -1,5 +1,7 @@
 "use client";
 
+import type { CardUpdates } from "@/src/ui/components/charts/ChartUpdates";
+import { analyticsLine, inSentence, partOf, useAnalyticsUpdates } from "./analyticsUpdates";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
@@ -173,7 +175,8 @@ type PageShow = (typeof PAGE_SHOWS)[number];
  * 2026, "we cannot lose any charts on the pages"). Each is worked out from the same days: a week or month is its
  * seconds over its visits, never an average of averages.
  */
-export function PageViewsChart({ days, host, exportName }: { days: readonly ChartDay[]; host: string; exportName: string }) {
+export function PageViewsChart({ page, days, host, exportName }: { /** The page's number, for its Google updates. */ page: string; days: readonly ChartDay[]; host: string; exportName: string }) {
+  const updatesOf = useAnalyticsUpdates();
   const t = useTranslations("googleAnalytics.chart");
   const tf = useTranslations("googleAnalytics.filters");
   const [step] = useStep();
@@ -200,6 +203,13 @@ export function PageViewsChart({ days, host, exportName }: { days: readonly Char
       from={null}
       to={null}
       step={step}
+      updates={updatesOf({
+        lines: { of: "pages", list: "page", lines: [[page]] },
+        drawn: [analyticsLine({
+          key: show, noun: inSentence(name), count: partOf(0, show === "views" ? "views" : show === "time" ? "seconds" : "conversions"),
+          ...(show === "views" ? {} : { per: partOf(0, "visits"), scale: show === "per100" ? 100 : 1, say: format }),
+        })],
+      })}
     >
       {data.length > 0 ? <SiteLineChart data={data} series={series} sharedScale formatValue={(value) => format(value)} formatScale={format} /> : <p className="py-10 text-center text-[12px] text-muted">{t("empty")}</p>}
     </SearchConsoleChartCard>
@@ -301,7 +311,9 @@ export const CHANNEL_LINE_COLOURS = [...CHANNEL_COLOURS, CHART_SERIES_ROSE, CHAR
  * Events' charts are drawn by it too (§18.2 boards 22 and 23): scrolls and
  * link clicks, or one event's times, a line each, under their own `title`.
  */
-export function ChannelsChart({ channels, rest, points, host, from, to, exportName, title, updateKey = true, marked = false }: {
+export function ChannelsChart({ channels, rest, points, host, from, to, exportName, title, updateKey = true, marked = false, updates }: {
+  /** Its Google updates, from the page that knows what its lines are. */
+  updates: CardUpdates;
   /** Whether the legend names Google's update mark: a channel's own page leaves it to the hover (ga-channel-pages-plan.md CH4). */
   updateKey?: boolean;
   /** A dot on each line's days with a conversion, bigger for more, named in the legend (Channels, CH9). */
@@ -356,6 +368,7 @@ export function ChannelsChart({ channels, rest, points, host, from, to, exportNa
       from={from}
       to={to}
       step={step}
+      updates={updates}
     >
       {data.length > 0
         ? <SiteLineChart data={data} series={series} sharedScale updateKey={updateKey} {...(dotted ? { markLabel: t(`converted.${step}`) } : {})} />

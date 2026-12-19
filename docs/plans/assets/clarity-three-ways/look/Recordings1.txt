@@ -4,6 +4,7 @@
 page-header: Recordings
 chart-card
   section-bar: Recordings each day
+  filter: Google updates
 table-download
   download: Download CSV
 table-controls

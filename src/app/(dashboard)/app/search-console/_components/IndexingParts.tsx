@@ -1,5 +1,8 @@
 "use client";
 
+import { countLine, daysHere, together } from "@/src/ui/components/charts/ChartUpdates";
+import { shiftDay } from "../../sites/_components/siteRange";
+import { useConsoleLines } from "./consoleUpdates";
 import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -217,12 +220,20 @@ export function IndexingDaysCard({ rows, days, host, checks }: {
       Object.fromEntries((byDay.get(day)?.reasons ?? []).map((reason) => [keyOf.get(reason.reason) ?? reason.reason, reason.pages])),
     ));
   }, [days, newest, keyOf]);
+  const tu = useTranslations("sites.googleUpdates");
+  const updateLines = series.map((entry) => countLine(entry.key, series.length === 1 ? tu("nouns.pages") : entry.name, (value) => formatNumber(Math.round(value)), { aDay: true }));
   const newestLabel = newest ? formatShortDay(newest) : null;
   return (
     <BarsCard
       title={t("title")}
       hint={days.length > 0 ? t(checks && checks.checked < checks.known ? "hintChecking" : "hint", { day: longDay(days[0].day) }) : t("hintNone")}
       exportName={`${host}-indexing-each-day`}
+      updates={days.length === 0 ? undefined : {
+        source: daysHere(days, (one) => one.day, (one) => Object.fromEntries(one.reasons.map((reason) => [keyOf.get(reason.reason) ?? reason.reason, reason.pages])), { gaps: "missing" }),
+        // The same page is counted on every day it isn't indexed, so each is an average a day.
+        lines: updateLines,
+        ...(updateLines.length > 1 ? { together: together(updateLines, tu("together")) } : {}),
+      }}
       csvHeading={t("day")}
       host={host}
       waiting={null}
@@ -374,11 +385,25 @@ export function ShownEachDayCard({ days, from, count, host, loading }: { days: R
   const [show, setShow] = useState<"shown" | "clicks">("shown");
   const name = show === "shown" ? t("showImpressions") : t("showClicks");
   const hint = t("hint", { count });
+  const updateLine = useConsoleLines();
+  // Every day of these pages' figures is here, so the change is added up from them.
+  const byDay = new Map(days.map((one) => [one.day, one]));
+  const over = (span: { from: string; to: string }) => {
+    const sum = { clicks: 0, impressions: 0 };
+    for (let day = span.from; day <= span.to; day = shiftDay(day, 1)) {
+      const one = byDay.get(day);
+      if (!one) return null;
+      sum.clicks += one.clicks;
+      sum.impressions += one.impressions;
+    }
+    return sum;
+  };
   return (
     <DaysChart
       title={show === "shown" ? t("impressions") : t("clicks")}
       hint={from ? `${hint} ${t("from", { day: longDay(from) })}` : hint}
       exportName={`${host}-indexing-days`}
+      updates={{ source: { sum: over, newest: days.at(-1)?.day ?? null }, lines: [updateLine(show === "shown" ? "impressions" : "clicks")] }}
       csvDay={t("day")}
       host={host}
       step="day"

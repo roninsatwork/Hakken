@@ -11,6 +11,8 @@ export const stepChainValidator = v.union(
   v.literal("GA_RUN"),
   v.literal("GA_FILL_DAYS"),
   v.literal("GA_FILL_PAGES"),
+  // The Google updates from before a website's days were held, two a night (google-update-lengths-plan-2026-12-19.md).
+  v.literal("GA_FILL_UPDATES"),
   v.literal("SC_RUN"),
   v.literal("SC_FILL"),
   v.literal("SC_SETTLE"),

@@ -97,7 +97,7 @@ describe("where a marker goes along the axis", () => {
 describe("which charts run over dates", () => {
   it("is every chart whose every row carries its day, to the newest day its last row covers", () => {
     const rows = [datedRow({ day: "2025-03-01", lastDay: "2025-03-31" }, { a: 1 }), datedRow({ day: "2025-04-01", lastDay: "2025-04-12" }, { a: 2 })];
-    expect(chartDates(rows)).toEqual({ days: ["2025-03-01", "2025-04-01"], from: "2025-03-01", to: "2025-04-12" });
+    expect(chartDates(rows)).toEqual({ days: ["2025-03-01", "2025-04-01"], lasts: ["2025-03-31", "2025-04-12"], from: "2025-03-01", to: "2025-04-12" });
   });
 
   it("is never a chart of named things", () => {

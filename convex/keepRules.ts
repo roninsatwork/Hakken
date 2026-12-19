@@ -354,6 +354,8 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   googleAnalyticsDays: cleared("92 days, the day totals 183: a channel day then goes into its week (ga-stored-figures-plan.md SF2)", "googleAnalyticsHistory/rollHistory"),
   googleAnalyticsPageSeries: thinned("each page a day for 90 days, a week to 12 months, a month to two years, reshaped as each day is written; a page with nothing in two years cleared", "googleAnalyticsPageSeries/dropOldPageSeries"),
   googleAnalyticsHistory: thinned("weeks to 12 months, then each into its month; months to two years, then cleared", "googleAnalyticsHistory/rollHistory"),
+  // What each list added up to while a finished Google update ran (google-update-lengths-plan-2026-12-19.md).
+  googleAnalyticsUpdateSpans: cleared("2 years", "googleAnalyticsUpdateSpans/saveStep"),
   googleAnalyticsPeriodSlots: LATEST,
   googleAnalyticsPeriods: LATEST,
   googleAnalyticsLive: cleared("at the next collection; an event's funnel after 40 days", "googleAnalyticsCollect/dropLive"),
@@ -382,9 +384,12 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   // The charts' days, weeks and months, rebuilt after each collection: a day kept 90 days, as its lines are since
   // 16 December 2026; a week or month as far back as the charts reach (52 weeks unless Limits says fewer).
   searchConsoleWeeks: thinned("days 90 days, weeks and months as far back as the charts reach, cleared as each collection's charts are written", "searchConsolePeriods/writeWeeks"),
+  // What those charts added up to while each finished Google update ran: two small rows an update.
+  searchConsoleUpdateSpans: cleared("2 years", "searchConsoleUpdateChanges/saveChartSpans"),
   searchConsoleSeenDays: LATEST,
   // Each page's clicks a week, for the SEO Report's 13 weeks (7 December 2026): 26 weeks kept.
   searchConsolePageWeeks: cleared("183 days, 26 weeks", "searchConsoleReportWeeks/keepPageWeeks"),
+  searchConsoleUpdatePages: cleared("2 years", "searchConsoleUpdatePages/writePageSpan"),
   searchConsolePageMonths: cleared("16 months", "searchConsolePageMonths/keepPageMonths"),
   searchConsoleRuns: forever("each collection, the run log"),
 
@@ -451,7 +456,7 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   //    its figures — a day kept 180 days (its sources and browsers 90), a month 13 months, the ready-made periods redone each morning —
   //    and the recordings picked each morning, kept 30 days as Clarity keeps them ──
   clarityConnections: RECORD,
-  clarityFigures: thinned("days kept 180 days (sources and browsers 90), months of each kind 13 months, the seven calendar periods and what each is set against redone each morning", "clarity/tidyFigures"),
+  clarityFigures: thinned("days kept 180 days (sources and browsers 90), months of each kind 13 months, the seven calendar periods and what each is set against redone each morning, and each finished Google update's two totals 2 years", "clarity/tidyFigures"),
   clarityRecordings: thinned("kept 30 days, as Clarity keeps its recordings", "clarity/tidyFigures"),
   insightExperiments: RECORD,
   insightTally: RECORD,

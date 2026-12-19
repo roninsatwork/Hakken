@@ -115,7 +115,7 @@ export default function ClarityPageScreen() {
         />
       </ChartCard>
 
-      <ClarityScrollDaysChart byDay={data.byDay} host={status?.host ?? ""} when={span} />
+      <ClarityScrollDaysChart byDay={data.byDay} host={status?.host ?? ""} when={span} about={{ siteId: args.siteId, page: path, ...(args.device ? { device: args.device } : {}) }} />
     </>
   );
 }

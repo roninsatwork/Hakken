@@ -1,5 +1,7 @@
 "use client";
 
+import { inSentence } from "@/src/lib/inSentence";
+import { reportCount, useReportUpdates } from "./reportUpdates";
 import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
@@ -70,6 +72,7 @@ export function PagesUpAndDown() {
   const tt = useTranslations("insights.reports.table");
   const { body, spans, host } = useReport();
   const off = useNotConnectedWords();
+  const updatesOf = useReportUpdates();
   const [show, setShow] = useState<"up" | "down">("up");
   const moved = body.pagesMoved;
   const scTo = body.dates.searchConsoleTo ?? body.dates.to;
@@ -104,6 +107,7 @@ export function PagesUpAndDown() {
           </FigureRow>
           <ReportChartCard
             part="pages-up-and-down"
+            updates={updatesOf({ of: "searchPages", lines: lines.map((line) => line.page) }, lines.map((line, at) => reportCount(`l${at}`, shortAddress(line.page, host), `${at}:clicks`)))}
             title={t("chartTitle")}
             hint={t("chartHint")}
             enoughData={weeksHeld(moved.lines)}
@@ -133,6 +137,7 @@ export function KeywordsWonAndLost() {
   const tt = useTranslations("insights.reports.table");
   const { body, spans } = useReport();
   const off = useNotConnectedWords();
+  const updatesOf = useReportUpdates();
   const moved = body.keywordsMoved;
   const spec: ListSpec<RowOf<"keywords">> = {
     table: "keywords-won-and-lost", noun: "keywords", title: t("tableTitle"), search: t("search"),
@@ -161,7 +166,10 @@ export function KeywordsWonAndLost() {
             <Figure label={t("won")} value={formatNumber(moved.won)} href="#keywords-won-and-lost-details" />
             <Figure label={t("lost")} value={formatNumber(moved.lost)} href="#keywords-won-and-lost-details" />
           </FigureRow>
-          <ReportChartCard part="keywords-won-and-lost" title={t("chartTitle")} hint={t("chartHint")} enoughData={moved.steps.length > 0}>
+          <ReportChartCard
+            part="keywords-won-and-lost"
+            updates={updatesOf({ of: "newLost" }, [reportCount("won", t("wonSeries"), "gained"), reportCount("lost", t("lostSeries"), "lost")], { apart: true })}
+            title={t("chartTitle")} hint={t("chartHint")} enoughData={moved.steps.length > 0}>
             <SiteGainLossChart
               keyless
               netLabel={t("net")}
@@ -210,6 +218,8 @@ export function QuickWins() {
           </FigureRow>
           <ReportChartCard
             part="quick-wins"
+            // Different keywords by each week's average position: a day's can't be added up to a week's.
+            updates={{ source: "noDays", lines: [] }}
             title={t("chartTitle")}
             hint={t("chartHint")}
             enoughData={wins.weeks.some((week) => week.near !== null || week.top3 !== null)}
@@ -236,6 +246,7 @@ export function Leads() {
   const tt = useTranslations("insights.reports.table");
   const { body, spans } = useReport();
   const off = useNotConnectedWords();
+  const updatesOf = useReportUpdates();
   const leads = body.leads;
   const keys = leads.channels.map((_, at) => `c${at}`);
   const [ticked, setTicked] = useState<string[]>(keys);
@@ -273,6 +284,7 @@ export function Leads() {
           </FigureRow>
           <ReportChartCard
             part="leads"
+            updates={updatesOf({ of: "channels", lines: series.map((line) => line.name) }, series.map((line, at) => reportCount(line.key, series.length === 1 ? inSentence(t("conversions")) : line.name, `${at}:conversions`)))}
             title={t("chartTitle")}
             hint={t("chartHint")}
             enoughData={leads.channels.length > 0}
@@ -505,6 +517,8 @@ export function TrackedPages() {
   const series = tracked.lines
     .map((line, at) => ({ key: `t${at}`, name: shortAddress(line.page, host), colour: SITE_SERIES_COLOURS[at % SITE_SERIES_COLOURS.length] }))
     .filter((line) => ticked.includes(line.key));
+  const updatesOf = useReportUpdates();
+  const drawnLines = tracked.lines.filter((_, at) => ticked.includes(`t${at}`));
   const title = measure === "clicks" ? t("chartTitle") : measure === "visits" ? t("chartTitleVisits") : t("chartTitleConversions");
   const hint = measure === "clicks" ? t("chartHint") : measure === "visits" ? t("chartHintVisits") : t("chartHintConversions");
   const emptyText = isAnalytics ? (body.connected.analytics ? t("analyticsNotKept") : off.analytics) : tracked.lines.length > 0 ? tt("weeksNotKept") : undefined;
@@ -529,6 +543,7 @@ export function TrackedPages() {
           </FigureRow>
           <ReportChartCard
             part="tracked-pages"
+            updates={updatesOf({ of: isAnalytics ? "landingPages" : "searchPages", lines: drawnLines.map((line) => line.page) }, drawnLines.map((line, at) => reportCount(line.page, drawnLines.length === 1 ? inSentence(measure === "clicks" ? t("clicks") : t(measure)) : shortAddress(line.page, host), `${at}:${measure}`)))}
             title={title}
             hint={hint}
             enoughData={held}

@@ -13,6 +13,7 @@ figures
 chart-card
   section-bar: Views, reads and clicks, by day
   filter: Show
+  filter: Google updates
 notice (info)
 chart-card
   section-bar: The top five

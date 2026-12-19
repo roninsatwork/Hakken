@@ -5,8 +5,9 @@ page-header: Pages
   dates-menu: Dates
 chart-card
   section-bar: Clicks and visits each day
-filter: Show
-filter: Compare with
+  filter: Show
+  filter: Compare with
+  filter: Google updates
 section-bar: Pages
 table-controls
   search: Search pages…

@@ -1,5 +1,6 @@
 "use client";
 
+import type { CardUpdates } from "@/src/ui/components/charts/ChartUpdates";
 import type { ReactNode } from "react";
 import { ChartCard } from "./ChartCard";
 import { SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
@@ -26,7 +27,7 @@ export type ConversionsOverTimePoint = { day: string; lastDay?: string; visits: 
 const figureOf = (show: ConversionsOverTimeShow, visits: number, did: number): number | null =>
   did <= 0 ? null : show === "rate" ? (100 * did) / visits : visits / did;
 
-export function ConversionsOverTimeChart({ title, hint, controls, points, before, show, step, words, exportName, caption, emptyText }: {
+export function ConversionsOverTimeChart({ title, hint, controls, points, before, show, step, words, exportName, caption, emptyText, updates }: {
   title: string;
   /** The line under the title: what the chart counts, in plain words (the Conversions canvas, 2026-10-30). */
   hint?: ReactNode;
@@ -48,6 +49,8 @@ export function ConversionsOverTimeChart({ title, hint, controls, points, before
   exportName: string;
   caption?: string;
   emptyText?: string;
+  /** Its Google updates (`ChartCard`). */
+  updates?: CardUpdates;
 }) {
   type Bucket = { first: string; last: string; visits: number; did: number; visitsBefore: number; didBefore: number };
   const buckets = new Map<string, Bucket>();
@@ -103,7 +106,7 @@ export function ConversionsOverTimeChart({ title, hint, controls, points, before
   ].join("\n");
   const drawn = data.some((row) => row.now !== null || row.before !== null);
   return (
-    <ChartCard title={title} hint={hint} controls={controls} exportName={exportName} csv={csv} caption={caption} enoughData={data.length > 0} emptyText={emptyText}>
+    <ChartCard title={title} hint={hint} controls={controls} exportName={exportName} csv={csv} caption={caption} enoughData={data.length > 0} emptyText={emptyText} updates={updates}>
       <div data-part="conversions-over-time">
         {drawn
           ? <SiteLineChart data={data} series={series} sharedScale formatValue={formatValue} readout={readout} keepEmptyRows breakGaps formatScale={(value) => (show === "rate" ? `${value}%` : String(value))} />

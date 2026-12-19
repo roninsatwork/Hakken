@@ -10,6 +10,7 @@ figures
 chart-card
   section-bar: Clicks and impressions each week
   filter: Show
+  filter: Google updates
 table-download
   download: Download CSV
 table-controls

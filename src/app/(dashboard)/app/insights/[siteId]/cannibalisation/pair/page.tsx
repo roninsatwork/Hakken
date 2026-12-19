@@ -38,7 +38,7 @@ import { WhichPageChart } from "../../../_components/cannibalisation/WhichPageCh
 import { PagePart } from "../../../_components/pages/PageParts";
 import { useListLinks, usePartHref } from "../../../_components/pages/pagesHrefs";
 import { scrolledWords, useInsightsHost, useSpanWords } from "../../../_components/pages/PagesWords";
-import { useActionRead } from "../../../_components/pages/useActionRead";
+import { useActionRead } from "@/src/hooks/useActionRead";
 import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
@@ -152,6 +152,7 @@ export default function CannibalisationPairPage() {
       </FigureRow>
       <PagePart name={t("parts.google")} id="google">
         <WhichPageChart
+          ask={{ siteId: id, period, a, b, ...(ticks.keys.length > 0 ? { keywords: [...ticks.keys] } : {}) }}
           title={t("chart.title")}
           lead={ticks.keys.length > 0 ? t("chart.leadTicked", { count: ticks.keys.length }) : t("chart.leadEvery")}
           read={ticks.keys.length > 0 ? tickedDays : everyDay}

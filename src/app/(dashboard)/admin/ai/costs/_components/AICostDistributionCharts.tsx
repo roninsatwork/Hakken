@@ -1,4 +1,6 @@
 import { motion } from "framer-motion";
+import { DatedChart } from "@/src/ui/components/charts/DatedChart";
+import { countLine, datedHere, together } from "@/src/ui/components/charts/ChartUpdates";
 import { useTranslations } from "next-intl";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { BarChart3, Network, PieChart as PieChartIcon } from "lucide-react";
@@ -68,6 +70,8 @@ export function AICostDistributionCharts({ modelDistribution, providerDistributi
   // either pie — the hover names the slice (Anthony, 2026-10-29).
   const modelChartData = modelDistribution ? foldSmallSlices(modelDistribution, MODEL_COLORS.length, (count) => t("other", { count })) : [];
 
+  const tu = useTranslations("sites.googleUpdates");
+  const tokenLines = [countLine("inputTokens", t("inputSeries"), formatTokenAxisTick), countLine("outputTokens", t("outputSeries"), formatTokenAxisTick)];
   return (
     <div className="flex flex-col gap-6 mt-2">
       {/* Every chart full width, one under the other (AGENTS.md, "No half-width charts"). They stood three abreast. */}
@@ -171,33 +175,38 @@ export function AICostDistributionCharts({ modelDistribution, providerDistributi
             className="flex flex-col gap-[22px] w-full"
           >
             <SectionBar number={4} icon={<BarChart3 />} title={t("tokenTitle")} description={t("tokenSub")} />
-            <div className="h-[260px] min-h-[260px] w-full flex items-center justify-center">
+            <div className="min-h-[260px] w-full flex items-center justify-center">
               {!timeline || timeline.length === 0 ? (
                 <div className="text-center text-[13px] text-secondary">
                   {t("noData")}
                 </div>
               ) : (
-                <ChartReveal replay={revealKey(timeline, "date")} motion="rise">
-                  <ResponsiveContainer width="100%" height={260} debounce={50}>
-                    <BarChart data={timeline}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ffffff10" />
-                      <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#888" }} dy={10} hide />
-                      <YAxis
-                        axisLine={false}
-                        tickLine={false}
-                        tick={{ fontSize: 11, fill: "#888" }}
-                        tickFormatter={formatTokenAxisTick}
-                        width={40}
-                      />
-                      <Tooltip
-                        cursor={CHART_CURSOR}
-                        content={<ChartTooltip formatValue={(value) => formatTokenAxisTick(value)} />}
-                      />
-                      <Bar isAnimationActive={false} dataKey="inputTokens" name={t("inputSeries")} stackId="a" fill={CHART_SERIES_EMERALD} />
-                      <Bar isAnimationActive={false} dataKey="outputTokens" name={t("outputSeries")} stackId="a" fill={CHART_SERIES_BLUE} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </ChartReveal>
+                <DatedChart name="ai-tokens" xKey="date" rows={timeline} updates={{ source: datedHere(timeline, ({ inputTokens, outputTokens }) => ({ inputTokens: inputTokens ?? 0, outputTokens: outputTokens ?? 0 })), lines: tokenLines, together: together(tokenLines, tu("together")) }}>
+                  {({ top, axis, lengths }) => (
+                    <ChartReveal replay={revealKey(timeline, "date")} motion="rise">
+                      <ResponsiveContainer width="100%" height={260} debounce={50}>
+                        <BarChart data={timeline} margin={{ top: top(5), right: 5, bottom: 5, left: 5 }}>
+                          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#ffffff10" />
+                          <XAxis {...axis} dataKey="date" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#888" }} dy={10} hide />
+                          <YAxis
+                            axisLine={false}
+                            tickLine={false}
+                            tick={{ fontSize: 11, fill: "#888" }}
+                            tickFormatter={formatTokenAxisTick}
+                            width={40}
+                          />
+                          <Tooltip
+                            cursor={CHART_CURSOR}
+                            content={<ChartTooltip formatValue={(value) => formatTokenAxisTick(value)} />}
+                          />
+                          <Bar isAnimationActive={false} dataKey="inputTokens" name={t("inputSeries")} stackId="a" fill={CHART_SERIES_EMERALD} />
+                          <Bar isAnimationActive={false} dataKey="outputTokens" name={t("outputSeries")} stackId="a" fill={CHART_SERIES_BLUE} />
+                          {lengths}
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </ChartReveal>
+                  )}
+                </DatedChart>
               )}
             </div>
           </motion.section>

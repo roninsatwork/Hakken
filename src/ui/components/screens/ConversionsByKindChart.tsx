@@ -1,5 +1,6 @@
 "use client";
 
+import type { CardUpdates } from "@/src/ui/components/charts/ChartUpdates";
 import type { ReactNode } from "react";
 import { ChartCard } from "./ChartCard";
 import { useSeriesTicks, type SeriesTicksWords } from "./SeriesTicks";
@@ -28,7 +29,7 @@ export const KIND_LINE_COLOURS = [CHART_SERIES_ORANGE, ...CHART_SERIES_PALETTE.f
 
 const pct = (share: number) => `${(100 * share).toFixed(1)}%`;
 
-export function ConversionsByKindChart({ title, hint, controls, pick, columns, points, count, step, words, exportName, csv, caption, emptyText }: {
+export function ConversionsByKindChart({ title, hint, controls, pick, columns, points, count, step, words, exportName, csv, caption, emptyText, updatesFor }: {
   title: string;
   /** The line under the title: what the lines count, in plain words (the Conversions canvas, 2026-10-30). */
   hint?: ReactNode;
@@ -49,6 +50,8 @@ export function ConversionsByKindChart({ title, hint, controls, pick, columns, p
   csv?: () => string;
   caption?: string;
   emptyText?: string;
+  /** Its Google updates, for the lines ticked (`ChartCard`). */
+  updatesFor?: (shown: readonly string[]) => CardUpdates;
 }) {
   const { shown, menu, nothing } = useSeriesTicks(columns, { words: pick });
   // Each step's figures: the points inside it added up, a column at a time.
@@ -120,6 +123,7 @@ export function ConversionsByKindChart({ title, hint, controls, pick, columns, p
       caption={caption}
       enoughData={data.length > 0 && columns.length > 0}
       emptyText={emptyText}
+      updates={updatesFor?.(shown.map((column) => column.key))}
     >
       <div data-part="conversions-by-kind">
         {nothing ?? <SiteLineChart data={data} series={series} sharedScale formatValue={formatValue} formatScale={(value) => (count === "rate" ? `${value}%` : String(value))} readout={readout} keepEmptyRows breakGaps />}

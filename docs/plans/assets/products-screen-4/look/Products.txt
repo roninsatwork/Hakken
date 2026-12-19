@@ -9,11 +9,11 @@ figures
   figure: Not bought
 chart-card
   section-bar: Bought or left behind
-filter: Steps
-filter: The sale
+  filter: Steps
+  filter: The sale
 chart-card
   section-bar: Products most often left in baskets
-filter: Show
+  filter: Show
 table-download
   download: Download CSV
 table-controls

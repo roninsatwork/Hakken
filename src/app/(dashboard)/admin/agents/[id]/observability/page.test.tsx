@@ -28,6 +28,8 @@ const pushMock = vi.fn();
 vi.mock("next/navigation", () => ({
   useParams: () => ({ id: "agent_1" }),
   useRouter: () => ({ push: pushMock }),
+  usePathname: () => "/admin/agents/agent_1/observability",
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 const DAY_MS = 24 * 60 * 60 * 1000;

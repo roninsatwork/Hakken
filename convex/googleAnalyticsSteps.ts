@@ -5,6 +5,7 @@ import { internalAction } from "./_generated/server";
 import { collectSiteStepArgs, collectSiteStepHandler } from "./googleAnalyticsAgentRun";
 import { fillArgs, fillHistoryArgs, fillHistoryStep, fillOutcomeValidator, type FillOutcome } from "./googleAnalyticsHistory";
 import { fillPageHistoryStep } from "./googleAnalyticsPageSeries";
+import { fillUpdatesStep, updateFillArgs } from "./googleAnalyticsUpdateFill";
 
 /**
  * Google Analytics' steps that hold Google's answers, in Convex's Node
@@ -42,4 +43,11 @@ export const fillPageHistory = internalAction({
   args: pageFillArgs,
   returns: fillOutcomeValidator,
   handler: async (ctx, args): Promise<FillOutcome> => await fillPageHistoryStep(ctx, args),
+});
+
+/** A step of the past Google updates' fill (`fillUpdatesStep`). */
+export const fillUpdates = internalAction({
+  args: { ...fillArgs, ...updateFillArgs },
+  returns: fillOutcomeValidator,
+  handler: async (ctx, args): Promise<FillOutcome> => await fillUpdatesStep(ctx, args),
 });

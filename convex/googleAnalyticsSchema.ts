@@ -507,6 +507,11 @@ export const googleAnalyticsTables = {
      */
     trackedDays: v.optional(v.array(v.object({ page: v.string(), from: v.string(), at: v.number() }))),
     /**
+     * The spans whose every page is saved in `googleAnalyticsUpdateSpans`, "2026-11-10_2026-11-24": a page with no row there
+     * had no visits, rather than not being held (google-update-lengths-plan-2026-12-19.md).
+     */
+    pageSpansSaved: v.optional(v.array(v.string())),
+    /**
      * Each other home country's days, and its history and pages filled, as the
      * main country's fields above (ga-stored-figures-plan.md SF7): its records
      * are kept beside the main one's, their device `mobile|fra` (`dayDevice`).
@@ -637,6 +642,26 @@ export const googleAnalyticsTables = {
     .index("by_hold_device_grain_start", ["companyWebsiteId", "list", "device", "grain", "start", "part"])
     // The oldest weeks or months, as they roll on and go.
     .index("by_hold_grain_start", ["companyWebsiteId", "grain", "start", "device", "part"]),
+
+  /**
+   * What each list added up to while a finished Google update ran, and on the days it's set against
+   * (google-update-lengths-plan-2026-12-19.md): saved before those days go (`googleAnalyticsUpdateSpans.saveUpdateSpans`),
+   * kept two years. Every device and each for the day lists; a page's for every device together.
+   */
+  googleAnalyticsUpdateSpans: defineTable({
+    companyWebsiteId: v.id("companyWebsites"),
+    list: v.union(dayFactListValidator, pageSeriesListValidator),
+    device: v.string(),
+    /** The days added up, "2026-11-10_2026-11-24", and the last of them, for clearing. */
+    span: v.string(),
+    to: v.string(),
+    /** A day list's part, "0000"; a page list's first key, its pages in order, so one page is found without reading the rest. */
+    firstKey: v.string(),
+    ...analyticsPackedRows,
+  })
+    .index("by_hold_list_device_span", ["companyWebsiteId", "list", "device", "span", "firstKey"])
+    .index("by_hold_span", ["companyWebsiteId", "span"])
+    .index("by_hold_to", ["companyWebsiteId", "to"]),
 
   /**
    * One page over time (ga-stored-figures-plan.md SF5): as a landing page

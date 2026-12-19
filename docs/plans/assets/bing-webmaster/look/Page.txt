@@ -11,6 +11,7 @@ figures
   figure: Position
 chart-card
   section-bar: Clicks each week on Bing
+  filter: Google updates
 section-bar: Keywords Bing showed it for
   table-download
     download: Download CSV

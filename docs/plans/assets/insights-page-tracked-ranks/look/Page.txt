@@ -13,9 +13,11 @@ figures
 chart-card
   section-bar: Clicks each month
   filter: Show
+  filter: Google updates
 chart-card
   section-bar: Clicks and visits each day
-filter: Show
+  filter: Show
+  filter: Google updates
 section-label
 chart-card
   section-bar: Visitors each day

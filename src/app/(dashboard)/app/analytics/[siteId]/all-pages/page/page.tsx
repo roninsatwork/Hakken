@@ -132,7 +132,7 @@ function PageBody({ status }: { status: AnalyticsStatus }) {
       {answer && !answer.row ? <Notice>{t("noViews", { period: tf(`during.${periodWord(period)}`) })}</Notice> : null}
       {answer ? <PageBoxes answer={answer} page={page} /> : null}
 
-      <PageViewsChart days={answer && !answer.live ? answer.points : []} host={status.host} exportName="google-analytics-page" />
+      <PageViewsChart page={page} days={answer && !answer.live ? answer.points : []} host={status.host} exportName="google-analytics-page" />
       {answer ? <ConversionExplorerCard page={page} opening="visits" /> : null}
       {answer ? <PageVisitorsCard story={answer.story} before={answer.before} /> : null}
       {answer ? <PageStoryCharts story={answer.story} host={status.host} /> : null}

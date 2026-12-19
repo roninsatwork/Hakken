@@ -1,5 +1,6 @@
 "use client";
 
+import { analyticsLine, inSentence, partOf, useAnalyticsUpdates } from "../../../_components/analyticsUpdates";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -107,6 +108,7 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
   // Opened on what it was about, when Google records that for the event; else, and when switched, its pages.
   const [chosen, setChosen] = useSiteParam<"about" | "pages">("show", "about", ["about", "pages"]);
   const showing: Showing = detail && chosen === "about" ? detail : "pages";
+  const updatesOf = useAnalyticsUpdates();
   const [search, setSearch, term] = useSiteSearch();
   const currency = status.connection?.currency ?? null;
   const note = useEventNoteFor(status, event);
@@ -167,6 +169,7 @@ function EventBody({ status }: { status: AnalyticsStatus }) {
         from={null}
         to={null}
         exportName={`google-analytics-event-${event}`}
+        updates={updatesOf({ lines: { of: "event", eventName: event }, drawn: [analyticsLine({ key: "times", noun: inSentence(t("times")), count: partOf(0, "times") })] })}
         title={{ ...t.raw("chartTitle") as { day: string; week: string; month: string }, hint: t("chartHint", { period: periodName }) }}
       />
       <TopBars

@@ -1,5 +1,7 @@
 "use client";
 
+import { together, type ChartUpdates } from "@/src/ui/components/charts/ChartUpdates";
+import { useConsoleLines, useConsoleUpdates } from "./consoleUpdates";
 import { useMemo } from "react";
 import { useQuery } from "convex/react";
 import { useLocale, useTranslations } from "next-intl";
@@ -111,7 +113,9 @@ const AGAINST = ["before", "none"] as const;
  * ticked in the table. Keywords also lays the whole website beside them, dashed (`website`), as All pages does; Pages
  * lays each page's span before under it in its own colour, dashed (`compare`), as Performance lays the website's.
  */
-export function TickedDaysCard({ words, ticked, host, heldFrom, retry, exportName, nameOf = (key) => key, website, compare = false }: {
+export function TickedDaysCard({ dimension, words, ticked, host, heldFrom, retry, exportName, nameOf = (key) => key, website, compare = false }: {
+  /** What its rows are, as Google names them. */
+  dimension: "query" | "page" | "country";
   /** The page's words for its chart: `searchConsole.keywords.chart`, `searchConsole.pages.chart` or `searchConsole.places.chart`. */
   words: "searchConsole.keywords.chart" | "searchConsole.pages.chart" | "searchConsole.places.chart";
   ticked: readonly TickedRow[];
@@ -127,6 +131,9 @@ export function TickedDaysCard({ words, ticked, host, heldFrom, retry, exportNam
   compare?: boolean;
 }) {
   const t = useTranslations(words);
+  const sourceOf = useConsoleUpdates();
+  const updateLine = useConsoleLines();
+  const tu = useTranslations("sites.googleUpdates");
   const tk = useTranslations("searchConsole.keywords.chart");
   const tp = useTranslations("searchConsole.performance.days");
   const tc = useTranslations("searchConsole.chart");
@@ -153,6 +160,11 @@ export function TickedDaysCard({ words, ticked, host, heldFrom, retry, exportNam
     })) : []),
     ...(website && whole === "on" ? [{ key: "website", name: tk("website"), colour: CHART_SERIES_SLATE, dashed: true, ...lineOf(everyDay(website.days, first, to), shown) }] : []),
   ];
+  // The rows drawn, each its own line and all of them together; the whole website's alone where it's the only line.
+  const updateLines = drawn.map(({ row }, at) => updateLine(shown, { row: at, ...(drawn.length > 1 ? { name: nameOf(row.key) } : {}) }));
+  const updates: ChartUpdates = drawn.length === 0
+    ? { source: sourceOf(), lines: [updateLine(shown)] }
+    : { source: sourceOf({ dimension, rows: drawn.map(({ row }) => row.key) }), lines: updateLines, ...(drawn.length > 1 ? { together: together(updateLines, tu("together")) } : {}) };
   const waitingFor = ticked.filter((row) => row.days === null).length;
   const failed = ticked.filter((row) => row.failed).map((row) => nameOf(row.key));
   const hint = [
@@ -168,6 +180,7 @@ export function TickedDaysCard({ words, ticked, host, heldFrom, retry, exportNam
         title={tp("title", { name: names[shown], step: range.step })}
         hint={hint}
         exportName={exportName}
+        updates={updates}
         csvDay={tc("day")}
         host={host}
         step={range.step}

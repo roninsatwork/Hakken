@@ -1,5 +1,6 @@
 "use client";
 
+import { countLine, daysHere } from "@/src/ui/components/charts/ChartUpdates";
 import dynamic from "next/dynamic";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "convex/react";
@@ -25,6 +26,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { CHART_CURSOR, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
 import { ChartReveal, revealKey } from "@/src/ui/components/screens/ChartReveal";
 
+const DatedChart = dynamic(() => import("@/src/ui/components/charts/DatedChart").then((module) => module.DatedChart));
 const Bar = dynamic(() => import("recharts").then((module) => module.Bar));
 const BarChart = dynamic(() => import("recharts").then((module) => module.BarChart));
 const CartesianGrid = dynamic(() => import("recharts").then((module) => module.CartesianGrid));
@@ -178,6 +180,7 @@ function QuestionsTooltip({ active, payload, label }: {
  * to ask: who is using this, how often, and who has stopped.
  */
 export default function CompanyDashboardPage() {
+  const tu = useTranslations("sites.googleUpdates.nouns");
   const t = useTranslations("admin.companyDetails.dashboard");
   const locale = useLocale();
   const formatDayTick = (day: string) => formatDay(day, locale);
@@ -246,46 +249,55 @@ export default function CompanyDashboardPage() {
               and a percentage of an unresolved height renders nothing on first
               paint. `quality-drift` guards this across every dashboard. */}
           <div className="w-full">
-            <ChartReveal replay={revealKey(engagement.daily, "day")} motion="rise">
-              <ResponsiveContainer width="100%" height={260}>
-                <BarChart data={engagement.daily} margin={{ top: 4, right: 8, bottom: 0, left: -18 }}>
-                  {/* Recessive: the data is the subject, the grid is scaffolding. */}
-                  <CartesianGrid stroke="var(--color-border-dim)" strokeDasharray="3 3" vertical={false} />
-                  <XAxis
-                    dataKey="day"
-                    tickFormatter={formatDayTick}
-                    tick={{ fontSize: 11, fill: "var(--color-muted)" }}
-                    tickLine={false}
-                    axisLine={false}
-                    minTickGap={16}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tick={{ fontSize: 11, fill: "var(--color-muted)" }}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <RechartsTooltip cursor={CHART_CURSOR} content={<SignInTooltip />} />
-                  {SIGN_IN_BANDS.map((band, index) => (
-                    <Bar
-                      key={band.key}
-                      dataKey={band.key}
-                      stackId="signIns"
-                      fill={band.fill}
-                      // A 2px surface gap between segments, and the top of the
-                      // stack rounded rather than every segment.
-                      stroke="var(--color-card)"
-                      strokeWidth={2}
-                      radius={index === SIGN_IN_BANDS.length - 1 ? [4, 4, 0, 0] : undefined}
-                      // A dashboard should be readable the instant it is open, not
-                      // after a bar race. It also means the chart draws the same
-                      // whether or not the tab was in front when it loaded.
-                      isAnimationActive={false}
-                    />
-                  ))}
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartReveal>
+            <DatedChart name="company-sign-ins" rows={engagement.daily} updates={{
+                source: daysHere(engagement.daily, (day) => day.day, (day) => Object.fromEntries(SIGN_IN_BANDS.map((band) => [band.key, day[band.key]]))),
+                // Every band but the people who didn't sign in, as an average a day: the same person on two days is one.
+                lines: [countLine("signedIn", tu("signedIn"), (value) => value.toFixed(1), { aDay: true, count: (parts) => SIGN_IN_BANDS.reduce((sum, band) => (band.key === "didNotSignIn" ? sum : sum + (parts[band.key] ?? 0)), 0) })],
+              }}>
+              {({ top, axis, lengths }) => (
+                <ChartReveal replay={revealKey(engagement.daily, "day")} motion="rise">
+                  <ResponsiveContainer width="100%" height={260}>
+                    <BarChart data={engagement.daily} margin={{ top: top(4), right: 8, bottom: 0, left: -18 }}>
+                      {/* Recessive: the data is the subject, the grid is scaffolding. */}
+                      <CartesianGrid stroke="var(--color-border-dim)" strokeDasharray="3 3" vertical={false} />
+                      <XAxis {...axis}
+                        dataKey="day"
+                        tickFormatter={formatDayTick}
+                        tick={{ fontSize: 11, fill: "var(--color-muted)" }}
+                        tickLine={false}
+                        axisLine={false}
+                        minTickGap={16}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fontSize: 11, fill: "var(--color-muted)" }}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <RechartsTooltip cursor={CHART_CURSOR} content={<SignInTooltip />} />
+                      {SIGN_IN_BANDS.map((band, index) => (
+                        <Bar
+                          key={band.key}
+                          dataKey={band.key}
+                          stackId="signIns"
+                          fill={band.fill}
+                          // A 2px surface gap between segments, and the top of the
+                          // stack rounded rather than every segment.
+                          stroke="var(--color-card)"
+                          strokeWidth={2}
+                          radius={index === SIGN_IN_BANDS.length - 1 ? [4, 4, 0, 0] : undefined}
+                          // A dashboard should be readable the instant it is open, not
+                          // after a bar race. It also means the chart draws the same
+                          // whether or not the tab was in front when it loaded.
+                          isAnimationActive={false}
+                        />
+                      ))}
+                      {lengths}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartReveal>
+              )}
+            </DatedChart>
           </div>
         </DashboardPart>
       ) : null}
@@ -298,36 +310,41 @@ export default function CompanyDashboardPage() {
           description={t("charts.askingDescription", { platformName, days: engagement.daysBack })}
         >
           <div className="w-full">
-            <ChartReveal replay={revealKey(engagement.daily, "day")} motion="rise">
-              <ResponsiveContainer width="100%" height={200}>
-                <BarChart data={engagement.daily} margin={{ top: 4, right: 8, bottom: 0, left: -18 }}>
-                  <CartesianGrid stroke="var(--color-border-dim)" strokeDasharray="3 3" vertical={false} />
-                  <XAxis
-                    dataKey="day"
-                    tickFormatter={formatDayTick}
-                    tick={{ fontSize: 11, fill: "var(--color-muted)" }}
-                    tickLine={false}
-                    axisLine={false}
-                    minTickGap={16}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tick={{ fontSize: 11, fill: "var(--color-muted)" }}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <RechartsTooltip cursor={CHART_CURSOR} content={<QuestionsTooltip />} />
-                  {/* One series, so no legend: the title names it. A day with
-                      nothing asked is drawn in the recessive grey rather than
-                      left blank, so the gap is visible as a gap. */}
-                  <Bar dataKey="questions" isAnimationActive={false}>
-                    {engagement.daily.map((entry) => (
-                      <Cell key={entry.day} fill={entry.questions > 0 ? CHART_PRIMARY_BLUE : CHART_ENGAGEMENT_NONE} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartReveal>
+            <DatedChart name="company-questions" rows={engagement.daily} updates={{ source: daysHere(engagement.daily, (day) => day.day, ({ questions }) => ({ questions })), lines: [countLine("questions", tu("questions"), (value) => value.toLocaleString("en-GB"))] }}>
+              {({ top, axis, lengths }) => (
+                <ChartReveal replay={revealKey(engagement.daily, "day")} motion="rise">
+                  <ResponsiveContainer width="100%" height={200}>
+                    <BarChart data={engagement.daily} margin={{ top: top(4), right: 8, bottom: 0, left: -18 }}>
+                      <CartesianGrid stroke="var(--color-border-dim)" strokeDasharray="3 3" vertical={false} />
+                      <XAxis {...axis}
+                        dataKey="day"
+                        tickFormatter={formatDayTick}
+                        tick={{ fontSize: 11, fill: "var(--color-muted)" }}
+                        tickLine={false}
+                        axisLine={false}
+                        minTickGap={16}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fontSize: 11, fill: "var(--color-muted)" }}
+                        tickLine={false}
+                        axisLine={false}
+                      />
+                      <RechartsTooltip cursor={CHART_CURSOR} content={<QuestionsTooltip />} />
+                      {/* One series, so no legend: the title names it. A day with
+                          nothing asked is drawn in the recessive grey rather than
+                          left blank, so the gap is visible as a gap. */}
+                      <Bar dataKey="questions" isAnimationActive={false}>
+                        {engagement.daily.map((entry) => (
+                          <Cell key={entry.day} fill={entry.questions > 0 ? CHART_PRIMARY_BLUE : CHART_ENGAGEMENT_NONE} />
+                        ))}
+                      </Bar>
+                      {lengths}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartReveal>
+              )}
+            </DatedChart>
           </div>
         </DashboardPart>
       ) : null}

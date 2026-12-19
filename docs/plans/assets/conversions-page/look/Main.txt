@@ -12,6 +12,7 @@ chart-card
   filter: Conversion
   filter: Show
   filter: Compare
+  filter: Google updates
 conversions-over-time
 chart-card
   section-bar: Conversions by classification, channel, device or country

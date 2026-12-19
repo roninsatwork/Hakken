@@ -9,8 +9,9 @@ figures
   figure: Biggest change
 chart-card
   section-bar: Visits each day, by channel
-filter: Channels
-filter: Events
+  filter: Channels
+  filter: Events
+  filter: Google updates
 chart-card
   section-bar: Where each channel's visits started
   filter: Channels

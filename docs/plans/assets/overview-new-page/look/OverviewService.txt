@@ -9,8 +9,9 @@ figures
   figure: Top for events →
 chart-card
   section-bar: Visits each day
-filter: Show
-filter: Compare with
+  filter: Show
+  filter: Compare with
+  filter: Google updates
 chart-card
   section-bar: Out of every # visits
 filter: Came from

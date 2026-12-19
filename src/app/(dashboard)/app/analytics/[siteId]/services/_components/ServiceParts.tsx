@@ -1,5 +1,6 @@
 "use client";
 
+import { analyticsLine, inSentence, partOf, useAnalyticsUpdates } from "../../../_components/analyticsUpdates";
 import { useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
@@ -168,6 +169,7 @@ export function ServiceMonthCard({ answer, groups }: { answer: ServicesAnswer; g
   const status = useAnalyticsStatus();
   const [step] = useStep();
   const { words, inWords } = useServiceSpans(answer);
+  const updatesOf = useAnalyticsUpdates();
   const [show, setShow] = useSiteParam<Show>("show", "visits", SHOWS);
   const [lines, setLines] = useSiteParam<Lines>("lines", "service", LINES);
   const [against, setAgainst] = useSiteParam<Against>("against", "nothing", AGAINST);
@@ -209,6 +211,17 @@ export function ServiceMonthCard({ answer, groups }: { answer: ServicesAnswer; g
       onChange: (next) => setAgainst(next as Against),
     },
   ];
+  // Each line from the services it adds up, and their channels where the chart splits by them.
+  const updateLines = main.map((line) => {
+    const services = line.key.startsWith("s:") ? [chosen.findIndex((service) => `s:${service.key}` === line.key)] : chosen.map((_, at) => at);
+    const from = line.key.startsWith("c:") ? [tickedChannels.indexOf(line.name)] : tickedChannels.map((_, at) => at);
+    const sum = (name: string) => (parts: Record<string, number>) => services.reduce((all, service) => all + (picks.wantChannels
+      ? from.reduce((one, channel) => one + partOf(`${service}.${channel}`, name)(parts), 0)
+      : partOf(service, name)(parts)), 0);
+    return analyticsLine({ key: line.key, noun: main.length === 1 ? inSentence(t(`figure.${show}`)) : line.name, count: sum(show === "visits" ? "visits" : show === "views" ? "views" : "conversions"), ...(show === "rate" ? { per: sum("visits"), scale: 100 } : {}) });
+  });
+  const refs = chosen.map((service) => [...service.refs]);
+  const updates = updatesOf({ lines: picks.wantChannels ? { of: "pageChannels", lines: refs, channels: tickedChannels } : { of: "pages", list: "page", lines: refs }, drawn: updateLines });
   const nothingTicked = tickedServices.length === 0 ? t("nothingServices") : canChannel && tickedChannels.length === 0 ? t("nothingChannels") : null;
   return (
     <DaysChart
@@ -221,6 +234,7 @@ export function ServiceMonthCard({ answer, groups }: { answer: ServicesAnswer; g
         coarse && show !== "rate" ? tc(`coarse.${step === "month" ? "week" : step}`) : null,
       ].filter(Boolean).join(" ")}
       exportName="google-analytics-services-each-step"
+      updates={updates}
       csvDay={t("csvDay")}
       host={status?.host ?? ""}
       step={step}

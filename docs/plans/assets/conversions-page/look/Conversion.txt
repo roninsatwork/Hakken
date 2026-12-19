@@ -12,12 +12,14 @@ chart-card
   section-bar: Contact form sent, day by day
   filter: Show
   filter: Compare
+  filter: Google updates
 conversions-over-time
 chart-card
   section-bar: Contact form sent a day, a line per channel
   filter: Count
   filter: Columns
   filter: Channels
+  filter: Google updates
 conversions-by-kind
 chart-card
   section-bar: When people convert

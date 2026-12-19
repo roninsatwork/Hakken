@@ -65,6 +65,8 @@ function stepFunction(chain: StepChain) {
       return internal.googleAnalyticsSteps.fillHistory;
     case "GA_FILL_PAGES":
       return internal.googleAnalyticsSteps.fillPageHistory;
+    case "GA_FILL_UPDATES":
+      return internal.googleAnalyticsSteps.fillUpdates;
     case "SC_RUN":
       return internal.searchConsoleSteps.collectSiteStep;
     case "SC_FILL":

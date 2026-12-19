@@ -10,6 +10,7 @@ figures
 chart-card
   section-bar: Volatility, day by day
   filter: Show
+  filter: Google updates
 table-download
   download: Download all (CSV)
 table-controls

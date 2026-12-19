@@ -1,5 +1,6 @@
 "use client";
 
+import { useConsoleChartUpdates } from "../../_components/consoleUpdates";
 import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useConvex } from "convex/react";
@@ -102,6 +103,7 @@ export default function SearchConsoleNewLostPage() {
   const whole = counts ? (what === "lost" ? 0 : counts.newKeywords) + (what === "new" ? 0 : counts.lostKeywords) : null;
   const barFooter = listedMost !== null && whole !== null && !term && !band ? { ...list.footer, totalCount: whole } : list.footer;
 
+  const updatesSource = useConsoleChartUpdates("newLost");
   const periods = list.result?.periods ?? [];
   // The eye's figures: the four counts against the span before's, where on Google the new and lost sit, and the chart's
   // days, weeks or months (ask-hakken-every-chart-page-plan-2026-11-03.md, section 6).
@@ -157,6 +159,7 @@ export default function SearchConsoleNewLostPage() {
                 steps={steps}
                 series={GAIN_LOSS}
                 ticks
+                updates={{ source: updatesSource, lines: ([["new", "gained"], ["lost", "lost"]] as const).map(([key, part]) => ({ key, noun: t(`newLost.${part}`), moves: "count", count: (parts: Record<string, number>) => parts[part] ?? 0, say: formatNumber })) }}
                 netLabel={t("newLost.net")}
                 startLegend={t("newLost.gained")}
                 loading={list.result === undefined}

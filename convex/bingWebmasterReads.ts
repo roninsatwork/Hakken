@@ -49,7 +49,8 @@ async function connectionOf(ctx: { db: QueryCtx["db"] }, holdId: Id<"companyWebs
   return await ctx.db.query("bingConnections").withIndex("by_hold", (q) => q.eq("companyWebsiteId", holdId)).first();
 }
 
-async function bingDaysBetween(ctx: { db: QueryCtx["db"] }, holdId: Id<"companyWebsites">, from: string, to: string) {
+/** Bing's days between two, oldest first. */
+export async function bingDaysBetween(ctx: { db: QueryCtx["db"] }, holdId: Id<"companyWebsites">, from: string, to: string) {
   return await ctx.db
     .query("bingDays")
     .withIndex("by_hold_day", (q) => q.eq("companyWebsiteId", holdId).gte("day", from).lte("day", to))

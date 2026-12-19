@@ -1,5 +1,6 @@
 "use client";
 
+import { updatesFrom, type UpdateLine } from "@/src/ui/components/charts/ChartUpdates";
 import { useQuery } from "convex/react";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
@@ -8,6 +9,11 @@ import type { CalendarPeriod } from "@/convex/utils/calendarPeriods";
 import { CHART_SERIES_ORANGE, CHART_SERIES_SLATE } from "@/src/ui/components/charts/chartPalette";
 import { DaysChart, type DaysLine } from "@/src/ui/components/screens/DaysChart";
 import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
+
+/** How far down people read, during a Google update and before it: each visit counted once, as the chart weighs them. */
+export const readLine = (line: string, noun: string): UpdateLine => ({
+  key: line, noun, moves: "rate", count: (parts) => parts[`${line}:read`] ?? 0, per: (parts) => parts[`${line}:visits`] ?? 0, say: (value) => `${Math.round(value)}%`,
+});
 
 export type ScrollDay = { day: string; page: number | null; website: number | null; visits: number; websiteVisits: number };
 
@@ -49,7 +55,13 @@ export function scrollLines(byDay: readonly ScrollDay[], pageName: string, websi
  * Each week is its days weighted by their visits, the page's by its own and the website's by the website's, so a busy
  * day counts for more. The hover says each one's visits.
  */
-export function ClarityScrollDaysChart({ byDay, host, when }: { byDay: readonly ScrollDay[]; host: string; when: string }) {
+export function ClarityScrollDaysChart({ byDay, host, when, about }: {
+  byDay: readonly ScrollDay[];
+  host: string;
+  when: string;
+  /** The page it's about, for its Google updates, on the device chosen. */
+  about: { siteId: Id<"companyWebsites">; page: string; device?: string };
+}) {
   const t = useTranslations("clarity.page");
   const tc = useTranslations("clarity.common");
   const step = scrollStep(byDay);
@@ -59,6 +71,10 @@ export function ClarityScrollDaysChart({ byDay, host, when }: { byDay: readonly 
       title={step === "month" ? tc("readEachMonth") : tc("readEachWeek")}
       hint={t("chart.hintBeside", { when })}
       exportName={`${host || "site"}-clarity-page-read`}
+      updates={{
+        source: updatesFrom(api.clarityUpdateChanges.clarityUpdates, { siteId: about.siteId, pages: [about.page], ...(about.device ? { device: about.device } : {}) }),
+        lines: [readLine("0", t("beside.thisPage")), readLine("website", tc("wholeWebsite"))],
+      }}
       csvDay={tc("day")}
       host={host}
       step={step}
@@ -80,5 +96,5 @@ export function ClarityScrollDaysChart({ byDay, host, when }: { byDay: readonly 
 export function ClarityScrollDaysCard({ siteId, period, page, host, when }: { siteId: string; period: CalendarPeriod; page: string; host: string; when: string }) {
   const data = useQuery(api.clarityScreens.clarityPage, { siteId: siteId as Id<"companyWebsites">, period, page });
   if (data === undefined) return <LoadingBlock className="h-40" />;
-  return <ClarityScrollDaysChart byDay={data.byDay} host={host} when={when} />;
+  return <ClarityScrollDaysChart byDay={data.byDay} host={host} when={when} about={{ siteId: siteId as Id<"companyWebsites">, page }} />;
 }

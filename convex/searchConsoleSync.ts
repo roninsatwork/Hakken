@@ -1,8 +1,8 @@
 import { v } from "convex/values";
+import { clearUpdateTotals } from "./searchConsoleUpdatePages";
 import { MENU_FEATURES } from "./utils/coreModules";
 import { companyHasFeature } from "./utils/featureSwitchReads";
-import { internalMutation, internalQuery } from "./_generated/server";
-import type { ActionCtx, MutationCtx, QueryCtx } from "./_generated/server";
+import { internalMutation, internalQuery, type ActionCtx, type MutationCtx, type QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import { accessTokenFor, siteRunGoing, type ConnectionProblem } from "./searchConsoleConnect";
@@ -896,7 +896,7 @@ async function clearSome(ctx: MutationCtx, companyWebsiteId: Id<"companyWebsites
   // page numbers stay: they are the website's, and Google Analytics' lists point to them too (`holdPageRefs.ts`).
   const restGone = lists.length < PURGE_BATCH && periods.length < PURGE_BATCH && days.length < PURGE_ROWS && seen.length < PURGE_ROWS && weeks.length < PURGE_ROWS
     && seenDays.length < PURGE_ROWS && pageWeeks.length < PURGE_BATCH && pageMonths.length < PURGE_BATCH && checksGone;
-  return restGone && await deleteBooks(ctx, companyWebsiteId, "ALL", BOOKS_PER_PURGE) && await deletePeriodBooks(ctx, companyWebsiteId, "ALL", BOOKS_PER_PURGE);
+  return restGone && await clearUpdateTotals(ctx, companyWebsiteId) && await deleteBooks(ctx, companyWebsiteId, "ALL", BOOKS_PER_PURGE) && await deletePeriodBooks(ctx, companyWebsiteId, "ALL", BOOKS_PER_PURGE);
 }
 
 /**

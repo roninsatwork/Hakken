@@ -86,7 +86,7 @@ A new rule from Anthony goes into the repo the day he gives it: here, in
 - **Ask Hakken is part of every page**, built with it and counted in its days.
   Never report "it won't work with this page" as news. Done means it answers that
   page's own questions on its own figures (4 November).
-- **Read the real data before writing where figures come from.** Count each
+- **On a built screen, read the real data before writing where figures come from.** Count each
   website's check days on dev first (`siteKeywordRanks` by `day` and `status`).
   A guess cost six read rounds on 7 December.
 - **Run only the affected tests while you work.** Run the full check once,
@@ -120,6 +120,9 @@ A new rule from Anthony goes into the repo the day he gives it: here, in
 
 ## Canvases And Drawing
 
+- **Never use real data in a drawing unless he asks for it** ("if i want realy
+  data i would ask fo rit", 19 December). Agreeing the parts isn't asking. Make
+  the figures up and say so on the canvas note.
 - **Draw, don't describe.** A design ask goes straight onto the canvas. Never
   ask "shall I draw it?" ("stop telling me draw it, I get it better when it's
   drawn", 20 October). Building still waits for his go.

@@ -1,5 +1,6 @@
 "use client";
 
+import { analyticsLine, inSentence, partOf, useAnalyticsUpdates } from "../../../_components/analyticsUpdates";
 import type { FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
 import { api } from "@/convex/_generated/api";
@@ -149,6 +150,7 @@ export function ChannelDayChart({ channel, days }: { channel: string; days: Chan
   const [period] = usePeriod();
   const [measure, setMeasure] = useSiteParam<Measure>("measure", "visits", MEASURES);
   const beforeName = useBeforeName();
+  const updatesOf = useAnalyticsUpdates();
   const now = bucketsOf(days?.now ?? [], step);
   // The span before laid over these dates: where it is held by week, its points fall a week apart and the line joins them.
   const before = bucketsOf(days?.before ?? [], step, days?.shift ?? 0);
@@ -175,6 +177,13 @@ export function ChannelDayChart({ channel, days }: { channel: string; days: Chan
       hint={`${t(`hint.${measure}`, { step })}${coarse ? ` ${tc(`coarse.${step}`)}` : ""}${collecting ? ` ${t("collecting")}` : ""}`}
       controls={<SiteViewSwitch label={t("measureLabel")} options={MEASURES.map((value) => ({ value, label: t(`measures.${value}`) }))} value={measure} onChange={setMeasure} />}
       exportName="google-analytics-channel-daily"
+      updates={updatesOf({
+        lines: { of: "channels", lines: [channel], rest: false },
+        drawn: [analyticsLine({
+          key: measure, noun: inSentence(t(`measures.${measure}`)), count: partOf(0, measure === "dwell" ? "seconds" : measure),
+          ...(time ? { per: partOf(0, "visits"), say: (value: number) => formatTime(value) } : {}),
+        })],
+      })}
       csv={() => toCsv(["day", channel, beforeName], data.map((row) => [String(row.day), row.now as number | null, row.before as number | null]))}
       host={status?.host ?? ""}
       from={days?.from ?? null}

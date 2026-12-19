@@ -1,5 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { shiftDay } from "@/convex/utils/insightFacts";
+import { ChartUpdatesMenu, ChartUpdatesProvider, countLine, daysHere, type CardUpdates } from "@/src/ui/components/charts/ChartUpdates";
+import { inSentence } from "@/src/lib/inSentence";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -26,6 +30,16 @@ import { CHART_COMPARATOR_GREY } from "@/src/ui/components/charts/chartPalette";
 export function AnswerChart({ chart }: { chart: Chart }) {
   if (chart.look === "pageChart") return <PageAnswerChart chart={chart} />;
   return isGroupsChart(chart) ? <GroupsAnswerChart chart={chart} /> : <DaysAnswerChart chart={chart} />;
+}
+
+/** An answer's chart over time with its Google updates drop-down over it, as every chart has (google-update-lengths-plan-2026-12-19.md). */
+function AnswerUpdates({ updates, children }: { updates: CardUpdates; children: ReactNode }) {
+  return (
+    <ChartUpdatesProvider updates={updates}>
+      <div className="flex flex-wrap items-center gap-2 empty:hidden"><ChartUpdatesMenu /></div>
+      {children}
+    </ChartUpdatesProvider>
+  );
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -72,14 +86,19 @@ function PageAnswerChart({ chart }: { chart: PageChart }) {
       return <SitePieChart slices={chart.groups.map((group, at) => ({ key: `${group.name}-${at}`, name: group.name, value: group.value, colour: SITE_SERIES_COLOURS[at % SITE_SERIES_COLOURS.length] }))} formatValue={number} />;
     }
     const days = chart.groups.every((group) => DAY.test(group.name));
+    // A page's chart redrawn keeps its figures alone: it doesn't say whether they're days', weeks' or rates, so nothing is
+    // added up. One from Visibility or Generative Search is drawn from checks.
+    const dated = (drawing: ReactNode) => (days
+      ? <AnswerUpdates updates={/\/app\/(sites|generative-search)\//.test(chart.link) ? "checks" : { source: "noDays", lines: [] }}>{drawing}</AnswerUpdates>
+      : drawing);
     const rows = chart.groups.map((group) => {
       const figures = { now: group.value, ...(group.before !== undefined ? { before: group.before } : {}) };
       return days ? datedRow({ day: group.name }, figures) : { label: group.name, ...figures };
     });
     // A line of whatever the page runs along, in its order: days, or Live's minutes ("5 min ago"), which fell through to bars lying down (2026-11-06).
-    if (chart.kind === "line") return <SiteLineChart data={rows} series={series} sharedScale height={210} />;
+    if (chart.kind === "line") return dated(<SiteLineChart data={rows} series={series} sharedScale height={210} />);
     // Bars of days stand along the dates, in order, as a line of them would.
-    return <SiteBarChart data={rows} series={series} horizontal={chart.kind !== "stacked" && !days} {...(chart.kind === "stacked" ? { stacked: true } : {})} updateKey={false} formatValue={number} />;
+    return dated(<SiteBarChart data={rows} series={series} horizontal={chart.kind !== "stacked" && !days} {...(chart.kind === "stacked" ? { stacked: true } : {})} updateKey={false} formatValue={number} />);
   })();
   return (
     <figure data-part="answer-chart" className="mt-2 mb-1 flex flex-col gap-2" aria-label={title}>
@@ -168,6 +187,12 @@ function DaysAnswerChart({ chart }: { chart: DaysChart }) {
     ...(hasBefore ? [{ key: "before", name: named(chart.beforeFrom, chart.beforeTo), colour: CHART_COMPARATOR_GREY, dashed: true }] : []),
   ];
 
+  // The message keeps both spans' days, so a count is added up from them, and a day neither span holds is missing, never none. A rate is kept finished, without what it's a rate of.
+  const held = [...chart.points.flatMap((point, at) => (point.before === undefined ? [] : [{ day: shiftDay(chart.beforeFrom, at), value: point.before }])), ...chart.points.map(({ day, value }) => ({ day, value }))];
+  const updates: CardUpdates = chart.measure === "conversionRate"
+    ? { source: "noDays", lines: [] }
+    : { source: daysHere(held, (point) => point.day, ({ value }) => ({ value }), { gaps: "missing" }), lines: [countLine("value", inSentence(title), (value) => value.toLocaleString(locale))] };
+
   return (
     <figure data-part="answer-chart" className="mt-2 mb-1 flex flex-col gap-2" aria-label={title}>
       <div className="flex items-baseline justify-between gap-4">
@@ -178,7 +203,7 @@ function DaysAnswerChart({ chart }: { chart: DaysChart }) {
         </Link>
       </div>
       {/* One measure on both lines, so one scale. */}
-      <SiteLineChart data={rows} series={series} sharedScale height={210} />
+      <AnswerUpdates updates={updates}><SiteLineChart data={rows} series={series} sharedScale height={210} /></AnswerUpdates>
     </figure>
   );
 }

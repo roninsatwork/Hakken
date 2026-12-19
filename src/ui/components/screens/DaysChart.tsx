@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { coarserThanStep, monthsMatch, perStep, splitAtMonths, stepKey } from "@/src/app/(dashboard)/app/analytics/_components/stepScale";
 import { datedRow, partMonth } from "@/src/app/(dashboard)/app/sites/_components/datedRows";
+import type { CardUpdates } from "@/src/ui/components/charts/ChartUpdates";
 import type { SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { formatMonth, formatNumber, formatShortDay, toCsv } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
 import type { ChartReadoutTableProps, ReadoutCell } from "@/src/ui/components/charts/ChartReadoutTable";
@@ -115,7 +116,7 @@ export function daysChartRows(step: ExplorerStep, lines: readonly DaysLine[]): A
   });
 }
 
-export function DaysChart({ title, hint, exportName, csvDay, host, step, waiting, controls, nothingTicked = null, lines, figure, plain = false, anything, empty, height, format = formatNumber, perColumn = null, upright = false }: {
+export function DaysChart({ title, hint, exportName, csvDay, host, step, waiting, controls, nothingTicked = null, lines, figure, plain = false, anything, empty, height, format = formatNumber, perColumn = null, upright = false, updates }: {
   title: string;
   /** What the chart shows. Given as a function, told whether a step stands for more than the step drawn, for the words that say so. */
   hint: ReactNode | ((coarse: boolean) => ReactNode);
@@ -151,6 +152,8 @@ export function DaysChart({ title, hint, exportName, csvDay, host, step, waiting
    * bad thing", then "WAY 3").
    */
   upright?: boolean;
+  /** Its Google updates: where their totals come from, and its lines (`ChartUpdates.tsx`). */
+  updates?: CardUpdates;
 }) {
   const data = daysChartRows(step, lines);
   const series: SiteSeries[] = lines.map((line) => ({ key: line.key, name: line.name, colour: line.colour, ...(line.dashed ? { dashed: true } : {}) }));
@@ -188,6 +191,8 @@ export function DaysChart({ title, hint, exportName, csvDay, host, step, waiting
       anything={anything ? anything(data) : data.length > 0}
       empty={empty}
       height={height}
+      updates={updates}
+
       {...(upright ? { bars: { upright: true, keyless: true, labels: () => null, formatScale: format } } : {})}
     />
   );

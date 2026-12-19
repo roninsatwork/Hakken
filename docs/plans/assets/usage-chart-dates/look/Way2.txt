@@ -10,7 +10,8 @@ figures
   figure: Next month
 chart-card
   section-bar: Credits each day
-filter: Dates
+  filter: Dates
+  filter: Google updates
 section-bar: Credits by website
 table-controls
   search: Find a website…

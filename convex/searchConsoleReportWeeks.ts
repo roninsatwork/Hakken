@@ -9,7 +9,7 @@ import { periodFigures } from "./searchConsoleHistoryDays";
 import { shiftDay } from "./searchConsoleDays";
 import type { ListStream, Span } from "./searchConsoleKeptSums";
 import { spanKey } from "./searchConsoleKeptSums";
-import { storedNumbersValidator } from "./searchConsoleSchema";
+import { pagePartValidator } from "./searchConsoleSchema";
 import { LINES_READ_DAYS, daysBetween, daysFrom } from "./utils/searchConsoleChartDays";
 import { PART_ROWS, packNumbers, unpackNumbers, weekStart, type Row } from "./utils/searchConsolePacks";
 import { reportWeeks } from "./utils/seoReportShape";
@@ -35,12 +35,7 @@ export const PAGE_WEEKS_KEPT_DAYS = 183;
 /** Records of one week's pages read or removed at a time: each up to 2,000 pages. */
 const PARTS_READ = 64;
 
-const pagePartValidator = v.object({
-  pages: v.array(v.string()),
-  clicks: storedNumbersValidator,
-  impressions: storedNumbersValidator,
-  positionSums: storedNumbersValidator,
-});
+export { pagePartValidator };
 
 /** The Monday weeks the lines read could cover: from the oldest day read to the newest, each cut at the newest day. */
 export function pageWeekSpans(newest: string): Span[] {
@@ -101,11 +96,10 @@ export const keepPageWeeks = internalMutation({
   },
 });
 
-/** One week's pages written from rows, its pages kept as the website's page references, 2,000 a record. */
-async function savePageWeek(ctx: ActionCtx, companyWebsiteId: Id<"companyWebsites">, span: Span, rows: readonly Row[], builtAt: number): Promise<void> {
+/** Pages' figures as they're kept, its pages as the website's page references, 2,000 a record. With none, one empty record, so it reads as held. */
+export async function pagePartsOf(ctx: ActionCtx, companyWebsiteId: Id<"companyWebsites">, rows: readonly Row[]): Promise<Array<{ pages: string[]; clicks: string; impressions: string; positionSums: string }>> {
   const refs = await encodePagesFromAction(ctx, companyWebsiteId, rows.map((row) => row.key));
   const parts = [];
-  // A week with no pages shown keeps one empty part, so it reads as held.
   for (let at = 0; at < Math.max(1, rows.length); at += PART_ROWS) {
     const slice = rows.slice(at, at + PART_ROWS);
     parts.push({
@@ -115,6 +109,12 @@ async function savePageWeek(ctx: ActionCtx, companyWebsiteId: Id<"companyWebsite
       positionSums: packNumbers(slice.map((row) => row.positionSum)),
     });
   }
+  return parts;
+}
+
+/** One week's pages written from rows. */
+async function savePageWeek(ctx: ActionCtx, companyWebsiteId: Id<"companyWebsites">, span: Span, rows: readonly Row[], builtAt: number): Promise<void> {
+  const parts = await pagePartsOf(ctx, companyWebsiteId, rows);
   // Eight parts a write: 16,000 pages, well inside what one write may send.
   for (let at = 0; at < parts.length; at += 8) {
     await ctx.runMutation(internal.searchConsoleReportWeeks.writePageWeek, {
@@ -147,6 +147,8 @@ export async function keepReportWeeks(
   }
   while (await ctx.runMutation(internal.searchConsoleReportWeeks.keepPageWeeks, { companyWebsiteId, before: shiftDay(newest, 1 - PAGE_WEEKS_KEPT_DAYS) })) { /* until none is left */ }
   if (!build.google) return;
+  // The Google updates from before its days were held, two a night (google-update-lengths-plan-2026-12-19.md, step 5b).
+  await ctx.scheduler.runAfter(0, internal.searchConsoleUpdateFill.fillPastUpdates, { connectionId: build.google.connectionId });
   const weeks = await ctx.runQuery(internal.searchConsoleReportWeeks.weeksToFill, { companyWebsiteId, newest });
   if (weeks.length > 0) {
     await ctx.scheduler.runAfter(0, internal.searchConsoleReportWeeks.fillReportWeeks, { companyWebsiteId, ...build.google, newest, weeks, builtAt });

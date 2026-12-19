@@ -182,6 +182,7 @@ export function SearchConsoleRecordScreen({ dimension }: { dimension: "query" | 
             <PerformanceDaysCard
               figures={{ days: days.days, daysBefore: days.daysBefore ?? [], totals: days.totals, previous: days.previous, named: null }}
               host={host}
+              record={{ dimension: isKeyword ? "query" : "page", key }}
               heldFrom={status.connection ? status.historyFrom : null}
               exportName={`${host}-search-console-${isKeyword ? "keyword" : "page"}-${range.from}-to-${range.to}`}
             />

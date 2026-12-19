@@ -1,5 +1,9 @@
 "use client";
 
+import { DatedChart } from "@/src/ui/components/charts/DatedChart";
+import { ColumnUpdates } from "@/src/ui/components/charts/GoogleUpdateMarkers";
+import { countLine, daysHere, together } from "@/src/ui/components/charts/ChartUpdates";
+import { useElementWidth } from "@/src/hooks/useElementWidth";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
 import { useMemo, useState } from "react";
 import { useQuery, usePaginatedQuery } from "convex/react";
@@ -326,6 +330,11 @@ function ActivityChart({ analytics, number }: { analytics: Analytics; number: nu
   const locale = useLocale();
   const series = analytics.dailySeries;
   const tallest = Math.max(1, ...series.map((day) => day.total));
+  const tu = useTranslations("sites.googleUpdates.nouns");
+  const tg = useTranslations("sites.googleUpdates");
+  const [measure, width] = useElementWidth();
+  // Each bar's day, in the days the runs are counted in, for Google's updates.
+  const days = useMemo(() => series.map((day) => ({ day: new Date(day.dayStartMs).toISOString().slice(0, 10), succeeded: day.succeeded, failed: day.failed })), [series]);
 
   // Marked on the day the new configuration first carried traffic, so a reader
   // can see whether the shape of the chart changed when the agent did.
@@ -368,7 +377,13 @@ function ActivityChart({ analytics, number }: { analytics: Analytics; number: nu
       {/* Columns span the card so the week reads left to right, but each bar is
           capped inside its column: stretched to full width a seven-day series
           reads as slabs and the shape of the week disappears. */}
-      <div className="flex gap-3">
+      <DatedChart
+        name="agent-runs"
+        rows={days}
+        updates={{ source: daysHere(days, (day) => day.day, ({ succeeded, failed }) => ({ succeeded, failed })), lines: [countLine("succeeded", tu("succeeded"), formatCount), countLine("failed", tu("failed"), formatCount)], together: together([countLine("succeeded", tu("succeeded"), formatCount), countLine("failed", tu("failed"), formatCount)], tg("together")) }}
+      >
+      {({ google, top }) => (
+      <div className="flex gap-3" style={{ paddingTop: top(0) }}>
         {/* The scale. Without it the bars are decoration: you can see that one
             day is taller than another but not read a number off either. */}
         <div className="flex flex-col justify-between font-mono text-[10.5px] text-muted tabular-nums text-right shrink-0 min-w-[26px]">
@@ -378,6 +393,7 @@ function ActivityChart({ analytics, number }: { analytics: Analytics; number: nu
         </div>
 
         <div
+          ref={measure}
           className="flex-1 flex items-end gap-1.5 relative"
           style={{
             height: `${PLOT_HEIGHT}px`,
@@ -388,6 +404,7 @@ function ActivityChart({ analytics, number }: { analytics: Analytics; number: nu
             backgroundRepeat: "no-repeat",
           }}
         >
+          <ColumnUpdates google={google} plot={{ left: 0, right: width, top: 0, axis: PLOT_HEIGHT }} width={width} height={PLOT_HEIGHT} />
           {series.map((day) => {
             const failedHeight = Math.round((day.failed / tallest) * PLOT_HEIGHT);
             const succeededHeight = Math.round((day.succeeded / tallest) * PLOT_HEIGHT);
@@ -441,6 +458,8 @@ function ActivityChart({ analytics, number }: { analytics: Analytics; number: nu
           })}
         </div>
       </div>
+      )}
+      </DatedChart>
 
       <div className="flex gap-3">
         <span className="shrink-0 min-w-[26px]" aria-hidden="true" />

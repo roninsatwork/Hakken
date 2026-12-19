@@ -9,8 +9,9 @@ figures
   figure: Events
 chart-card
   section-bar: People who left straight away, each day
-filter: Show
-filter: Compare with
+  filter: Show
+  filter: Compare with
+  filter: Google updates
 chart-card
   section-bar: Where people went next
 page-flow

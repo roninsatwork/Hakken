@@ -1,5 +1,8 @@
 "use client";
 
+import type { Id } from "@/convex/_generated/dataModel";
+import type { CalendarPeriod } from "@/convex/utils/calendarPeriods";
+import { pagesUpdates } from "./pagesUpdates";
 import { useState } from "react";
 import type { FunctionReturnType } from "convex/server";
 import { useTranslations } from "next-intl";
@@ -13,7 +16,7 @@ import { ChartCard } from "@/src/ui/components/screens/ChartCard";
 import { ExplorerToolbar } from "@/src/ui/components/screens/ChartExplorer";
 import { monthRow } from "../../../sites/_components/datedRows";
 import { formatMonth, formatNumber, toCsv } from "../../../sites/_components/siteFormat";
-import type { ActionRead } from "./useActionRead";
+import type { ActionRead } from "@/src/hooks/useActionRead";
 import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 import { useDayWithYear } from "./PagesWords";
 
@@ -43,7 +46,9 @@ const HEIGHT = 260;
  * to the newest day held, drawn lighter and never in colour (Anthony, 18 December 2026: "Add December"). Show picks the figure, from the sections switched on. The page reads the months (`pageMonths`) and hands
  * them to its eye too.
  */
-export function PageMonthsChart({ read, sections, host, exportName }: {
+export function PageMonthsChart({ about, read, sections, host, exportName }: {
+  /** The page it's about, for its Google updates. */
+  about: { siteId: Id<"companyWebsites">; period: CalendarPeriod; keys: readonly string[] };
   read: ActionRead<Months>;
   sections: PagesSections;
   host: string;
@@ -85,6 +90,7 @@ export function PageMonthsChart({ read, sections, host, exportName }: {
       hint={hint}
       caption={caption}
       exportName={exportName}
+      updates={pagesUpdates(about, [{ key: measure.key, noun: name }])}
       csv={() => toCsv(["month", name], [...months.map((month) => [month.month, month[measure.key]]), ...(soFar ? [[soFar.month, soFar[measure.key]]] : [])])}
       enoughData={read === undefined || (answer !== undefined && anything)}
       emptyText={read === "FAILED" ? tl("loadFailed") : answer ? emptyOf(answer, measure.analytics, t) : t("noneYet")}

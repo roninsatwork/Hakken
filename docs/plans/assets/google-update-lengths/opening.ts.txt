@@ -1,0 +1,9 @@
+// The board keeps to the morning its figures were read, whatever day it's opened.
+const RealDate = Date;
+const behind = RealDate.now() - RealDate.parse("2026-12-19T09:00:00Z");
+class BoardDate extends RealDate {
+  constructor(...args: unknown[]) { if (args.length === 0) super(RealDate.now() - behind); else super(...(args as [number])); }
+  static now() { return RealDate.now() - behind; }
+}
+globalThis.Date = BoardDate as DateConstructor;
+export {};

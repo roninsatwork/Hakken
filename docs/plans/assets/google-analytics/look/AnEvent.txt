@@ -11,6 +11,7 @@ figures
   figure: Converted after
 chart-card
   section-bar: Times a day
+  filter: Google updates
 chart-card
   section-bar: Links clicked
 table-download

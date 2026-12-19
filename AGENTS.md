@@ -744,6 +744,23 @@ standard is the screens redone with him, and the guide lists them.
 before drawing or building any screen** (Anthony, 2026-10-04, after drawings
 drifted from the app: "We cannot go through this with every agent").
 
+- **Drawings use made-up figures. Real data only when he asks for it** (Anthony,
+  19 December 2026: "please tell me your not using real data for a wireframe",
+  then "if i want realy data i would ask fo rit"). This covers every drawing of a
+  screen: a wireframe, a small change to a built page, one chart drawn three ways,
+  a canvas in full. Read nothing from dev for it (`npx convex run`, `npx convex
+  data`, a copied fixture), and start no helper to gather figures. Agreeing the
+  parts is not asking for real data: his own words must ask. Make up figures that
+  show the idea, and say on the canvas note that they're made up. Today's
+  page as the first board is still copied from his Chrome, as it's a picture of
+  what's there already (the agent's reading, not his words). Building and testing a page still use real data, as below. That day an
+  agent read 22 answers from dev to draw a shaded band on a chart, and he waited.
+  **The tool refuses it** ("Build the block", the same day; `.claude/settings.json`,
+  `scripts/real-data-hook.mjs`). Once he asks for a drawing, or an agent writes a
+  board, a read of dev is refused in Claude Code. It opens when his own message
+  asks for real data, and closes at his next drawing. It lifts when he says to
+  build, or when the agent edits the app's code. Don't work around it. Codex
+  doesn't run hooks, so there the written rule is all there is.
 - **A new screen starts as a wireframe** (Anthony, 2026-12-07, after the SEO
   Report canvas waited on real figures and a long word read: "i want to
   create a wireframe first going forward to other screens, agree the scope
@@ -752,12 +769,12 @@ drifted from the app: "We cannot go through this with every agent").
   mark each board `<!-- wireframe -->`, and agree the scope on it. It's
   still drawn from the kit's components, with new ones where the screen
   needs them, and follows every standard here ("it still needs to follow
-  standards"): only its figures are stand-ins. Read no
-  figures from dev and start no data helper before he agrees. Then bring in
-  the real data and draw in full, which takes the mark off. The point is
+  standards"): only its figures are stand-ins. Once he agrees the parts,
+  draw in full, which takes the mark off. The figures stay made up until
+  he asks for real ones (19 December, above). The point is
   speed ("wireframes only if its faster"): when drawing in full is quicker,
-  as for a small change to a screen already drawn, draw it in full, and
-  still gather no figures before he agrees the parts.
+  as for a small change to a screen already drawn, draw it in full, with
+  made-up figures.
 
 - **The new look is Way 4, and its parts change in place** (Anthony, 17 December
   2026: "im loving way 4", then "anywhere they are used they are updated
@@ -982,6 +999,15 @@ drifted from the app: "We cannot go through this with every agent").
   competitors are all solid lines, yours orange and the rest in
   `RIVAL_COLOURS` (no amber beside your orange). A dashed line always means an
   earlier period.
+- **One line on a chart means one solid fill under it** (Anthony, 29 October
+  2026, and again on 19 December: "all single lines charrts hae to look. like
+  this", "they have toi be solid when there is ony 1 line"). The fill is the
+  line's own colour, light, the same all the way along and fading out at the
+  axis. Copy the Dashboard's Clicks from Google each week. Nothing added to the
+  chart may colour part of the fill more strongly, such as the days of a Google
+  update. Two or more lines have no fill. `SiteLineChart` draws it
+  (`lineShading`), so never fill a line by hand. This was only in the code and
+  the screen kit until 19 December, and an agent drew orange patches over it.
 - **Every chart has a hover** (Anthony, 2026-11-23: "i want hovers on all
   charts", then 2026-12-06: "every chart needs a hover"). Pointing at a bar,
   a square, a shape, a ring or a small line shows its figures in the app's

@@ -1,0 +1,209 @@
+// Google's updates on a dated chart, with how long each one ran: the shared part (GoogleUpdateMarkers) drawn three ways.
+// Way 0 is today's. Every chart that draws this part takes the change, as it would in the app.
+import { useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { ZIndexLayer, DefaultZIndexes, useChartWidth, usePlotArea, useXAxisScale } from "recharts";
+import * as today from "@/src/ui/components/charts/GoogleUpdateMarkers?real";
+import { LAYER } from "@/src/ui/lib/layers";
+import { GoogleMark } from "@/src/ui/components/charts/GoogleMark";
+import { formatDay } from "@/src/app/(dashboard)/app/sites/_components/siteFormat";
+import { Lengths as LengthsOn } from "./chartcard";
+import figures from "../data/ronins.json";
+
+export * from "@/src/ui/components/charts/GoogleUpdateMarkers?real";
+type Google = ReturnType<typeof today.useGoogleUpdates> & { clicks?: boolean; lit?: boolean };
+const way = () => window.__HK_WAY ?? 0;
+const DAY = 86_400_000;
+const at = (day: string) => Date.parse(`${day}T00:00:00Z`);
+const shift = (day: string, days: number) => new Date(at(day) + days * DAY).toISOString().slice(0, 10);
+const gap = (from: string, to: string) => Math.round((at(to) - at(from)) / DAY);
+const days = (figures as { days: Array<{ day: string; clicks: number }> }).days;
+const held = new Map(days.map((row) => [row.day, row.clicks]));
+const newest = days[days.length - 1].day;
+const fmt = (value: number) => value.toLocaleString("en-GB");
+const monthDay = (day: string) => new Date(at(day)).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+const spanWords = (from: string, to: string) => from === to ? monthDay(from) : from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8))} to ${monthDay(to)}` : `${monthDay(from)} to ${monthDay(to)}`;
+
+/** The clicks while an update ran, beside the same days of the week just before it: whole weeks back, as few as clear it. */
+export function during(update: { startedOn: string; finishedOn: string | null }) {
+  const end = update.finishedOn && update.finishedOn < newest ? update.finishedOn : newest;
+  if (end < update.startedOn) return null;
+  const length = gap(update.startedOn, end) + 1;
+  const back = 7 * Math.ceil(length / 7);
+  const sum = (from: string, to: string) => { let total = 0; for (let day = from; day <= to; day = shift(day, 1)) total += held.get(day) ?? 0; return total; };
+  const before = { from: shift(update.startedOn, -back), to: shift(end, -back) };
+  const now = sum(update.startedOn, end), was = sum(before.from, before.to);
+  return { now, was, before, end, part: end !== update.finishedOn, change: was ? Math.round(((now - was) / was) * 100) : null };
+}
+
+/** Whether a chart's first line is the website's clicks from Google, by the day or the week: only there can it say what clicks did. */
+function showsClicks(rows: ReadonlyArray<Record<string, unknown>>) {
+  if (rows.length < 2) return false;
+  if (rows.every((row) => "clicks" in row && "impressions" in row)) return true;
+  const row = rows[1];
+  if (Object.keys(row).some((key) => !["day", "label", "value"].includes(key)) || typeof row.day !== "string") return false;
+  let week = 0;
+  for (let i = 0; i < 7; i += 1) week += held.get(shift(row.day, i)) ?? 0;
+  return row.value === week;
+}
+
+export function useGoogleUpdates(rows: ReadonlyArray<Record<string, unknown>>, options: { dated?: boolean } = {}): Google {
+  const google = today.useGoogleUpdates(rows, options);
+  const lit = useContext(LengthsOn);
+  return { ...google, lit, clicks: google.shown && showsClicks(rows) };
+}
+
+type Band = { update: today.GoogleUpdate; from: number; to: number; logoX: number; early: boolean };
+
+/** Each update from the morning it started to the night it finished, kept inside the plot. */
+function bandsOf(google: Google, anchors: today.MarkerAnchor[], bounds: { left: number; right: number }, edge: (day: string, side: "start" | "end") => number | null): Band[] {
+  const first = anchors[0];
+  const bands = google.updates.flatMap((update) => {
+    const early = update.startedOn < first.day;
+    const starts = early ? edge(first.day, "start") ?? first.x : edge(update.startedOn, "start") ?? today.dayX(update.startedOn, anchors, bounds.right);
+    const last = update.finishedOn ?? "2026-12-19";
+    const to = edge(last, "end") ?? today.dayX(last, anchors, bounds.right);
+    const from = starts === null ? null : Math.min(starts, bounds.right - 4);
+    return from === null || to === null ? [] : [{ update, from, to: Math.min(bounds.right, Math.max(to, from + 4)), logoX: from, early }];
+  }).sort((one, other) => one.from - other.from);
+  const apart = today.GOOGLE_UPDATE_LOOK.apart;
+  for (let i = 1; i < bands.length; i += 1) bands[i].logoX = Math.max(bands[i].logoX, bands[i - 1].logoX + apart);
+  for (let i = bands.length - 1, most = bounds.right - 4; i >= 0; i -= 1, most = bands[i + 1].logoX - apart) bands[i].logoX = Math.min(bands[i].logoX, most);
+  return bands;
+}
+
+export function GoogleUpdateMarkers({ google }: { google: Google }) {
+  return way() === 0 || !google.lit ? <today.GoogleUpdateMarkers google={google} /> : <Lengths google={google} />;
+}
+
+const LABEL_WIDTH = 44, LABEL_ROW = 15;
+function Lengths({ google }: { google: Google }) {
+  const xScale = useXAxisScale();
+  const area = usePlotArea();
+  const width = useChartWidth();
+  if (!google.dates || !google.shown || !xScale || !area || !width) return null;
+  const anchors = google.dates.days.flatMap((day) => { const x = xScale(day, { position: "middle" }); return x === undefined ? [] : [{ day, x }]; });
+  if (anchors.length === 0) return null;
+  const drawnDays = new Set(google.dates.days);
+  const right = area.x + area.width, top = area.y, axis = area.y + area.height;
+  const bands = bandsOf(google, anchors, { left: area.x, right }, (day, side) => (drawnDays.has(day) ? xScale(day, { position: side }) ?? null : null));
+  const open = google.open?.update._id ?? null;
+  const onOpen = (band: Band) => google.setOpen({ update: band.update, x: (band.from + band.to) / 2, y: axis, width, band: { from: band.from, to: band.to } } as never);
+  const chosen = way();
+  // Way 3: each change over its stretch, a later one that would touch the one before it a row higher.
+  const ends: number[] = [];
+  const labels = chosen === 3 && google.clicks ? bands.flatMap((band) => {
+    const did = during(band.update);
+    if (!did || did.change === null) return [];
+    const x = Math.min(right - LABEL_WIDTH / 2, Math.max(area.x + LABEL_WIDTH / 2, (band.from + band.to) / 2));
+    let row = ends.findIndex((end) => x - LABEL_WIDTH / 2 > end + 4);
+    if (row < 0) row = ends.length;
+    ends[row] = x + LABEL_WIDTH / 2;
+    return [{ band, x, row, words: did.change === 0 ? "No change" : `${did.change > 0 ? "▲" : "▼"} ${Math.abs(did.change)}%` }];
+  }) : [];
+  return (
+    <>
+      <ZIndexLayer zIndex={DefaultZIndexes.grid + 1}>
+        <g className="text-foreground" pointerEvents="none">
+          {bands.map((band) => {
+            const wide = band.to - band.from, lit = open === band.update._id;
+            if (chosen === 2) return null;
+            return (
+              <g key={band.update._id}>
+                <rect x={band.from} y={top} width={wide} height={axis - top} fill="currentColor" fillOpacity={lit ? 0.24 : chosen === 1 ? 0.14 : 0.1} />
+                {chosen === 1 ? [band.early ? null : band.from, band.to].map((x, i) => x === null ? null : <line key={i} x1={x} x2={x} y1={top} y2={axis} stroke="currentColor" strokeOpacity={0.4} />) : null}
+              </g>
+            );
+          })}
+        </g>
+      </ZIndexLayer>
+      <ZIndexLayer zIndex={DefaultZIndexes.activeDot + 100}>
+        {chosen === 3 ? <LitStretch bands={bands} top={top} axis={axis} /> : null}
+        <g className="text-foreground" pointerEvents="none">
+          {chosen === 2 ? bands.map((band, index) => (
+            <g key={band.update._id} stroke="currentColor">
+              {band.early ? null : <line x1={band.from} x2={band.from} y1={top} y2={axis} strokeDasharray="4 4" strokeOpacity={0.55} />}
+              <line x1={band.to} x2={band.to} y1={top} y2={axis} strokeDasharray="4 4" strokeOpacity={0.55} />
+              <rect x={band.from} y={top - 3 + (bands.slice(0, index).some((one) => one.to > band.from) ? 9 : 0)} width={band.to - band.from} height={6} fill="currentColor" stroke="none" fillOpacity={open === band.update._id ? 1 : 0.85} />
+            </g>
+          )) : null}
+          {labels.map(({ band, x, row, words }) => (
+            <g key={band.update._id} data-update-change="">
+              {row > 0 ? <line x1={Math.max(x, (band.from + band.to) / 2)} x2={Math.max(x, (band.from + band.to) / 2)} y1={top - 5 - row * LABEL_ROW + 3} y2={top} stroke="currentColor" strokeOpacity={0.35} /> : null}
+              <text x={x} y={top - 7 - row * LABEL_ROW} textAnchor="middle" fontSize={12} fill="currentColor">{words}</text>
+            </g>
+          ))}
+        </g>
+        {bands.map((band) => {
+          const { logo, circle, circleEdgeOpacity } = today.GOOGLE_UPDATE_LOOK;
+          const mouse = (event: { pointerType: string }) => event.pointerType === "mouse";
+          return (
+            <g key={band.update._id} role="button" tabIndex={0} aria-label={google.markerLabel(band.update)} className="cursor-pointer outline-none"
+              onPointerEnter={(event) => (mouse(event) ? onOpen(band) : undefined)} onPointerLeave={(event) => (mouse(event) ? google.setOpen(null) : undefined)} onFocus={() => onOpen(band)} onBlur={() => google.setOpen(null)} onClick={() => onOpen(band)}>
+              <rect x={band.from} y={top - 8} width={band.to - band.from} height={16} fill="transparent" />
+              <circle cx={band.logoX} cy={axis} r={circle / 2} fill="var(--color-card)" stroke="currentColor" strokeOpacity={circleEdgeOpacity} className="text-foreground" />
+              <GoogleMark size={logo} x={band.logoX - logo / 2} y={axis - logo / 2} />
+            </g>
+          );
+        })}
+      </ZIndexLayer>
+    </>
+  );
+}
+
+/** Way 3's lit stretch: the chart's own line and shading drawn again, stronger, only while an update ran. */
+function LitStretch({ bands, top, axis }: { bands: Band[]; top: number; axis: number }) {
+  const ref = useRef<SVGGElement>(null);
+  const [drawn, setDrawn] = useState<{ lines: Array<{ d: string; colour: string; width: number; dash: string | null }>; area: { d: string; colour: string } | null }>({ lines: [], area: null });
+  const id = useRef(`lit-${Math.random().toString(36).slice(2, 8)}`);
+  useLayoutEffect(() => {
+    const read = () => {
+      const svg = ref.current?.ownerSVGElement;
+      if (!svg) return;
+      const lines = [...svg.querySelectorAll<SVGPathElement>(".recharts-line-curve")].map((path) => ({ d: path.getAttribute("d") ?? "", colour: path.getAttribute("stroke") ?? "", width: Number(path.getAttribute("stroke-width") ?? 2), dash: path.getAttribute("stroke-dasharray") }));
+      const shade = svg.querySelector<SVGPathElement>(".recharts-area-area");
+      const next = { lines, area: shade && lines.length === 1 ? { d: shade.getAttribute("d") ?? "", colour: lines[0].colour } : null };
+      setDrawn((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
+    };
+    read();
+    const timer = window.setTimeout(read, 60);
+    return () => window.clearTimeout(timer);
+  });
+  return (
+    <g ref={ref} pointerEvents="none">
+      <clipPath id={id.current}>{bands.map((band) => <rect key={band.update._id} x={band.from} y={top - 4} width={band.to - band.from} height={axis - top + 4} />)}</clipPath>
+      <g clipPath={`url(#${id.current})`}>
+        {drawn.area ? <path d={drawn.area.d} fill={drawn.area.colour} fillOpacity={0.45} /> : null}
+        {drawn.lines.map((line, i) => <path key={i} d={line.d} fill="none" stroke={line.colour} strokeWidth={line.width + 1.5} strokeDasharray={line.dash && line.dash !== "0" ? line.dash : undefined} />)}
+      </g>
+    </g>
+  );
+}
+
+export function GoogleUpdateFrame({ google, children }: { google: Google; children: ReactNode }) {
+  if (way() === 0) return <today.GoogleUpdateFrame google={google}>{children}</today.GoogleUpdateFrame>;
+  return <div className="relative">{children}{google.open ? <Card {...google.open} clicks={Boolean(google.clicks)} /> : null}</div>;
+}
+
+const ROW = "flex items-baseline gap-2 text-[13px]";
+export function Card({ update, x, y, width: chartWidth, clicks, band }: { update: today.GoogleUpdate; x: number; y: number; width: number; clicks: boolean; band?: { from: number; to: number } }) {
+  const { card, circle, cardLogo } = today.GOOGLE_UPDATE_LOOK;
+  const width = Math.min(360, chartWidth);
+  // Beside the stretch it tells of, never over it, where there is room on either side.
+  const left = band && band.to + 14 + width <= chartWidth ? band.to + 14 : band && band.from - 14 - width >= 0 ? band.from - 14 - width : Math.max(0, Math.min(x - width / 2, chartWidth - width));
+  const length = update.finishedOn ? Math.max(gap(update.startedOn, update.finishedOn), 1) : null;
+  const did = clicks ? during(update) : null;
+  return (
+    <div role="tooltip" className={`pointer-events-none absolute ${LAYER.RAISED} -translate-y-full border border-border-dim bg-card shadow-lg`} style={{ left, top: y - circle / 2 - card.gap, width, padding: `${card.paddingY}px ${card.paddingX}px` }}>
+      <div className="flex items-center gap-2"><GoogleMark size={cardLogo} /><span className="text-[13px] font-medium text-foreground">{update.title}</span></div>
+      <p className="mt-1 text-[13px] text-secondary">{update.finishedOn ? `${spanWords(update.startedOn, update.finishedOn)} ${update.finishedOn.slice(0, 4)}. It took ${length} ${length === 1 ? "day" : "days"}.` : `Started ${formatDay(update.startedOn)}. Still rolling out`}</p>
+      {did ? (
+        <div className="mt-2.5 flex flex-col gap-1 border-t border-line pt-2.5">
+          <p className={ROW}><span className="font-mono font-medium tabular-nums text-foreground">{fmt(did.now)}</span><span className="text-secondary">clicks, {spanWords(update.startedOn, did.end)}{did.part ? " so far" : ""}</span></p>
+          <p className={ROW}><span className="font-mono font-medium tabular-nums text-foreground">{fmt(did.was)}</span><span className="text-secondary">clicks, {spanWords(did.before.from, did.before.to)}</span></p>
+          {did.change === null ? null : <p className="text-[13px] font-medium text-foreground">{did.change === 0 ? "No change" : did.change > 0 ? `▲ ${did.change}% more` : `▼ ${-did.change}% fewer`}</p>}
+        </div>
+      ) : null}
+      <p className="mt-2.5 text-[12px] text-secondary">{update.description}</p>
+    </div>
+  );
+}

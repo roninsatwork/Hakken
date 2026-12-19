@@ -9,6 +9,7 @@ figures
   figure: Only on Bing
 chart-card
   section-bar: Bing's share of your search clicks, week by week
+  filter: Google updates
 table-download
   download: Download CSV
 table-controls

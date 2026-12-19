@@ -43,7 +43,7 @@ import { PagesChart } from "../../../_components/pages/PagesChart";
 import { Updating } from "../../../_components/pages/Updating";
 import { pageEyeData } from "../../../_components/pages/pageEye";
 import { scrolledWords, share, useComparedNames, useDayWithYear, useInsightsHost, useSpanWords } from "../../../_components/pages/PagesWords";
-import { useActionRead, type ActionRead } from "../../../_components/pages/useActionRead";
+import { useActionRead, type ActionRead } from "@/src/hooks/useActionRead";
 import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 import { ImpsHeading } from "@/src/ui/components/screens/ImpsHeading";
 
@@ -210,7 +210,7 @@ export default function InsightsPagePage() {
       </Updating>
       {/* Straight under the boxes (Anthony, on the board: "lets move this straight under the hero boxes"). */}
       <div id="months" className="scroll-mt-6">
-        <PageMonthsChart read={months} sections={sections} host={host} exportName={`${host || "site"}-${file}-months`} />
+        <PageMonthsChart about={{ siteId: id, period, keys: [key] }} read={months} sections={sections} host={host} exportName={`${host || "site"}-${file}-months`} />
       </div>
       {/* No Compare with: the months above set the page against last year. */}
       <PagesChart

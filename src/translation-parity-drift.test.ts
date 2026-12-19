@@ -41,6 +41,7 @@ describe('the Italian catalogue is translated, not copied', () => {
   ['ui.change.down', 'Only an arrow and a figure under a box\'s number, "▼ 12%", the same in both languages (docs/design-system/components/Figure)'],
   ['googleAnalytics.filters.devices.smart tv', 'Italian says it the same way (Smart TV), as it does Desktop and Tablet beside it: a device on a page\'s own screen'],
   ['googleAnalytics.conversionExplorer.compared', 'Only a line\'s name and its dates, joined as both languages join them: "Organic Search, October"'],
+  ['sites.googleUpdates.figure', 'Only a figure\'s name and its dates, joined as both languages join them: "clicks, 10 to 24 November"'],
   ['usage.kinds.brandRadar', 'Product name (Brand radar): a kind of work in Usage, priced on its own since 26 November 2026'],
   ['ui.hakkenSees.measures.pageRank', 'SEO term Italian tools keep in English (page rank): the Backlinks pages, visibility-seo-terms-2026-11-30.md rule 4'],
   ['sites.local.profile.figures.localPack', 'SEO term Italian tools keep in English (Local pack): Local, visibility-seo-terms-2026-11-30.md and local-redo-plan-2026-12-01.md'],

@@ -9,6 +9,7 @@ figures
   figure: Blocked
 chart-card
   section-bar: Pages Bing read each day, and its errors
+  filter: Google updates
 table-download
   download: Download CSV
 table-controls

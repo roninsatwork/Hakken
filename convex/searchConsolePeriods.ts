@@ -1,4 +1,5 @@
 import { v, type ObjectType } from "convex/values";
+import { savePageSpans } from "./searchConsoleUpdatePages";
 import { internalMutation, internalQuery } from "./_generated/server";
 import type { ActionCtx, QueryCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
@@ -173,6 +174,15 @@ export const writeWeeks = internalMutation({
     return null;
   },
 });
+
+/** Work the night can do without: a failure is logged, and tomorrow's run does it again. */
+async function orLater(companyWebsiteId: Id<"companyWebsites">, what: string, work: Promise<unknown>): Promise<void> {
+  try {
+    await work;
+  } catch (error) {
+    console.error(`${what} not saved for ${companyWebsiteId}; the next run tries again.`, error);
+  }
+}
 
 /** Rows one read returns: more than the most a kind of result holds — 90 days, 52 weeks and 13 months. */
 const WEEKS_READ = 200;
@@ -664,6 +674,9 @@ export async function buildSitePeriods(
     const queryFacts = anyPairs ? await factsOf("query", [...(streamed?.keys.texts ?? []), ...(searchLines?.keys.texts ?? []), ...keysAsked(pairsAsked, "key"), ...keysAsked(searchesAsked, "key")]) : undefined;
     // The charts are written by the nightly build alone, never the long periods'.
     const weeks = keywordStream ? keywordStream.weeks() : [];
+    // Each finished Google update's two totals, from the days held before tonight's are written, as writing clears the old
+    // ones (google-update-lengths-plan-2026-12-19.md). One that fails is tried again tomorrow, weeks before its days go.
+    if (!onlyLong) await orLater(companyWebsiteId, "Google update totals for the charts", ctx.runMutation(internal.searchConsoleUpdateChanges.saveChartSpans, { companyWebsiteId, ...scope, searchType }));
     if (!onlyLong) await ctx.runMutation(internal.searchConsolePeriods.writeWeeks, {
       companyWebsiteId,
       ...scope,
@@ -779,9 +792,12 @@ export async function buildSitePeriods(
       const monthSpans = list === "appearance" && !onlyLong ? lookMonthSpans(newest).filter((month) => month.from >= dayLine).map((month) => ({ from: month.from, to: month.to })) : [];
       // The SEO Report's page weeks (7 December 2026): web results, every country, each Monday week the lines cover.
       const weekSpans = list === "page" && searchType === "web" && country === undefined && !onlyLong ? pageWeekSpans(newest) : [];
-      const listSpans = uniqueSpans([...slots.filter((slot) => !isLong(slot) && !asNinety(slot) && slot.span && (slot.which === "NOW" || keepsBefore)).map((slot) => slot.span!), ...monthSpans, ...weekSpans]);
+      // Each finished Google update's days not saved yet (google-update-lengths-plan-2026-12-19.md): the same pages, once each.
+      const updateSpans = weekSpans.length > 0 ? await ctx.runQuery(internal.searchConsoleUpdatePages.pageSpansDue, { companyWebsiteId, newest, dayLine }) : [];
+      const listSpans = uniqueSpans([...slots.filter((slot) => !isLong(slot) && !asNinety(slot) && slot.span && (slot.which === "NOW" || keepsBefore)).map((slot) => slot.span!), ...monthSpans, ...weekSpans, ...updateSpans]);
       const listed = wanted && !onlyLong ? await streamList(ctx, companyWebsiteId, country, searchType, list, newest, listSpans) : null;
       if (listed && weekSpans.length > 0) await keepReportWeeks(ctx, { companyWebsiteId, newest, dayLine, listed, spans: weekSpans, google, builtAt });
+      if (listed && updateSpans.length > 0) await orLater(companyWebsiteId, "Google update totals for pages", savePageSpans(ctx, { companyWebsiteId, dayLine, listed, spans: updateSpans }));
       // Each page's whole months, for Insights (16 December 2026): the months a website lacks asked of Google in a job of their own.
       if (listed && weekSpans.length > 0 && google) await keepPageMonthsOf(ctx, { companyWebsiteId, newest, google, builtAt });
       const anyKept = listed !== null || (wanted && onlyLong && await anyKeptOf(searchType, list));

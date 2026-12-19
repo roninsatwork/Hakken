@@ -27,7 +27,7 @@ const PARTS_PER_CALL = 8;
 /** Day, week, month and page records looked through a call for a home country no longer kept. */
 const RECORDS_PER_PAGE = 200;
 /** The stores a home country's own records sit in, beside the main one's (ga-stored-figures-plan.md SF7), swept in turn. */
-const COUNTRY_STORES = ["googleAnalyticsDays", "googleAnalyticsHistory", "googleAnalyticsPageSeries"] as const;
+const COUNTRY_STORES = ["googleAnalyticsDays", "googleAnalyticsHistory", "googleAnalyticsPageSeries", "googleAnalyticsUpdateSpans"] as const;
 
 /**
  * The home country a read is for, as its lists are named: empty for the main
@@ -167,6 +167,8 @@ export const dropCountryRecords = internalMutation({
       ? await ctx.db.query("googleAnalyticsDays").withIndex("by_hold_list_day_device", (q) => q.eq("companyWebsiteId", hold._id)).paginate(options)
       : store === "googleAnalyticsHistory"
         ? await ctx.db.query("googleAnalyticsHistory").withIndex("by_hold_grain_start", (q) => q.eq("companyWebsiteId", hold._id)).paginate(options)
+        : store === "googleAnalyticsUpdateSpans"
+          ? await ctx.db.query("googleAnalyticsUpdateSpans").withIndex("by_hold_to", (q) => q.eq("companyWebsiteId", hold._id)).paginate({ ...options, numItems: PARTS_PER_CALL })
         : await ctx.db.query("googleAnalyticsPageSeries").withIndex("by_hold_last", (q) => q.eq("companyWebsiteId", hold._id)).paginate(options);
     for (const record of page.page) if (gone(record.device)) await ctx.db.delete(record._id);
     if (!page.isDone) {

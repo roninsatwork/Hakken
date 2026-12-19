@@ -1,5 +1,7 @@
 "use client";
 
+import { together, type UpdateLine } from "@/src/ui/components/charts/ChartUpdates";
+import { useConsoleChartUpdates } from "../../_components/consoleUpdates";
 import { useMemo } from "react";
 import { BarChart3 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -43,6 +45,7 @@ const daysBefore = (day: string, days: number) => new Date(Date.parse(`${day}T00
 
 export default function SearchConsoleBandsPage() {
   const t = useTranslations("searchConsole");
+  const tu = useTranslations("sites.googleUpdates");
   const list = useSearchConsoleList({ dimension: "query", chips: CHIPS });
   const recordHref = useRecordHref(list.siteId);
   const chart = useChartPeriods(list);
@@ -70,11 +73,14 @@ export default function SearchConsoleBandsPage() {
   // morehandles.co.uk, so Last 3 months misses nothing and Last 6 and 12 months still do.
   const linesFrom = useQuery(api.searchConsoleConnect.searchConsoleLinesFrom, { siteId: list.siteId });
   const short = typeof linesFrom === "string" && list.range.from < daysBefore(linesFrom, SHORT_WEEKS_GRACE_DAYS);
+  const updatesSource = useConsoleChartUpdates("chart");
   const ticks = useSeriesTicks(series, { hidden: short ? ["rest"] : [], bars: true });
   const restShown = ticks.shown.some((entry) => entry.key === "rest");
   // The eye's figures: the list's own the page shows, the table's own columns, each band named as its boxes name it, and the
   // chart's days, weeks or months (`bandsEyeData`, which a chat app's question builds them with too).
   const seesData = useMemo(() => bandsEyeData({ page: list.pageData, periods }, wordsReader(t)), [list.pageData, periods, t]);
+  // Keywords ranking on a day can't be added up over several, so each is an average a day.
+  const updateLines: UpdateLine[] = ticks.shown.map((band) => ({ key: band.key, noun: ticks.shown.length === 1 ? tu("nouns.keywords") : band.name, moves: "count", count: (parts: Record<string, number>) => parts[band.key] ?? 0, aDay: true, say: (value: number) => formatNumber(Math.round(value)) }));
   return (
     <SearchConsoleListScreen
       sees={<SearchConsoleSees screen="bands" seen={list.summary ? (list.range.period === "custom" ? null : bandsSees(list.summary, list.range.period)) : null} data={seesData} />}
@@ -123,6 +129,11 @@ export default function SearchConsoleBandsPage() {
           title={t("bands.chartTitle", { step: chart.step })}
           hint={t("bands.chartHint", { step: chart.step })}
           controls={ticks.menu}
+          updates={{
+            source: updatesSource,
+            lines: updateLines,
+            ...(updateLines.length > 1 ? { together: together(updateLines, tu("together")) } : {}),
+          }}
           exportName={`${host}-search-console-position-bands-${list.range.from}-to-${list.range.to}`}
           host={host}
           from={chart.from}

@@ -70,6 +70,9 @@ const planDistributionShape = v.object({
 
 const timelinePointFields = {
   date: v.string(),
+  /** The first and last day the point stands for (`daysOfGroups`), for its chart to mark Google's updates. */
+  day: v.optional(v.string()),
+  lastDay: v.optional(v.string()),
   cost: v.number(),
   messages: v.number(),
   inputTokens: v.number(),

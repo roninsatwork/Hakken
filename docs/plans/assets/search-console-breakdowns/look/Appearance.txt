@@ -9,7 +9,8 @@ figures
   figure: Pages with extra details
 chart-card
   section-bar: Clicks each month, by how Google showed you
-filter: Count
+  filter: Count
+  filter: Google updates
 table-download
   download: Download all (CSV)
 table-controls

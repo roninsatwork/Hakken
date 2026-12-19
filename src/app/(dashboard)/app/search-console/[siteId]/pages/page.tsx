@@ -96,6 +96,7 @@ export default function SearchConsolePagesPage() {
     >
       {list.summary ? (
         <TickedDaysCard
+            dimension="page"
           words="searchConsole.pages.chart"
           ticked={ticked}
           host={host}

@@ -12,6 +12,9 @@ import { useSite } from "./useSite";
  * One chart on a Sites page: the kit's `ChartCard`, with the caption a
  * downloaded Sites chart carries — the website, the dates and step chosen,
  * and the platform's name (D16) — read from the Sites screen it is on.
+ *
+ * Every chart in it is drawn from a check about once a month, so none has a Google updates drop-down (Anthony, 19 December
+ * 2026: "leave it off for thise charts").
  */
 export function SiteChartCard({
   title,
@@ -86,7 +89,7 @@ export function SiteChartCard({
       : null,
   ];
   return (
-    <ChartCard title={title} hint={lines.filter(Boolean).join(" ") || undefined} controls={controls} exportName={exportName} csv={csv} caption={caption} enoughData={enoughData}>
+    <ChartCard title={title} hint={lines.filter(Boolean).join(" ") || undefined} controls={controls} exportName={exportName} csv={csv} caption={caption} enoughData={enoughData} updates="checks">
       {children}
     </ChartCard>
   );

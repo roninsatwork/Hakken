@@ -59,6 +59,7 @@ export function KeywordsDaysCard({ figures, ticked, host, heldFrom, retry }: {
 }) {
   return (
     <TickedDaysCard
+            dimension="query"
       words="searchConsole.keywords.chart"
       ticked={ticked}
       host={host}

@@ -1,22 +1,34 @@
 "use client";
 
+import { api } from "@/convex/_generated/api";
+import { updatesFrom, type ChartUpdates, type UpdateLine } from "@/src/ui/components/charts/ChartUpdates";
+import { inSentence } from "@/src/lib/inSentence";
 import { useTranslations } from "next-intl";
 import { weekStart } from "@/convex/utils/searchConsolePacks";
 import { CHART_SERIES_BLUE, CHART_SERIES_ORANGE, CHART_SERIES_ROSE, CHART_SERIES_VIOLET } from "@/src/ui/components/charts/chartPalette";
 import { SiteBarChart, SiteLineChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { datedRow } from "../../sites/_components/datedRows";
-import { formatMonth, formatShortDay, toCsv } from "../../sites/_components/siteFormat";
+import { formatMonth, formatNumber, formatShortDay, toCsv } from "../../sites/_components/siteFormat";
 import { useSeriesTicks } from "@/src/ui/components/screens/SeriesTicks";
 import { useDates } from "@/src/hooks/useSpanName";
 import { SearchConsoleChartCard } from "../../search-console/_components/SearchConsoleChartCard";
 import { formatShare } from "./BingParts";
-import type { Step } from "./useBing";
+import { useBingSiteId, type Step } from "./useBing";
 
 /**
  * The Bing Webmaster charts, as drawn (bing-webmaster-plan.md §5): every one
  * the full width of the page, one under another, built from the Sites chart
  * parts with Search Console's card, Bing in orange and Google in blue.
  */
+
+const part = (name: string) => (parts: Record<string, number>) => parts[name] ?? 0;
+const line = (key: string, noun: string, how: Partial<UpdateLine> = {}): UpdateLine => ({ key, noun, moves: "count", count: part(key), say: formatNumber, ...how });
+
+/** The website's own figures on Bing during each Google update; Google's clicks beside them where the chart sets the two together. */
+function useBingUpdates(google = false): (lines: readonly UpdateLine[]) => ChartUpdates {
+  const siteId = useBingSiteId();
+  return (lines) => ({ source: updatesFrom(api.bingWebmasterUpdateChanges.bingUpdates, { siteId, ...(google ? { google } : {}) }), lines });
+}
 
 type Day = { day: string; clicks: number; impressions: number };
 
@@ -57,6 +69,7 @@ export function BingClicksChart({ days, step, host, from, to, title, hint }: {
     { key: "ctr", name: t("ctr"), colour: CHART_SERIES_BLUE },
   ];
   const datesOf = useDates();
+  const updatesOf = useBingUpdates();
   const { shown, menu, nothing } = useSeriesTicks(series, { hidden: ["ctr"] });
   const data = stepped(days, step);
   // The days the line runs over, never the dates chosen: Bing's figures can start later than they do.
@@ -67,6 +80,7 @@ export function BingClicksChart({ days, step, host, from, to, title, hint }: {
       hint={hint ?? (drawn ? t("hint", { dates: datesOf(drawn.first, drawn.last) }) : "")}
       controls={menu}
       exportName="bing-webmaster-clicks"
+      updates={updatesOf(shown.map((one) => line(one.key, inSentence(one.name), one.key === "ctr" ? { moves: "rate", count: part("clicks"), per: part("impressions"), scale: 100, say: (value) => `${value.toFixed(2)}%` } : {})))}
       csv={() => toCsv(["day", ...series.map((entry) => entry.name)], data.map((row) => [String(row.day), ...series.map((entry) => row[entry.key] as number)]))}
       host={host}
       from={from}
@@ -83,6 +97,7 @@ type Week = { week: string; bing: number; google: number | null };
 /** "Bing's share of your search clicks, week by week": a bar a week, its share written on it (board 2, 6). */
 export function BingShareChart({ weeks, host, from, to }: { weeks: readonly Week[]; host: string; from: string | null; to: string | null }) {
   const t = useTranslations("bingWebmaster.chart");
+  const updatesOf = useBingUpdates(true);
   const data = weeks.filter((week) => week.google !== null).map((week) => datedRow(
     { day: week.week },
     { share: week.bing + (week.google ?? 0) > 0 ? Math.round((week.bing / (week.bing + (week.google ?? 0))) * 1000) / 10 : 0 },
@@ -93,6 +108,7 @@ export function BingShareChart({ weeks, host, from, to }: { weeks: readonly Week
       title={t("shareTitle")}
       hint={t("shareHint")}
       exportName="bing-webmaster-share"
+      updates={updatesOf([line("share", inSentence(t("share")), { moves: "rate", count: part("clicks"), per: (parts) => part("clicks")(parts) + part("google")(parts), say: formatShare })])}
       csv={() => toCsv(["week", t("share")], data.map((row) => [String(row.day), row.share as number]))}
       host={host}
       from={from}
@@ -115,6 +131,7 @@ export function BingShareChart({ weeks, host, from, to }: { weeks: readonly Week
 /** "Clicks each week, Bing against Google": two lines, each on its own scale (board 2). */
 export function BingVersusChart({ weeks, host, from, to }: { weeks: readonly Week[]; host: string; from: string | null; to: string | null }) {
   const t = useTranslations("bingWebmaster.chart");
+  const updatesOf = useBingUpdates(true);
   const data = weeks.map((week) => datedRow({ day: week.week }, { bing: week.bing, google: week.google ?? 0 }, formatShortDay(week.week)));
   const series: SiteSeries[] = [
     { key: "bing", name: t("bing"), colour: CHART_SERIES_ORANGE },
@@ -125,6 +142,7 @@ export function BingVersusChart({ weeks, host, from, to }: { weeks: readonly Wee
       title={t("versusTitle")}
       hint={t("versusHint")}
       exportName="bing-webmaster-against-google"
+      updates={updatesOf([line("clicks", t("bing")), line("google", t("google"))])}
       csv={() => toCsv(["week", t("bing"), t("google")], data.map((row) => [String(row.day), row.bing as number, row.google as number]))}
       host={host}
       from={from}
@@ -156,6 +174,8 @@ export function BingRecordChart({ weeks, measure, host }: {
       title={measure === "position" ? t("positionTitle") : t("pageClicksTitle")}
       hint={measure === "position" ? t("positionHint") : t("pageClicksHint")}
       exportName={`bing-webmaster-${measure}`}
+      // Bing gives a keyword's and a page's figures a week at a time, never a day.
+      updates={{ source: "noDays", lines: [] }}
       csv={() => toCsv(["week", ...series.map((entry) => entry.name)], data.map((row) => [String(row.day), ...series.map((entry) => row[entry.key] as number)]))}
       host={host}
       from={weeks[0]?.week ?? null}
@@ -175,6 +195,7 @@ export function BingCrawlChart({ days, host, from, to, labels }: {
   to: string | null;
   labels: { title: string; hint: string; read: string; errors: string; empty: string };
 }) {
+  const updatesOf = useBingUpdates();
   const data = days.map((day) => datedRow({ day: day.day }, { crawled: day.crawled, errors: day.errors }, formatShortDay(day.day)));
   const series: SiteSeries[] = [
     { key: "crawled", name: labels.read, colour: CHART_SERIES_ORANGE },
@@ -185,6 +206,7 @@ export function BingCrawlChart({ days, host, from, to, labels }: {
       title={labels.title}
       hint={labels.hint}
       exportName="bing-webmaster-crawling"
+      updates={updatesOf([line("crawled", inSentence(labels.read)), line("errors", inSentence(labels.errors))])}
       csv={() => toCsv(["day", labels.read, labels.errors], data.map((row) => [String(row.day), row.crawled as number, row.errors as number]))}
       host={host}
       from={from}

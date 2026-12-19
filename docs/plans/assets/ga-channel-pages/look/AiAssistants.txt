@@ -11,6 +11,7 @@ figures
   figure: Filed elsewhere
 chart-card
   section-bar: AI assistants a day
+  filter: Google updates
 chart-card
   section-bar: Where AI assistants land, by page classification
 chart-card

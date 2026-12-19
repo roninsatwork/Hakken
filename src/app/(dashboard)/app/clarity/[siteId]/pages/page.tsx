@@ -1,5 +1,7 @@
 "use client";
 
+import { together, updatesFrom, type UpdateLine } from "@/src/ui/components/charts/ChartUpdates";
+import { readLine } from "../../_components/ClarityScrollDays";
 import { useMemo, useState } from "react";
 import { useConvex, useQuery } from "convex/react";
 import { useRouter } from "next/navigation";
@@ -45,6 +47,7 @@ type Shown = "read" | "visits";
 export default function ClarityPagesPage() {
   const t = useTranslations("clarity.pages");
   const tc = useTranslations("clarity.common");
+  const tu = useTranslations("sites.googleUpdates");
   const router = useRouter();
   const convex = useConvex();
   const siteId = useClaritySiteId();
@@ -97,6 +100,9 @@ export default function ClarityPagesPage() {
     points: row.days.filter((day) => shown === "visits" || day.scroll !== null).map((day) => ({ day: day.day, value: shown === "visits" ? day.visits : day.scroll ?? 0 })),
   }));
   const ticked = ticks.keys.length;
+  const updateLines = lines.map((line, at): UpdateLine => (shown === "visits"
+    ? { key: line.key, noun: line.name, moves: "count", count: (parts) => parts[`${at}:visits`] ?? 0, say: formatNumber }
+    : readLine(String(at), line.name)));
   return (
     <>
       <PageHeader icon={<FileText className="h-5 w-5 text-brand" />} title={t("title")} description={t("descriptionTicks")} />
@@ -106,6 +112,11 @@ export default function ClarityPagesPage() {
         title={shown === "visits" ? t("chart.visitsTitle") : tc("readEachDay")}
         hint={ticked === 0 ? t("chart.nothingTicked", { most: ticks.most }) : t("chart.hintTicked", { count: ticked, when: span })}
         exportName={`${status?.host ?? "site"}-clarity-ticked-pages`}
+        updates={{
+          source: updatesFrom(api.clarityUpdateChanges.clarityUpdates, { siteId: args.siteId, pages: lines.map((line) => line.key), ...(args.device ? { device: args.device } : {}) }),
+          lines: updateLines,
+          ...(updateLines.length > 1 ? { together: together(updateLines, tu("together")) } : {}),
+        }}
         csvDay={tc("day")}
         host={status?.host ?? ""}
         step={days?.step ?? "day"}

@@ -11,6 +11,7 @@ figures
 chart-card
   section-bar: Keywords gained and lost
   filter: Show
+  filter: Google updates
 table-download
   download: Download all (CSV)
 table-controls

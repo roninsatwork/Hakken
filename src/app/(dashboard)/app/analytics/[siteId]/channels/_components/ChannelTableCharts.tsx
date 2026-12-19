@@ -1,5 +1,6 @@
 "use client";
 
+import { analyticsLine, partOf, useAnalyticsUpdates } from "../../../_components/analyticsUpdates";
 import { useTranslations } from "next-intl";
 import { SITE_SERIES_COLOURS, SiteBarChart, type SiteSeries } from "@/src/ui/components/charts/SiteCharts";
 import { datedRow, partMonth } from "../../../../sites/_components/datedRows";
@@ -46,7 +47,8 @@ function eventBuckets(days: ChannelDays, step: Step): Array<Record<string, unkno
  * "Key events a day" (CH7): every key event of the website, counted or not,
  * in its own colour, stacked — the span before faded, then the dates chosen.
  */
-export function KeyEventsDailyChart({ days }: { days: ChannelDays | undefined }) {
+export function KeyEventsDailyChart({ channel, days }: { channel: string; days: ChannelDays | undefined }) {
+  const updatesOf = useAnalyticsUpdates();
   const t = useTranslations("googleAnalytics.channelPage.eventsChart");
   const tc = useTranslations("googleAnalytics.chart");
   const tf = useTranslations("googleAnalytics.filters");
@@ -68,6 +70,10 @@ export function KeyEventsDailyChart({ days }: { days: ChannelDays | undefined })
       title={t(`title.${step}`)}
       hint={`${t("hint", { beforeName, period: tf(`periods.${periodWord(period)}`).toLowerCase() })}${data.some((row) => row.coarse === true) ? ` ${tc(`coarse.${step}`)}` : ""}`}
       exportName="google-analytics-channel-key-events-daily"
+      updates={updatesOf({
+        lines: { of: "channels", lines: [channel], rest: false }, events: events.map((event) => event.eventName),
+        drawn: series.map((entry, at) => analyticsLine({ key: entry.key, noun: entry.name, count: partOf(0, `e${at}c`) })),
+      })}
       csv={() => toCsv(["day", ...series.map((entry) => entry.name)], data.map((row) => [String(row.day), ...series.map((entry) => row[entry.key] as number)]))}
       host={status?.host ?? ""}
       from={days?.before[0]?.day ?? null}
@@ -83,6 +89,11 @@ export function KeyEventsDailyChart({ days }: { days: ChannelDays | undefined })
 
 /** "Each source a day" (CH7): the channel's busiest sources a line each, the rest as one. */
 export function SourcesDailyChart({ channel, days }: { channel: string; days: ChannelDays | undefined }) {
+  const updatesOf = useAnalyticsUpdates();
+  const tc = useTranslations("googleAnalytics.chart");
+  const sources = days?.sources ?? [];
+  const rest = days?.rest === true;
+  const line = (at: number, name: string) => analyticsLine({ key: `line${at}`, noun: name, count: partOf(at, "visits") });
   const t = useTranslations("googleAnalytics.channelPage.sourcesChart");
   const tf = useTranslations("googleAnalytics.filters");
   const status = useAnalyticsStatus();
@@ -96,6 +107,7 @@ export function SourcesDailyChart({ channel, days }: { channel: string; days: Ch
       from={days?.from ?? null}
       to={days?.to ?? null}
       exportName="google-analytics-channel-sources-daily"
+      updates={updatesOf({ lines: { of: "sources", channel, lines: [...sources], rest }, drawn: sources.map((source, at) => line(at, source)), also: rest ? [line(sources.length, tc("everythingElse"))] : [] })}
       updateKey={false}
       title={{ ...(t.raw("title") as { day: string; week: string; month: string }), hint: t("hint", { period: tf(`periods.${periodWord(period)}`), channel }) }}
     />

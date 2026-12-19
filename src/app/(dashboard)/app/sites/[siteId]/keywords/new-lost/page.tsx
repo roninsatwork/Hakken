@@ -199,6 +199,7 @@ export default function SiteNewLostPage() {
 
       {/* The shared gain-and-loss card (search-console-new-and-lost-audit-2026-11-19.md), as Search Console's New and lost draws it. */}
       <GainLossCard
+        updates="checks"
         title={t("chartTitle")}
         hint={t("chartHint")}
         exportName={`${host}-new-and-lost-last-12-months`}

@@ -1,5 +1,6 @@
 "use client";
 
+import { analyticsLine, inSentence, partOf, useAnalyticsUpdates } from "./analyticsUpdates";
 import { useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "convex/react";
@@ -274,6 +275,7 @@ export function PagesLinesCard({ pages, answer }: { pages: readonly string[]; an
     const page = daily?.pages.find((one) => one.ref === ref);
     return page?.points ? [{ ...page, points: page.points, colour: PLOTTED_COLOURS[index] ?? CHART_SERIES_SLATE }] : [];
   });
+  const updatesOf = useAnalyticsUpdates();
   const websiteOn = whole === "on" && Boolean(website);
   const pointsOf = (points: readonly Point[]) => points.map((point) => ({ day: point.day, ...(point.lastDay ? { lastDay: point.lastDay } : {}), value: point[show] }));
   const lines: DaysLine[] = [
@@ -289,6 +291,9 @@ export function PagesLinesCard({ pages, answer }: { pages: readonly string[]; an
       title={t(`title.${show}.${step}`)}
       hint={(coarse) => `${t("hint", { count: pages.length, when: inWords.now })}${coarse ? ` ${tc(`coarse.${step}`)}` : ""}`}
       exportName="google-analytics-pages-daily"
+      updates={updatesOf(drawn.length === 0
+        ? { lines: { of: "site" }, drawn: [analyticsLine({ key: "website", noun: inSentence(tm(`measure.${show}`)), count: partOf(0, show) })] }
+        : { lines: { of: "pages", list: "page", lines: drawn.map((page) => [page.ref]) }, drawn: drawn.map((page, at) => analyticsLine({ key: `page${at}`, noun: drawn.length === 1 ? inSentence(tm(`measure.${show}`)) : pageName(page.address, page.title), count: partOf(at, show) })) })}
       csvDay={t("csvDay")}
       host={status?.host ?? ""}
       step={step}

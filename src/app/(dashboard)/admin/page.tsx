@@ -1,5 +1,7 @@
 "use client";
 
+import { countLine, daysHere } from "@/src/ui/components/charts/ChartUpdates";
+import { inSentence } from "@/src/lib/inSentence";
 import type { ReactNode } from "react";
 import {
   CHART_COMPARATOR_GREY,
@@ -27,6 +29,7 @@ import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { CHART_CURSOR, ChartTooltipSurface } from "@/src/ui/components/charts/ChartTooltip";
 import { ChartReveal, revealKey } from "@/src/ui/components/screens/ChartReveal";
 
+const DatedChart = dynamic(() => import("@/src/ui/components/charts/DatedChart").then((module) => module.DatedChart));
 const Area = dynamic(() => import("recharts").then((module) => module.Area));
 const AreaChart = dynamic(() => import("recharts").then((module) => module.AreaChart));
 const Bar = dynamic(() => import("recharts").then((module) => module.Bar));
@@ -111,6 +114,8 @@ const STATE_TONES: Record<ClientState, StatusTone> = {
   NEEDS_ATTENTION: "warning",
   UNUSED: "neutral",
 };
+
+const formatCount = (value: number) => value.toLocaleString("en-GB");
 
 const AXIS_TICK = { fontSize: 11, fill: "var(--color-muted)" } as const;
 
@@ -229,6 +234,7 @@ function SpendTooltip({ active, payload, label }: {
  * it read nought companies while companies plainly existed.
  */
 export default function AdminDashboardPage() {
+  const tu = useTranslations("sites.googleUpdates.nouns");
   const t = useTranslations("admin.overview.dashboard");
   const locale = useLocale();
   const formatDayTick = (day: string) => formatDay(day, locale);
@@ -350,27 +356,32 @@ export default function AdminDashboardPage() {
             description={t("charts.activityDescription", { days: overview.windowDays })}
           >
             <div className="w-full">
-              <ChartReveal replay={revealKey(overview.daily, "day")}>
-                <ResponsiveContainer width="100%" height={220}>
-                  <LineChart data={overview.daily} margin={{ top: 4, right: 8, bottom: 0, left: -18 }}>
-                    <CartesianGrid stroke="var(--color-border-dim)" strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="day" tickFormatter={formatDayTick} tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={24} />
-                    <YAxis allowDecimals={false} tick={AXIS_TICK} tickLine={false} axisLine={false} />
-                    <RechartsTooltip content={<ActivityTooltip />} />
-                    {ACTIVITY_SERIES.map((series) => (
-                      <Line
-                        key={series.key}
-                        type="monotone"
-                        dataKey={series.key}
-                        stroke={series.stroke}
-                        strokeWidth={2}
-                        dot={false}
-                        isAnimationActive={false}
-                      />
-                    ))}
-                  </LineChart>
-                </ResponsiveContainer>
-              </ChartReveal>
+              <DatedChart name="admin-activity" rows={overview.daily} updates={{ source: daysHere(overview.daily, (day) => day.day, ({ questions, aiCalls }) => ({ questions, aiCalls })), lines: ACTIVITY_SERIES.map((series) => countLine(series.key, t(series.labelKey).toLowerCase(), formatCount)) }}>
+                {({ top, axis, lengths }) => (
+                  <ChartReveal replay={revealKey(overview.daily, "day")}>
+                    <ResponsiveContainer width="100%" height={220}>
+                      <LineChart data={overview.daily} margin={{ top: top(4), right: 8, bottom: 0, left: -18 }}>
+                        <CartesianGrid stroke="var(--color-border-dim)" strokeDasharray="3 3" vertical={false} />
+                        <XAxis {...axis} dataKey="day" tickFormatter={formatDayTick} tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={24} />
+                        <YAxis allowDecimals={false} tick={AXIS_TICK} tickLine={false} axisLine={false} />
+                        <RechartsTooltip content={<ActivityTooltip />} />
+                        {ACTIVITY_SERIES.map((series) => (
+                          <Line
+                            key={series.key}
+                            type="monotone"
+                            dataKey={series.key}
+                            stroke={series.stroke}
+                            strokeWidth={2}
+                            dot={false}
+                            isAnimationActive={false}
+                          />
+                        ))}
+                        {lengths}
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </ChartReveal>
+                )}
+              </DatedChart>
             </div>
           </DashboardPart>
 
@@ -381,31 +392,36 @@ export default function AdminDashboardPage() {
             description={t("charts.spendDescription", { days: overview.windowDays })}
           >
             <div className="w-full">
-              <ChartReveal replay={revealKey(overview.daily, "day")}>
-                <ResponsiveContainer width="100%" height={220}>
-                  <AreaChart data={overview.daily} margin={{ top: 4, right: 8, bottom: 0, left: -8 }}>
-                    <defs>
-                      <linearGradient id="platform-spend" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={CHART_PRIMARY_BLUE} stopOpacity={0.35} />
-                        <stop offset="100%" stopColor={CHART_PRIMARY_BLUE} stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid stroke="var(--color-border-dim)" strokeDasharray="3 3" vertical={false} />
-                    <XAxis dataKey="day" tickFormatter={formatDayTick} tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={24} />
-                    <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={(value: number) => `$${value.toFixed(2)}`} />
-                    <RechartsTooltip content={<SpendTooltip />} />
-                    {/* One series, so the title names it and no legend is needed. */}
-                    <Area
-                      type="monotone"
-                      dataKey="spendUsd"
-                      stroke={CHART_PRIMARY_BLUE}
-                      strokeWidth={2}
-                      fill="url(#platform-spend)"
-                      isAnimationActive={false}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </ChartReveal>
+              <DatedChart name="admin-spend" rows={overview.daily} updates={{ source: daysHere(overview.daily, (day) => day.day, ({ spendUsd }) => ({ spendUsd })), lines: [countLine("spendUsd", inSentence(t("charts.spendTitle")), formatSpend)] }}>
+                {({ top, axis, lengths }) => (
+                  <ChartReveal replay={revealKey(overview.daily, "day")}>
+                    <ResponsiveContainer width="100%" height={220}>
+                      <AreaChart data={overview.daily} margin={{ top: top(4), right: 8, bottom: 0, left: -8 }}>
+                        <defs>
+                          <linearGradient id="platform-spend" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor={CHART_PRIMARY_BLUE} stopOpacity={0.35} />
+                            <stop offset="100%" stopColor={CHART_PRIMARY_BLUE} stopOpacity={0} />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid stroke="var(--color-border-dim)" strokeDasharray="3 3" vertical={false} />
+                        <XAxis {...axis} dataKey="day" tickFormatter={formatDayTick} tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={24} />
+                        <YAxis tick={AXIS_TICK} tickLine={false} axisLine={false} tickFormatter={(value: number) => `$${value.toFixed(2)}`} />
+                        <RechartsTooltip content={<SpendTooltip />} />
+                        {/* One series, so the title names it and no legend is needed. */}
+                        <Area
+                          type="monotone"
+                          dataKey="spendUsd"
+                          stroke={CHART_PRIMARY_BLUE}
+                          strokeWidth={2}
+                          fill="url(#platform-spend)"
+                          isAnimationActive={false}
+                        />
+                        {lengths}
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </ChartReveal>
+                )}
+              </DatedChart>
             </div>
           </DashboardPart>
         </>
@@ -419,27 +435,36 @@ export default function AdminDashboardPage() {
           description={t("charts.signInsDescription", { days: overview.windowDays })}
         >
           <div className="w-full">
-            <ChartReveal replay={revealKey(overview.signInBands, "day")} motion="rise">
-              <ResponsiveContainer width="100%" height={240}>
-                <BarChart data={overview.signInBands} margin={{ top: 4, right: 8, bottom: 0, left: -18 }}>
-                  <CartesianGrid stroke="var(--color-border-dim)" strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="day" tickFormatter={formatDayTick} tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={24} />
-                  <YAxis allowDecimals={false} tick={AXIS_TICK} tickLine={false} axisLine={false} />
-                  <RechartsTooltip cursor={CHART_CURSOR} content={<SignInTooltip />} />
-                  {SIGN_IN_BANDS.map((band) => (
-                    <Bar
-                      key={band.key}
-                      dataKey={band.key}
-                      stackId="signIns"
-                      fill={band.fill}
-                      stroke="var(--color-card)"
-                      strokeWidth={2}
-                      isAnimationActive={false}
-                    />
-                  ))}
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartReveal>
+            <DatedChart name="admin-sign-ins" rows={overview.signInBands} updates={{
+                source: daysHere(overview.signInBands, (day) => day.day, (day) => Object.fromEntries(SIGN_IN_BANDS.map((band) => [band.key, day[band.key]]))),
+                // Every band but the people who didn't sign in, as an average a day: the same person on two days is one.
+                lines: [countLine("signedIn", tu("signedIn"), (value) => value.toFixed(1), { aDay: true, count: (parts) => SIGN_IN_BANDS.reduce((sum, band) => (band.key === "didNotSignIn" ? sum : sum + (parts[band.key] ?? 0)), 0) })],
+              }}>
+              {({ top, axis, lengths }) => (
+                <ChartReveal replay={revealKey(overview.signInBands, "day")} motion="rise">
+                  <ResponsiveContainer width="100%" height={240}>
+                    <BarChart data={overview.signInBands} margin={{ top: top(4), right: 8, bottom: 0, left: -18 }}>
+                      <CartesianGrid stroke="var(--color-border-dim)" strokeDasharray="3 3" vertical={false} />
+                      <XAxis {...axis} dataKey="day" tickFormatter={formatDayTick} tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={24} />
+                      <YAxis allowDecimals={false} tick={AXIS_TICK} tickLine={false} axisLine={false} />
+                      <RechartsTooltip cursor={CHART_CURSOR} content={<SignInTooltip />} />
+                      {SIGN_IN_BANDS.map((band) => (
+                        <Bar
+                          key={band.key}
+                          dataKey={band.key}
+                          stackId="signIns"
+                          fill={band.fill}
+                          stroke="var(--color-card)"
+                          strokeWidth={2}
+                          isAnimationActive={false}
+                        />
+                      ))}
+                      {lengths}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartReveal>
+              )}
+            </DatedChart>
           </div>
         </DashboardPart>
       ) : null}

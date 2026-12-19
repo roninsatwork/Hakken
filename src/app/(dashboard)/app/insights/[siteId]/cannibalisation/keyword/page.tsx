@@ -30,7 +30,7 @@ import { WhichPageChart } from "../../../_components/cannibalisation/WhichPageCh
 import { PagePart } from "../../../_components/pages/PageParts";
 import { useListLinks, usePartHref } from "../../../_components/pages/pagesHrefs";
 import { useInsightsHost } from "../../../_components/pages/PagesWords";
-import { useActionRead } from "../../../_components/pages/useActionRead";
+import { useActionRead } from "@/src/hooks/useActionRead";
 import { LoadingBlock } from "@/src/ui/components/screens/LoadingBlock";
 
 /** The page's parts, one under the next, spaced as every Insights page spaces them. */
@@ -127,6 +127,7 @@ export default function CannibalisationKeywordPage() {
           </FigureRow>
           <PagePart name={tc("pair.parts.google")} id="google">
             <WhichPageChart
+            ask={{ siteId: id, period, a, b, keywords: [keyword] }}
               title={t("chartTitle", { keyword: row.keyword })}
               lead={t("chartLead")}
               read={days}

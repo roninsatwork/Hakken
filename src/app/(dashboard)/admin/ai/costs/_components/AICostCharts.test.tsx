@@ -24,6 +24,8 @@ vi.mock("framer-motion", () => ({
   AnimatePresence: ({ children }: { children?: React.ReactNode }) => children,
 }));
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: vi.fn() }), usePathname: () => "/admin/ai/costs", useSearchParams: () => new URLSearchParams() }));
+
 vi.mock("@/src/ui/components/charts/ChartExportWrapper", () => ({
   default: ({ children, exportName }: { children: React.ReactNode; exportName: string }) => (
     <div data-export-name={exportName}>{children}</div>
@@ -44,6 +46,13 @@ vi.mock("recharts", () => {
   };
 
   return {
+    // What the Google updates drawn on the chart read of it (`DatedChart`), never reached while their drop-down is off.
+    DefaultLegendContent: Shell,
+    DefaultZIndexes: { grid: 0, activeDot: 0 },
+    ZIndexLayer: Shell,
+    useChartWidth: () => undefined,
+    usePlotArea: () => undefined,
+    useXAxisScale: () => undefined,
     Area: Shell,
     AreaChart: Shell,
     Bar: Shell,

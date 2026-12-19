@@ -14,6 +14,7 @@ import { Select } from "@/src/ui/components/screens/Select";
 import { TableBar } from "@/src/ui/components/screens/TableBar";
 import { CUT_COLUMN, PageLinkCell } from "../../../sites/_components/SiteCells";
 import { ListDownload } from "../../../sites/_components/SiteDownloads";
+import { datedRow } from "../../../sites/_components/datedRows";
 import { toCsv } from "../../../sites/_components/siteFormat";
 import { useSitePager } from "../../../sites/_components/useSitePagedTable";
 import { useSiteParam, useSiteSearch } from "../../../sites/_components/useSiteParam";
@@ -67,10 +68,11 @@ export default function ClarityRecordingsPage() {
     held[row.kind] = (held[row.kind] ?? 0) + 1;
     byDay.set(day, held);
   }
-  const dayRows = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, held]) => ({
-    label: new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" }),
-    ...Object.fromEntries(shownKinds.map((one) => [one, held[one] ?? 0])),
-  }));
+  const dayRows = [...byDay.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, held]) => datedRow(
+    { day },
+    Object.fromEntries(shownKinds.map((one) => [one, held[one] ?? 0])),
+    new Date(`${day}T12:00:00Z`).toLocaleDateString(locale, { day: "numeric", month: "short", timeZone: "UTC" }),
+  ));
 
   return (
     <>
@@ -81,6 +83,8 @@ export default function ClarityRecordingsPage() {
         exportName={`${status?.host ?? "site"}-clarity-recordings-each-day`}
         csv={() => toCsv([tc("day"), ...shownKinds.map((one) => t(`kindsPlain.${one}`))], dayRows.map((row) => [row.label, ...shownKinds.map((one) => Number((row as Record<string, unknown>)[one] ?? 0))]))}
         host={status?.host ?? ""}
+        // A few recordings picked each day, never all of them: how many were picked says nothing about an update.
+        updates={{ source: "noDays", lines: [] }}
         waiting={data === undefined ? undefined : null}
         controls={[]}
         rows={dayRows}

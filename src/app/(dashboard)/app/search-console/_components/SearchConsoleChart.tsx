@@ -1,5 +1,6 @@
 "use client";
 
+import { useConsoleLines, useConsoleUpdates } from "./consoleUpdates";
 import { useTranslations } from "next-intl";
 import { useSystemSettings } from "@/src/context/SystemSettingsContext";
 import { ChartCard } from "@/src/ui/components/screens/ChartCard";
@@ -121,6 +122,8 @@ export function SearchConsoleChart({ title, hint, measures = MEASURES, days, ran
   const t = useTranslations("searchConsole.chart");
   const tr = useTranslations("sites.range");
   const { platformName } = useSystemSettings();
+  const sourceOf = useConsoleUpdates();
+  const updateLine = useConsoleLines();
   const datesOf = useDates();
   const data = chartPoints(days, range, held, (first, last, count, part) => {
     const dates = `${formatShortDay(first)} – ${formatShortDay(last)}`;
@@ -146,6 +149,7 @@ export function SearchConsoleChart({ title, hint, measures = MEASURES, days, ran
       )}
       caption={caption}
       enoughData={anything}
+      updates={{ source: sourceOf(), lines: series.map((line) => updateLine(line.key)) }}
       emptyText={t("nothing")}
     >
       {nothing ?? <SiteLineChart data={data} series={series} {...(height ? { height } : {})} />}

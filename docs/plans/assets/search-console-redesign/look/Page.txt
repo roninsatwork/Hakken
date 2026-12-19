@@ -13,8 +13,9 @@ figures
   figure: Average position
 chart-card
   section-bar: Clicks each day
-filter: Show
-filter: Compare with
+  filter: Show
+  filter: Compare with
+  filter: Google updates
 chart-card
   section-bar: Which keywords Google shows this page for, and which get clicked
 hundred-strips
