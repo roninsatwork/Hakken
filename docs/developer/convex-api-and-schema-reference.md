@@ -54,6 +54,7 @@ This pass found 2099 recognized registered exports across 430 top-level modules.
 | [aiChat.ts](../../convex/aiChat.ts) | `generateThreadTitle` (internalAction) |
 | [aiDemand.ts](../../convex/aiDemand.ts) | `writeAiDemand` (internalMutation) |
 | [aiModels.ts](../../convex/aiModels.ts) | `getModels` (tenantQuery); `getModelPickerOptions` (tenantQuery); `getActiveModels` (tenantQuery); `getPaginatedModels` (superAdminQuery); `getModelCounts` (superAdminQuery); `getProviders` (superAdminQuery); `getProviderDefaultUsage` (superAdminQuery); `setProviderEnabled` (superAdminMutation); `getGlobalModelDefaults` (superAdminQuery); `setGlobalModelDefault` (superAdminMutation); `clearGlobalModelDefault` (superAdminMutation); `internalUpdateProviderHealth` (internalMutation); `resolveModelConfigForExecution` (internalQuery); `resolveModelForExecution` (internalQuery); `getCompanyModelDefaults` (superAdminQuery); `setCompanyModelDefault` (superAdminMutation); `clearCompanyModelDefault` (superAdminMutation); `resolveEmbeddingModelConfigForExecution` (internalQuery); `toggleModelEnforcement` (superAdminMutation); `setDefaultModel` (superAdminMutation); `internalBatchUpsert` (internalMutation); `backfillModelSearchText` (internalMutation); `backfillGoogleVertexModelProviders` (internalMutation); `getModel` (tenantQuery); `updatePricingConfig` (superAdminMutation); `getModelByIdInternal` (internalQuery); `getEnabledModelIdsInternal` (internalQuery); `getEnabledTextModelIdsInternal` (internalQuery); `getAllModelsInternal` (internalQuery) |
+| [modelSwap.ts](../../convex/modelSwap.ts) | `getModelSwapChoices` (superAdminQuery); `getLastModelSwap` (superAdminQuery); `swapModel` (superAdminMutation); `undoModelSwap` (superAdminMutation) |
 | [aiModelsActions.ts](../../convex/aiModelsActions.ts) | `syncGoogleModels` (superAdminAction); `syncOpenAIModels` (superAdminAction); `syncOpenRouterModels` (superAdminAction); `syncAnthropicModels` (superAdminAction); `syncTypesafeModels` (superAdminAction); `syncVertexModels` (superAdminAction); `probeProviderInternal` (internalAction); `testProviderConnection` (superAdminAction) |
 | [aiOverviewFanOuts.ts](../../convex/aiOverviewFanOuts.ts) | `writeAiOverviewFanOuts` (internalMutation) |
 | [aiRules.ts](../../convex/aiRules.ts) | `getRules` (softQuery); `getOffsetPaginatedRules` (softQuery); `getActiveRulesInternal` (internalQuery); `seedPricingRule` (internalMutation); `getRuleById` (tenantQuery); `createRule` (tenantMutation); `updateRule` (tenantMutation); `toggleRuleActive` (tenantMutation); `deleteRule` (tenantMutation) |
@@ -501,7 +502,8 @@ The schema composes `schema.ts` with imported table groups, including website me
 | `aiAnswerTexts` | [siteSchema.ts](../../convex/siteSchema.ts) |
 | `aiAnswers` | [schema.ts](../../convex/schema.ts) |
 | `aiCitations` | [schema.ts](../../convex/schema.ts) |
-| `aiModelDefaults` | [schema.ts](../../convex/schema.ts) |
+| `aiModelDefaults` | [modelChoiceSchema.ts](../../convex/modelChoiceSchema.ts) |
+| `aiModelSwaps` | [modelChoiceSchema.ts](../../convex/modelChoiceSchema.ts) |
 | `aiModelRollups` | [schema.ts](../../convex/schema.ts) |
 | `aiModels` | [schema.ts](../../convex/schema.ts) |
 | `aiOverviewFanOuts` | [fanOutSchema.ts](../../convex/fanOutSchema.ts) |

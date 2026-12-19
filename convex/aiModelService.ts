@@ -98,6 +98,8 @@ export const DECISION_MODEL_USE_CASE = "decision";
  * with its own model, as before. So neither Sync nor "Set as Default" ever fills it (`JOBS_EMPTY_BY_CHOICE`).
  */
 export const SEES_MODEL_USE_CASE = "the-eye";
+/** How many days Undo is offered after one model is swapped for another (`modelSwap.ts`). Later, the same swap the other way does it. */
+export const MODEL_SWAP_UNDO_DAYS = 7;
 /** Jobs whose empty default means "the agent's own model", which only a person sets. */
 export const JOBS_EMPTY_BY_CHOICE: ReadonlySet<string> = new Set([SEES_MODEL_USE_CASE]);
 

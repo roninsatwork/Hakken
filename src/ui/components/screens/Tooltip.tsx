@@ -39,7 +39,8 @@ export function Tooltip({ label, children, shown: shownAtFirst = false, classNam
   align?: "centre" | "end";
   /**
    * Below its control rather than above: a table's heading, whose box hides a tip above it (the Topics canvas,
-   * 6 December 2026: "descriptive hover states over the table titles"). Below, it's kept inside the box that clips it.
+   * 6 December 2026: "descriptive hover states over the table titles"). Below, it's kept inside the box that clips it, and
+   * goes above when that box has no room under the control: a table's last row cut the tip off and scrolled (19 December 2026).
    */
   side?: "above" | "below";
 }) {
@@ -47,6 +48,8 @@ export function Tooltip({ label, children, shown: shownAtFirst = false, classNam
   const [shown, setShown] = useState(shownAtFirst);
   const bubble = useRef<HTMLSpanElement | null>(null);
   const [shift, setShift] = useState(0);
+  const [noRoomBelow, setNoRoomBelow] = useState(false);
+  const below = side === "below" && !noRoomBelow;
   useLayoutEffect(() => {
     if (!shown || !bubble.current) return;
     const rect = bubble.current.getBoundingClientRect();
@@ -63,6 +66,10 @@ export function Tooltip({ label, children, shown: shownAtFirst = false, classNam
     const under = Math.max(0, edge.left + EDGE - (rect.left - shift));
     const next = Math.round(under - over);
     if (next !== shift) setShift(next);
+    // Worked out from the control and the tip's height, never from where the tip is now, so it settles at once.
+    const control = bubble.current.parentElement?.getBoundingClientRect();
+    const held = box?.getBoundingClientRect();
+    if (control && held) setNoRoomBelow(control.bottom + EDGE + rect.height > held.bottom && control.top - EDGE - rect.height >= held.top);
   }, [shown, label, shift, side]);
   return (
     <span
@@ -82,8 +89,8 @@ export function Tooltip({ label, children, shown: shownAtFirst = false, classNam
           role="tooltip"
           id={id}
           data-part="tooltip"
-          className={`pointer-events-none absolute ${align === "end" ? "right-0" : "left-1/2"} ${side === "below" ? "top-full mt-2 normal-case" : "-top-2"} w-max max-w-[14rem] whitespace-pre-line border border-border-dim bg-card px-3 py-2 text-center text-[12px] font-normal tracking-normal text-foreground shadow-lg ${LAYER.RAISED}`}
-          style={{ transform: `translate(${align === "end" ? `${shift}px` : `calc(-50% + ${shift}px)`}, ${side === "below" ? "0" : "-100%"})` }}
+          className={`pointer-events-none absolute ${align === "end" ? "right-0" : "left-1/2"} ${below ? "top-full mt-2 normal-case" : "-top-2"} w-max max-w-[14rem] whitespace-pre-line border border-border-dim bg-card px-3 py-2 text-center text-[12px] font-normal tracking-normal text-foreground shadow-lg ${LAYER.RAISED}`}
+          style={{ transform: `translate(${align === "end" ? `${shift}px` : `calc(-50% + ${shift}px)`}, ${below ? "0" : "-100%"})` }}
         >
           {label}
         </span>

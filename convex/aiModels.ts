@@ -59,10 +59,7 @@ export const getModelPickerOptions = tenantQuery({
   returns: aiModelShapes.modelPickerOptionsShape,
   handler: async (ctx) => {
     const [models, disabledProviders] = await Promise.all([
-      ctx.db
-        .query("aiModels")
-        .withIndex("by_enabled", (q) => q.eq("isEnabled", true))
-        .take(MODEL_CATALOG_LIMIT),
+      getEnabledModels(ctx),
       ctx.db
         .query("aiProviders")
         .withIndex("by_enabled", (q) => q.eq("isEnabled", false))
@@ -95,10 +92,7 @@ export const getActiveModels = tenantQuery({
   returns: aiModelShapes.modelListShape,
   handler: async (ctx, args) => {
     const [rawModels, disabledProviders] = await Promise.all([
-      ctx.db
-        .query("aiModels")
-        .withIndex("by_enabled", (q) => q.eq("isEnabled", true))
-        .take(MODEL_CATALOG_LIMIT),
+      getEnabledModels(ctx),
       ctx.db
         .query("aiProviders")
         .withIndex("by_enabled", (q) => q.eq("isEnabled", false))
@@ -353,7 +347,7 @@ export const getProviders = superAdminQuery({
   },
 });
 
-async function getModelByStableId(ctx: QueryCtx, modelId: string) {
+export async function getModelByStableId(ctx: QueryCtx, modelId: string) {
   return await ctx.db
     .query("aiModels")
     .withIndex("by_model_id", (q) => q.eq("modelId", modelId))
@@ -371,7 +365,7 @@ function isSupportedDefaultUseCase(useCase: string): useCase is AiModelDefaultUs
   return DEFAULT_MODEL_USE_CASES.includes(useCase as AiModelDefaultUseCase);
 }
 
-function modelSupportsUseCase(model: Pick<Doc<"aiModels">, "supportedUseCases">, useCase: string): boolean {
+export function modelSupportsUseCase(model: Pick<Doc<"aiModels">, "supportedUseCases">, useCase: string): boolean {
   // Same rule as the screens: the Decisions job takes any short-text model, never a speech one.
   if (useCase === DECISION_MODEL_USE_CASE) {
     return (model.supportedUseCases ?? []).includes(useCase) || modelSupportsUseCase(model, "fast-chat");
@@ -748,6 +742,11 @@ async function getUseCaseDefaultModel(
   return null;
 }
 
+/** Every model switched on: what a picker offers from, whatever its provider. */
+export async function getEnabledModels(ctx: QueryCtx) {
+  return await ctx.db.query("aiModels").withIndex("by_enabled", (q) => q.eq("isEnabled", true)).take(MODEL_CATALOG_LIMIT);
+}
+
 /**
  * The providers this deployment has switched off.
  *
@@ -755,7 +754,7 @@ async function getUseCaseDefaultModel(
  * the callers below stay O(1) per model. `getActiveModels` has always used this
  * rule to decide what appears in a picker; until now the runtime did not.
  */
-async function getDisabledProviderKeys(ctx: QueryCtx) {
+export async function getDisabledProviderKeys(ctx: QueryCtx) {
   const disabledProviders = await ctx.db
     .query("aiProviders")
     .withIndex("by_enabled", (q) => q.eq("isEnabled", false))
@@ -775,7 +774,7 @@ async function getDisabledProviderKeys(ctx: QueryCtx) {
  * tracking; those are treated as Google, matching `withInferredProviders` and
  * the rule `getActiveModels` already applies.
  */
-function isModelServable(
+export function isModelServable(
   model: { isEnabled?: boolean; providerKey?: string } | null | undefined,
   disabledProviderKeys: Set<string>,
 ) {
@@ -936,10 +935,7 @@ export const getCompanyModelDefaults = superAdminQuery({
           } : null,
         };
       })),
-      ctx.db
-        .query("aiModels")
-        .withIndex("by_enabled", (q) => q.eq("isEnabled", true))
-        .take(MODEL_CATALOG_LIMIT),
+      getEnabledModels(ctx),
       ctx.db
         .query("aiProviders")
         .withIndex("by_enabled", (q) => q.eq("isEnabled", false))
@@ -1555,10 +1551,7 @@ export const getModelByIdInternal = internalQuery({
 export const getEnabledModelIdsInternal = internalQuery({
   args: {},
   handler: async (ctx) => {
-    const models = await ctx.db
-      .query("aiModels")
-      .withIndex("by_enabled", (q) => q.eq("isEnabled", true))
-      .take(MODEL_CATALOG_LIMIT);
+    const models = await getEnabledModels(ctx);
     return models.map((model) => model.modelId);
   },
 });
@@ -1575,10 +1568,7 @@ export const getEnabledModelIdsInternal = internalQuery({
 export const getEnabledTextModelIdsInternal = internalQuery({
   args: {},
   handler: async (ctx) => {
-    const models = await ctx.db
-      .query("aiModels")
-      .withIndex("by_enabled", (q) => q.eq("isEnabled", true))
-      .take(MODEL_CATALOG_LIMIT);
+    const models = await getEnabledModels(ctx);
     return models.filter((model) => canGenerateText(model)).map((model) => model.modelId);
   },
 });

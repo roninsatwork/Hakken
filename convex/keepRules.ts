@@ -116,6 +116,7 @@ export const KEEP_RULES: Record<TableNames, KeepRule> = {
   aiProviders: RECORD,
   aiModels: RECORD,
   aiModelDefaults: RECORD,
+  aiModelSwaps: RECORD,
   aiModelRollups: LATEST,
   aiRules: RECORD,
   aiTools: RECORD,

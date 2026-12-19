@@ -19,6 +19,8 @@ type AdminConfirmationModalProps = {
   children: ReactNode;
   cancelLabel: ReactNode;
   confirmLabel: ReactNode;
+  /** The yes button: red for a removal, the default. `brand` for a yes that removes nothing, such as swapping a model. */
+  confirmVariant?: "destructive" | "brand";
   isSubmitting: boolean;
   onConfirm: () => void;
   error?: ReactNode;
@@ -33,6 +35,7 @@ export function ConfirmationModal({
   children,
   cancelLabel,
   confirmLabel,
+  confirmVariant = "destructive",
   isSubmitting,
   onConfirm,
   error,
@@ -71,7 +74,7 @@ export function ConfirmationModal({
           {cancelLabel}
         </Button>
         {canWriteHere ? (
-          <Button variant="destructive" onClick={onConfirm} disabled={isSubmitting}>
+          <Button variant={confirmVariant} onClick={onConfirm} disabled={isSubmitting}>
             {confirmLabel}
           </Button>
         ) : null}

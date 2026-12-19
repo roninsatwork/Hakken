@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { PageHeader } from "@/src/ui/components/screens/PageHeader";
-import { DECISION_MODEL_USE_CASE, SEES_MODEL_USE_CASE } from "@/convex/aiModelService";
+import { DECISION_MODEL_USE_CASE, isJudgmentProvider, SEES_MODEL_USE_CASE } from "@/convex/aiModelService";
 import type { StatusTone } from "@/src/ui/components/screens/statusTone";
 
 export type ModelStatusFilter = "active" | "inactive";
@@ -220,6 +220,16 @@ export function formatTokenCost(costPerMillionTokens: number | undefined) {
     maximumFractionDigits: 4,
   }).format(costPerMillionTokens);
   return `$${amount}`;
+}
+
+/**
+ * A model's two prices, said the same wherever they stand side by side. "—" is a price nobody has given. A decision model's
+ * answers cost nothing, so its price out is a real $0.00.
+ */
+export function formatModelPrices(model: { providerKey?: string; standardInputCostBelow200k?: number; outputResponseCost?: number } | undefined) {
+  const priceIn = formatTokenCost(model?.standardInputCostBelow200k);
+  const isFree = priceIn !== "—" && isJudgmentProvider(model?.providerKey) && !model?.outputResponseCost;
+  return { in: priceIn, out: isFree ? "$0.00" : formatTokenCost(model?.outputResponseCost) };
 }
 
 /**

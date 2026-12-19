@@ -1,0 +1,18 @@
+import json
+z=json.load(open('sizes-1440.json'))
+boards={"Main.dc.html":{"x":0,"y":0,"w":1440,"h":2182,"title":"1 · Model defaults as it is today"}}
+x=1520
+for f in ["Defaults.dc.html","Swap.dc.html","Ask.dc.html","Done.dc.html","Neon.dc.html"]:
+    boards[f]={"x":x,"y":0,"w":1440,"h":z[f]["h"],"title":z[f]["title"],"is_interactive":True};x+=1520
+def n(y,fill,text): return {"x":-520,"y":y,"w":440,"fill":fill,"text":text}
+notes={
+ "t1":{"kind":"title1","x":0,"y":-300,"maxW":9040,"text":"Swap one AI model for another"},
+ "about":n(0,"gray","Drawn in full, and not built. Boards 2 to 6 work in Play. Start on board 2 and press Swap a model.\n\nHelium's price comes from Google's post about Helium. The other prices are the ones on board 1."),
+ "button":n(360,"blue","Board 2 has one new button, Swap a model. It takes the place of Use one model for every job, at the bottom of board 1.\n\nEach job's description is now behind its (i), so the table has one line a row."),
+ "thinking":n(760,"green","The swap changes the model and nothing else. The Eye and every agent keep the thinking level they have now."),
+ "agents":n(1040,"blue","Most agents have no model of their own. They follow a job, such as Agent, so they change when that job does.\n\nBoard 6 shows the five agents that have their own model."),
+ "companies":n(2000,"blue","A company can pick its own model for a job. Those picks will be in the list on board 3 too, each on a row of its own. No company has one today."),
+ "undo":n(1400,"yellow","Undo puts the old model back on the same jobs and agents. If you've changed one by hand since the swap, it stays as you left it."),
+ "left":n(1700,"orange","The new model has to be switched on and have a price.\n\nEmbedding can't be swapped. A new model there would mean reading every document again."),
+}
+json.dump({"v":3,"createdOnFiles":{"v":1,"at":"2026-12-19T13:24:00Z"},"title":"Swap one AI model for another","launch":{"view":"canvas"},"pages":[],"boards":boards,"order":list(boards),"notes":notes,"designSystems":[]},open('canvas/project/canvas.json','w'),indent=1,ensure_ascii=False)
